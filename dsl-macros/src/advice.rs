@@ -284,6 +284,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     };
     let native_adapter = quote! {
         #[doc(hidden)]
+        #[inline]
         pub fn invoke_native #generics (#state_arg #(#native_inputs,)* #native_output) #where_clause {
             #[allow(unused_imports)] use #dsl::encode_generated as __encode;
             let __result = #name #native (#(#decoded_calls),*);
