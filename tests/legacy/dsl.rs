@@ -82,7 +82,7 @@ fn verifies(program: &Program, public_input: &[u64], frames: &[Vec<Vec<u64>>]) -
         },
     )
     .unwrap();
-    let key = rcs::Verifier::new(tensor).unwrap();
+    let key = rcs::Verifier::naive(tensor).unwrap();
     let st = rcs::Statement {
         counts: frames.iter().map(|f| f.len() as u32).collect(),
         left: vec![[&[0, u64::from(program.source.entry)][..], public_input].concat()],
@@ -283,7 +283,7 @@ fn mixed_tiles_cover_each_word_once_and_cannot_cross_the_view_boundary() {
     let run = p.run(0, &[], |_, _, _, n| Ok(vec![1; n])).unwrap();
     assert_eq!(run.frames[1].len(), 17);
     for boolean in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16] {
-        let key = rcs::Verifier::new(
+        let key = rcs::Verifier::naive(
             rcs::verifier::Program::from_rcs(
                 &p.source,
                 Profile {

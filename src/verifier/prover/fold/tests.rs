@@ -17,7 +17,7 @@ fn sparse_wide_axes_and_independent_tuple_words() {
         coefficient,
     };
     let repeated = entry(Channel::A, u32::MAX, Some(9), 0, [5, 19]);
-    let key = Verifier::new(Program {
+    let key = Verifier::naive(Program {
         profile: Profile {
             x_max: 32,
             ..Profile::default()
@@ -55,7 +55,9 @@ fn sparse_wide_axes_and_independent_tuple_words() {
             .collect::<Vec<_>>()
     };
     let sum = |weight: &dyn Fn(&[E]) -> E| {
-        key.entries()
+        key.program()
+            .tensor
+            .iter()
             .map(|e| {
                 let source = e.column.map_or(1, |c| 2 * u128::from(c));
                 let column = (u128::from(e.component) << 33) | source;

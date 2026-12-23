@@ -13,7 +13,7 @@ pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
     built
         .install_extraction(&affine_kernels::extract().expect("affine extraction"))
         .expect("generated kernels match program");
-    Verifier::new(built.lower_sparse(profile)?)
+    Verifier::vspark(&built, profile)
 }
 
 /// Reuse discovery storage and the nine images across independent proofs.

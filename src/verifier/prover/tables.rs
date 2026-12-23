@@ -251,12 +251,15 @@ impl PreparedMaps {
     fn new(key: &Verifier) -> Self {
         type Terms = (F128, Vec<(usize, F128)>);
         let mut rows: Vec<[Vec<Terms>; 8]> = key
-            .program
+            .program()
             .components
             .iter()
             .map(|_| std::array::from_fn(|_| vec![]))
             .collect();
-        for e in key.entries() {
+        // Witness images are per component and instance, separate from T's
+        // point and projected products. Generated WG2 images skip this work.
+        let fixed = crate::verifier::matrix::fixed_entries(key.program());
+        for e in key.program().tensor.iter().chain(&fixed) {
             let ch = &mut rows[e.component as usize][e.channel as usize];
             let j = e.row as usize;
             if ch.len() <= j {
@@ -273,7 +276,7 @@ impl PreparedMaps {
         }
         let components = rows
             .into_iter()
-            .zip(&key.program.components)
+            .zip(&key.program().components)
             .map(|(rows, c)| {
                 let mut rows = rows.into_iter();
                 std::array::from_fn(|ch| {
@@ -287,7 +290,7 @@ impl PreparedMaps {
             .collect();
         Self {
             components,
-            plans: words::compile(&key.program),
+            plans: words::compile(key.program()),
         }
     }
 }

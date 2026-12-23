@@ -1,7 +1,7 @@
 //! Each incoming functional is L(row) R(column). The three row terms of a
 //! fresh program claim share one R and therefore one forward matrix product.
 use super::super::{F128, Program, native, native_point};
-use super::{Matrix, Weight, axis::Axis};
+use super::{FoldMap, Weight, axis::Axis};
 use crate::verifier::{Accumulator, RoundMatrixClaim, TemplateClaim, round_matrix::WIRE_BITS};
 use primitives::multilinear::eq_table_serial;
 
@@ -10,7 +10,7 @@ pub(super) struct Functional {
     pub column: Weight,
 }
 impl Functional {
-    pub fn point(m: Matrix<'_>, point: &[crate::E], row_bits: usize, scale: F128) -> Self {
+    pub fn point(m: FoldMap<'_>, point: &[crate::E], row_bits: usize, scale: F128) -> Self {
         let (row, column) = point.split_at(row_bits);
         let mut row = m.rows().equality(&native_point(row));
         row.scale = scale;
@@ -19,10 +19,10 @@ impl Functional {
             column: m.columns().equality(&native_point(column)),
         }
     }
-    pub fn inherited(m: Matrix<'_>, p: &Program, q: &Accumulator, scale: F128) -> Self {
+    pub fn inherited(m: FoldMap<'_>, p: &Program, q: &Accumulator, scale: F128) -> Self {
         Self::point(m, &q.point, 3 + usize::from(p.output_bits), scale)
     }
-    pub fn round(m: Matrix<'_>, q: &RoundMatrixClaim, scale: F128) -> Self {
+    pub fn round(m: FoldMap<'_>, q: &RoundMatrixClaim, scale: F128) -> Self {
         let mut lane = native_point(&q.output_lanes());
         lane.resize(1 << (WIRE_BITS - 6), F128::ZERO);
         Self {
@@ -33,7 +33,7 @@ impl Functional {
             column: m.columns().equality(&native_point(&q.input)),
         }
     }
-    pub fn fresh(m: Matrix<'_>, p: &Program, q: &TemplateClaim, scale: F128) -> Self {
+    pub fn fresh(m: FoldMap<'_>, p: &Program, q: &TemplateClaim, scale: F128) -> Self {
         let operands = &q.operands;
         let row_weight = |group: std::ops::Range<usize>, coordinates: &[crate::E]| {
             let point: Vec<_> = [F128::ZERO; 3]

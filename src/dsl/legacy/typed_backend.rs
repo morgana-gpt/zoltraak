@@ -81,7 +81,7 @@ impl Program {
 
     pub fn verifier(&self, profile: crate::verifier::Profile) -> crate::Result<crate::Verifier> {
         let program = crate::verifier::Program::from_rcs(&self.linked.source, profile)?;
-        crate::Verifier::new(program)
+        crate::Verifier::naive(program)
     }
 
     /// Drive the staged interpreter with a host that supplies named advice.

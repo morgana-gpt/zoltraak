@@ -6,7 +6,7 @@ mod matrix;
 mod weights;
 use self::{
     axis::{Product, Weight, WeightedVector},
-    matrix::Matrix,
+    matrix::FoldMap,
     weights::Functional,
 };
 use super::*;
@@ -14,16 +14,16 @@ use crate::verifier::{
     FoldChild,
     round_matrix::{MATRIX_BITS, WIRE_BITS},
 };
-pub(in crate::verifier) use matrix::FoldMatrices;
+pub(in crate::verifier) use matrix::FoldAxes;
 
 struct MatrixProduct<'a> {
-    matrix: Matrix<'a>,
+    matrix: FoldMap<'a>,
     product: Product<'a>,
     columns: Option<Vec<Weight>>,
     padding: F128,
 }
 impl<'a> MatrixProduct<'a> {
-    fn new(matrix: Matrix<'a>, claims: Vec<Functional>) -> Self {
+    fn new(matrix: FoldMap<'a>, claims: Vec<Functional>) -> Self {
         let (vectors, columns) = claims
             .into_iter()
             .map(|f| {
@@ -101,20 +101,20 @@ fn sumcheck(mut ps: ProverState, mut matrices: Vec<MatrixProduct<'_>>, rounds: u
     ps.into_proof()
 }
 impl Verifier {
-    fn prepared_fold(&self) -> &FoldMatrices {
-        self.fold_matrices.get_or_init(|| FoldMatrices::new(self))
+    fn prepared_fold(&self) -> &FoldAxes {
+        self.fold_axes.get_or_init(|| FoldAxes::new(self))
     }
     pub fn prove_child_fold(&self, children: &[FoldChild]) -> Result<Proof> {
         let mut ps = ProverState::new(self.id.words(), self.node_fold_digest(children)?.words());
         let p = self.program();
         let prepared = self.prepared_fold();
-        let t = prepared.tensor(p);
-        let k = Matrix::Keccak(&prepared.wires);
+        let t = prepared.tensor(self);
+        let k = FoldMap::Keccak(&prepared.wires);
         let mut tensor = Vec::new();
         let mut keccak = Vec::new();
         // Leaves all carry the same neutral opening. Keep the full ordered
         // transcript and combine only the coefficients of identical points.
-        // This saves a sparse matrix pass per repeated tensor opening.
+        // This saves a matrix pass per repeated tensor opening.
         let first = &children[0].inherited;
         let mut shared = [F128::ZERO; 2];
         for child in children {

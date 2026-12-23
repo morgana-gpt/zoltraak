@@ -184,7 +184,11 @@ impl AggregateProgram {
         Ok(source)
     }
     /// Link an extracted affine partition program to the recursive verifier.
-    pub fn new(prefix: crate::verifier::Program) -> Result<Self> {
+    /// The producer receives the final layout after all components are linked.
+    pub fn new<M: crate::verifier::Matrix + 'static>(
+        prefix: crate::verifier::Program,
+        make_matrix: impl FnOnce(crate::verifier::Program) -> Result<M>,
+    ) -> Result<Self> {
         let profile = Profile::default();
 
         prefix.validate()?;
@@ -225,7 +229,7 @@ impl AggregateProgram {
                 return Ok(Self {
                     #[cfg(feature = "prover")]
                     recursive_witness: None,
-                    verifier: Verifier::new(program)?,
+                    verifier: Verifier::new(make_matrix(program)?)?,
                     partition,
                     recursive_kernels,
                     fold,

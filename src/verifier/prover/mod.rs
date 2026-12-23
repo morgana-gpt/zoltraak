@@ -17,7 +17,7 @@ mod tables;
 mod tiles;
 use super::{shape::Shape, *};
 use crate::transcript::grinding_bits;
-pub(super) use fold::FoldMatrices;
+pub(super) use fold::FoldAxes;
 use primitives::{
     field::{F64, F128},
     multilinear::eq_table,

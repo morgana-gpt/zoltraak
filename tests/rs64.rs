@@ -38,7 +38,7 @@ fn partial_local_groups_and_ragged_instance_blocks() {
         log_inv_rate: 1,
     };
     let key =
-        Verifier::new(verifier::Program::from_rcs(&source, Profile::default()).unwrap()).unwrap();
+        Verifier::naive(verifier::Program::from_rcs(&source, Profile::default()).unwrap()).unwrap();
     let (h, words) = pack_frames(key.program(), &frames).unwrap();
     let proof = key.prove_owned(&st, &h, words).unwrap();
     key.verify(&st, &h, &proof).unwrap();
@@ -61,5 +61,5 @@ fn rs64_needs_six_local_coordinates_even_for_one_gate() {
     assert_eq!(program.output_bits, 6);
     program.tensor.truncate(1);
     program.output_bits = 5;
-    assert!(Verifier::new(program).is_err());
+    assert!(Verifier::naive(program).is_err());
 }

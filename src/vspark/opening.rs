@@ -13,6 +13,7 @@ const ONE: Wire = 1;
 enum Step {
     Table(Range<usize>),
     Constant(E),
+    Input(usize),
     Product(Wire, Wire),
     Sum(Range<usize>),
 }
@@ -54,6 +55,7 @@ impl MatrixOpening {
                     continue;
                 }
                 Step::Constant(c) => *c,
+                Step::Input(i) => point[*i],
                 Step::Product(a, b) => values[*a] * values[*b],
                 Step::Sum(r) => self.terms[r.clone()]
                     .iter()
@@ -123,7 +125,19 @@ impl Dictionary {
     }
 }
 
+// A fresh opening has separate row points for the three output types.
+// Tuple word coefficients are independent challenge inputs, not an eq table.
+#[derive(Clone, Copy)]
+pub(crate) struct RowInputs {
+    pub boolean: usize,
+    pub tuple: usize,
+    pub word_bits: usize,
+    pub gamma: usize,
+}
+
 pub(crate) struct Builder<'a> {
+    pub(crate) fresh: Option<RowInputs>,
+    inputs: HashMap<usize, Wire>,
     dict: &'a Dictionary,
     rows: Range<usize>,
     cols: Range<usize>,
@@ -146,6 +160,8 @@ impl<'a> Builder<'a> {
             return Err(Error::Statement("V-SPARK equality chunk must be in 1..=16"));
         }
         Ok(Self {
+            fresh: None,
+            inputs: HashMap::new(),
             dict,
             rows,
             cols,
@@ -173,6 +189,14 @@ impl<'a> Builder<'a> {
         self.plan.slots += 1;
         self.plan.steps.push(step);
         id
+    }
+    pub(crate) fn input(&mut self, index: usize) -> Wire {
+        if let Some(&v) = self.inputs.get(&index) {
+            return v;
+        }
+        let v = self.push(Step::Input(index));
+        self.inputs.insert(index, v);
+        v
     }
     fn constant(&mut self, x: E) -> Wire {
         if x == E::ZERO {
@@ -243,7 +267,7 @@ impl<'a> Builder<'a> {
             return ONE;
         }
         let low = index & mask(basis.min(hi)) & !mask(lo);
-        let scalar = if let Some(v) = self.basis[low] {
+        let mut scalar = if let Some(v) = self.basis[low] {
             v
         } else {
             let v = self.constant(if low < 64 {
@@ -254,11 +278,25 @@ impl<'a> Builder<'a> {
             self.basis[low] = Some(v);
             v
         };
-        let start = lo.max(basis);
+        let mut start = lo.max(basis);
+        let mut axis = self.rows.start;
+        if let Some(f) = self.fresh {
+            if basis == 0 {
+                axis = f.boolean;
+            } else if basis == 6 {
+                axis = f.tuple;
+                if lo == 0 {
+                    let word = (index >> basis) & mask(f.word_bits);
+                    let gamma = self.input(f.gamma + word);
+                    scalar = self.mul(scalar, gamma);
+                    start += f.word_bits;
+                }
+            }
+        }
         if start >= hi {
             return scalar;
         }
-        let v = self.eq_slice(self.rows.start, start - basis..hi - basis, index >> start);
+        let v = self.eq_slice(axis, start - basis..hi - basis, index >> start);
         self.mul(scalar, v)
     }
 
@@ -318,7 +356,14 @@ impl<'a> Builder<'a> {
             }
 
             let x = varying(b.source, width);
-            let y = varying(b.target, b.rows);
+            let mut y = varying(b.target, b.rows);
+            if let Some(f) = self.fresh
+                && b.basis == 6
+            {
+                // An arbitrary gamma cannot be factored across two edges.
+                // Keep the whole word index until reaching a leaf.
+                y = y.max(6 + f.word_bits);
+            }
             let row = self.row(b.basis, y, parent_y, b.target);
             let col = if x == parent_x {
                 ONE

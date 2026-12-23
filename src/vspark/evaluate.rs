@@ -24,7 +24,7 @@ fn xor_into(words: &mut [u64], bit: usize, width: usize, value: u64) {
 
 impl Dictionary {
     /// Translate relative placements without recursing on the Rust stack.
-    fn leaves(&self, matrix: MatrixId, mut visit: impl FnMut(usize, usize, &Matrix)) {
+    pub(crate) fn leaves(&self, matrix: MatrixId, mut visit: impl FnMut(usize, usize, &Matrix)) {
         let mut stack = vec![Term {
             source: 0,
             target: 0,

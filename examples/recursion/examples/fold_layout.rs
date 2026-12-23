@@ -122,7 +122,7 @@ fn child(v: &Verifier, original: &Program, l: &Leaf) -> Result<FoldChild> {
 
 fn run(name: &str, original: &Program, p: Program, leaves: &[Leaf], trials: usize) -> Result<()> {
     println!("{name}: x={} entries={}", p.input_bits, p.tensor.len());
-    let v = Verifier::new(p)?;
+    let v = Verifier::naive(p)?;
     let children = leaves
         .iter()
         .map(|l| child(&v, original, l))

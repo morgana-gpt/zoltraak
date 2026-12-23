@@ -31,7 +31,7 @@ fn public_tuples_balance_both_sides_without_a_call_convention() {
     };
     let program = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
     assert_eq!(program.tuple_words, 1);
-    let key = verifier::Verifier::new(program).unwrap();
+    let key = verifier::Verifier::naive(program).unwrap();
     let (header, words) = pack_frames(key.program(), &[vec![vec![17, 23]]]).unwrap();
     let mut st = Statement {
         counts: vec![1],
@@ -117,7 +117,7 @@ fn permutation(backend: BooleanBackend, damaged: bool) {
     let statement = entry_statement(vec![1], [input, output].concat());
     let (header, words) = pack_frames(&p, &[vec![[output, input].concat()]]).unwrap();
     assert_eq!(words.len(), 75);
-    let verifier = verifier::Verifier::new(p).unwrap();
+    let verifier = verifier::Verifier::naive(p).unwrap();
     let proof = verifier.prove(&statement, &header, &words).unwrap();
     let decision = verifier.verify(&statement, &header, &proof);
     if damaged {
@@ -146,8 +146,9 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
         entry: 0,
         components: vec![perm],
     };
-    let key = rcs::Verifier::new(verifier::Program::from_rcs(&source, Profile::default()).unwrap())
-        .unwrap();
+    let key =
+        rcs::Verifier::naive(verifier::Program::from_rcs(&source, Profile::default()).unwrap())
+            .unwrap();
     let old = key.empty_matrix_pair().unwrap();
     key.decide_pair(&old).unwrap();
     let mut children = Vec::new();
@@ -229,7 +230,7 @@ fn midpoint_is_bound_as_the_output_of_the_first_half() {
             claimed[start..end].copy_from_slice(&alternate[start..end]);
         }
     }
-    let v = verifier::Verifier::new(p).unwrap();
+    let v = verifier::Verifier::naive(p).unwrap();
     let st = entry_statement(vec![1], [input, output].concat());
     let proof = v.prove(&st, &h, &claimed).unwrap();
     assert!(v.verify(&st, &h, &proof).is_err());
@@ -271,7 +272,7 @@ fn checkpoint_in_the_last_partial_packed_block_is_authenticated() {
     let frames = [vec![vec![0]], vec![[output, input].concat(); N]];
     let (h, mut words) = pack_frames(&p, &frames).unwrap();
     assert_eq!(words.len(), 75 * N + 1);
-    let v = verifier::Verifier::new(p).unwrap();
+    let v = verifier::Verifier::naive(p).unwrap();
     let st = entry_statement(vec![1, N as u32], vec![]);
     let proof = v.prove(&st, &h, &words).unwrap();
     v.verify(&st, &h, &proof).unwrap();
@@ -333,7 +334,7 @@ fn two_component(
     .unwrap();
     let st = entry_statement(vec![1, 17], vec![111]);
     let (header, words) = pack_frames(&p, &[vec![vec![111]], vec![vec![111]; 17]]).unwrap();
-    (verifier::Verifier::new(p).unwrap(), st, header, words)
+    (verifier::Verifier::naive(p).unwrap(), st, header, words)
 }
 
 #[test]
@@ -440,7 +441,7 @@ fn initial_support_includes_affine_only_components() {
         instance_bits: 0,
         tiles: vec![],
     };
-    let v = verifier::Verifier::new(p).unwrap();
+    let v = verifier::Verifier::naive(p).unwrap();
     let proof = v.prove(&s, &h, &[]).unwrap();
     v.verify(&s, &h, &proof).unwrap();
     let mut extra = proof.clone();
@@ -479,7 +480,7 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
         BooleanBackend::Rmfe16,
         BooleanBackend::Rs64Component,
     ] {
-        let verifier = verifier::Verifier::new(
+        let verifier = verifier::Verifier::naive(
             verifier::Program::from_rcs(
                 &program,
                 Profile {
@@ -528,7 +529,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             coefficient: [1, 0],
         }],
     };
-    let v = verifier::Verifier::new(p).unwrap();
+    let v = verifier::Verifier::naive(p).unwrap();
     let h = Header {
         word_bits: 0,
         instance_bits: 0,

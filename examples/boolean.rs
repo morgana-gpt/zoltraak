@@ -37,7 +37,7 @@ fn main() -> rcs::Result<()> {
             },
         )
         .unwrap();
-        Verifier::new(p).unwrap()
+        Verifier::naive(p).unwrap()
     });
     println!("backend,instances,rounds,threads,trial,pack_ms,prove_ms,total_ms,verify_ms");
     for trial in 0..=trials {

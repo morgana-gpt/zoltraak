@@ -5,7 +5,7 @@
 use rcs::{
     E, Result, Verifier,
     dsl::build::Program,
-    verifier::{Accumulator, Profile, VsparkVerifier},
+    verifier::{Accumulator, Evaluation, Profile, VsparkMatrix},
 };
 use std::{hint::black_box, time::Instant};
 
@@ -30,13 +30,13 @@ fn main() -> Result<()> {
         .unwrap();
     let profile = Profile::default();
     let start = Instant::now();
-    let sparse = Verifier::new(built.lower_sparse(profile)?)?;
+    let sparse = Verifier::naive(built.lower_sparse(profile)?)?;
     let setup = start.elapsed();
     let dim = sparse.program().tensor_dimension();
 
     // Reproducible challenges. The sparse verifier independently checks
     // every claimed value before we compare the various chunk sizes.
-    let reference = VsparkVerifier::new(&built, profile, 8)?;
+    let reference = Verifier::vspark(&built, profile)?;
     let mut state = 0xb5ae_d42b_4dee_1c23u64;
     let mut next = || {
         state ^= state << 13;
@@ -49,7 +49,7 @@ fn main() -> Result<()> {
         let point: Vec<_> = (0..dim).map(|_| E::new(next(), next())).collect();
         claims.push(Accumulator {
             program_id: sparse.program_id(),
-            value: reference.evaluate(&point)?,
+            value: reference.matrix().eval(Evaluation::Point(&point))?,
             point,
         });
     }
@@ -66,9 +66,10 @@ fn main() -> Result<()> {
     );
     for bits in [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16] {
         let start = Instant::now();
-        let v = VsparkVerifier::new(&built, profile, bits)?;
+        let matrix = VsparkMatrix::new(&built, profile, bits)?;
+        let stats = matrix.stats();
+        let v = Verifier::new(matrix)?;
         let setup_ms = start.elapsed().as_secs_f64() * 1e3;
-        let stats = v.stats();
         let kib = stats.arena_elements * size_of::<E>() / 1024;
         let us = median_us(&claims, |q| v.decide_accumulator(q))?;
         println!(

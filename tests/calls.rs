@@ -34,7 +34,7 @@ fn public_call_can_supply_the_entrypoint() {
         .target(echo::ID)
         .build(&())
         .unwrap();
-    let key = Verifier::new(p.lower_sparse(Default::default()).unwrap()).unwrap();
+    let key = Verifier::vspark(&p, Default::default()).unwrap();
     let w = p.components[0].reference(&[&[7], &[11], &[13], &[17]]);
     let (header, words) = pack_frames(key.program(), &[vec![w]]).unwrap();
     let mut st = Statement {

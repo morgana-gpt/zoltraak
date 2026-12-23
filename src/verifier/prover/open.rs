@@ -17,48 +17,34 @@ pub(super) fn universal(
         .collect();
     let [an, ab, slot] = [&ops.native, &ops.boolean, &ops.slot].map(|v| eq_table(&native_point(v)));
     let stride = 1 << s.program.words();
-    let mut tuple = vec![F128::ZERO; (1 << s.slot_bits) * stride];
-    for (row, &weight) in tuple.chunks_exact_mut(stride).zip(&slot) {
-        for (v, &g) in row.iter_mut().zip(&ops.gamma) {
-            *v = native(g) * weight;
-        }
+    let gamma = native_point(&ops.gamma);
+    // The ordinary opening has independent word weights and a separate
+    // component scale, but the same transpose as the folding prover.
+    let matrix = s.key.matrix();
+    let (support, sources) = matrix.support();
+    let rows: Vec<_> = support
+        .iter()
+        .map(|&index| {
+            let op = (index & 7) as usize;
+            let row = (index >> 3) as usize;
+            let weight = match op {
+                0..=2 => an[row],
+                3..=5 => ab[row],
+                _ => slot[row / stride] * gamma[row % stride],
+            };
+            native(ops.scales[op]) * weight
+        })
+        .collect();
+    let products = matrix.backward(&rows);
+    let mut matrices = vec![Vec::new(); parts.len()];
+    let width = 1 + s.x();
+    let mask = (1u128 << width) - 1;
+    for (&source, value) in sources.iter().zip(products) {
+        let c = (source >> width) as usize;
+        let j = (source & mask) as usize;
+        matrices[c].resize(j + 1, F128::ZERO);
+        matrices[c][j] = value * eqz[c];
     }
-    let rows: [Vec<_>; 8] = std::array::from_fn(|ch| {
-        let weights = match ch {
-            0..=2 => &an,
-            3..=5 => &ab,
-            _ => &tuple,
-        };
-        let scale = native(ops.scales[ch]);
-        weights.iter().map(|&v| v * scale).collect()
-    });
-    let mut ranges = vec![Vec::new(); parts.len()];
-    for entries in [&s.program.tensor[..], &s.key.fixed[..]] {
-        for run in entries.chunk_by(|a, b| a.component == b.component) {
-            ranges[run[0].component as usize].push(run);
-        }
-    }
-    let matrices = parallel::map_collect(parts.len(), |c| {
-        let mut m = vec![];
-        for run in &ranges[c] {
-            for e in *run {
-                let weight = rows[e.channel as usize][e.row as usize];
-                let j = e.column.map_or(1, |x| 2 * x as usize);
-                if m.len() <= j {
-                    m.resize(j + 1, F128::ZERO);
-                }
-                m[j] += match e.coefficient {
-                    [1, 0] => weight,
-                    [a, 0] => weight.mul_base(F64(a)),
-                    _ => weight * native(e.value()),
-                };
-            }
-        }
-        for value in &mut m {
-            *value *= eqz[c];
-        }
-        m
-    });
     let mut pairs = matrices
         .into_iter()
         .zip(&columns)

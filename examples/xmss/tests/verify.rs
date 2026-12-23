@@ -1,7 +1,6 @@
 use rcs::{
-    E,
-    dsl::build::Program,
-    verifier::{FoldChild, VsparkVerifier, pack_wg2},
+    E, Verifier,
+    verifier::{FoldChild, pack_wg2},
 };
 use xmss::*;
 
@@ -15,7 +14,9 @@ fn known_answer() {
     assert_eq!(counts.last(), Some(&100));
     let mut st = statement([input.0], counts.to_vec());
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
-    let reference = key.prove(&st, &h, &words).unwrap();
+    let naive = Verifier::naive(key.program().clone()).unwrap();
+    assert_eq!(naive.program_id(), key.program_id());
+    let reference = naive.prove(&st, &h, &words).unwrap();
     let proof = key.prove_wg2(&st, &h, words, images(&w)).unwrap();
     assert!(
         proof == reference,
@@ -30,20 +31,17 @@ fn known_answer() {
     };
     let children = [child];
     let fold = key.prove_child_fold(&children).unwrap();
+    assert!(fold == naive.prove_child_fold(&children).unwrap());
     let pair = key.fold_children(&children, &fold).unwrap();
     key.decide_pair(&pair).unwrap();
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
-    let v = VsparkVerifier::new(&built, Default::default(), 3).unwrap();
-    v.decide_pair(&pair).unwrap();
+    naive.decide_pair(&pair).unwrap();
+    naive.verify(&st, &h, &proof).unwrap();
     let mut wrong = pair;
     wrong.tensor.value += E::ONE;
-    assert!(v.decide_pair(&wrong).is_err());
+    assert!(key.decide_pair(&wrong).is_err());
     wrong.tensor.value += E::ONE;
     wrong.keccak_value += E::ONE;
-    assert!(v.decide_pair(&wrong).is_err());
+    assert!(key.decide_pair(&wrong).is_err());
 
     st.left[0][2] ^= 1;
     assert!(key.verify(&st, &h, &proof).is_err());

@@ -52,7 +52,7 @@ fn prove_mixed_component_with_application_supplied_tuples() {
         .target(mixed::ID)
         .build(&())
         .unwrap();
-    let key = Verifier::new(built.lower_sparse(Profile::default()).unwrap()).unwrap();
+    let key = Verifier::vspark(&built, Profile::default()).unwrap();
     let x = [0x9012_3456_789a_bcde, u64::MAX];
     let y = [u64::MAX, 0xfedc_ba98_7654_3210];
     let witness = built.components[0].reference(&[&x, &y]);
@@ -71,6 +71,19 @@ fn prove_mixed_component_with_application_supplied_tuples() {
     };
     let proof = key.prove(&statement, &header, &words).unwrap();
     key.verify(&statement, &header, &proof).unwrap();
+    let sparse = Verifier::naive(built.lower_sparse(Profile::default()).unwrap()).unwrap();
+    assert_eq!(sparse.program_id(), key.program_id());
+    assert_eq!(sparse.prove(&statement, &header, &words).unwrap(), proof);
+    let fresh = sparse.verify_core(&statement, &header, &proof).unwrap();
+    key.decide_fresh(&fresh).unwrap();
+    let children = [rcs::verifier::FoldChild {
+        inherited: key.empty_matrix_pair().unwrap(),
+        fresh: key.child_obligations(&statement, &header, &proof).unwrap(),
+    }];
+    let fold = key.prove_child_fold(&children).unwrap();
+    assert_eq!(fold, sparse.prove_child_fold(&children).unwrap());
+    key.decide_pair(&sparse.fold_children(&children, &fold).unwrap())
+        .unwrap();
     statement.right[0][0] ^= 1;
     let wrong_tag = key.prove(&statement, &header, &words).unwrap();
     assert!(key.verify(&statement, &header, &wrong_tag).is_err());
@@ -90,7 +103,7 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
         .build(&())
         .unwrap();
     let c = &built.components[0];
-    let key = Verifier::new(built.lower_sparse(Profile::default()).unwrap()).unwrap();
+    let key = Verifier::vspark(&built, Profile::default()).unwrap();
     let mut st = Statement {
         counts: vec![3],
         left: vec![],
@@ -162,16 +175,16 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
 
 #[test]
 fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
-    use rcs::verifier::{Accumulator, VsparkVerifier};
+    use rcs::verifier::{Accumulator, Evaluation, VsparkMatrix};
     let built = component_registry!(mixed)
         .target(mixed::ID)
         .build(&())
         .unwrap();
     let profile = Profile::default();
-    let sparse = rcs::Verifier::new(built.lower_sparse(profile).unwrap()).unwrap();
+    let sparse = rcs::Verifier::naive(built.lower_sparse(profile).unwrap()).unwrap();
     let dim = sparse.program().tensor_dimension();
     for chunk in [1, 3, 8, 16] {
-        let v = VsparkVerifier::new(&built, profile, chunk).unwrap();
+        let v = rcs::Verifier::new(VsparkMatrix::new(&built, profile, chunk).unwrap()).unwrap();
         for point in [
             vec![E::ZERO; dim],
             vec![E::ONE; dim],
@@ -181,7 +194,7 @@ fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
         ] {
             let mut q = Accumulator {
                 program_id: sparse.program_id(),
-                value: v.evaluate(&point).unwrap(),
+                value: v.matrix().eval(Evaluation::Point(&point)).unwrap(),
                 point,
             };
             sparse.decide_accumulator(&q).unwrap();
@@ -196,4 +209,74 @@ fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
             assert!(v.decide_accumulator(&q).is_err());
         }
     }
+}
+
+#[cfg(feature = "prover")]
+#[test]
+fn key_producer_controls_every_tensor_operation() {
+    use rcs::{
+        Result, Statement, Verifier,
+        verifier::{Evaluation, F128, FoldChild, Matrix, Program, VsparkMatrix, pack_frames},
+    };
+    use std::sync::{Arc, Mutex};
+    struct Traced {
+        inner: VsparkMatrix,
+        calls: Arc<Mutex<Vec<&'static str>>>,
+    }
+    impl Matrix for Traced {
+        fn program(&self) -> &Program {
+            self.inner.program()
+        }
+        fn support(&self) -> (&[u128], &[u128]) {
+            self.inner.support()
+        }
+        fn eval(&self, q: Evaluation<'_>) -> Result<E> {
+            self.calls.lock().unwrap().push(match q {
+                Evaluation::Point(_) => "point",
+                Evaluation::Fresh(_) => "fresh",
+            });
+            self.inner.eval(q)
+        }
+        fn forward(&self, columns: &[F128]) -> Vec<F128> {
+            self.calls.lock().unwrap().push("forward");
+            self.inner.forward(columns)
+        }
+        fn backward(&self, rows: &[F128]) -> Vec<F128> {
+            self.calls.lock().unwrap().push("backward");
+            self.inner.backward(rows)
+        }
+    }
+    let built = component_registry!(mixed)
+        .target(mixed::ID)
+        .build(&())
+        .unwrap();
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let key = Verifier::new(Traced {
+        inner: VsparkMatrix::new(&built, Profile::default(), 3).unwrap(),
+        calls: calls.clone(),
+    })
+    .unwrap();
+    let frame = built.components[0].reference(&[&[0, 0], &[0, 0]]);
+    let (header, words) = pack_frames(key.program(), &[vec![frame]]).unwrap();
+    let st = Statement {
+        counts: vec![1],
+        left: vec![vec![0; 4]],
+        right: vec![vec![5, 0, 0], vec![0, 0]],
+        log_inv_rate: 1,
+    };
+    let proof = key.prove(&st, &header, &words).unwrap();
+    key.verify(&st, &header, &proof).unwrap();
+    assert_eq!(*calls.lock().unwrap(), ["backward", "fresh"]);
+    calls.lock().unwrap().clear();
+    let children = [FoldChild {
+        inherited: key.empty_matrix_pair().unwrap(),
+        fresh: key.child_obligations(&st, &header, &proof).unwrap(),
+    }];
+    let folded = key.prove_child_fold(&children).unwrap();
+    let pair = key.fold_children(&children, &folded).unwrap();
+    key.decide_pair(&pair).unwrap();
+    assert_eq!(
+        *calls.lock().unwrap(),
+        ["forward", "forward", "backward", "point"]
+    );
 }

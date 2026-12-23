@@ -17,8 +17,9 @@ fn heap_address_is_bound_to_the_aligned_suffix() {
     );
     let Definition { body, .. } = b.finish(Some(0), packed);
     let dsl = dsl::Program::compile(0, vec![body]).unwrap();
-    let key = Verifier::new(verifier::Program::from_rcs(&dsl.source, Default::default()).unwrap())
-        .unwrap();
+    let key =
+        Verifier::naive(verifier::Program::from_rcs(&dsl.source, Default::default()).unwrap())
+            .unwrap();
     // Include both suffix boundaries, a partial chunk and the largest heap index.
     for (n, u, byte, index, valid) in [
         (0, 0, 0, 1, true),

@@ -5,7 +5,7 @@ use rcs::verifier::{Profile, pack_frames};
 use rcs::{Program, Statement};
 
 fn verifier(p: &Program) -> rcs::Verifier {
-    rcs::Verifier::new(rcs::verifier::Program::from_rcs(p, Profile::default()).unwrap()).unwrap()
+    rcs::Verifier::naive(rcs::verifier::Program::from_rcs(p, Profile::default()).unwrap()).unwrap()
 }
 
 #[test]

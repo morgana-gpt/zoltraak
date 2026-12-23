@@ -14,6 +14,10 @@
 pub(crate) mod accumulation;
 pub use accumulation::{FoldChild, MatrixPair};
 mod keccak;
+mod matrix;
+pub use matrix::{Evaluation, Matrix, NaiveMatrix};
+#[cfg(feature = "prover")]
+pub use primitives::field::F128;
 mod program;
 #[cfg(feature = "prover")]
 pub(crate) mod prover;
@@ -33,7 +37,7 @@ pub(crate) use tiling::basis_power;
 #[cfg(feature = "prover")]
 pub(crate) use tiling::word_basis as tiling_basis;
 mod vspark;
-pub use vspark::VsparkVerifier;
+pub use vspark::VsparkMatrix;
 #[cfg(feature = "prover")]
 pub(crate) mod whir_trace;
 
@@ -54,43 +58,46 @@ pub struct ChildObligations {
     pub keccak: Vec<RoundMatrixClaim>,
 }
 pub struct Verifier {
-    program: Program,
+    matrix: Box<dyn Matrix>,
     id: Digest,
-    fixed: Vec<Entry>,
     #[cfg(feature = "prover")]
     maps: std::sync::OnceLock<prover::PreparedMaps>,
     #[cfg(feature = "prover")]
-    fold_matrices: std::sync::OnceLock<prover::FoldMatrices>,
+    fold_axes: std::sync::OnceLock<prover::FoldAxes>,
 }
 fn query(t: &mut ProofTranscript, n: usize) -> Result<Vec<E>> {
     t.grind_check(grinding_bits(n as u128))?;
     Ok(t.samples(n))
 }
 impl Verifier {
-    pub fn new(program: Program) -> Result<Self> {
+    /// The key producer supplies the matrix once. No evaluation path can
+    /// replace it, including when evaluating a fresh (unfolded) proof.
+    pub fn new(matrix: impl Matrix + 'static) -> Result<Self> {
+        let program = matrix.program();
         program.validate()?;
         let id = program.identity()?;
-        let fixed = program
-            .components
-            .iter()
-            .position(|c| c.keccak)
-            .map(keccak::fixed_entries)
-            .unwrap_or_default();
         Ok(Self {
-            program,
+            matrix: Box::new(matrix),
             id,
-            fixed,
             #[cfg(feature = "prover")]
             maps: Default::default(),
             #[cfg(feature = "prover")]
-            fold_matrices: Default::default(),
+            fold_axes: Default::default(),
         })
     }
-    fn entries(&self) -> impl Iterator<Item = &Entry> {
-        self.program.tensor.iter().chain(&self.fixed)
+    /// Explicit entry-based key for programs supplied as sparse tensors.
+    pub fn naive(program: Program) -> Result<Self> {
+        Self::new(NaiveMatrix::new(program)?)
+    }
+    /// The standard key for an extracted affine DSL program.
+    pub fn vspark(built: &crate::dsl::build::BuiltProgram, profile: Profile) -> Result<Self> {
+        Self::new(VsparkMatrix::new(built, profile, 3)?)
+    }
+    pub fn matrix(&self) -> &dyn Matrix {
+        self.matrix.as_ref()
     }
     pub fn program(&self) -> &Program {
-        &self.program
+        self.matrix.program()
     }
     pub fn program_id(&self) -> Digest {
         self.id

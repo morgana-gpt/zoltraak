@@ -11,7 +11,7 @@ mod batch {
 
 pub fn verifier(profile: rcs::verifier::Profile) -> rcs::Result<rcs::Verifier> {
     let program = rcs::verifier::Program::from_rcs(&circuit::build()?.source, profile)?;
-    rcs::Verifier::new(program)
+    rcs::Verifier::naive(program)
 }
 
 use circuit::{self as components, REGISTRY};
