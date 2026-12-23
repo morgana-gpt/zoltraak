@@ -82,6 +82,9 @@ The arguments select signatures per child, workers, a signer file or
 (1 or 2). The benchmark stages fifteen leaves, warms up once and times a
 fresh sixteenth leaf plus its root on each trial. It verifies every proof
 outside the proving timer. Byte counts cover proof streams only.
+For 16 × 1,300 signatures, child rate 1/4 gave the lowest combined
+latency on both 10 and 24 cores. See the [fixed-root benchmark](docs/benchmarks/xmss-root.md)
+for the comparison with self-recursion and the commands to reproduce it.
 
 ## Recursive XMSS aggregation
 
