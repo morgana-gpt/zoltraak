@@ -89,8 +89,8 @@ impl BuiltProgram {
             .expect("invalid scoped V-SPARK")
     }
 
-    // A verifier key also needs the naive entries for the program ID. Emit
-    // those from the same sparse images used to check the completed graph.
+    // The direct prover reconstructs images from sparse entries when WG2
+    // is absent. Emit them during the graph check, outside the key digest.
     pub(super) fn checked_recursive(
         &self,
         emit: impl FnMut(usize, &BuiltComponent, Image, &Transform),

@@ -15,14 +15,17 @@ fn known_answer() {
     let mut st = statement([input.0], counts.to_vec());
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
     let naive = Verifier::naive(key.program().clone()).unwrap();
-    assert_eq!(naive.program_id(), key.program_id());
+    assert_ne!(naive.program_id(), key.program_id());
     let reference = naive.prove(&st, &h, &words).unwrap();
-    let proof = key.prove_wg2(&st, &h, words, images(&w)).unwrap();
+    naive.verify(&st, &h, &reference).unwrap();
+    let proof = key.prove_wg2(&st, &h, words.clone(), images(&w)).unwrap();
     assert!(
-        proof == reference,
-        "WG2 images must agree with the sparse maps"
+        proof == key.prove(&st, &h, &words).unwrap(),
+        "WG2 images must agree with direct reconstruction"
     );
     key.verify(&st, &h, &proof).unwrap();
+    assert!(naive.verify(&st, &h, &proof).is_err());
+    assert!(key.verify(&st, &h, &reference).is_err());
     // Check a genuine folded point using both representations. This includes
     // the fixed Keccak port in the tensor and leaves the round check intact.
     let child = FoldChild {
@@ -31,11 +34,16 @@ fn known_answer() {
     };
     let children = [child];
     let fold = key.prove_child_fold(&children).unwrap();
-    assert!(fold == naive.prove_child_fold(&children).unwrap());
+    assert!(naive.prove_child_fold(&children).is_err());
+    let fresh = &children[0].fresh.tensor;
+    assert_eq!(naive.matrix().eval_fresh(fresh).unwrap(), fresh.value);
     let pair = key.fold_children(&children, &fold).unwrap();
     key.decide_pair(&pair).unwrap();
-    naive.decide_pair(&pair).unwrap();
-    naive.verify(&st, &h, &proof).unwrap();
+    assert!(naive.decide_pair(&pair).is_err());
+    assert_eq!(
+        naive.matrix().eval(&pair.tensor.point).unwrap(),
+        pair.tensor.value
+    );
     let mut wrong = pair;
     wrong.tensor.value += E::ONE;
     assert!(key.decide_pair(&wrong).is_err());

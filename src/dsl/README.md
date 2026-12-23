@@ -271,7 +271,7 @@ frame layout and a corresponding verifier relation. Keccak is currently
 the only supported kind.
 
 The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
-affine extraction, call `lower_sparse`, pack WG2 frames with `pack_wg2`
+affine extraction, call `Verifier::vspark`, pack WG2 frames with `pack_wg2`
 and pass all nine buffers to `Verifier::prove_wg2` for RS64.
 
 ## Unsigned arithmetic
@@ -1051,8 +1051,8 @@ allocates temporary buffers and runs independently of WG1.
 
 ### Sparse verifier input
 
-After affine extraction, lower the eight images of each component into
-the verifier's sparse tensor. The source columns are bits of the same
+For an explicit naive key, lower the eight images of each component into
+a sparse tensor. The source columns are bits of the same
 physical witness that WG2 writes. Each Boolean row occupies one bit and
 each field row uses the two limbs of one extension field element.
 
@@ -1118,8 +1118,17 @@ explicit groups, and the third also discovers repeated regions recursively.
 Code generation and verifier key construction use the recursive form.
 All three builders check the final graphs against the naive sparse maps,
 one image at a time. They compare the dimensions, every coefficient and
-the affine constant. A mismatch stops construction. The verifier key still
-uses the sparse entries for program identity.
+the affine constant. A mismatch stops construction.
+
+The V-SPARK key binds the final dictionary, affine roots, constants and
+tensor windows to Fiat–Shamir. The [protocol](../../docs/protocol.txt)
+specifies the Keccak encoding. An explicit naive key for the same tensor
+has its own ID. To compare the two, evaluate both matrices at the same
+point and verify each proof with its original key.
+
+Verifier-only builds discard the checked sparse images as they go. With
+the prover feature, the key also keeps sparse entries to reconstruct
+witness images when a caller supplies only packed frames.
 
 The overhead benchmark times reference evaluation of all eight images for
 every instance in a trace. Construction and loading are outside the timer.

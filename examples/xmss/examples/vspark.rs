@@ -64,6 +64,10 @@ fn main() -> Result<()> {
         "sparse\t-\t{:.3}\t-\t-\t-\t{base:.2}\t1.00",
         setup.as_secs_f64() * 1e3
     );
+    // Every V-SPARK table size uses the same key and the same points.
+    for q in &mut claims {
+        q.program_id = reference.program_id();
+    }
     for bits in [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16] {
         let start = Instant::now();
         let matrix = VsparkMatrix::new(&built, profile, bits)?;

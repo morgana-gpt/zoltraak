@@ -1,7 +1,7 @@
 //! One matrix for all openings of the affine DSL's eight-channel program.
 use super::{Channel, Matrix, Profile, Program, ProgramMatrix, TemplateClaim, keccak};
 use crate::{
-    E, Result,
+    Digest, E, Result,
     dsl::build::{
         BuiltProgram, Image,
         vspark::{IMAGES, ProgramMatrices},
@@ -15,13 +15,15 @@ use crate::{
 #[cfg(feature = "prover")]
 use primitives::field::F128;
 use std::ops::Range;
+mod identity;
 #[cfg(feature = "prover")]
 mod products;
 
-/// V-SPARK uses the canonical program encoding for the public key. Its point,
-/// fresh and projected products are all prepared from the same dictionary.
+/// The key digest, both opening evaluators and the prover products all
+/// consume the same dictionary and tensor windows.
 pub struct VsparkMatrix {
     program: Program,
+    digest: Digest,
     point: MatrixOpening,
     fresh: MatrixOpening,
     #[cfg(feature = "prover")]
@@ -91,6 +93,7 @@ impl VsparkMatrix {
         let w = windows(built, &program, &maps);
         let d = &maps.dictionary;
         Ok(Self {
+            digest: identity::digest(d, &w),
             point: expression(&program, d, &w, chunk, false)?,
             fresh: expression(&program, d, &w, chunk, true)?,
             #[cfg(feature = "prover")]
@@ -106,6 +109,9 @@ impl VsparkMatrix {
 impl ProgramMatrix for VsparkMatrix {
     fn program(&self) -> &Program {
         &self.program
+    }
+    fn matrix_digest(&self) -> Digest {
+        self.digest
     }
     fn eval_fresh(&self, q: &TemplateClaim) -> Result<E> {
         let p = &self.program;

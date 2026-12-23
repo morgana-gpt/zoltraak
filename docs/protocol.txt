@@ -14,6 +14,47 @@ rows when present and binds the program and profile to a Fiat–Shamir domain.
 Programs can also construct the tensor directly. Verifying an execution
 reuses the prepared key.
 
+Verifying key identity
+
+Execution, child folding and recursive public inputs use the same 32-byte
+program ID. Both hashes below use Keccak-256. A domain tag is eight ASCII
+bytes. All numbers are little-endian u64 words and indices start at zero.
+
+The program ID hashes RCSkey01 followed by the profile (x_max, y_max,
+z_max, chunk_bits, Boolean backend), input_bits, output_bits, tuple_words
+and component count. Backend tags are Ordinary 0, Rmfe16 1 and Rs64Component
+2. Each component contributes its Keccak flag (0 or 1) and its left and
+right slot counts in order. The final 32 bytes are the matrix digest.
+
+For V-SPARK the matrix digest hashes RCSvsp01, the definition count and
+the ordered dictionary after adding the callable Keccak port. Children
+precede parents. Encode each definition as follows.
+
+  0, rows, cols, entry count, binary entries packed four u16s per word
+     from the low end, with zero padding in the last word. An entry is
+     64 times its column plus its row.
+  1, exponent of the binary-field basis multiplier.
+  2, rows, cols, placement count, followed by (source bit, target bit,
+     child index) for each placement in order.
+
+Append the total number of windows. For each nonempty component channel
+in construction order, append component index, channel index, basis width
+exponent, root index, constant word count, the packed affine constant,
+window count and each (start bit, exclusive end bit, target bit) triple.
+Component order is increasing. Channel order is Boolean A/B/C (3,4,5),
+field A/B/C (0,1,2), left (6) and right (7). The basis exponents are 0
+for Boolean, 7 for field and 6 for tuple channels. Dictionary handles and
+the local equality-table sizing chosen by the evaluator never enter the
+encoding.
+
+An explicit naive key hashes RCSsp001, the entry count and each entry in
+order, including the fixed Keccak port last. Each entry encodes component,
+channel, row, source (twice the column or 1 for an affine constant) and
+the two coefficient limbs. The same matrix in different representations
+has different IDs. Proofs and folds must use the key that produced them.
+
+Statement and header
+
 The Statement supplies component counts, two lists of public tuples and the
 inverse-rate parameter. The application constructs these lists from the claim
 it expects to verify. Each tuple contributes once to its side, including
@@ -49,8 +90,8 @@ instance-first bit planes.
 
 The generated prover path takes W, three Boolean images, three field
 images and two permutation images. It reads exact tuple bit lengths from
-WG2 to zero-extend each slot independently. The verifier uses the sparse
-maps in its key for all eight images. A Keccak frame holds 25 output
+WG2 to zero-extend each slot independently. The verifier uses the chosen
+matrix for all eight images. A Keccak frame holds 25 output
 lanes followed by 25 input lanes. The prover supplies the midpoint and
 the Hashcaster2 round witnesses.
 

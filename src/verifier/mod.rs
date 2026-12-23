@@ -14,6 +14,7 @@
 pub(crate) mod accumulation;
 pub use accumulation::{FoldChild, MatrixPair};
 mod keccak;
+mod key;
 mod matrix;
 pub use matrix::{Matrix, NaiveMatrix, ProgramMatrix};
 #[cfg(feature = "prover")]
@@ -72,7 +73,7 @@ impl Verifier {
     pub fn new(matrix: impl ProgramMatrix + 'static) -> Result<Self> {
         let program = matrix.program();
         program.validate()?;
-        let id = program.identity()?;
+        let id = key::identity(&matrix);
         Ok(Self {
             matrix: Box::new(matrix),
             id,
@@ -93,9 +94,12 @@ impl Verifier {
     pub fn matrix(&self) -> &dyn ProgramMatrix {
         self.matrix.as_ref()
     }
+    /// Program layout. V-SPARK retains sparse entries only in prover builds
+    /// for direct witness reconstruction. Use lower_sparse for an explicit key.
     pub fn program(&self) -> &Program {
         self.matrix.program()
     }
+    /// Fiat–Shamir identity of this verifying key, including its matrix description.
     pub fn program_id(&self) -> Digest {
         self.id
     }

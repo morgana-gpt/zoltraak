@@ -88,7 +88,13 @@ impl BuiltProgram {
 
     pub(crate) fn lower_key(&self, profile: Profile) -> Result<(Program, vspark::ProgramMatrices)> {
         let mut program = self.sparse_layout(profile)?;
-        let maps = self.checked_recursive(tensor_writer(&mut program))?;
+        // Only the prover can request image reconstruction without WG2.
+        // Both builds check every sparse image against the completed graph.
+        let maps = if cfg!(feature = "prover") {
+            self.checked_recursive(tensor_writer(&mut program))?
+        } else {
+            self.checked_recursive(|_, _, _, _| {})?
+        };
         program.validate()?;
         Ok((program, maps))
     }

@@ -1,10 +1,28 @@
 # Fixed and self-recursive XMSS roots on the affine DSL
 
-On 24 physical cores, proving one new leaf and its root took **882.8 ms**
-with the fixed root and **1,037.8 ms** with self-recursion. The extra time
-in the fold prover accounts for about half of the 155.0 ms difference.
+## Verifying key identity
 
-## Matched results
+After switching Fiat–Shamir to the V-SPARK key, one new leaf plus its
+root took **876.2 ms** with the fixed root and **1,029.5 ms** with
+self-recursion. Both runs verified the same 20,800 signatures. These
+are medians of five pairs on 24 physical cores using the settings below.
+
+| Topology | Paired ms before | Paired ms after | Peak GiB before | Peak GiB after |
+|---|---:|---:|---:|---:|
+| Fixed | 887.8 | 876.2 | 4.61 | 3.77 |
+| Self | 1,034.1 | 1,029.5 | 5.72 | 3.78 |
+
+The main saving was in key construction. Hashing the graph avoids a
+large temporary JSON serialization of the sparse tensor. With two
+signatures per child and 24 workers, median fixed-root setup fell from
+7.54 s to 3.94 s across three process starts per version. The new IDs
+change transcript challenges, so proof lengths and recursive witness
+counts can differ even on the same inputs.
+
+## Matched results before the identity change
+
+The earlier seven-trial run on 24 physical cores measured a 155.0 ms
+difference. The extra time in the fold prover accounts for about half.
 
 All times are median wall milliseconds. The paired column is the median of
 each trial's leaf plus root. Verification is the final receiver's check of

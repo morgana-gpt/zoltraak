@@ -110,9 +110,14 @@ impl Dictionary {
         })
     }
 
-    pub fn get(&self, id: MatrixId) -> &Matrix {
+    /// Stable index in the definition order, independent of process-local ownership.
+    pub(crate) fn index(&self, id: MatrixId) -> usize {
         assert_eq!(id.owner, self.owner, "foreign matrix");
-        &self.matrices[id.index]
+        id.index
+    }
+
+    pub fn get(&self, id: MatrixId) -> &Matrix {
+        &self.matrices[self.index(id)]
     }
 
     /// Validate before insertion. Only existing children can be referenced,

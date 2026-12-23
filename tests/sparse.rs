@@ -72,18 +72,42 @@ fn prove_mixed_component_with_application_supplied_tuples() {
     let proof = key.prove(&statement, &header, &words).unwrap();
     key.verify(&statement, &header, &proof).unwrap();
     let sparse = Verifier::naive(built.lower_sparse(Profile::default()).unwrap()).unwrap();
-    assert_eq!(sparse.program_id(), key.program_id());
-    assert_eq!(sparse.prove(&statement, &header, &words).unwrap(), proof);
-    let fresh = sparse.verify_core(&statement, &header, &proof).unwrap();
-    key.decide_fresh(&fresh).unwrap();
+    assert_ne!(sparse.program_id(), key.program_id());
+    let reference = sparse.prove(&statement, &header, &words).unwrap();
+    assert_ne!(proof, reference);
+    sparse.verify(&statement, &header, &reference).unwrap();
+    assert!(sparse.verify(&statement, &header, &proof).is_err());
+    assert!(key.verify(&statement, &header, &reference).is_err());
+
     let children = [rcs::verifier::FoldChild {
         inherited: key.empty_matrix_pair().unwrap(),
         fresh: key.child_obligations(&statement, &header, &proof).unwrap(),
     }];
+    let fresh = &children[0].fresh.tensor;
+    // Same matrix values, but neither fresh nor inherited openings transfer.
+    assert_eq!(sparse.matrix().eval_fresh(fresh).unwrap(), fresh.value);
+    assert!(sparse.decide_fresh(fresh).is_err());
     let fold = key.prove_child_fold(&children).unwrap();
-    assert_eq!(fold, sparse.prove_child_fold(&children).unwrap());
-    key.decide_pair(&sparse.fold_children(&children, &fold).unwrap())
+    let pair = key.fold_children(&children, &fold).unwrap();
+    key.decide_pair(&pair).unwrap();
+    assert!(sparse.prove_child_fold(&children).is_err());
+    assert!(sparse.fold_children(&children, &fold).is_err());
+    assert!(sparse.decide_pair(&pair).is_err());
+    assert_eq!(
+        sparse.matrix().eval(&pair.tensor.point).unwrap(),
+        pair.tensor.value
+    );
+    let other = [rcs::verifier::FoldChild {
+        inherited: sparse.empty_matrix_pair().unwrap(),
+        fresh: sparse
+            .child_obligations(&statement, &header, &reference)
+            .unwrap(),
+    }];
+    let second = sparse.prove_child_fold(&other).unwrap();
+    sparse
+        .decide_pair(&sparse.fold_children(&other, &second).unwrap())
         .unwrap();
+    assert!(sparse.fold_children(&other, &fold).is_err());
     statement.right[0][0] ^= 1;
     let wrong_tag = key.prove(&statement, &header, &words).unwrap();
     assert!(key.verify(&statement, &header, &wrong_tag).is_err());
@@ -161,7 +185,7 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
     };
     assert!(key.prove_wg2(&st, &h, words.clone(), wrong).is_err());
 
-    // The verifier derives C from the committed witness and the sparse key,
+    // The verifier derives C from the committed witness and the V-SPARK key,
     // even when the prover takes a shortcut through the generated images.
     images.boolean[2][0] ^= 1;
     let inconsistent = Wg2 {
@@ -174,6 +198,52 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
 }
 
 #[test]
+fn identity_binds_the_layout_and_the_selected_matrix_description() {
+    let built = component_registry!(mixed)
+        .target(mixed::ID)
+        .build(&())
+        .unwrap();
+    let profile = Profile::default();
+    let key = rcs::Verifier::vspark(&built, profile).unwrap();
+    let matrix = key.matrix().matrix_digest();
+    let mut bytes = b"RCSkey01".to_vec();
+    // Profile, dimensions, component count, then the Keccak flag and slot counts.
+    for word in [24u64, 24, 16, 8, 2, 9, 7, 4, 1, 0, 2, 1] {
+        bytes.extend(word.to_le_bytes());
+    }
+    bytes.extend(matrix.0);
+    assert_eq!(key.program_id(), rcs::Digest(keccak256::hash(&bytes)));
+    // Both the direct prover and the verifier-only build must reproduce this key.
+    assert_eq!(
+        key.program_id().words(),
+        [
+            0xb10d_02e4_c203_b45e,
+            0x82c8_317f_c260_8a9c,
+            0x6efb_a5ac_0f93_8c76,
+            0x9fd1_a81a_1cec_c74f,
+        ]
+    );
+    #[cfg(not(feature = "prover"))]
+    assert!(key.program().tensor.is_empty());
+    let changed = rcs::Verifier::vspark(
+        &built,
+        Profile {
+            y_max: 23,
+            ..profile
+        },
+    )
+    .unwrap();
+    assert_eq!(changed.matrix().matrix_digest(), matrix);
+    assert_ne!(changed.program_id(), key.program_id());
+
+    let mut entries = built.lower_sparse(profile).unwrap();
+    let original = rcs::Verifier::naive(entries.clone()).unwrap();
+    entries.tensor.pop().unwrap();
+    let other = rcs::Verifier::naive(entries).unwrap();
+    assert_ne!(original.program_id(), other.program_id());
+}
+
+#[test]
 fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
     use rcs::verifier::{Accumulator, VsparkMatrix};
     let built = component_registry!(mixed)
@@ -183,8 +253,11 @@ fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
     let profile = Profile::default();
     let sparse = rcs::Verifier::naive(built.lower_sparse(profile).unwrap()).unwrap();
     let dim = sparse.program().tensor_dimension();
+    let id = rcs::Verifier::vspark(&built, profile).unwrap().program_id();
+    assert_ne!(id, sparse.program_id());
     for chunk in [1, 3, 8, 16] {
         let v = rcs::Verifier::new(VsparkMatrix::new(&built, profile, chunk).unwrap()).unwrap();
+        assert_eq!(v.program_id(), id);
         for point in [
             vec![E::ZERO; dim],
             vec![E::ONE; dim],
@@ -193,18 +266,19 @@ fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
                 .collect(),
         ] {
             let mut q = Accumulator {
-                program_id: sparse.program_id(),
+                program_id: id,
                 value: v.matrix().eval(&point).unwrap(),
                 point,
             };
-            sparse.decide_accumulator(&q).unwrap();
+            assert_eq!(sparse.matrix().eval(&q.point).unwrap(), q.value);
+            assert!(sparse.decide_accumulator(&q).is_err());
             v.decide_accumulator(&q).unwrap();
             q.value += E::ONE;
             assert!(v.decide_accumulator(&q).is_err());
             q.value += E::ONE;
             q.program_id.0[0] ^= 1;
             assert!(v.decide_accumulator(&q).is_err());
-            q.program_id = sparse.program_id();
+            q.program_id = id;
             q.point.pop();
             assert!(v.decide_accumulator(&q).is_err());
         }
@@ -229,6 +303,9 @@ fn key_producer_controls_every_tensor_operation() {
     impl ProgramMatrix for Traced {
         fn program(&self) -> &Program {
             self.inner.program()
+        }
+        fn matrix_digest(&self) -> rcs::Digest {
+            self.inner.matrix_digest()
         }
         fn eval_fresh(&self, q: &TemplateClaim) -> Result<E> {
             self.calls.lock().unwrap().push("fresh");

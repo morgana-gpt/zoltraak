@@ -182,11 +182,6 @@ impl Program {
         }
         Ok(())
     }
-    pub(super) fn identity(&self) -> Result<Digest> {
-        let mut bytes = b"Morglir/tiled-RCS/0.2/keccak-12-12/bit-tiling/pruned-whir/key\0".to_vec();
-        serde_json::to_writer(&mut bytes, self)?;
-        Ok(Digest(keccak256::hash(&bytes)))
-    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Interval {

@@ -1,8 +1,8 @@
 //! The key producer chooses the program representation. The same linear
 //! checks also work on Keccak's fixed round matrix.
-use super::{Entry, Program, TemplateClaim, keccak, shape::ensure};
+use super::{Entry, Program, TemplateClaim, keccak, key::KeyHash, shape::ensure};
 use crate::{
-    E, Result,
+    Digest, E, Result,
     transcript::{ONE, ZERO, eq_index},
 };
 #[cfg(feature = "prover")]
@@ -34,6 +34,9 @@ pub trait Matrix: Send + Sync {
 /// Its column coordinates include the affine selector, source and component.
 pub trait ProgramMatrix: Matrix {
     fn program(&self) -> &Program;
+    /// Domain-separated commitment to the actual matrix description. The
+    /// verifier binds the profile, dimensions and component layout separately.
+    fn matrix_digest(&self) -> Digest;
     /// Evaluate the channel and component weights of an unfolded proof.
     fn eval_fresh(&self, claim: &TemplateClaim) -> Result<E>;
 }
@@ -78,6 +81,21 @@ impl NaiveMatrix {
 impl ProgramMatrix for NaiveMatrix {
     fn program(&self) -> &Program {
         &self.program
+    }
+    fn matrix_digest(&self) -> Digest {
+        let mut hash = KeyHash::new(b"RCSsp001");
+        hash.words(&[(self.program.tensor.len() + self.fixed.len()) as u64]);
+        for e in self.entries() {
+            hash.words(&[
+                e.component.into(),
+                e.channel as u64,
+                e.row.into(),
+                e.column.map_or(1, |x| 2 * u64::from(x)),
+                e.coefficient[0],
+                e.coefficient[1],
+            ]);
+        }
+        hash.finish()
     }
     fn eval_fresh(&self, q: &TemplateClaim) -> Result<E> {
         q.validate(&self.program)?;
