@@ -1115,6 +1115,12 @@ After affine extraction, compare three descriptions of the same physical
 layout with `built.lower_vspark_flat()`, `built.lower_vspark_scoped()` and
 `built.lower_vspark()`. The first places leaves directly, the second follows
 explicit groups, and the third also discovers repeated regions recursively.
+Code generation and verifier key construction use the recursive form.
+All three builders check the final graphs against the naive sparse maps,
+one image at a time. They compare the dimensions, every coefficient and
+the affine constant. A mismatch stops construction. The verifier key still
+uses the sparse entries for program identity.
+
 The overhead benchmark times reference evaluation of all eight images for
 every instance in a trace. Construction and loading are outside the timer.
 

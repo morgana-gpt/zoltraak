@@ -105,7 +105,7 @@ impl Verifier {
     pub fn decide_fresh(&self, q: &TemplateClaim) -> Result<()> {
         ensure(q.identity == self.id, "tiled coefficient program identity")?;
         require(
-            self.matrix.eval(super::Evaluation::Fresh(q))? == q.value,
+            self.matrix.eval_fresh(q)? == q.value,
             "tiled coefficient functional",
         )
     }
@@ -115,7 +115,7 @@ impl Verifier {
             "tiled accumulator key or dimension",
         )?;
         require(
-            self.matrix.eval(super::Evaluation::Point(&q.point))? == q.value,
+            self.matrix.eval(&q.point)? == q.value,
             "tiled accumulator decision",
         )
     }

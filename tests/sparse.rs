@@ -175,7 +175,7 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
 
 #[test]
 fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
-    use rcs::verifier::{Accumulator, Evaluation, VsparkMatrix};
+    use rcs::verifier::{Accumulator, VsparkMatrix};
     let built = component_registry!(mixed)
         .target(mixed::ID)
         .build(&())
@@ -194,7 +194,7 @@ fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
         ] {
             let mut q = Accumulator {
                 program_id: sparse.program_id(),
-                value: v.matrix().eval(Evaluation::Point(&point)).unwrap(),
+                value: v.matrix().eval(&point).unwrap(),
                 point,
             };
             sparse.decide_accumulator(&q).unwrap();
@@ -216,26 +216,32 @@ fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
 fn key_producer_controls_every_tensor_operation() {
     use rcs::{
         Result, Statement, Verifier,
-        verifier::{Evaluation, F128, FoldChild, Matrix, Program, VsparkMatrix, pack_frames},
+        verifier::{
+            F128, FoldChild, Matrix, Program, ProgramMatrix, TemplateClaim, VsparkMatrix,
+            pack_frames,
+        },
     };
     use std::sync::{Arc, Mutex};
     struct Traced {
         inner: VsparkMatrix,
         calls: Arc<Mutex<Vec<&'static str>>>,
     }
-    impl Matrix for Traced {
+    impl ProgramMatrix for Traced {
         fn program(&self) -> &Program {
             self.inner.program()
         }
+        fn eval_fresh(&self, q: &TemplateClaim) -> Result<E> {
+            self.calls.lock().unwrap().push("fresh");
+            self.inner.eval_fresh(q)
+        }
+    }
+    impl Matrix for Traced {
         fn support(&self) -> (&[u128], &[u128]) {
             self.inner.support()
         }
-        fn eval(&self, q: Evaluation<'_>) -> Result<E> {
-            self.calls.lock().unwrap().push(match q {
-                Evaluation::Point(_) => "point",
-                Evaluation::Fresh(_) => "fresh",
-            });
-            self.inner.eval(q)
+        fn eval(&self, point: &[E]) -> Result<E> {
+            self.calls.lock().unwrap().push("point");
+            self.inner.eval(point)
         }
         fn forward(&self, columns: &[F128]) -> Vec<F128> {
             self.calls.lock().unwrap().push("forward");

@@ -27,7 +27,9 @@ impl<'a> MatrixProduct<'a> {
         // Forward products are independent until the first sumcheck
         // challenge. Preserve transcript order when collecting their rows.
         let products = parallel::map_collect(claims.len(), |i| {
-            matrix.apply(&matrix.columns().restrict(&claims[i].column))
+            matrix
+                .op
+                .forward(&matrix.columns.restrict(&claims[i].column))
         });
         let (vectors, columns) = claims
             .into_iter()
@@ -44,7 +46,7 @@ impl<'a> MatrixProduct<'a> {
             .unzip();
         Self {
             matrix,
-            product: Product::new(matrix.rows(), vectors),
+            product: Product::new(matrix.rows, vectors),
             columns: Some(columns),
             padding: F128::ONE,
         }
@@ -76,11 +78,11 @@ impl<'a> MatrixProduct<'a> {
             for (w, row) in weights.iter_mut().zip(&self.product.vectors) {
                 w.scale *= row.weight();
             }
-            let rows = self.matrix.rows();
+            let rows = self.matrix.rows;
             let common = rows.restrict(&rows.equality(&self.product.point));
-            let values = self.matrix.transpose(&common);
+            let values = self.matrix.op.backward(&common);
             self.product = Product::new(
-                self.matrix.columns(),
+                self.matrix.columns,
                 vec![WeightedVector { values, weights }],
             );
         }
@@ -114,7 +116,7 @@ impl Verifier {
         let p = self.program();
         let prepared = self.prepared_fold();
         let t = prepared.tensor(self);
-        let k = FoldMap::Keccak(&prepared.wires);
+        let k = prepared.keccak();
         let mut tensor = Vec::new();
         let mut keccak = Vec::new();
         // Leaves all carry the same neutral opening. Keep the full ordered

@@ -15,7 +15,7 @@ pub(crate) mod accumulation;
 pub use accumulation::{FoldChild, MatrixPair};
 mod keccak;
 mod matrix;
-pub use matrix::{Evaluation, Matrix, NaiveMatrix};
+pub use matrix::{Matrix, NaiveMatrix, ProgramMatrix};
 #[cfg(feature = "prover")]
 pub use primitives::field::F128;
 mod program;
@@ -28,7 +28,7 @@ mod quadratic;
 mod rmfe;
 pub(crate) mod round_matrix;
 pub(crate) mod rs64;
-pub use round_matrix::RoundMatrixClaim;
+pub use round_matrix::{KeccakMatrix, RoundMatrixClaim};
 pub(crate) mod shape;
 mod sumcheck;
 mod tensor;
@@ -55,7 +55,7 @@ pub struct ChildObligations {
     pub keccak: Vec<RoundMatrixClaim>,
 }
 pub struct Verifier {
-    matrix: Box<dyn Matrix>,
+    matrix: Box<dyn ProgramMatrix>,
     id: Digest,
     #[cfg(feature = "prover")]
     maps: [std::sync::OnceLock<prover::PreparedMaps>; 2],
@@ -69,7 +69,7 @@ fn query(t: &mut ProofTranscript, n: usize) -> Result<Vec<E>> {
 impl Verifier {
     /// The key producer supplies the matrix once. No evaluation path can
     /// replace it, including when evaluating a fresh (unfolded) proof.
-    pub fn new(matrix: impl Matrix + 'static) -> Result<Self> {
+    pub fn new(matrix: impl ProgramMatrix + 'static) -> Result<Self> {
         let program = matrix.program();
         program.validate()?;
         let id = program.identity()?;
@@ -90,7 +90,7 @@ impl Verifier {
     pub fn vspark(built: &crate::dsl::build::BuiltProgram, profile: Profile) -> Result<Self> {
         Self::new(VsparkMatrix::new(built, profile, 3)?)
     }
-    pub fn matrix(&self) -> &dyn Matrix {
+    pub fn matrix(&self) -> &dyn ProgramMatrix {
         self.matrix.as_ref()
     }
     pub fn program(&self) -> &Program {

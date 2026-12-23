@@ -5,7 +5,7 @@
 use rcs::{
     E, Result, Verifier,
     dsl::build::Program,
-    verifier::{Accumulator, Evaluation, Profile, VsparkMatrix},
+    verifier::{Accumulator, Profile, VsparkMatrix},
 };
 use std::{hint::black_box, time::Instant};
 
@@ -49,7 +49,7 @@ fn main() -> Result<()> {
         let point: Vec<_> = (0..dim).map(|_| E::new(next(), next())).collect();
         claims.push(Accumulator {
             program_id: sparse.program_id(),
-            value: reference.matrix().eval(Evaluation::Point(&point))?,
+            value: reference.matrix().eval(&point)?,
             point,
         });
     }

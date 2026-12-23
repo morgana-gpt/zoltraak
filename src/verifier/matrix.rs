@@ -1,5 +1,5 @@
-//! Matrix selection is a key construction decision. Challenges and proofs never
-//! select a representation. Both implementations bind the same canonical program.
+//! The key producer chooses the program representation. The same linear
+//! checks also work on Keccak's fixed round matrix.
 use super::{Entry, Program, TemplateClaim, keccak, shape::ensure};
 use crate::{
     E, Result,
@@ -11,21 +11,14 @@ use primitives::field::F128;
 #[cfg(feature = "prover")]
 mod sparse;
 
-/// Point evaluations and the weighted functional emitted by a fresh proof.
-#[derive(Clone, Copy)]
-pub enum Evaluation<'a> {
-    Point(&'a [E]),
-    Fresh(&'a TemplateClaim),
-}
-
-/// The program matrix T has row coordinates (channel, output) and column
-/// coordinates (affine selector, source, component), low coordinates first.
-/// Vectors are restricted to the sorted live indices returned by support().
-/// A fresh claim can multiply its equality weights by additional factors.
+/// A linear check over a matrix T. Products accept arbitrary weights,
+/// including combinations of equality tables.
 pub trait Matrix: Send + Sync {
-    fn program(&self) -> &Program;
-    fn eval(&self, query: Evaluation<'_>) -> Result<E>;
+    /// Evaluate eq(r)ᵀ T eq(c) at the concatenated point (r, c).
+    /// Coordinates within each axis start at the least significant bit.
+    fn eval(&self, point: &[E]) -> Result<E>;
 
+    /// Sorted live row and column indices, in the order used by both products.
     #[cfg(feature = "prover")]
     fn support(&self) -> (&[u128], &[u128]);
     /// T times a vector on the live columns. The fold prover distributes
@@ -35,6 +28,14 @@ pub trait Matrix: Send + Sync {
     /// T transposed times a vector on the live rows.
     #[cfg(feature = "prover")]
     fn backward(&self, rows: &[F128]) -> Vec<F128>;
+}
+
+/// The program tensor also supports the weighted opening of a fresh proof.
+/// Its column coordinates include the affine selector, source and component.
+pub trait ProgramMatrix: Matrix {
+    fn program(&self) -> &Program;
+    /// Evaluate the channel and component weights of an unfolded proof.
+    fn eval_fresh(&self, claim: &TemplateClaim) -> Result<E>;
 }
 
 /// An explicit matrix for a key supplied as individual tensor entries.
@@ -72,8 +73,14 @@ impl NaiveMatrix {
     fn products(&self) -> &sparse::Products {
         self.products.get_or_init(|| sparse::Products::new(self))
     }
+}
 
-    fn fresh(&self, q: &TemplateClaim) -> E {
+impl ProgramMatrix for NaiveMatrix {
+    fn program(&self) -> &Program {
+        &self.program
+    }
+    fn eval_fresh(&self, q: &TemplateClaim) -> Result<E> {
+        q.validate(&self.program)?;
         let chunk = usize::from(self.program.profile.chunk_bits);
         let [native, boolean, slot, source] = [
             &q.operands.native,
@@ -96,17 +103,24 @@ impl NaiveMatrix {
             let v = w * source.at(e.column.map_or(1, |x| 2 * x as usize));
             sums[e.component as usize][op] += if e.value() == ONE { v } else { v * e.value() };
         }
-        sums.iter()
+        Ok(sums
+            .iter()
             .enumerate()
             .map(|(c, terms)| {
                 crate::transcript::dot(terms, &q.operands.scales)
                     * eq_index(&q.z0, c)
                     * eq_index(&q.z, c)
             })
-            .sum::<E>()
+            .sum::<E>())
     }
+}
 
-    fn point(&self, point: &[E]) -> E {
+impl Matrix for NaiveMatrix {
+    fn eval(&self, point: &[E]) -> Result<E> {
+        ensure(
+            point.len() == self.program.tensor_dimension(),
+            "matrix point dimension",
+        )?;
         let (op, t) = point.split_at(3);
         let (a, t) = t.split_at(self.program.output_bits as usize);
         let (u, z) = t.split_at(1 + self.program.input_bits as usize);
@@ -118,31 +132,11 @@ impl NaiveMatrix {
                 if e.value() == ONE { v } else { v * e.value() };
         }
         let op = crate::transcript::eq_kernel(op);
-        sums.iter()
+        Ok(sums
+            .iter()
             .enumerate()
             .map(|(c, v)| eq_index(z, c) * crate::transcript::dot(&op, v))
-            .sum::<E>()
-    }
-}
-
-impl Matrix for NaiveMatrix {
-    fn program(&self) -> &Program {
-        &self.program
-    }
-    fn eval(&self, query: Evaluation<'_>) -> Result<E> {
-        match query {
-            Evaluation::Point(point) => {
-                ensure(
-                    point.len() == self.program.tensor_dimension(),
-                    "matrix point dimension",
-                )?;
-                Ok(self.point(point))
-            }
-            Evaluation::Fresh(q) => {
-                q.validate(&self.program)?;
-                Ok(self.fresh(q))
-            }
-        }
+            .sum::<E>())
     }
 
     #[cfg(feature = "prover")]

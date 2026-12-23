@@ -1,5 +1,7 @@
 //! One quadratic sumcheck for both fixed matrices and every child of a node.
-use super::{Accumulator, ChildObligations, Verifier, round_matrix, sumcheck};
+use super::{
+    Accumulator, ChildObligations, KeccakMatrix, Matrix, Verifier, round_matrix, sumcheck,
+};
 use crate::transcript::{ONE, ProofTranscript, ZERO, eq_eval, eq_index};
 use crate::{Digest, E, Proof, Result, error::require};
 
@@ -85,7 +87,7 @@ impl FoldChild {
 impl MatrixPair {
     pub(super) fn decide_keccak(&self) -> Result<()> {
         require(
-            round_matrix::evaluate(&self.keccak_point) == self.keccak_value,
+            KeccakMatrix.eval(&self.keccak_point)? == self.keccak_value,
             "Keccak matrix opening",
         )
     }

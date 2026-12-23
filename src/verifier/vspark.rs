@@ -1,5 +1,5 @@
 //! One matrix for all openings of the affine DSL's eight-channel program.
-use super::{Channel, Evaluation, Matrix, Profile, Program, TemplateClaim, keccak};
+use super::{Channel, Matrix, Profile, Program, ProgramMatrix, TemplateClaim, keccak};
 use crate::{
     E, Result,
     dsl::build::{
@@ -102,8 +102,12 @@ impl VsparkMatrix {
     pub fn stats(&self) -> OpeningStats {
         self.point.stats()
     }
-
-    fn evaluate_fresh(&self, q: &TemplateClaim) -> Result<E> {
+}
+impl ProgramMatrix for VsparkMatrix {
+    fn program(&self) -> &Program {
+        &self.program
+    }
+    fn eval_fresh(&self, q: &TemplateClaim) -> Result<E> {
         let p = &self.program;
         q.validate(p)?;
         let o = &q.operands;
@@ -127,14 +131,8 @@ impl VsparkMatrix {
 }
 
 impl Matrix for VsparkMatrix {
-    fn program(&self) -> &Program {
-        &self.program
-    }
-    fn eval(&self, query: Evaluation<'_>) -> Result<E> {
-        match query {
-            Evaluation::Point(point) => self.point.evaluate(point),
-            Evaluation::Fresh(q) => self.evaluate_fresh(q),
-        }
+    fn eval(&self, point: &[E]) -> Result<E> {
+        self.point.evaluate(point)
     }
     #[cfg(feature = "prover")]
     fn support(&self) -> (&[u128], &[u128]) {

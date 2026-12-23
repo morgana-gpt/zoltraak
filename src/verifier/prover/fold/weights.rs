@@ -12,11 +12,11 @@ pub(super) struct Functional {
 impl Functional {
     pub fn point(m: FoldMap<'_>, point: &[crate::E], row_bits: usize, scale: F128) -> Self {
         let (row, column) = point.split_at(row_bits);
-        let mut row = m.rows().equality(&native_point(row));
+        let mut row = m.rows.equality(&native_point(row));
         row.scale = scale;
         Self {
             rows: vec![row],
-            column: m.columns().equality(&native_point(column)),
+            column: m.columns.equality(&native_point(column)),
         }
     }
     pub fn inherited(m: FoldMap<'_>, p: &Program, q: &Accumulator, scale: F128) -> Self {
@@ -30,7 +30,7 @@ impl Functional {
                 scale,
                 tables: vec![eq_table_serial(&native_point(&q.output[..6])), lane],
             }],
-            column: m.columns().equality(&native_point(&q.input)),
+            column: m.columns.equality(&native_point(&q.input)),
         }
     }
     pub fn fresh(m: FoldMap<'_>, p: &Program, q: &TemplateClaim, scale: F128) -> Self {
@@ -40,7 +40,7 @@ impl Functional {
                 .into_iter()
                 .chain(coordinates.iter().copied().map(native))
                 .collect();
-            let mut row = m.rows().equality(&point);
+            let mut row = m.rows.equality(&point);
             row.scale = scale;
             row.tables[0].fill(F128::ZERO);
             for op in group {
@@ -70,7 +70,7 @@ impl Functional {
                 row_weight(3..6, &operands.boolean),
                 tuple,
             ],
-            column: component_weight(m.columns(), q),
+            column: component_weight(m.columns, q),
         }
     }
 }
