@@ -153,38 +153,49 @@ impl<'a> Product<'a> {
         self.block == self.axis.blocks.len()
     }
     fn prepare(&mut self) {
-        self.pairs.clear();
         let block = &self.axis.blocks[self.block];
         let n = 1 << block.bits;
-        for v in &self.vectors {
-            // At the last block all weights multiply the same vector.
-            if self.block + 1 == self.axis.blocks.len() {
-                let mut a = vec![F128::ZERO; n];
-                for (&i, &x) in block.low.iter().zip(&v.values) {
-                    a[i] = x;
-                }
-                let mut b = vec![F128::ZERO; n];
-                for w in &v.weights {
-                    for (dst, &x) in b.iter_mut().zip(&w.tables[self.block]) {
-                        *dst += w.scale * x;
-                    }
-                }
-                self.pairs.push((a, b));
-            } else {
-                for w in &v.weights {
+        // At the last block all weights multiply the same vector.
+        if self.block + 1 == self.axis.blocks.len() {
+            self.pairs = self
+                .vectors
+                .iter()
+                .map(|v| {
                     let mut a = vec![F128::ZERO; n];
-                    for (high, range) in block.groups() {
-                        let h = w.suffix(self.block + 1, high);
-                        if h != F128::ZERO {
-                            for (&i, &x) in block.low[range.clone()].iter().zip(&v.values[range]) {
-                                a[i] += h * x;
-                            }
+                    for (&i, &x) in block.low.iter().zip(&v.values) {
+                        a[i] = x;
+                    }
+                    let mut b = vec![F128::ZERO; n];
+                    for w in &v.weights {
+                        for (dst, &x) in b.iter_mut().zip(&w.tables[self.block]) {
+                            *dst += w.scale * x;
                         }
                     }
-                    self.pairs.push((a, w.tables[self.block].clone()));
+                    (a, b)
+                })
+                .collect();
+            return;
+        }
+        // Each pair has its own accumulator. After the transpose, all the
+        // column weights read the same vector and can contract it in parallel.
+        let jobs: Vec<_> = self
+            .vectors
+            .iter()
+            .flat_map(|v| v.weights.iter().map(|w| (&v.values, w)))
+            .collect();
+        self.pairs = parallel::map_collect(jobs.len(), |j| {
+            let (values, w) = jobs[j];
+            let mut a = vec![F128::ZERO; n];
+            for (high, range) in block.groups() {
+                let h = w.suffix(self.block + 1, high);
+                if h != F128::ZERO {
+                    for (&i, &x) in block.low[range.clone()].iter().zip(&values[range]) {
+                        a[i] += h * x;
+                    }
                 }
             }
-        }
+            (a, w.tables[self.block].clone())
+        });
     }
     pub fn message(&self) -> [F128; 3] {
         let mut out = [F128::ZERO; 3];
@@ -206,12 +217,13 @@ impl<'a> Product<'a> {
             return;
         }
         let eq = eq_table_serial(&self.point[self.start..]);
-        for v in &mut self.vectors {
+        parallel::chunks_mut(&mut self.vectors, 1, |_, group| {
+            let v = &mut group[0];
             v.values = block.contract(&v.values, &eq);
             for w in &mut v.weights {
                 w.scale *= poly::dot(&w.tables[self.block], &eq);
             }
-        }
+        });
         self.block += 1;
         self.start = self.point.len();
         if !self.done() {

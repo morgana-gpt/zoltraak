@@ -23,25 +23,19 @@ impl SparseRows {
         }
         Self { offsets, terms }
     }
-    pub(super) fn apply(&self, input: &[F128]) -> Vec<F128> {
-        let mut out = vec![F128::ZERO; self.offsets.len() - 1];
-        parallel::chunks_mut(&mut out, 512, |chunk, rows| {
-            for (dst, bounds) in rows.iter_mut().zip(self.offsets[chunk * 512..].windows(2)) {
-                let mut sum = F128::ZERO;
-                for &(col, coefficient) in &self.terms[bounds[0]..bounds[1]] {
-                    let x = input[col];
-                    sum += if coefficient == F128::ONE {
-                        x
-                    } else if coefficient.c1 == 0 {
-                        x.mul_base(F64(coefficient.c0))
-                    } else {
-                        x * coefficient
-                    };
-                }
-                *dst = sum;
-            }
-        });
-        out
+    pub(super) fn dot(&self, row: usize, input: &[F128]) -> F128 {
+        let mut sum = F128::ZERO;
+        for &(col, coefficient) in &self.terms[self.offsets[row]..self.offsets[row + 1]] {
+            let x = input[col];
+            sum += if coefficient == F128::ONE {
+                x
+            } else if coefficient.c1 == 0 {
+                x.mul_base(F64(coefficient.c0))
+            } else {
+                x * coefficient
+            };
+        }
+        sum
     }
 }
 

@@ -28,7 +28,8 @@ pub trait Matrix: Send + Sync {
 
     #[cfg(feature = "prover")]
     fn support(&self) -> (&[u128], &[u128]);
-    /// T times a vector on the live columns.
+    /// T times a vector on the live columns. The fold prover distributes
+    /// these calls across workers, so each call must stay on its worker.
     #[cfg(feature = "prover")]
     fn forward(&self, columns: &[F128]) -> Vec<F128>;
     /// T transposed times a vector on the live rows.
@@ -151,11 +152,15 @@ impl Matrix for NaiveMatrix {
     }
     #[cfg(feature = "prover")]
     fn forward(&self, columns: &[F128]) -> Vec<F128> {
-        self.products().forward.apply(columns)
+        let p = self.products();
+        (0..p.rows.len())
+            .map(|i| p.forward.dot(i, columns))
+            .collect()
     }
     #[cfg(feature = "prover")]
     fn backward(&self, rows: &[F128]) -> Vec<F128> {
-        self.products().transpose.apply(rows)
+        let p = self.products();
+        parallel::map_collect(p.columns.len(), |i| p.transpose.dot(i, rows))
     }
 }
 

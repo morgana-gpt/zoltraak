@@ -24,13 +24,18 @@ struct MatrixProduct<'a> {
 }
 impl<'a> MatrixProduct<'a> {
     fn new(matrix: FoldMap<'a>, claims: Vec<Functional>) -> Self {
+        // Forward products are independent until the first sumcheck
+        // challenge. Preserve transcript order when collecting their rows.
+        let products = parallel::map_collect(claims.len(), |i| {
+            matrix.apply(&matrix.columns().restrict(&claims[i].column))
+        });
         let (vectors, columns) = claims
             .into_iter()
-            .map(|f| {
-                let rhs = matrix.columns().restrict(&f.column);
+            .zip(products)
+            .map(|(f, values)| {
                 (
                     WeightedVector {
-                        values: matrix.apply(&rhs),
+                        values,
                         weights: f.rows,
                     },
                     f.column,
