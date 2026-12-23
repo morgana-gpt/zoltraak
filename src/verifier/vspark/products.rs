@@ -6,6 +6,10 @@ use crate::K;
 use primitives::field::{F64, F128Unreduced};
 use std::ops::Range;
 
+// A transpose job owns one contiguous range of the live column vector.
+// Both directions share these local indices and the same packed row lists.
+const BLOCK: usize = 4096;
+
 struct Pack {
     rows: Range<usize>,
     columns: Range<usize>,
@@ -15,9 +19,14 @@ struct Pack {
 pub(super) struct Products {
     pub(super) rows: Vec<u128>,
     pub(super) columns: Vec<u128>,
+    blocks: Vec<ColumnBlock>,
+    outputs: Vec<usize>,
+}
+
+#[derive(Default)]
+struct ColumnBlock {
     copies: Vec<(usize, usize)>,
     packs: Vec<Pack>,
-    outputs: Vec<usize>,
     weighted: Vec<(usize, usize, F128)>,
 }
 
@@ -147,10 +156,10 @@ impl Products {
         let mut result = Self {
             rows: Vec::new(),
             outputs: Vec::new(),
+            blocks: (0..columns.len().div_ceil(BLOCK))
+                .map(|_| ColumnBlock::default())
+                .collect(),
             columns,
-            copies: Vec::new(),
-            packs: Vec::new(),
-            weighted: Vec::new(),
         };
         // Combine overlaps one row at a time. This also handles selector 1
         // landing between the first two physical columns of a packed word.
@@ -192,9 +201,11 @@ impl Products {
                 if n >= 2 {
                     packed.push((col, n, first, row));
                 } else if weight == F128::ONE {
-                    result.copies.push((row, col));
+                    result.blocks[col / BLOCK].copies.push((row, col % BLOCK));
                 } else {
-                    result.weighted.push((row, col, weight));
+                    result.blocks[col / BLOCK]
+                        .weighted
+                        .push((row, col % BLOCK, weight));
                 }
                 i += n.max(1);
             }
@@ -207,11 +218,20 @@ impl Products {
             let (col, n, first, _) = group[0];
             let start = result.outputs.len();
             result.outputs.extend(group.iter().map(|entry| entry.3));
-            result.packs.push(Pack {
-                rows: start..result.outputs.len(),
-                columns: col..col + n,
-                first,
-            });
+            // A pack can straddle a block boundary. Both pieces contribute
+            // to the same rows, with the second continuing the basis powers.
+            let mut offset = 0;
+            while offset < n {
+                let index = col + offset;
+                let local = index % BLOCK;
+                let len = (n - offset).min(BLOCK - local);
+                result.blocks[index / BLOCK].packs.push(Pack {
+                    rows: start..result.outputs.len(),
+                    columns: local..local + len,
+                    first: first + offset,
+                });
+                offset += len;
+            }
         }
         result
     }
@@ -219,6 +239,26 @@ impl Products {
     pub(super) fn forward(&self, columns: &[F128]) -> Vec<F128> {
         assert_eq!(columns.len(), self.columns.len());
         let mut out = vec![F128::ZERO; self.rows.len()];
+        for (block, input) in self.blocks.iter().zip(columns.chunks(BLOCK)) {
+            block.forward(input, &self.outputs, &mut out);
+        }
+        out
+    }
+
+    pub(super) fn backward(&self, rows: &[F128]) -> Vec<F128> {
+        assert_eq!(rows.len(), self.rows.len());
+        // The live support can span millions of columns. Initialize it in
+        // parallel as well so the first pass over the output scales with it.
+        let mut out = parallel::map_collect(self.columns.len(), |_| F128::ZERO);
+        parallel::chunks_mut(&mut out, BLOCK, |i, columns| {
+            self.blocks[i].backward(rows, &self.outputs, columns);
+        });
+        out
+    }
+}
+
+impl ColumnBlock {
+    fn forward(&self, columns: &[F128], outputs: &[usize], out: &mut [F128]) {
         for &(row, col) in &self.copies {
             out[row] += columns[col];
         }
@@ -235,24 +275,21 @@ impl Products {
                 }
             }
             let value = sum.reduce();
-            for &row in &self.outputs[pack.rows.clone()] {
+            for &row in &outputs[pack.rows.clone()] {
                 out[row] += value;
             }
         }
         for &(row, col, weight) in &self.weighted {
             out[row] += columns[col] * weight;
         }
-        out
     }
 
-    pub(super) fn backward(&self, rows: &[F128]) -> Vec<F128> {
-        assert_eq!(rows.len(), self.rows.len());
-        let mut out = vec![F128::ZERO; self.columns.len()];
+    fn backward(&self, rows: &[F128], outputs: &[usize], out: &mut [F128]) {
         for &(row, col) in &self.copies {
             out[col] += rows[row];
         }
         for pack in &self.packs {
-            let v = self.outputs[pack.rows.clone()]
+            let v = outputs[pack.rows.clone()]
                 .iter()
                 .map(|&row| rows[row])
                 .sum::<F128>();
@@ -263,7 +300,6 @@ impl Products {
         for &(row, col, weight) in &self.weighted {
             out[col] += rows[row] * weight;
         }
-        out
     }
 }
 

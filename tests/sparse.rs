@@ -282,7 +282,7 @@ fn key_producer_controls_every_tensor_operation() {
 }
 
 #[cfg(feature = "prover")]
-#[component(unconstr_inputs = [128])]
+#[component(unconstr_inputs = [128, 4224])]
 fn dense_scales(b: &mut Builder) {
     let x = b.to_wtns(b.unconstr_input(0));
     let scaled = b.field_scale(x, E::new(u64::MAX - 1, 0x9ab3_7fc2_d701_8e6b));
@@ -291,6 +291,12 @@ fn dense_scales(b: &mut Builder) {
     b.left(&[prefix, scaled]);
     b.left(&[scaled, v]);
     b.right(&[v, x]);
+    // The affine constant takes one slot in the sorted live support.
+    // A word in this repeated input then straddles column 4096.
+    let wide = b.to_wtns(b.unconstr_input(1));
+    b.left(&[wide]);
+    b.right(&[wide]);
+    b.left(&[prefix, wide]);
 }
 
 #[cfg(feature = "prover")]
