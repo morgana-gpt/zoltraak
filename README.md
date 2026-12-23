@@ -9,6 +9,8 @@ runtime uses generic constants to choose storage for each integer width.
 
 ## Current layout
 
+[Source-linked lifecycle diagrams](docs/review/README.md) trace compilation, witness generation, key construction, proving and verification.
+
 RCS proves Boolean and field constraints with one optional Keccak-f[1600]
 component. Applications supply public tuples on either side of the
 [permutation](docs/protocol.txt) to express calls, read-once inputs and RAM

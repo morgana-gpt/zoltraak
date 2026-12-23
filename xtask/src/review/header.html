@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoltraak · Compiler passes and execution</title><style>
+body{margin:auto;max-width:1080px;padding:0 4vw 5rem;background:#fbfcfa;color:#172f40;font:16px/1.55 system-ui}
+nav{position:sticky;top:0;background:#fbfcfaf5;padding:15px 0;border-bottom:1px solid #cad7d8;display:flex;gap:1.6em;overflow:auto;white-space:nowrap;z-index:1}
+a{color:#00675f;text-underline-offset:3px}nav a{text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+h1,h2{letter-spacing:-.04em;line-height:1.15;font-size:clamp(32px,5vw,52px);margin:26px 0 12px}h2{font-size:36px}h3{margin-top:2em}
+section{scroll-margin-top:70px;border-top:1px solid #cad7d8;margin-top:4rem}p{max-width:86ch}
+table{border-collapse:collapse;width:100%;font-size:14px}td{padding:10px;border-bottom:1px solid #dae3e1;vertical-align:top;overflow-wrap:anywhere}tr:first-child{font-weight:bold;background:#edf3f2}
+.scroll{overflow:auto;margin:24px 0;background:white;border:1px solid #dae3e1;border-radius:10px}
+svg{display:block;font:14px system-ui;fill:#163e58}.scroll svg a:hover rect,.scroll svg a:focus rect{opacity:.13}svg a:hover text{text-decoration:underline}
+.grid{display:grid;grid-template-columns:170px repeat(7,1fr);min-width:790px;gap:7px;padding:22px;font-size:14px;align-items:center}
+.grid b{text-align:center}.grid a{display:contents}.grid i{background:#16786c;height:16px;border-radius:4px}.grid a:hover i{background:#d88a30}
+.figure{overflow:auto;margin:22px 0;border:1px solid #dce5ea;border-radius:14px;background:white}.figure svg{width:100%;min-width:750px;height:auto}.figure a:hover rect,.figure a:focus rect{stroke-width:2;stroke-opacity:1}.figure a:hover path{stroke:#13755d}.figure a:hover text{text-decoration:none}small{color:#506874;letter-spacing:.08em}code{background:#eef2f2}
+.typeIndex{padding:12px 20px;background:white;border:1px solid #dae3e1;border-radius:12px}.typeIndex div{display:flex;gap:8px 16px;flex-wrap:wrap;padding:10px 0}.typeIndex b{width:100%;font-size:14px}.typeIndex a{font:14px monospace}.back{float:right;font-size:14px;font-weight:400}h3[id]{scroll-margin-top:78px}h3:target{background:#dcf4ed}#fields td:first-child{width:19%}#fields td:nth-child(2){width:32%}.rust{background:#eef4f5;padding:20px;overflow:auto;line-height:1.7;border-left:4px solid #08735f}#pipeline{margin-top:1em}
+</style>

@@ -1,0 +1,25 @@
+{
+  "lowering": [
+    ["ExecutionPlan", "add_word.ir.txt", "ExecutionPlan {"],
+    ["Applications", "add_word.ir.txt", "applications: ["],
+    ["Gate row", "add_word.ir.txt", "rows: ["],
+    ["Formulas", "arithmetic-wg1-witness/src/matrices.rs", "program::add_word"],
+    ["Dictionary", "arithmetic-wg1-witness/src/vspark.rs", "// Matrix 3"],
+    ["Kernel", "arithmetic-affine-kernels", "pub fn kernel_0("],
+    ["WG1", "arithmetic-wg1-witness", "fn pure_0("],
+    ["WG2", "arithmetic-wg2-witness", "fn write_0("]
+  ],
+  "kernels": [
+    ["Split wrapper", "left_shift-affine-kernels", "pub fn kernel_0("],
+    ["Broadcast wrapper", "left_shift-affine-kernels", "pub fn kernel_1("],
+    ["Writer", "left_shift-wg2-witness", "kernel_0(&v11)"]
+  ],
+  "wg1": [
+    ["RAM tasklet", "ram-wg1-witness", "fn tasklet_1("],
+    ["XMSS visitor", "xmss-wg1-witness", "fn visit_0("]
+  ],
+  "wg2": [
+    ["Writer signature", "arithmetic-wg2-witness", "fn write_3("],
+    ["Packed word", "arithmetic-wg2-witness", "w[0].write(v0[0] & 7u64 | ((v1[0] & 7u64) << 4) | ((v19"]
+  ]
+}

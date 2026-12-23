@@ -1,5 +1,6 @@
 //! Discover programs without linking them into xtask. Cargo compiles the same
 //! driver against just the selected program and its transitive dependencies.
+mod review;
 use std::{
     env,
     fs::{self, File},
@@ -35,8 +36,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let names = programs(root)?;
     let mut args = env::args().skip(1);
-    let usage = format!("Usage: cargo xtask codegen [{}]", names.join("|"));
+    let usage = format!(
+        "Usage: cargo xtask review-docs\n       cargo xtask codegen [{}]",
+        names.join("|")
+    );
     let selected = match (args.next().as_deref(), args.next(), args.next()) {
+        (Some("review-docs"), None, None) => return review::run(root),
         (Some("codegen"), None, None) => names,
         (Some("codegen"), Some(name), None) if names.contains(&name) => vec![name],
         (Some("codegen"), Some(name), None) => {

@@ -2,6 +2,7 @@
 !/README.md
 !/src/dsl/README.md
 !/docs/benchmarks/recursion-components.md
+!/docs/review/*.md
 /leanVM/
 /lean_model/.lake/
 **/target/
