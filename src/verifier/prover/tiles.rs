@@ -14,23 +14,12 @@ struct Piece {
     point: Vec<F128>,
     scale: F128,
 }
-fn pieces(s: &Shape, v: View, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
+fn pieces(s: &Shape, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
     use crate::verifier::prover::eq_index;
     let mut out = vec![];
-    // On the six bit coordinates k, scale * eq(point, k) equals X^k.
-    // These tile selectors reconstruct native words inside the same bit opening.
-    let basis = if v == View::Word {
-        std::array::from_fn::<_, 6, _>(|i| {
-            let x = F64(tiling::basis_power(i));
-            F128::from(x * (F64::ONE + x).inv())
-        })
-        .to_vec()
-    } else {
-        vec![]
-    };
     for &(r, w) in queries {
         let (x, y, z) = (native_point(&r.a), native_point(&r.y), native_point(&r.z));
-        for t in s.header.tiles.iter().filter(|t| s.tile_view(t) == v) {
+        for t in &s.header.tiles {
             let c = t.component as usize;
             let a = usize::from(t.local.free_bits);
             let b = usize::from(t.instance_bits);
@@ -47,13 +36,9 @@ fn pieces(s: &Shape, v: View, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
                     point: if s.program.whole_word(t) {
                         [&x[..6], &y[..b], &x[6..a]].concat()
                     } else {
-                        [&basis[..], &y[..b], &x[..a]].concat()
+                        [&y[..b], &x[..a]].concat()
                     },
-                    scale: if v == View::Word {
-                        weight.mul_base(F64(u64::MAX))
-                    } else {
-                        weight
-                    },
+                    scale: weight,
                 });
             }
         }
@@ -164,8 +149,7 @@ pub(super) fn claims(
             .flatten()
             .map(|(r, _)| (r, ps.sample())),
     );
-    let mut tiles = pieces(s, View::Word, &q[..1]);
-    tiles.extend(pieces(s, View::Bit, &q));
+    let tiles = pieces(s, &q);
     // Keep the six-bit window for short or heavily fragmented commitments.
     // The wider window projects 256 field elements per piece.
     let claim = if width >= 2 && stack.len() / 256 >= tiles.len().max(1) {

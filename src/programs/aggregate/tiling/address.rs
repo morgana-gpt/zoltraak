@@ -1,10 +1,10 @@
-use super::{W, lengths};
-use crate::E;
-use crate::description::WordSource;
 use super::super::{
     field::{Builder, Expr, encode},
     fold::Layout,
 };
+use super::{W, lengths};
+use crate::E;
+use crate::description::WordSource;
 
 // A chunk of W coordinates uses one-based heap indices below 2^(W+1).
 pub(super) const INDEX_BITS: usize = W + 1;
@@ -75,15 +75,13 @@ pub(in super::super) fn pack(
     header: &crate::verifier::Header,
     tile: &crate::verifier::Tile,
     count: u32,
-    view: crate::verifier::View,
 ) -> Vec<u64> {
-    use crate::verifier::{View, shape::offset};
+    use crate::verifier::shape::offset;
     let a = usize::from(tile.local.free_bits);
     let b = usize::from(tile.instance_bits);
     let d = usize::from(header.word_bits) + 6;
-    let shift = 6 * usize::from(view == View::Word);
     let widths = [l.x, usize::from(header.instance_bits), l.z, d];
-    let free = [a, b, 0, a + b + shift];
+    let free = [a, b, 0, a + b];
     let offsets = [
         tile.local.offset,
         offset(u64::from(count), b),

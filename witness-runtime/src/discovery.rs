@@ -668,7 +668,7 @@ impl<'out, M> Scheduler<'out, M> {
     ) -> Vec<Instance> {
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let run = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
             .unwrap();
         assert_eq!(plans.len(), metadata.len());
         assert_eq!(

@@ -14,7 +14,7 @@ fn heap_address_is_bound_to_the_aligned_suffix() {
         [Selected(&width), Fixed(0), Fixed(0), Fixed(0)],
         [Selected(&free), Fixed(0), Fixed(0), Fixed(0)],
     );
-    let mut assembly = Assembly::new();
+    let mut assembly = Assembly::default();
     let kernel = assembly.add(b.finish(None, packed));
     let program = assembly.finish();
     // Include both suffix boundaries, a partial chunk and the largest heap index.
@@ -49,11 +49,11 @@ fn inline_cell_counters_must_advance_without_wraparound() {
         word_bits: 8,
         gamma: 192,
     };
-    let mut assembly = Assembly::new();
+    let mut assembly = Assembly::default();
     let kernel = assembly.add(tile::definition(layout, tile::Kind::Bit));
     let program = assembly.finish();
     let chunks = address::chunks(layout).count();
-    let inputs = 4 + chunks.div_ceil(address::PER_WORD) + 8;
+    let inputs = 4 + chunks.div_ceil(address::PER_WORD) + 6;
     for (prev, next, valid) in [
         (0, 1, true),
         (u32::MAX - 1, u32::MAX, true),

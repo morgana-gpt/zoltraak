@@ -1,6 +1,6 @@
 use super::*;
 use crate::verifier::prover::{Wg2, wg2_frames};
-use crate::verifier::{FoldChild, prover::pack_recursive_frames};
+use crate::verifier::{FoldChild, Header, prover::pack_recursive_frames};
 mod scheduled;
 mod witness;
 
@@ -47,8 +47,10 @@ impl AggregateProgram {
         prepared: &PreparedChildren,
         wg2: Wg2<'_>,
     ) -> Result<NodeProof> {
-        if wg2.components.len() != partition::ROOT {
-            return Err(Error::Statement("recursive WG2 prefix length"));
+        if wg2.components.len() != partition::ROOT
+            || prepared.execution_frames.len() != self.verifier.program().components.len()
+        {
+            return Err(Error::Statement("recursive WG2 component count"));
         }
         let recursive = self
             .images

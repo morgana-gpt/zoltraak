@@ -11,9 +11,7 @@ use crate::{
 use WordSource::{Constant as C, Witness as W};
 #[path = "field/witness.rs"]
 mod witness;
-#[cfg(feature = "prover")]
-pub(super) use witness::Request;
-pub(super) use witness::{Assembly, Kernel};
+pub(super) use witness::*;
 
 pub(super) struct Definition {
     component: BuiltComponent,
@@ -419,7 +417,7 @@ mod tests {
             let flags = table(&mut b, &W(0), n);
             assert!(flags.iter().all(|flag| b.bit(flag)));
             let outputs = flags.into_iter().map(|flag| b.base(flag)).collect();
-            let mut assembly = Assembly::new();
+            let mut assembly = Assembly::default();
             let kernel = assembly.add(b.finish(None, outputs));
             let program = assembly.finish();
             let component = &program.components[1];
@@ -450,7 +448,7 @@ mod tests {
         let bit = Expr::word(&b.slice(&W(0), 0, 1));
         let field = Expr::pair(&[W(1), W(2)]);
         let terms = b.eq_table(&[bit, field]);
-        let mut assembly = Assembly::new();
+        let mut assembly = Assembly::default();
         let outputs = packed(&mut b, &terms);
         let kernel = assembly.add(b.finish(None, outputs));
         for i in [0, 1] {
@@ -485,7 +483,7 @@ mod tests {
     #[test]
     fn runtime_images_match_the_affine_declaration() {
         use crate::dsl::build::{Image, images::FrameImages};
-        let mut assembly = Assembly::new();
+        let mut assembly = Assembly::default();
         let mut b = Builder::new(3, 0);
         let w = wires(0, 3);
         let field = Expr::pair(&w[..2]);
@@ -526,4 +524,23 @@ mod tests {
         assert_eq!(v.images.permutation[0].as_ref(), expected(Image::Left));
         assert_eq!(v.images.permutation[1].as_ref(), expected(Image::Right));
     }
+}
+
+#[cfg(feature = "prover")]
+pub(super) fn permutation_frame(
+    out: &mut [Vec<Vec<u64>>],
+    id: usize,
+    args: &[u64],
+) -> crate::Result<Vec<u64>> {
+    use crate::Error;
+    if id != super::partition::PERM {
+        return Err(Error::Statement("unexpected recursive permutation call"));
+    }
+    let input: [u64; 25] = args
+        .try_into()
+        .map_err(|_| Error::Statement("permutation input"))?;
+    let mut value = input;
+    keccak256::keccak_f(&mut value);
+    out[id].push([value, input].concat());
+    Ok(value.to_vec())
 }

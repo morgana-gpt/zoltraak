@@ -33,42 +33,11 @@ impl Default for Profile {
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum View {
-    Word,
-    Bit,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Component {
-    pub view: View,
-    /// In a mixed frame, the first N packed words supply bit columns; the rest supply native columns.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub boolean_words: Option<u32>,
     /// The unique callable Keccak-f component commits 25 lanes each for input, midpoint and output.
     pub keccak: bool,
     pub slots: [u32; 2],
-}
-impl Component {
-    pub(crate) fn bit_end(&self, width: usize) -> u64 {
-        self.boolean_words.map_or_else(
-            || {
-                if self.view == View::Bit {
-                    1u64 << width
-                } else {
-                    0
-                }
-            },
-            |n| u64::from(n) * 64,
-        )
-    }
-    pub(crate) fn view_at(&self, x: u64) -> View {
-        self.boolean_words.map_or(self.view, |n| {
-            if x < u64::from(n) * 64 {
-                View::Bit
-            } else {
-                View::Word
-            }
-        })
-    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[repr(u8)]
@@ -172,17 +141,7 @@ impl Program {
         )?;
         for c in &self.components {
             ensure(
-                c.boolean_words.is_none_or(|n| {
-                    !c.keccak && c.view == View::Bit && u64::from(n) * 64 <= 1u64 << self.input_bits
-                }),
-                "mixed component layout",
-            )?;
-            ensure(
-                !c.keccak
-                    || (c.view == View::Bit
-                        && self.input_bits >= 13
-                        && c.slots == [0, 1]
-                        && self.tuple_words >= 52),
+                !c.keccak || (self.input_bits >= 13 && c.slots == [0, 1] && self.tuple_words >= 52),
                 "callable Keccak component shape",
             )?;
         }
@@ -204,16 +163,10 @@ impl Program {
             )?;
             ensure(!c.keccak, "Keccak component has fixed gates and call port")?;
             match e.channel {
-                Channel::A | Channel::B | Channel::C => ensure(
-                    c.view == View::Word || c.boolean_words.is_some(),
-                    "native channel component",
-                )?,
+                Channel::A | Channel::B | Channel::C => {}
                 Channel::BitA | Channel::BitB | Channel::BitC => {
                     ensure(
-                        c.view == View::Bit
-                            && e.column
-                                .is_none_or(|x| c.view_at(u64::from(x)) == View::Bit)
-                            && (e.value() == ZERO || e.value() == ONE),
+                        e.value() == ZERO || e.value() == ONE,
                         "Boolean channel coefficient",
                     )?;
                 }
@@ -337,15 +290,12 @@ impl<'a> Shape<'a> {
                 .get(c)
                 .ok_or(Error::Statement("tiled source component"))?;
             tile.local.validate(usize::from(program.input_bits))?;
-            let last = tile.local.offset + ((1u64 << tile.local.free_bits) - 1);
-            let view = component.view_at(tile.local.offset);
-            ensure(component.view_at(last) == view, "tiled source view")?;
             let b = usize::from(tile.instance_bits);
             ensure(
                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,
                 "noncanonical tiled instance block",
             )?;
-            if program.components[c].keccak {
+            if component.keccak {
                 let end = tile.local.offset + (1u64 << tile.local.free_bits);
                 // The gaps zero-extend each 1600-bit state to its 11-bit wire axis.
                 ensure(
@@ -360,7 +310,7 @@ impl<'a> Shape<'a> {
             let free_bits = tile
                 .local
                 .free_bits
-                .checked_add(tile.instance_bits + 6 * u8::from(view == View::Word))
+                .checked_add(tile.instance_bits)
                 .ok_or(Error::Statement("tiled source width"))?;
             Interval {
                 offset: tile.source_offset,

@@ -6,14 +6,12 @@ use super::{
 
 #[derive(Clone, Copy)]
 pub(super) enum Kind {
-    Word,
     Bit,
     Keccak,
 }
 impl Kind {
     fn queries(self) -> &'static [usize] {
         match self {
-            Self::Word => &[0],
             Self::Bit => &[0],
             Self::Keccak => &[0, 1, 2],
         }
@@ -21,7 +19,6 @@ impl Kind {
     #[cfg(feature = "prover")]
     pub(super) fn id(self) -> usize {
         match self {
-            Self::Word => super::WORD_TILE,
             Self::Bit => super::BIT_TILE,
             Self::Keccak => super::KECCAK_TILE,
         }
@@ -33,14 +30,13 @@ use crate::{description::WordSource::Constant as C, transcript::ONE};
 
 pub(super) fn definition(l: Layout, kind: Kind) -> Definition {
     let descriptor = 4 + address::chunks(l).count().div_ceil(PER_WORD);
-    let mut b = Builder::new(descriptor + 8, 8);
-    let w = wires(0, descriptor + 8);
-    let view = usize::from(!matches!(kind, Kind::Word));
+    let mut b = Builder::new(descriptor + 6, 6);
+    let w = wires(0, descriptor + 6);
     b.right.push(port(
         ADMISSIBLE,
         &[
             &w[..2],
-            &[C(view as u64), C(matches!(kind, Kind::Keccak) as u64)],
+            &[C(matches!(kind, Kind::Keccak) as u64)],
             &w[2..descriptor],
         ],
     ));
@@ -60,11 +56,7 @@ pub(super) fn definition(l: Layout, kind: Kind) -> Definition {
     let h = w[2].clone();
     let a = w[3].clone();
     match kind {
-        Kind::Word => {
-            let row = b.add32(&h, &C(6));
-            keys.extend([[C(4), C(6), h], [C(5), row, a], [C(6), C(0), C(0)]]);
-        }
-        Kind::Bit => keys.extend([[C(5), C(0), C(6)], [C(4), C(6), h.clone()], [C(7), h, a]]),
+        Kind::Bit => keys.extend([[C(5), C(0), C(6)], [C(4), C(6), h.clone()], [C(6), h, a]]),
         Kind::Keccak => keys.extend([[C(4), C(0), h.clone()], [C(5), h, a]]),
     }
     for &query in kind.queries() {
@@ -87,7 +79,6 @@ pub(super) fn definition(l: Layout, kind: Kind) -> Definition {
         let slot = &mut sums[2 * query..2 * query + 2];
         slot.clone_from_slice(&b.field(Expr::pair(slot).add(&product)));
     }
-    sums[6 + view] = C(1);
     let next = b.increment(&w[1]);
     b.left.push(port(CURSOR, &[&[w[0].clone(), next], &sums]));
     b.finish(None, sums)
@@ -112,8 +103,7 @@ pub(super) fn witness(
             [q, axis, j, addr as usize]
         });
         let prefixes: &[_] = match kind {
-            Kind::Word => &[[q, 4, 6, h], [q, 5, h + 6, a], [q, 6, 0, 0]],
-            Kind::Bit => &[[q, 5, 0, 6], [q, 4, 6, h], [q, 7, h, a]],
+            Kind::Bit => &[[q, 5, 0, 6], [q, 4, 6, h], [q, 6, h, a]],
             Kind::Keccak => &[[q, 4, 0, h], [q, 5, h, a]],
         };
         for key in chunks.chain(prefixes.iter().copied()) {

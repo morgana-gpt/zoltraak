@@ -33,9 +33,6 @@ pub(crate) mod shape;
 mod sumcheck;
 mod tensor;
 mod tiling;
-pub(crate) use tiling::basis_power;
-#[cfg(feature = "prover")]
-pub(crate) use tiling::word_basis as tiling_basis;
 mod vspark;
 pub use vspark::VsparkMatrix;
 #[cfg(feature = "prover")]
@@ -48,7 +45,7 @@ use crate::{
 };
 use shape::Shape;
 pub use shape::{
-    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, Tile, View,
+    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, Tile,
 };
 pub use tensor::{Accumulator, TemplateClaim};
 use tiling::LocalPoint;
@@ -61,7 +58,7 @@ pub struct Verifier {
     matrix: Box<dyn Matrix>,
     id: Digest,
     #[cfg(feature = "prover")]
-    maps: [std::sync::OnceLock<prover::PreparedMaps>;2],
+    maps: [std::sync::OnceLock<prover::PreparedMaps>; 2],
     #[cfg(feature = "prover")]
     fold_axes: std::sync::OnceLock<prover::FoldAxes>,
 }
@@ -272,8 +269,7 @@ fn close(
         .collect::<Vec<_>>();
     if s.header.tiles.is_empty() {
         require(p == crate::transcript::ZERO, "empty initial tiling")?;
-    }
-    if !extra.is_empty() && !s.header.tiles.iter().any(|tile| s.tile_is_bit(tile)) {
+
         require(
             extra.iter().all(|(_, v, _)| *v == crate::transcript::ZERO),
             "empty Keccak bit witness",
@@ -292,10 +288,10 @@ fn close(
         }
     };
     let (low, words) = open.point.split_at(6);
-    let mut weight = s.initial(r, &open.point, false);
+    let mut weight = s.initial(r, &open.point);
     record(0, r, &open.point, weight);
     for (i, (q, _, mix)) in extra.iter().enumerate() {
-        let value = s.initial(q, &open.point, true);
+        let value = s.initial(q, &open.point);
         record(i + 1, q, &open.point, value);
         weight += *mix * value;
     }

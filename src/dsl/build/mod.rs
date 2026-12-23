@@ -212,7 +212,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
         assert_eq!(field_bits, 128, "unsupported field encoding");
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let owner = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
             .unwrap();
         let mut b = Self {
             active_scope: 0,

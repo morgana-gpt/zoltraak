@@ -290,20 +290,22 @@ fn two_component(
     backend: BooleanBackend,
 ) -> (verifier::Verifier, Statement, verifier::Header, Vec<u64>) {
     use rcs::description::{AffineBit, FieldAffine, Layer, Relation, WordSource::*};
-    let coefficient = [23, 17];
+    // The all-zero suffix and a word with bit 63 set are both valid.
+    // Check (23 + 17u) w (w + value) = 0 against the same bits as the calls.
+    let value = (1u64 << 63) | 111;
     let x = FieldAffine {
-        constant: [3, 12],
-        terms: vec![(0, coefficient)],
+        constant: [0, 0],
+        terms: vec![(0, [23, 17])],
     };
-    let one = FieldAffine {
-        constant: [1, 0],
-        terms: vec![],
+    let y = FieldAffine {
+        constant: [value, 0],
+        terms: vec![(0, [1, 0])],
     };
     let child = vec![Constant(0), Constant(1), Witness(0)];
     let caller = rcs::Component {
         witness_words: 1,
         relation: Relation::FieldR1cs {
-            rows: vec![[x.clone(), one, x]],
+            rows: vec![[x, y, FieldAffine::default()]],
         },
         left: vec![child.clone(); 17],
         right: vec![vec![Constant(0), Constant(0), Witness(0)]],
@@ -332,13 +334,13 @@ fn two_component(
         },
     )
     .unwrap();
-    let st = entry_statement(vec![1, 17], vec![111]);
-    let (header, words) = pack_frames(&p, &[vec![vec![111]], vec![vec![111]; 17]]).unwrap();
+    let st = entry_statement(vec![1, 17], vec![value]);
+    let (header, words) = pack_frames(&p, &[vec![vec![value]], vec![vec![value]; 17]]).unwrap();
     (verifier::Verifier::naive(p).unwrap(), st, header, words)
 }
 
 #[test]
-fn mixed_views_batched_rounds_and_accumulation() {
+fn field_and_boolean_gates_share_bit_columns_in_batched_rounds_and_accumulation() {
     for backend in [
         BooleanBackend::Ordinary,
         BooleanBackend::Rmfe16,
@@ -365,6 +367,15 @@ fn mixed_views_batched_rounds_and_accumulation() {
         wrong.left[0][2] ^= 1;
         let bad = v.prove(&wrong, &h, &w).unwrap();
         assert!(v.verify(&wrong, &h, &bad).is_err());
+        // Match every call and public tuple while violating only the field row.
+        let mut wrong = st.clone();
+        wrong.left[0][2] ^= 1 << 63;
+        let x = wrong.left[0][2];
+        let (header, words) =
+            pack_frames(v.program(), &[vec![vec![x]], vec![vec![x]; 17]]).unwrap();
+        let bad = v.prove(&wrong, &header, &words).unwrap();
+        assert!(v.verify(&wrong, &header, &bad).is_err());
+
         let mut overlap = h.clone();
         overlap.tiles.extend_from_slice(&h.tiles[..1]);
         overlap.tiles.extend_from_slice(&h.tiles[..1]);
@@ -374,9 +385,9 @@ fn mixed_views_batched_rounds_and_accumulation() {
 }
 
 #[test]
-fn both_views_can_read_the_unwritten_zero_suffix() {
+fn field_and_boolean_components_read_the_unwritten_zero_suffix() {
     let (v, mut st, mut h, words) = two_component(BooleanBackend::Rmfe16);
-    // Both views open across many absent WHIR lanes, with a live prefix shorter than one lane.
+    // Both components open across absent WHIR lanes with less than one live lane.
     h.word_bits = 16;
     for live in [words.as_slice(), &[]] {
         if live.is_empty() {
@@ -402,7 +413,7 @@ fn both_views_can_read_the_unwritten_zero_suffix() {
 }
 
 #[test]
-fn overlapping_tiles_add_in_each_view_of_the_shared_opening() {
+fn overlapping_tiles_add_in_the_shared_opening() {
     let (key, st, mut header, words) = two_component(BooleanBackend::Rmfe16);
     let repeated = header.tiles.clone();
     header.tiles.extend(repeated.iter().copied());
@@ -415,15 +426,13 @@ fn overlapping_tiles_add_in_each_view_of_the_shared_opening() {
 
 #[test]
 fn initial_support_includes_affine_only_components() {
-    use verifier::{Channel, Component, Entry, Program, View};
+    use verifier::{Channel, Component, Entry, Program};
     let p = Program {
         profile: Profile::default(),
         input_bits: 0,
         output_bits: 6,
         tuple_words: 2,
         components: vec![Component {
-            boolean_words: None,
-            view: View::Word,
             keccak: false,
             slots: [0, 1],
         }],
@@ -509,15 +518,13 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
 
 #[test]
 fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
-    use verifier::{Channel, Component, Entry, Header, Interval, Program, Tile, View};
+    use verifier::{Channel, Component, Entry, Header, Interval, Program, Tile};
     let p = Program {
         profile: Profile::default(),
         input_bits: 1,
         output_bits: 6,
         tuple_words: 3,
         components: vec![Component {
-            boolean_words: None,
-            view: View::Bit,
             keccak: false,
             slots: [0, 1],
         }],

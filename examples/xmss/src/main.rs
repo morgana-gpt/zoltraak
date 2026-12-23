@@ -13,8 +13,6 @@ struct Case {
 }
 
 enum Mode {
-    #[cfg(feature = "legacy-xmss")]
-    Legacy,
     Fresh,
     Reuse(Box<WitnessGenerator>),
 }
@@ -22,8 +20,6 @@ enum Mode {
 impl Mode {
     fn name(&self) -> &'static str {
         match self {
-            #[cfg(feature = "legacy-xmss")]
-            Self::Legacy => "legacy",
             Self::Fresh => "xmss",
             Self::Reuse(_) => "xmss-reuse",
         }
@@ -42,11 +38,6 @@ fn cases() -> Result<Vec<Case>> {
             key: verifier(profile)?,
             mode: Mode::Fresh,
         });
-        #[cfg(feature = "legacy-xmss")]
-        cases.push(Case {
-            key: legacy_xmss::verifier(profile)?,
-            mode: Mode::Legacy,
-        });
         if boolean == Rs64Component && std::env::var("XMSS_REUSE").as_deref() == Ok("1") {
             cases.push(Case {
                 key: verifier(profile)?,
@@ -61,38 +52,26 @@ fn run(case: &mut Case, inputs: &[Input], threads: usize, trial: usize) -> Resul
     let start = Instant::now();
     let key = &case.key;
     let p = key.program();
-    let mut fresh = None;
-    let (st, (h, words), generated, writer) = match &mut case.mode {
-        #[cfg(feature = "legacy-xmss")]
-        Mode::Legacy => {
-            let inputs: Vec<_> = inputs.iter().map(|(c, s)| (c.words(), s)).collect();
-            let (st, frames) = legacy_xmss::witness(&inputs)?;
-            let generated = Instant::now();
-            let packed = rcs::verifier::pack_frames(p, &frames)?;
-            (st, packed, generated, None)
-        }
-        mode => {
-            let w = match mode {
-                Mode::Reuse(g) => g.generate(inputs, threads),
-                _ => fresh.insert(witness(inputs, threads)),
-            };
-            let counts = w.components.map(|c| u32::try_from(c.count).unwrap());
-            let st = statement(inputs.iter().map(|(c, _)| c.clone()), counts.to_vec());
-            let generated = Instant::now();
-            let packed = pack_wg2(p, &w.components, &w.images.witness)?;
-            (st, packed, generated, Some(w))
+    let fresh;
+    let w = match &mut case.mode {
+        Mode::Reuse(g) => g.generate(inputs, threads),
+        Mode::Fresh => {
+            fresh = witness(inputs, threads);
+            &fresh
         }
     };
+    let counts = w.components.map(|c| u32::try_from(c.count).unwrap());
+    let st = statement(inputs.iter().map(|(c, _)| c.clone()), counts.to_vec());
+    let generated = Instant::now();
+    let (h, words) = pack_wg2(p, &w.components, &w.images.witness)?;
     let packed = Instant::now();
     assert_eq!(*st.counts.last().unwrap() as usize, 100 * inputs.len());
     let len = words.len();
-    let proof = match writer {
-        Some(w) if p.profile.boolean == BooleanBackend::Rs64Component => {
-            key.prove_wg2(&st, &h, words, xmss::images(w))?
-        }
-        _ => key.prove_owned(&st, &h, words)?,
+    let proof = if p.profile.boolean == BooleanBackend::Rs64Component {
+        key.prove_wg2(&st, &h, words, xmss::images(w))?
+    } else {
+        key.prove_owned(&st, &h, words)?
     };
-    drop(fresh);
     let proved = Instant::now();
     let tensor = key.verify_core(&st, &h, &proof)?;
     let reduced = Instant::now();

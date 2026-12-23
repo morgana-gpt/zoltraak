@@ -69,11 +69,7 @@ impl<'a> Wg2<'a> {
                 continue;
             }
             shape::ensure(
-                spec.view == View::Bit
-                    && spec
-                        .boolean_words
-                        .is_none_or(|n| n as usize == stride.witness)
-                    && stride.witness <= (1usize << s.x()) / 64
+                stride.witness <= (1usize << s.x()) / 64
                     && stride.boolean <= (1usize << s.a()) / 64
                     && stride.field % 2 == 0
                     && stride.field / 2 <= 1usize << s.a()

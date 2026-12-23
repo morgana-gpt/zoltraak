@@ -119,16 +119,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "legacy-xmss"
-version = "0.1.0"
-dependencies = [
- "experimental_parallel",
- "lean_xmss",
- "rcs",
- "zoltraak-witness-runtime",
-]
-
-[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -348,7 +338,6 @@ dependencies = [
  "allocator",
  "experimental_parallel",
  "lean_xmss",
- "legacy-xmss",
  "rcs",
  "tracing-subscriber",
  "xmss-program",

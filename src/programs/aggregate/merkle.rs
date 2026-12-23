@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn repeated_row_authentication_strictly_increases_rank_even_at_the_word_boundary() {
-        let mut assembly = Assembly::new();
+        let mut assembly = Assembly::default();
         let kernel = assembly.add(fork());
         let program = assembly.finish();
         let declaration = program.components[1].declaration();

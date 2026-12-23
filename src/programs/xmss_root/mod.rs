@@ -9,7 +9,10 @@
 const DIRECT: bool = true;
 pub const FAN_IN: usize = 16;
 pub const CHILD_LOG_INV_RATE: usize = 1;
-pub type Claim = [u64; 8];
+use super::node::public_input;
+pub use super::node::{Claim, NodeProof};
+#[cfg(feature = "prover")]
+use field::permutation_frame;
 /// The standalone registry starts with the four WOTS chain entries.
 const ENTRY: u32 = 4;
 mod child;
@@ -42,16 +45,9 @@ mod transcript;
 mod whir;
 
 use crate::{
-    Digest, Error, Proof, Result, Statement, Verifier,
+    Error, Proof, Result, Statement, Verifier,
     verifier::{Header, MatrixPair, Profile},
 };
-#[derive(Clone)]
-pub struct NodeProof {
-    pub statement: Statement,
-    pub header: Header,
-    pub proof: Proof,
-}
-
 /// The inner claim is part of the public statement of the root proof.
 #[derive(Clone)]
 pub struct RootProof {
@@ -84,36 +80,6 @@ pub struct XmssRoot {
     whir: whir::Opening,
 }
 
-#[cfg(feature = "prover")]
-fn permutation_frame(out: &mut [Vec<Vec<u64>>], id: usize, args: &[u64]) -> Result<Vec<u64>> {
-    if id != partition::PERM {
-        return Err(Error::Statement("unexpected recursive permutation call"));
-    }
-    let input: [u64; 25] = args
-        .try_into()
-        .map_err(|_| Error::Statement("permutation input"))?;
-    let mut value = input;
-    keccak256::keccak_f(&mut value);
-    out[id].push([value, input].concat());
-    Ok(value.to_vec())
-}
-
-fn public_input(id: Digest, n: u32, pair: &MatrixPair) -> Vec<u64> {
-    [u64::from(n)]
-        .into_iter()
-        .chain(id.words())
-        .chain(
-            pair.tensor
-                .point
-                .iter()
-                .chain([&pair.tensor.value])
-                .chain(&pair.keccak_point)
-                .chain([&pair.keccak_value])
-                .flat_map(|x| [x.c0, x.c1]),
-        )
-        .collect()
-}
-
 impl XmssRoot {
     pub fn new(verifier: Verifier) -> Result<Self> {
         Self::with_child_rate(verifier, CHILD_LOG_INV_RATE)
@@ -132,15 +98,11 @@ impl XmssRoot {
             || shape.gamma != 52
             || shape.x < 13
             || shape.a < 6
-            || program
-                .components
-                .iter()
-                .any(|c| c.view != crate::verifier::View::Bit || c.boolean_words.is_some())
         {
             return Err(Error::Statement("unsupported standalone XMSS program"));
         }
         let metadata = &program.components;
-        let mut source = field::Assembly::new();
+        let mut source = field::Assembly::default();
         let rows = partition::PublicRows::build(&mut source);
         let fold = fold::Fold::build(&mut source, shape);
         let intake = child::build(&mut source, &verifier.empty_matrix_pair()?);
@@ -149,7 +111,7 @@ impl XmssRoot {
         // Even one signature supplies all pre-Keccak rounds.
         let heading = header::Heading::build(&mut source, shape, gate::BEFORE_KECCAK, rate)?;
         let bounds = shape::Bounds::build(&mut source, shape, metadata);
-        let tiles = tiling::Tiles::build(&mut source, shape, metadata);
+        let tiles = tiling::Tiles::build(&mut source, shape);
         let merkle = merkle::Rows::build(&mut source);
         let ledger = transcript::Schedule::build(&mut source);
         let common = common::Phases::build(&mut source, shape);

@@ -24,7 +24,7 @@ fn sparse_tensor_uses_physical_bit_columns_and_separate_slots() {
     let p = built.lower_sparse(Profile::default()).unwrap();
     assert_eq!((p.input_bits, p.output_bits, p.tuple_words), (9, 7, 4));
     assert_eq!(p.components[0].slots, [2, 1]);
-    assert_eq!(p.components[0].boolean_words, Some(8));
+    assert_eq!(built.components[0].frame_words(), 8);
     // The first tuple occupies 131 bits. The second starts at row 4.
     let left = p.tensor.iter().filter(|e| e.channel == Channel::Left);
     assert!(

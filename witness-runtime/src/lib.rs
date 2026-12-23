@@ -9,10 +9,6 @@ pub mod allocation;
 pub mod discovery;
 pub mod distribution;
 
-#[cfg(feature = "legacy-dsl")]
-mod legacy;
-#[cfg(feature = "legacy-dsl")]
-pub use legacy::{NativeError, NativeHost, cached, scheduler};
 
 #[cfg(all(feature = "field", not(feature = "fast-field")))]
 pub use leanvm_verifier::{E, K};

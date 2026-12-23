@@ -1,7 +1,7 @@
 use super::*;
 use crate::transcript::{ONE, ZERO, eq_eval};
 use crate::verifier::{
-    Accumulator, Channel, ChildObligations, Component, Entry, Profile, TemplateClaim, View,
+    Accumulator, Channel, ChildObligations, Component, Entry, Profile, TemplateClaim,
     tensor::Operands,
 };
 
@@ -27,14 +27,10 @@ fn sparse_wide_axes_and_independent_tuple_words() {
         tuple_words: 1025,
         components: vec![
             Component {
-                boolean_words: None,
-                view: View::Word,
                 keccak: false,
                 slots: [2, 0],
             },
             Component {
-                boolean_words: None,
-                view: View::Bit,
                 keccak: false,
                 slots: [0, 0],
             },

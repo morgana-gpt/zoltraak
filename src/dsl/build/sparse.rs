@@ -1,6 +1,6 @@
 //! Lower finalized affine maps to the verifier's sparse tensor.
 use super::{BuiltComponent, BuiltProgram, CustomComponent, Image, TargetUN, vspark};
-use crate::verifier::{Channel, Component, Entry, Profile, Program, View};
+use crate::verifier::{Channel, Component, Entry, Profile, Program};
 use crate::{Error, Result};
 use std::collections::BTreeMap;
 
@@ -54,8 +54,6 @@ impl BuiltProgram {
                 program.input_bits = program.input_bits.max(13);
                 program.output_bits = program.output_bits.max(word_bits);
                 program.components.push(Component {
-                    view: View::Bit,
-                    boolean_words: None,
                     keccak: true,
                     slots: [0, 1],
                 });
@@ -69,12 +67,7 @@ impl BuiltProgram {
                 .max(axis_bits(c.field.layout.bits / 128))
                 .max(axis_bits(left.max(right)) + word_bits);
             // Field operands are linear combinations of the same witness bits.
-            // In a mixed frame the bit prefix covers the entire physical frame.
             program.components.push(Component {
-                view: View::Bit,
-                boolean_words: (c.field.layout.bits != 0)
-                    .then(|| index(c.witness.stride_words))
-                    .transpose()?,
                 keccak: false,
                 slots: [index(left)?, index(right)?],
             });

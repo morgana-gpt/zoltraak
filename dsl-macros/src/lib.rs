@@ -100,9 +100,6 @@ pub fn scoped(options: TokenStream, item: TokenStream) -> TokenStream {
     quote!(#function).into()
 }
 
-#[cfg(feature = "legacy-dsl")]
-mod legacy;
-
 /// Declare input widths in bits. Specifying wtns_inputs, even [], opts into
 /// the program's calling convention. unconstr_inputs are executor-only.
 #[proc_macro_attribute]
@@ -116,13 +113,6 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         Some(id) => quote!(::core::option::Option::Some(#id)),
         None => quote!(::core::option::Option::None),
     };
-    #[cfg(feature = "legacy-dsl")]
-    if options.wtns_inputs.is_none() && options.unconstr_inputs.is_none()
-        && (options.inputs.as_ref().is_some_and(|e| !matches!(e, Expr::Array(_) | Expr::Repeat(_)))
-            || !matches!(function.sig.output, ReturnType::Default))
-    {
-        return legacy::component(function, options.inputs, symbol, pin);
-    }
     if let Some(old) = options.inputs {
         return syn::Error::new_spanned(
             old, "use unconstr_inputs for executor inputs or wtns_inputs for an incoming call",
@@ -164,9 +154,7 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         impl #generics ::rcs::dsl::registry::BuildComponent<#config_ty> for #name #where_clause {
             #[allow(unused_variables)]
             fn definition(_: &#config_ty) -> ::rcs::dsl::registry::ComponentDefinition<#config_ty> {
-                ::rcs::dsl::registry::ComponentDefinition::Build(
-                    |config, pass| pass.run(config, |#binding| (#wtns, #unconstr), #name, #receive)
-                )
+                |config, pass| pass.run(config, |#binding| (#wtns, #unconstr), #name, #receive)
             }
         }
     }.into()

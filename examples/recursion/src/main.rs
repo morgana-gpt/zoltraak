@@ -27,14 +27,7 @@ fn component_stats(
             .tiles
             .iter()
             .filter(|t| t.component as usize == i)
-            .map(|t| {
-                let bit = c
-                    .boolean_words
-                    .map_or(c.view == rcs::verifier::View::Bit, |b| {
-                        t.local.offset < u64::from(b) * 64
-                    });
-                1usize << (t.instance_bits + t.local.free_bits - 6 * u8::from(bit))
-            })
+            .map(|t| 1usize << (t.instance_bits + t.local.free_bits - 6))
             .sum::<usize>();
         eprintln!(
             "{rate} {i} {count} {width} {used} {} {}",

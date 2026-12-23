@@ -137,7 +137,7 @@ pub struct BuiltProgram {
     pub(super) component_id_bits: usize,
     pub components: Vec<BuiltComponent>,
     /// Canonical Rust component identities in the dispatcher's numeric order.
-    pub(super) symbols: Vec<&'static str>,
+    pub(crate) symbols: Vec<&'static str>,
 }
 impl BuiltProgram {
     pub(crate) fn link(

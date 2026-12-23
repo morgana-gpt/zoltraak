@@ -28,15 +28,11 @@ impl Drop for RegistryScope {
     }
 }
 
-/// The constant-word constructor used when lowering a symbolic component ID.
-pub trait ComponentWord {
-    fn constant_component_id(id: usize) -> Self;
-}
-
-/// Constructs a constant circuit word in the registry selected for lowering.
+/// Resolve a symbolic component ID to its constant affine handle.
 #[doc(hidden)]
-pub fn component_word<W: ComponentWord>(symbol: &'static str) -> W {
-    W::constant_component_id(linked_component_id(symbol))
+pub fn component_word(symbol: &'static str) -> super::build::AffineUN {
+    let id = linked_component_id(symbol);
+    LINK_CONTEXT.with(|ctx| ctx.borrow().as_ref().unwrap().handles[id])
 }
 
 #[doc(hidden)]
@@ -95,13 +91,7 @@ pub struct RegisteredComponent {
 }
 
 /// A component constructor specialized for the program configuration.
-pub enum ComponentDefinition<C> {
-    Build(fn(&C, super::build::BuildPass<'_>) -> super::build::BuiltComponent),
-    #[cfg(feature = "legacy-dsl")]
-    Dsl(super::legacy::Definition),
-    #[cfg(feature = "legacy-dsl")]
-    Native(super::legacy::typed::NativeDefinition),
-}
+pub type ComponentDefinition<C> = fn(&C, super::build::BuildPass<'_>) -> super::build::BuiltComponent;
 
 impl RegisteredComponent {
     pub const fn new(id: ComponentId, symbol: &'static str, pinned: Option<usize>) -> Self {
@@ -376,12 +366,6 @@ impl<R: Copy> Target<'_, R> {
     }
 }
 
-impl ComponentWord for super::build::AffineUN {
-    fn constant_component_id(id: usize) -> Self {
-        LINK_CONTEXT.with(|ctx| ctx.borrow().as_ref().unwrap().handles[id])
-    }
-}
-
 pub(super) fn bind_ids<C: super::build::Config>(builder: &mut super::build::Builder<C>) {
     LINK_CONTEXT.with(|ctx| {
         let mut ctx = ctx.borrow_mut();
@@ -409,22 +393,17 @@ impl<R: Copy> Target<'_, R> {
         }
         let mut cache = super::build::AffineCache::default();
         let definitions = self.specialize(config);
-        let mut construct = |_entry: &RegisteredComponent, definition: &ComponentDefinition<C>, bits, ids| -> Result<_> {
-            let build = match definition {
-                ComponentDefinition::Build(build) => build,
-                #[cfg(feature = "legacy-dsl")]
-                _ => return Err(Error::Description(format!("{} requires the legacy compiler", _entry.symbol))),
-            };
+        let mut construct = |build: &ComponentDefinition<C>, bits, ids| {
             let mut slots = super::build::slots::Slots { linked: true, bits, ids, requests: Vec::new() };
             let component = build(config, super::build::BuildPass { cache: &mut cache, slots: &mut slots });
-            Ok((component, slots.requests))
+            (component, slots.requests)
         };
         // Discover all endpoints before resolving forward references. Reuse
         // the first build directly for programs without named communication.
         let mut components = Vec::with_capacity(definitions.len());
         let mut declarations = Vec::with_capacity(definitions.len());
         for (entry, definition) in &definitions {
-            let (component, requests) = construct(entry, definition, 0, Vec::new())?;
+            let (component, requests) = construct(definition, 0, Vec::new());
             declarations.push((entry.id.0, requests));
             components.push((entry.id.0, component));
         }
@@ -432,7 +411,7 @@ impl<R: Copy> Target<'_, R> {
         if declarations.iter().any(|(_, requests)| !requests.is_empty()) {
             components.clear();
             for (((entry, definition), (_, expected)), ids) in definitions.iter().zip(declarations).zip(resolved) {
-                let (component, requests) = construct(entry, definition, bits, ids)?;
+                let (component, requests) = construct(definition, bits, ids);
                 if requests != expected {
                     return Err(Error::Description(format!("slot declarations changed between passes in {}", entry.symbol)));
                 }
@@ -527,7 +506,3 @@ macro_rules! component_registry {
     };
     ($($entries:tt)*) => { $crate::component_registry!(@entries [] [] $($entries)* ,) };
 }
-
-#[cfg(feature = "legacy-dsl")]
-#[path = "legacy/link.rs"]
-mod legacy_link;

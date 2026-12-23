@@ -5,7 +5,10 @@
 //! over a proper contiguous subrange with at least two rows. One quadratic
 //! sumcheck folds every child’s carried openings and fresh obligations.
 //! The final receiver supplies the public rows to [`AggregateProgram::verify`].
-pub type Claim = [u64; 8];
+use super::node::public_input;
+pub use super::node::{Claim, NodeProof};
+#[cfg(feature = "prover")]
+use field::permutation_frame;
 const DIRECT: bool = false;
 mod child;
 mod closing;
@@ -22,23 +25,14 @@ mod sponge;
 mod tiling;
 mod transcript;
 mod whir;
-use crate::verifier::{Accumulator, Header, MatrixPair, Profile};
-use crate::{Digest, E, Error, Proof, Result, Statement, Verifier};
+use crate::verifier::{Accumulator, MatrixPair, Profile};
+use crate::{Digest, E, Error, Result, Statement, Verifier};
 
 const WIRES: usize = 11;
 /// The WHIR schedule embedded in the recursive child verifier.
 pub const CHILD_LOG_INV_RATE: usize = 2;
 /// Root component of the recursive partition walk.
 pub const ENTRY: u32 = partition::ROOT as u32;
-
-/// The child proof is always interpreted under the same prepared application key.
-/// The public signature pairs remain in the statement's ordered public tuples.
-#[derive(Clone)]
-pub struct NodeProof {
-    pub statement: Statement,
-    pub header: Header,
-    pub proof: Proof,
-}
 
 /// One fixed point of the circuit layout, including its own verifier.
 #[cfg_attr(not(feature = "prover"), allow(dead_code))]
@@ -60,36 +54,6 @@ pub struct AggregateProgram {
     gate: gate::Gate,
     closing: closing::Closing,
     whir: whir::Opening,
-}
-
-#[cfg(feature = "prover")]
-fn permutation_frame(out: &mut [Vec<Vec<u64>>], id: usize, args: &[u64]) -> Result<Vec<u64>> {
-    if id != partition::PERM {
-        return Err(Error::Statement("unexpected recursive permutation call"));
-    }
-    let input: [u64; 25] = args
-        .try_into()
-        .map_err(|_| Error::Statement("permutation input"))?;
-    let mut value = input;
-    keccak256::keccak_f(&mut value);
-    out[id].push([value, input].concat());
-    Ok(value.to_vec())
-}
-
-fn public_input(id: Digest, n: u32, pair: &MatrixPair) -> Vec<u64> {
-    [u64::from(n)]
-        .into_iter()
-        .chain(id.words())
-        .chain(
-            pair.tensor
-                .point
-                .iter()
-                .chain([&pair.tensor.value])
-                .chain(&pair.keccak_point)
-                .chain([&pair.keccak_value])
-                .flat_map(|x| [x.c0, x.c1]),
-        )
-        .collect()
 }
 
 fn read_output(key: &Verifier, st: &Statement) -> Result<MatrixPair> {
@@ -142,7 +106,7 @@ impl AggregateProgram {
             return Err(Error::Statement("unexpected affine recursion prefix"));
         }
         let mut shape = fold::Layout::from(&prefix);
-        let mut metadata = prefix.components.clone();
+        let mut metadata = prefix.components;
         // The verifier's own matrix dimensions affect its public opening size.
         for _ in 0..12 {
             built.components.truncate(partition::ROOT);
@@ -164,7 +128,7 @@ impl AggregateProgram {
                 CHILD_LOG_INV_RATE,
             )?;
             let bounds = shape::Bounds::build(&mut source, shape, &metadata);
-            let tiles = tiling::Tiles::build(&mut source, shape, &metadata);
+            let tiles = tiling::Tiles::build(&mut source, shape);
             let merkle = merkle::Rows::build(&mut source);
             let ledger = transcript::Schedule::build(&mut source);
             let common = common::Phases::build(&mut source, shape);

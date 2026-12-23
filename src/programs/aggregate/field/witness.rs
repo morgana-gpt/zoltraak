@@ -5,20 +5,21 @@ use std::sync::Arc;
 pub(in super::super) struct Assembly {
     program: BuiltProgram,
 }
-impl Assembly {
-    pub fn idle(&mut self, tag: u64) {
-        let mut b = super::Builder::new(1, 0);
-        b.right.push(vec![super::C(tag)]);
-        self.add(b.finish(None, vec![]));
-    }
-    #[cfg(any(test, feature = "xmss-root"))]
-    pub fn new() -> Self {
+impl Default for Assembly {
+    fn default() -> Self {
         use crate::dsl::build::{component_registry, custom::keccak};
         let program = component_registry!(keccak)
             .target(keccak::ID)
             .build(&())
             .unwrap();
         Self::from_program(program)
+    }
+}
+impl Assembly {
+    pub fn idle(&mut self, tag: u64) {
+        let mut b = super::Builder::new(1, 0);
+        b.right.push(vec![super::C(tag)]);
+        self.add(b.finish(None, vec![]));
     }
     pub fn from_program(program: BuiltProgram) -> Self {
         Self { program }
@@ -34,7 +35,14 @@ impl Assembly {
         Kernel(Arc::new(definition.plan))
     }
     pub fn finish(mut self) -> BuiltProgram {
-        self.program.root = super::super::fold::ROOT;
+        self.program.root = if super::super::DIRECT {
+            super::super::fold::ROOT
+        } else {
+            super::super::ENTRY as usize
+        };
+        self.program
+            .symbols
+            .resize(self.program.components.len(), "recursive");
         self.program
     }
 }

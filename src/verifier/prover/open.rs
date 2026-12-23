@@ -16,7 +16,7 @@ pub(super) fn universal(
     let maps = tables::InstanceProjection::new(y);
     let mut terms: Vec<_> = parts
         .iter()
-        .map(|p| Term::new(p.projections(&eqy, &maps, p.input.len())))
+        .map(|p| Term::new(p.projections(&maps)))
         .collect();
     let [an, ab, slot] = [&ops.native, &ops.boolean, &ops.slot].map(|v| eq_table(&native_point(v)));
     let stride = 1 << s.program.words();

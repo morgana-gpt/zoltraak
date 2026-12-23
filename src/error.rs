@@ -41,18 +41,3 @@ pub(crate) fn require(ok: bool, name: &'static str) -> Result<()> {
         Err(Error::Reduction(name))
     }
 }
-
-#[cfg(feature = "legacy-dsl")]
-impl From<zoltraak_witness_runtime::NativeError> for Error {
-    fn from(error: zoltraak_witness_runtime::NativeError) -> Self {
-        match error {
-            zoltraak_witness_runtime::NativeError::InvalidTarget => {
-                Self::Statement("DSL component ID exceeds u32")
-            }
-            zoltraak_witness_runtime::NativeError::InvalidArguments => {
-                Self::Statement("DSL component argument length")
-            }
-            zoltraak_witness_runtime::NativeError::ZeroInverse => Self::Reduction("DSL nonzero"),
-        }
-    }
-}

@@ -1,23 +1,10 @@
 //! Admissible interval selectors and the compact-word to component copy matrix.
-#[cfg(feature = "prover")]
-use super::shape::View;
 use super::shape::{BooleanBackend, Program, Shape, Tile, offset};
 use crate::{
     E,
     transcript::{ONE, eq_index, prefix_weight},
 };
 
-/// Multilinear extension of the polynomial-basis coefficient at bit index k.
-/// The i-th factor selects between 1 and X^(2^i) in the base field.
-pub(crate) const fn basis_power(i: usize) -> u64 {
-    1u64 << (1 << i)
-}
-pub(crate) fn word_basis(low: &[E]) -> E {
-    debug_assert_eq!(low.len(), 6);
-    low.iter().enumerate().fold(ONE, |w, (i, &r)| {
-        w * (ONE + r * E::new(basis_power(i) ^ 1, 0))
-    })
-}
 /// One equality tree per chunk. Its level for a suffix of length k starts at 2^k−1.
 pub(super) struct Suffix {
     width: usize,
@@ -97,20 +84,10 @@ impl Program {
         self.profile.boolean == BooleanBackend::Rs64Component
             && !component.keccak
             && t.local.free_bits >= 6
-            && component.view_at(t.local.offset) == super::shape::View::Bit
     }
 }
 
 impl Shape<'_> {
-    #[cfg(feature = "prover")]
-    pub(super) fn tile_view(&self, tile: &Tile) -> View {
-        self.program.components[tile.component as usize].view_at(tile.local.offset)
-    }
-
-    pub(super) fn tile_is_bit(&self, tile: &Tile) -> bool {
-        tile.local.offset < self.program.components[tile.component as usize].bit_end(self.x())
-    }
-
     pub(super) fn support(&self, y: &[E], z: &[E]) -> E {
         let zz = Suffix::new(z, self.chunk());
         self.statement
@@ -125,7 +102,7 @@ impl Shape<'_> {
         feature = "profile-verifier",
         tracing::instrument(name = "Evaluate tiling matrix", skip_all)
     )]
-    pub(super) fn initial(&self, r: &LocalPoint, s: &[E], bits_only: bool) -> E {
+    pub(super) fn initial(&self, r: &LocalPoint, s: &[E]) -> E {
         let (x, y, z, src) = (
             Suffix::new(&r.a, self.chunk()),
             Suffix::new(&r.y, self.chunk()),
@@ -133,39 +110,29 @@ impl Shape<'_> {
             Suffix::new(s, self.chunk()),
         );
         let ey = matched(&r.y, s);
-        let packed = (!bits_only).then(|| (word_basis(&s[..6]), matched(&r.y, &s[6..])));
-        let max_shift = if bits_only { 0 } else { 6 };
-        let ex: Vec<_> = (0..=(r.y.len() + max_shift).min(s.len()))
+        let ex: Vec<_> = (0..=r.y.len().min(s.len()))
             .map(|row| matched(&r.a, &s[row..]))
             .collect();
         self.header
             .tiles
             .iter()
-            .filter_map(|t| {
+            .map(|t| {
                 let c = t.component as usize;
                 let (a, b) = (usize::from(t.local.free_bits), usize::from(t.instance_bits));
-                let (shift, prefix) = if self.program.whole_word(t) {
+                let prefix = if self.program.whole_word(t) {
                     // Low six local bits, instance, then local word.
                     let eq = crate::transcript::eq_eval;
-                    (
-                        0,
-                        eq(&r.a[..6], &s[..6])
-                            * eq(&r.y[..b], &s[6..6 + b])
-                            * eq(&r.a[6..a], &s[6 + b..a + b]),
-                    )
-                } else if self.tile_is_bit(t) {
-                    (0, ey[b] * ex[b][a])
+                    eq(&r.a[..6], &s[..6])
+                        * eq(&r.y[..b], &s[6..6 + b])
+                        * eq(&r.a[6..a], &s[6 + b..a + b])
                 } else {
-                    let (basis, ey) = packed.as_ref()?;
-                    (6, *basis * ey[b] * ex[6 + b][a])
+                    ey[b] * ex[b][a]
                 };
-                Some(
-                    z.fixed(u64::from(t.component), 0)
-                        * x.fixed(t.local.offset, a)
-                        * y.fixed(offset(u64::from(self.statement.counts[c]), b), b)
-                        * src.fixed(t.source_offset, shift + a + b)
-                        * prefix,
-                )
+                z.fixed(u64::from(t.component), 0)
+                    * x.fixed(t.local.offset, a)
+                    * y.fixed(offset(u64::from(self.statement.counts[c]), b), b)
+                    * src.fixed(t.source_offset, a + b)
+                    * prefix
             })
             .sum::<E>()
     }
@@ -193,16 +160,6 @@ mod tests {
         (0..n)
             .map(|i| E::new((seed + i as u64) * 3129, seed * 671 + i as u64))
             .collect()
-    }
-    #[test]
-    fn native_word_selector_interpolates_the_polynomial_basis() {
-        let coefficients: Vec<_> = (0..64).map(|k| E::new(1u64 << k, 0)).collect();
-        for r in [point(6, 13), point(6, 123)] {
-            assert_eq!(
-                word_basis(&r),
-                crate::transcript::dot(&crate::transcript::eq_kernel(&r), &coefficients)
-            );
-        }
     }
     #[test]
     fn interval_levels_match_direct_equality() {
