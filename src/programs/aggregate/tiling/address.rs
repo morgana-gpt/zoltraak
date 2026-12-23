@@ -1,7 +1,7 @@
 use super::{W, lengths};
 use crate::E;
 use crate::description::WordSource;
-use crate::programs::aggregate::{
+use super::super::{
     field::{Builder, Expr, encode},
     fold::Layout,
 };
@@ -21,7 +21,7 @@ fn in_chunk(bits: usize, chunk: usize) -> usize {
     bits.saturating_sub(chunk * W).min(W)
 }
 
-pub(in crate::programs::aggregate) enum Width<'a> {
+pub(in super::super) enum Width<'a> {
     Fixed(usize),
     Selected(&'a [Expr]),
 }
@@ -39,7 +39,7 @@ impl Width<'_> {
 /// width and zero above its actual width. For n live bits and u free bits,
 /// heap_index * 2^u = 2^n XOR offset_chunk. Even a malformed W+1 bit index
 /// has a product of at most 2W+1 bits, so this is an unreduced shift.
-pub(in crate::programs::aggregate) fn certify(
+pub(in super::super) fn certify(
     b: &mut Builder,
     offsets: [&[Expr]; 4],
     widths: [Width; 4],
@@ -70,7 +70,7 @@ pub(in crate::programs::aggregate) fn certify(
 }
 
 #[cfg(feature = "prover")]
-pub(in crate::programs::aggregate) fn pack(
+pub(in super::super) fn pack(
     l: Layout,
     header: &crate::verifier::Header,
     tile: &crate::verifier::Tile,

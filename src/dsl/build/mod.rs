@@ -40,6 +40,8 @@ mod sequential;
 mod wg1;
 mod wg2;
 mod wiring;
+#[cfg(all(feature="xmss-root",feature="prover"))]
+pub(crate) mod images;
 use std::sync::Arc;
 
 /// Emit an immutable WG1 initializer. The generated crate names this type Metadata.

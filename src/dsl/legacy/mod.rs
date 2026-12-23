@@ -23,7 +23,7 @@
 //! definition supplies its own ports. Its returned words are available to the coordinator.
 pub(crate) mod affine;
 mod execute;
-pub(crate) mod field;
+pub(crate) use super::field;
 mod lower;
 pub(super) mod program;
 mod native;

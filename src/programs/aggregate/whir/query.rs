@@ -200,6 +200,7 @@ impl Opening {
     }
 }
 
+word_tests! {
 #[cfg(all(test, feature = "prover"))]
 mod tests {
     use super::*;
@@ -288,4 +289,6 @@ mod tests {
             }
         }
     }
+}
+
 }

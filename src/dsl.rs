@@ -2,6 +2,8 @@
 //! Both builders use the same registry to resolve component IDs.
 
 pub mod build;
+#[cfg(any(feature = "legacy-dsl", feature = "xmss-root"))]
+pub(crate) mod field;
 #[doc(hidden)]
 pub mod registry;
 

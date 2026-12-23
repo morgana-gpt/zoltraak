@@ -1,11 +1,18 @@
 //! Chunked suffix-equality tables and matched prefix products in immutable
 //! scratch memory. Each lookup advances the cell's private read counter.
+#[path = "tiling/address.rs"]
 pub(super) mod address;
 #[cfg(feature = "prover")]
+#[path = "tiling/lookup.rs"]
 mod lookup;
-#[cfg(all(test, feature = "prover"))]
-mod tests;
+word_tests! {
+    #[cfg(all(test, feature = "prover"))]
+    #[path = "tiling/tests.rs"]
+    mod tests;
+}
+#[path = "tiling/tile.rs"]
 mod tile;
+#[path = "tiling/tree.rs"]
 mod tree;
 #[cfg(feature = "prover")]
 use super::field::Kernel;
@@ -59,7 +66,11 @@ fn root() -> Definition {
         .push(port(CURSOR, &[&[w[0].clone(), C(0)], &vec![C(0); 8]]));
     b.right.push(port(
         CURSOR,
-        &[&[w[0].clone(), w[3].clone()], &ends, &[C(1), C(1)]],
+        &[
+            &[w[0].clone(), w[3].clone()],
+            &ends,
+            &[C(u64::from(!super::DIRECT)), C(1)],
+        ],
     ));
     for q in 0..3 {
         b.call(
@@ -289,7 +300,7 @@ impl Tiles {
             } else {
                 crate::verifier::View::Word
             };
-            let kind = if c == super::partition::PERM {
+            let kind = if c == crate::programs::ranges::PERM {
                 tile::Kind::Keccak
             } else if view == crate::verifier::View::Bit {
                 tile::Kind::Bit
@@ -321,9 +332,9 @@ impl Tiles {
             f.emit(kind.id(), out);
             sums = next;
         }
-        if sums[6..] != [1, 1] {
+        if sums[6..] != [u64::from(!super::DIRECT), 1] {
             return Err(Error::Reduction(
-                "recursive tiling needs word and bit tiles",
+                "recursive tiling has unexpected tile views",
             ));
         }
         if sums[..6] != words(&wanted) {

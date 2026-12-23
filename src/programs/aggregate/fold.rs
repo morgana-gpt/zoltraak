@@ -56,9 +56,6 @@ impl Layout {
     pub fn tensor(self) -> usize {
         4 + self.a + self.x + self.z
     }
-    pub fn rows(self) -> usize {
-        self.a
-    }
     fn dim(self) -> usize {
         self.tensor().max(DK)
     }
@@ -407,7 +404,7 @@ impl Fold {
             records: &records,
             scalars: &scalars,
             round: 0,
-            frames: vec![vec![]; verifier.program().components.len()],
+            frames: vec![vec![]; verifier.program().components.len().max(END)],
             state: [&iv[16..], &seed, &[0; 6]].concat(),
         };
         let pt = if self.layout.tensor() >= DK {

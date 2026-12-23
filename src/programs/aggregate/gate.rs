@@ -505,7 +505,7 @@ impl Gate {
         let meta = &child.app.verifier.program().components;
         let l = self.l;
         let h = &node.header;
-        let k = node.statement.counts[super::partition::PERM];
+        let k = node.statement.counts[crate::programs::ranges::PERM];
         let args = [
             vec![
                 id as u64,

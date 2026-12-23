@@ -319,17 +319,12 @@ impl Bus {
         }
     }
 }
-fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], low: usize) -> Bus {
+fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], low: usize, maps: &PreparedMaps) -> Bus {
     ps.grind(grinding_bits(quadratic::fingerprint_degree(s)));
     let gamma = ps.sample_vec(s.program.tuple_words as usize);
     let beta = ps.sample();
     let upper = s.slot_bits.saturating_sub(1);
     let width = s.program.words();
-    let maps = s
-        .key
-        .maps
-        .get()
-        .expect("scatter prepares all component maps");
     let mut pairs = Vec::new();
     for side in 0..2 {
         for (c, p) in parts.iter().enumerate().filter(|(_, p)| p.n != 0) {
@@ -576,6 +571,7 @@ pub(super) fn prove(
     s: &Shape,
     parts: &[Part],
     k: Option<prefix::Prefix>,
+    maps: &PreparedMaps,
 ) -> (
     tensor::Operands,
     Vec<F128>,
@@ -635,7 +631,8 @@ pub(super) fn prove(
             vec![],
         )
     };
-    let bus = tracing::info_span!("Tiled product preparation").in_scope(|| bus(ps, s, parts, low));
+    let bus =
+        tracing::info_span!("Tiled product preparation").in_scope(|| bus(ps, s, parts, low, maps));
     let mut common = Common {
         schedule: quadratic::Schedule::new(s, low),
         axis: 0,

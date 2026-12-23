@@ -3,16 +3,15 @@
 //! share a leaf through a binary fork. Every edge strictly increases rank.
 #[cfg(feature = "prover")]
 use super::field::Kernel;
+#[cfg(feature = "prover")]
+use super::partition;
 use super::{
     field::{Assembly, Builder, Definition, Expr, fields, port, wires},
-    partition, tiling,
+    tiling,
 };
+use crate::description::WordSource::Constant as C;
 #[cfg(feature = "prover")]
 use crate::programs::ranges::SHORT_HASH;
-use crate::{
-    description::WordSource::Constant as C,
-    dsl::typed::{ComponentBuilder, Scope, Word, lower_with},
-};
 
 const BASE: usize = tiling::END;
 const EXT: usize = BASE + 1;
@@ -35,7 +34,11 @@ pub(super) fn group_hash_inputs(
     frames: &mut [Vec<impl std::ops::Deref<Target = [u64]>>],
 ) -> crate::Result<Option<crate::verifier::prover::KeccakInputBlocks>> {
     let branches: usize = frames[LEFT..FORK].iter().map(Vec::len).sum();
-    let short = frames[SHORT_HASH].len();
+    let short = if super::DIRECT {
+        0
+    } else {
+        frames[SHORT_HASH].len()
+    };
     let mut sparse = branches + short;
     let lanes: &'static [(usize, usize)] = if short == 0 {
         &[(0, 9), (16, 17)]
@@ -116,60 +119,7 @@ fn query(first: bool) -> Definition {
     b.finish(None, vec![])
 }
 
-// A bit shift in the tuple map proves next = 2*rank+1 without wraparound.
-// This also rules out a disconnected fork supplying its own input.
-fn ranks<'scope>(b: &mut Scope<'scope>, word: Word<'scope>) -> (Word<'scope>, Word<'scope>) {
-    let [rank] = b.slice_words([&word], 0, 63);
-    let [twice] = b.rotate_words_left([&rank], 1);
-    let [next] = b.xor_words([&twice], [&Word::constant(1)]);
-    (rank, next)
-}
-
-fn branch(children: usize) -> Definition {
-    let definition = lower_with(10, |b| {
-        let [key, stamp] = b.input_words();
-        let [child] = b.slice_words([&key], 0, CHILD_BITS);
-        let [level] = b.slice_words([&key], CHILD_BITS, LEVEL_BITS);
-        let [parent] = b.slice_words([&key], POSITION_SHIFT, 64 - POSITION_SHIFT);
-        let (rank, next) = ranks(b, stamp);
-        let digests = b.input_words::<8>();
-        let mut state = [Word::constant(0); 25];
-        state[..8].copy_from_slice(&digests);
-        state[8] = Word::constant(1);
-        state[16] = Word::constant(1 << 63);
-        let hash = b.call::<25>(&Word::constant(partition::PERM as u64), &state);
-        b.receive_words(
-            AUTH,
-            &[&[child, level, parent, rank][..], &hash[..4]].concat(),
-        );
-        let [left] = b.rotate_words_left([&parent], 1);
-        for j in 0..2 {
-            if children & (1 << j) != 0 {
-                let [pos] = b.xor_words([&left], [&Word::constant(j as u64)]);
-                b.send_words(
-                    AUTH,
-                    &[&[child, level, pos, next][..], &digests[4 * j..4 * j + 4]].concat(),
-                );
-            }
-        }
-        b.return_words(&hash[..4]);
-    })
-    .expect("valid Merkle branch definition");
-    Definition::word(None, 10, 4, definition)
-}
-
-fn fork() -> Definition {
-    let definition = lower_with(8, |b| {
-        let w = b.input_words::<8>();
-        let (rank, next) = ranks(b, w[3]);
-        b.receive_words(AUTH, &[&w[..3], &[rank], &w[4..]].concat());
-        let child = [&w[..3], &[next], &w[4..]].concat();
-        b.send_words(AUTH, &child);
-        b.send_words(AUTH, &child);
-    })
-    .expect("valid Merkle fork definition");
-    Definition::word(None, 8, 0, definition)
-}
+circuit_part!("branches");
 
 pub(super) struct Rows {
     #[cfg(feature = "prover")]
@@ -200,8 +150,10 @@ impl Rows {
 }
 
 #[cfg(feature = "prover")]
+#[path = "merkle/witness.rs"]
 mod witness;
 
+word_tests! {
 #[cfg(all(test, feature = "prover"))]
 mod tests {
     use super::*;
@@ -274,4 +226,6 @@ mod tests {
             );
         }
     }
+}
+
 }

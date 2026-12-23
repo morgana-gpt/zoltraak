@@ -140,7 +140,7 @@ pub struct BuiltProgram {
     pub(super) symbols: Vec<&'static str>,
 }
 impl BuiltProgram {
-    pub(in crate::dsl) fn link(
+    pub(crate) fn link(
         root: usize,
         component_id_bits: usize,
         slot_bits: usize,

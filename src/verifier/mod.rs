@@ -61,7 +61,7 @@ pub struct Verifier {
     matrix: Box<dyn Matrix>,
     id: Digest,
     #[cfg(feature = "prover")]
-    maps: std::sync::OnceLock<prover::PreparedMaps>,
+    maps: [std::sync::OnceLock<prover::PreparedMaps>;2],
     #[cfg(feature = "prover")]
     fold_axes: std::sync::OnceLock<prover::FoldAxes>,
 }

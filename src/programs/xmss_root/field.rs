@@ -1,0 +1,469 @@
+//! The root emits affine expressions directly over its physical witness. A
+//! separate sequence of host instructions supplies advice, call outputs and
+//! product values in dependency order. No word-addressed program is lowered.
+pub(super) use crate::dsl::field::Expr;
+use crate::{
+    E,
+    description::{Tuple, WordSource},
+    dsl::build::{AffineUN, Builder as Affine, BuiltComponent},
+    transcript::ONE,
+};
+use WordSource::{Constant as C, Witness as W};
+mod witness;
+#[cfg(feature = "prover")]
+pub(super) use witness::Request;
+pub(super) use witness::{Assembly, Kernel};
+
+pub(super) struct Definition {
+    component: BuiltComponent,
+    id: Option<usize>,
+    plan: witness::Plan,
+}
+pub(super) struct Builder {
+    b: Affine<'static, ()>,
+    args: usize,
+    results: usize,
+    // Logical words can be slices of a single field or a one-bit value.
+    words: Vec<AffineUN>,
+    steps: Vec<Step>,
+    allocations: Vec<usize>,
+    pub left: Vec<Tuple>,
+    pub right: Vec<Tuple>,
+}
+
+#[cfg_attr(not(feature = "prover"), allow(dead_code))]
+enum Step {
+    Advice(usize),
+    Event(WordSource, WordSource, bool, WordSource),
+    Call(WordSource, Vec<WordSource>, usize),
+    Mul(Expr, Expr, bool),
+    Inverse(Expr),
+    Field(Expr, bool),
+    Slice(WordSource, usize, usize),
+    Sum(WordSource, WordSource),
+}
+
+impl Builder {
+    pub fn new(args: usize, results: usize) -> Self {
+        let mut this = Self {
+            b: Affine::new(&(), &[]),
+            args,
+            results,
+            words: vec![],
+            steps: vec![],
+            allocations: vec![],
+            left: vec![],
+            right: vec![],
+        };
+        this.inputs(args);
+        this
+    }
+    fn push(&mut self, x: AffineUN) -> WordSource {
+        let w = W(self.words.len().try_into().unwrap());
+        self.words.push(x);
+        w
+    }
+    fn inputs(&mut self, n: usize) -> Vec<WordSource> {
+        (0..n)
+            .map(|_| {
+                self.allocations.push(self.words.len());
+                let x = self.b.private_input(64);
+                self.push(x)
+            })
+            .collect()
+    }
+    fn wire(&mut self, w: &WordSource) -> AffineUN {
+        match *w {
+            C(v) => self.b.constant(64, &[v]),
+            W(i) => self.words[i as usize],
+            _ => unreachable!(),
+        }
+    }
+    fn wide(&mut self, w: &WordSource) -> AffineUN {
+        let x = self.wire(w);
+        if x.bits() == 64 {
+            x
+        } else {
+            self.b.wire_sum(64, vec![], [(x, 0, 0, x.bits())])
+        }
+    }
+    fn expr(&mut self, v: &Expr) -> AffineUN {
+        let mut parts = Vec::with_capacity(v.0.terms.len());
+        for &(i, k) in &v.0.terms {
+            let x = self.words[i as usize];
+            match k {
+                [1, 0] => parts.push((x, 0, 0, x.bits())),
+                [0, 1] => parts.push((x, 0, 64, x.bits())),
+                [lo, hi] => {
+                    let x = self.b.wire_sum(128, vec![], [(x, 0, 0, x.bits())]);
+                    let v = self.b.field_scale(x, E::new(lo, hi));
+                    parts.push((v, 0, 0, 128));
+                }
+            }
+        }
+        self.b.wire_sum(128, v.0.constant.to_vec(), parts)
+    }
+    fn bit(&self, v: &Expr) -> bool {
+        v.0.constant[0] < 2
+            && v.0.constant[1] == 0
+            && v.0
+                .terms
+                .iter()
+                .all(|&(i, c)| c == [1, 0] && self.words[i as usize].bits() == 1)
+    }
+    fn halves(&mut self, x: AffineUN) -> Vec<WordSource> {
+        [0, 64]
+            .into_iter()
+            .map(|offset| {
+                let y = self.b.wire_sum(64, vec![], [(x, offset, 0, 64)]);
+                self.push(y)
+            })
+            .collect()
+    }
+    pub fn advice(&mut self, n: usize) -> Vec<WordSource> {
+        self.steps.push(Step::Advice(n));
+        self.inputs(n)
+    }
+    pub fn event(
+        &mut self,
+        at: WordSource,
+        on: WordSource,
+        observe: bool,
+        bits: WordSource,
+    ) -> Vec<WordSource> {
+        self.steps.push(Step::Event(at, on, observe, bits));
+        self.inputs(3)
+    }
+    pub fn call(&mut self, id: WordSource, args: Vec<WordSource>, n: usize) -> Vec<WordSource> {
+        self.steps.push(Step::Call(id.clone(), args.clone(), n));
+        let out = self.inputs(n);
+        self.left.push([vec![C(0), id], args, out.clone()].concat());
+        out
+    }
+    pub fn mul(&mut self, a: Expr, c: Expr) -> Expr {
+        if a.0.terms.is_empty() {
+            return c.scale(E::new(a.0.constant[0], a.0.constant[1]));
+        }
+        if c.0.terms.is_empty() {
+            return a.scale(E::new(c.0.constant[0], c.0.constant[1]));
+        }
+        let bits = self.bit(&a) && self.bit(&c);
+        let (x, y) = (self.expr(&a), self.expr(&c));
+        self.steps.push(Step::Mul(a, c, bits));
+        self.allocations.push(self.words.len());
+        if bits {
+            let x = self.b.wire_sum(1, vec![], [(x, 0, 0, 1)]);
+            let y = self.b.wire_sum(1, vec![], [(y, 0, 0, 1)]);
+            let z = self.b.and(x, y);
+            Expr::word(&self.push(z))
+        } else {
+            let z = self.b.field_mul(x, y);
+            Expr::pair(&self.halves(z))
+        }
+    }
+    pub fn field(&mut self, a: Expr) -> Vec<WordSource> {
+        if a.0.terms.is_empty() {
+            return a.0.constant.into_iter().map(C).collect();
+        }
+        let x = self.expr(&a);
+        self.steps.push(Step::Field(a, true));
+        self.halves(x)
+    }
+    pub fn base(&mut self, a: Expr) -> WordSource {
+        let x = self.expr(&a);
+        if a.0.constant[1] != 0 || a.0.terms.iter().any(|t| t.1[1] != 0) {
+            self.zero_slice(x, 64, 64);
+        }
+        let n = if self.bit(&a) { 1 } else { 64 };
+        let w = self.b.wire_sum(n, vec![], [(x, 0, 0, n)]);
+        self.steps.push(Step::Field(a, false));
+        self.push(w)
+    }
+    pub fn zero(&mut self, a: Expr) {
+        let w = self.expr(&a);
+        if self.bit(&a) {
+            self.zero_slice(w, 0, 1)
+        } else {
+            let zero = self.b.constant(128, &[0, 0]);
+            let one = self.b.constant(128, &[1, 0]);
+            self.b.assert_field_mul(w, one, zero);
+        }
+    }
+    pub fn nonzero(&mut self, a: Expr) {
+        let w = self.expr(&a);
+        let one = self.b.constant(128, &[1, 0]);
+        let inv = self.b.private_input(128);
+        self.steps.push(Step::Inverse(a));
+        self.allocations.push(self.words.len());
+        self.halves(inv);
+        self.b.assert_field_mul(w, inv, one);
+    }
+    fn zero_slice(&mut self, x: AffineUN, start: usize, n: usize) {
+        if n == 0 {
+            return;
+        }
+        let bits = self.b.wire_sum(n, vec![], [(x, start, 0, n)]);
+        let zero = self.b.constant(n, &vec![0; n.div_ceil(64)]);
+        self.b.assert_and(bits, bits, zero);
+    }
+    pub fn assert_product(&mut self, a: Expr, c: Expr, z: Expr) {
+        let (x, y, r) = (self.expr(&a), self.expr(&c), self.expr(&z));
+        self.b.assert_field_mul(x, y, r);
+    }
+    pub fn same(&mut self, x: &[WordSource], y: &[WordSource]) {
+        assert_eq!(x.len(), y.len());
+        for (a, b) in x.iter().zip(y) {
+            self.zero(Expr::word(a).add(&Expr::word(b)));
+        }
+    }
+    pub fn unsigned(&mut self, w: &WordSource, n: usize) {
+        let x = self.wire(w);
+        if x.bits() > n {
+            self.zero_slice(x, n, x.bits() - n);
+        }
+    }
+    pub fn slice(&mut self, w: &WordSource, start: usize, n: usize) -> WordSource {
+        assert!(n > 0 && start + n <= 64);
+        if let C(v) = w {
+            return C((v >> start) & (u64::MAX >> (64 - n)));
+        }
+        let x = self.wide(w);
+        let y = self.b.wire_sum(n, vec![], [(x, start, 0, n)]);
+        self.steps.push(Step::Slice(w.clone(), start, n));
+        self.push(y)
+    }
+    pub fn bits(&mut self, w: &WordSource, n: usize) -> Vec<Expr> {
+        self.unsigned(w, n);
+        (0..n).map(|i| Expr::word(&self.slice(w, i, 1))).collect()
+    }
+    pub fn check_sum(&mut self, a: &WordSource, c: &WordSource, s: &WordSource) {
+        self.check_sum_width(a, c, s, 32)
+    }
+    fn check_sum_width(&mut self, a: &WordSource, c: &WordSource, s: &WordSource, n: usize) {
+        for word in [a, c, s] {
+            self.unsigned(word, n);
+        }
+        let (a, c, s) = (self.wide(a), self.wide(c), self.wide(s));
+        // The carries into each bit are a XOR c XOR sum. Check their
+        // recurrence in parallel, with zero initial and terminal carry.
+        let carry = self
+            .b
+            .wire_sum(n, vec![], [(a, 0, 0, n), (c, 0, 0, n), (s, 0, 0, n)]);
+        self.zero_slice(carry, 0, 1);
+        let lhs = self.b.wire_sum(n, vec![], [(a, 0, 0, n), (carry, 0, 0, n)]);
+        let rhs = self.b.wire_sum(n, vec![], [(c, 0, 0, n), (carry, 0, 0, n)]);
+        let result = self
+            .b
+            .wire_sum(n, vec![], [(carry, 0, 0, n), (carry, 1, 0, n - 1)]);
+        self.b.assert_and(lhs, rhs, result);
+    }
+    pub fn add32(&mut self, x: &WordSource, y: &WordSource) -> WordSource {
+        self.add_width(x, y, 32)
+    }
+    pub fn add_width(&mut self, x: &WordSource, y: &WordSource, n: usize) -> WordSource {
+        self.steps.push(Step::Sum(x.clone(), y.clone()));
+        let s = self.inputs(1).pop().unwrap();
+        self.check_sum_width(x, y, &s, n);
+        s
+    }
+    // Used for packing bounded integers into a tuple key. Callers ensure
+    // the shifted bits and the literal are disjoint and fit in one word.
+    pub fn shifted(&mut self, x: &WordSource, shift: usize, tag: u64) -> WordSource {
+        self.base(
+            Expr::word(x)
+                .scale(E::new(1 << shift, 0))
+                .add(&Expr::lit(E::new(tag, 0))),
+        )
+    }
+    pub fn increment(&mut self, x: &WordSource) -> WordSource {
+        self.add32(x, &C(1))
+    }
+    pub fn finish(mut self, id: Option<usize>, outputs: Vec<WordSource>) -> Definition {
+        assert_eq!(outputs.len(), self.results);
+        if let Some(i) = id {
+            self.right.push(
+                [
+                    vec![C(0), C(i as u64)],
+                    wires(0, self.args),
+                    outputs.clone(),
+                ]
+                .concat(),
+            );
+        }
+        for t in std::mem::take(&mut self.right) {
+            let xs: Vec<_> = t.iter().map(|x| self.wide(x)).collect();
+            self.b.right(&xs);
+        }
+        let left = std::mem::take(&mut self.left);
+        for t in &left {
+            let xs: Vec<_> = t.iter().map(|x| self.wide(x)).collect();
+            self.b.left(&xs);
+        }
+        let component = self.b.finish();
+        let plan = witness::Plan::new(
+            self.args,
+            self.steps,
+            self.allocations,
+            &component,
+            left,
+            outputs,
+        );
+        Definition {
+            component,
+            id,
+            plan,
+        }
+    }
+    pub fn permute(&mut self, input: Vec<WordSource>) -> Vec<WordSource> {
+        assert_eq!(input.len(), 25);
+        self.call(C(super::partition::PERM as u64), input, 25)
+    }
+    pub fn hash(&mut self, msg: &[WordSource]) -> Vec<WordSource> {
+        // Keccak-256 on whole little-endian words. pad10*1 always uses a block.
+        let mut state = vec![C(0); 25];
+        let mut it = msg.chunks_exact(17);
+        for block in &mut it {
+            self.absorb(&mut state, block);
+        }
+        let tail = it.remainder();
+        let mut block = vec![C(0); 17];
+        block[..tail.len()].clone_from_slice(tail);
+        block[tail.len()] = C(1);
+        block[16] = C(if tail.len() == 16 { 1 } else { 0 } | 1 << 63);
+        self.absorb(&mut state, &block);
+        state[..4].to_vec()
+    }
+    fn absorb(&mut self, state: &mut Vec<WordSource>, block: &[WordSource]) {
+        for (a, b) in state.iter_mut().zip(block) {
+            *a = self.base(Expr::word(a).add(&Expr::word(b)));
+        }
+        *state = self.permute(std::mem::take(state));
+    }
+    pub fn product(&mut self, values: impl IntoIterator<Item = Expr>) -> Expr {
+        values
+            .into_iter()
+            .fold(Expr::lit(ONE), |a, b| self.mul(a, b))
+    }
+    pub fn eq(&mut self, p: &[Expr], q: &[Expr]) -> Expr {
+        assert_eq!(p.len(), q.len());
+        self.product(p.iter().zip(q).map(|(a, b)| a.clone().plus_one().add(b)))
+    }
+    pub fn eq_table(&mut self, p: &[Expr]) -> Vec<Expr> {
+        let mut t = vec![Expr::lit(ONE)];
+        for x in p {
+            let n = t.len();
+            for i in 0..n {
+                let hi = self.mul(t[i].clone(), x.clone());
+                t.push(hi.clone());
+                let lo = t[i].clone().add(&hi);
+                t[i] = Expr::pair(&self.field(lo));
+            }
+        }
+        t
+    }
+    pub fn dot(&mut self, a: &[Expr], b: &[Expr]) -> Expr {
+        assert_eq!(a.len(), b.len());
+        a.iter().zip(b).fold(Expr::default(), |v, (a, b)| {
+            v.add(&self.mul(a.clone(), b.clone()))
+        })
+    }
+}
+pub(super) fn wires(start: usize, n: usize) -> Vec<WordSource> {
+    (start..start + n).map(|i| W(i as u32)).collect()
+}
+pub(super) fn port(tag: u64, parts: &[&[WordSource]]) -> Vec<WordSource> {
+    std::iter::once(C(tag))
+        .chain(parts.iter().flat_map(|p| p.iter().cloned()))
+        .collect()
+}
+pub(super) fn sum(x: &[Expr]) -> Expr {
+    x.iter().fold(Expr::default(), |a, x| a.add(x))
+}
+pub(super) fn encode(x: &[Expr], f: impl Fn(usize) -> u64) -> Expr {
+    x.iter().enumerate().fold(Expr::default(), |acc, (i, v)| {
+        acc.add(&v.clone().scale(E::new(f(i), 0)))
+    })
+}
+pub(super) fn table(b: &mut Builder, x: &WordSource, n: usize) -> Vec<Expr> {
+    {
+        let bits = b.bits(x, n);
+        b.eq_table(&bits)
+    }
+}
+pub(super) fn packed(b: &mut Builder, v: &[Expr]) -> Vec<WordSource> {
+    v.iter().cloned().flat_map(|e| b.field(e)).collect()
+}
+pub(super) fn fields(words: &[WordSource]) -> Vec<Expr> {
+    let (pairs, tail) = words.as_chunks::<2>();
+    assert!(tail.is_empty());
+    pairs.iter().map(|v| Expr::pair(v)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bounded_addition_rejects_wraparound_and_incorrect_carry() {
+        let mut b = Builder::new(3, 0);
+        let x = wires(0, 3);
+        b.check_sum(&x[0], &x[1], &x[2]);
+        let component = b.finish(None, vec![]).component;
+        let accepts = |a: u64, b: u64, s: u64| {
+            let frame = component.reference(&[&[a], &[b], &[s]]);
+            component.satisfies(&frame)
+        };
+        assert!(accepts(0x7fff_ffff, 1, 0x8000_0000));
+        assert!(accepts(0xffff_fffe, 1, 0xffff_ffff));
+        assert!(!accepts(0x7fff_ffff, 1, 0));
+        assert!(!accepts(0xffff_ffff, 1, 0));
+        assert!(!accepts(0xffff_ffff, 1, 1 << 32));
+        assert!(!accepts(0, 0, 1));
+    }
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn runtime_images_match_the_affine_declaration() {
+        use crate::dsl::build::{Image, images::FrameImages};
+        let mut assembly = Assembly::new();
+        let mut b = Builder::new(3, 0);
+        let w = wires(0, 3);
+        let field = Expr::pair(&w[..2]);
+        let product = b.mul(field.clone().scale(E::new(37, 55)), Expr::word(&w[2]));
+        let result = b.field(product);
+        let flag = b.slice(&w[0], 1, 1);
+        let high = b.slice(&w[1], 63, 1);
+        let mask = b.mul(Expr::word(&flag), Expr::word(&high));
+        let x = b.base(mask);
+        b.right.push(port(11, &[&w]));
+        b.left.push(port(13, &[&result, &[x]]));
+        let kernel = assembly.add(b.finish(None, vec![]));
+        let program = assembly.finish();
+        let plan = FrameImages::new(&program);
+        let mut frames = vec![vec![vec![0; 50]], vec![]];
+        for args in [[1, 7, 12], [2, 1 << 63, u64::MAX], [17, 33, 91]] {
+            let (f, _) = kernel.run(&args, &[], |_, _| unreachable!()).unwrap();
+            f.emit(1, &mut frames);
+        }
+        let component = &program.components[1];
+        let generated = plan.generate(&frames);
+        let tuples = plan.tuples();
+        let v = generated.view(&tuples);
+        assert_eq!(v.components[0].stride.witness, 50);
+        for row in &frames[1] {
+            assert!(component.satisfies(row));
+        }
+        let expected = |image| {
+            frames[1]
+                .iter()
+                .flat_map(|row| component.declaration().evaluate(image, row))
+                .collect::<Vec<_>>()
+        };
+        for i in 0..3 {
+            assert_eq!(v.images.boolean[i].as_ref(), expected(Image::Boolean(i)));
+            assert_eq!(v.images.field[i].as_ref(), expected(Image::Field(i)));
+        }
+        assert_eq!(v.images.permutation[0].as_ref(), expected(Image::Left));
+        assert_eq!(v.images.permutation[1].as_ref(), expected(Image::Right));
+    }
+}

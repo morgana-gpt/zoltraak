@@ -43,6 +43,7 @@ fn interpolate(b: &mut Builder, z: &Expr, values: &[Expr]) -> (Vec<Expr>, Expr) 
     (weights, bit)
 }
 
+word_tests! {
 #[cfg(all(test, feature = "prover"))]
 #[test]
 fn recursive_interpolation_matches_native_at_nodes_and_off_domain() {
@@ -152,4 +153,6 @@ fn interpolation_rejects_a_consistent_claim_for_the_wrong_message() {
         forged[limb] = honest[limb];
         assert_eq!(violations(&forged), [expected + value], "message index {i}");
     }
+}
+
 }

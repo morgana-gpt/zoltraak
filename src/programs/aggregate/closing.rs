@@ -6,7 +6,7 @@ use super::{
     common::{parameter, publish},
     field::{Builder, Expr, encode, fields, packed, port, sum, table, wires},
     fold::Layout,
-    gate, keccak, partition, sponge, tiling,
+    gate, keccak, sponge, tiling,
     transcript::Cursor,
 };
 use crate::{E, description::WordSource, transcript::ONE};
@@ -95,7 +95,7 @@ fn close(l: Layout) -> Definition {
     start_a.extend([ii[4].clone().plus_one(), Expr::default()]);
     start_a.resize(l.x, Expr::default());
     let kz = (0..l.z)
-        .map(|j| Expr::lit(E::new(((partition::PERM >> j) & 1) as u64, 0)))
+        .map(|j| Expr::lit(E::new(((crate::programs::ranges::PERM >> j) & 1) as u64, 0)))
         .collect::<Vec<_>>();
     let eval = fields(&b.advice(6));
     for (i, v) in eval.iter().enumerate() {

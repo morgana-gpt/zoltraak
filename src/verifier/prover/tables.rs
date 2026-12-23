@@ -248,7 +248,7 @@ pub(in crate::verifier) struct PreparedMaps {
     plans: Vec<Option<words::Plans>>,
 }
 impl PreparedMaps {
-    fn new(key: &Verifier) -> Self {
+    fn new(key: &Verifier, full_wg2: bool) -> Self {
         type Terms = (F128, Vec<(usize, F128)>);
         let mut rows: Vec<[Vec<Terms>; 8]> = key
             .program()
@@ -259,7 +259,12 @@ impl PreparedMaps {
         // Witness images are per component and instance, separate from T's
         // point and projected products. Generated WG2 images skip this work.
         let fixed = crate::verifier::matrix::fixed_entries(key.program());
-        for e in key.program().tensor.iter().chain(&fixed) {
+        let tensor = if full_wg2 {
+            &[][..]
+        } else {
+            &key.program().tensor[..]
+        };
+        for e in tensor.iter().chain(&fixed) {
             let ch = &mut rows[e.component as usize][e.channel as usize];
             let j = e.row as usize;
             if ch.len() <= j {
@@ -290,7 +295,11 @@ impl PreparedMaps {
             .collect();
         Self {
             components,
-            plans: words::compile(key.program()),
+            plans: if full_wg2 {
+                (0..key.program().components.len()).map(|_| None).collect()
+            } else {
+                words::compile(key.program())
+            },
         }
     }
 }
@@ -403,8 +412,16 @@ impl PreparedMaps {
         }
     }
 }
-pub(super) fn scatter<'a>(s: &Shape<'a>, source: &[u64], wg2: Option<Wg2<'a>>) -> Vec<Part<'a>> {
-    let maps = s.key.maps.get_or_init(|| PreparedMaps::new(s.key));
+pub(super) fn scatter<'a>(
+    s: &Shape<'a>,
+    source: &[u64],
+    wg2: Option<Wg2<'a>>,
+) -> (Vec<Part<'a>>, &'a PreparedMaps) {
+    // A complete WG2 batch supplies every ordinary gate and tuple.
+    // Cache its Keccak-only plan separately so the same key can later
+    // accept a compact witness without any generated images.
+    let full_wg2 = wg2.is_some_and(|w| w.components.len() == s.program.components.len());
+    let maps = s.key.maps[usize::from(full_wg2)].get_or_init(|| PreparedMaps::new(s.key, full_wg2));
     let mut width = vec![0; s.program.components.len()];
     let mut tiles = vec![vec![]; width.len()];
     for tile in &s.header.tiles {
@@ -570,7 +587,7 @@ pub(super) fn scatter<'a>(s: &Shape<'a>, source: &[u64], wg2: Option<Wg2<'a>>) -
     for ((c, j, r, _), v) in jobs.into_iter().zip(values) {
         parts[c].channels[j][r] = v;
     }
-    parts
+    (parts, maps)
 }
 /// Factor instance equality into a shared 256-bit row lookup and one
 /// multiplier per row. Each packed column is already in the donor's row order.

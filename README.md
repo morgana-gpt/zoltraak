@@ -53,6 +53,36 @@ The three numbers select signatures per proof, threads and measured trials.
 See the [benchmark results and reproduction steps](docs/benchmarks/xmss.txt)
 for the historical signer file and the Boolean-only comparison.
 
+## Fixed root for sixteen standalone XMSS proofs
+
+The `xmss-root` feature builds the root and its child verifier with the
+affine DSL. It works without `legacy-dsl`. Choose a trusted standalone
+XMSS key and one child WHIR rate when building the root key. Rate 1/2
+is the default. The sixteen proofs can have different positive batch sizes.
+
+The receiver supplies the sixteen ordered groups of public keys and messages.
+Each row enters both the child's transcript and the permutation check.
+The root verifies the child reductions, authenticates their openings and
+folds the remaining evaluations in one sumcheck. Its public output contains
+one opening of the XMSS program tensor and one of the Keccak linear map.
+Use `verify_deferred` when passing these obligations to a parent. Use
+`verify` for the final decision. The root proof omits the public rows
+and all child proof streams.
+
+After generating the XMSS witness crates, run the mixed-size test and
+the benchmark with two signatures per leaf and eight workers.
+
+```sh
+cargo test --release --locked --manifest-path examples/xmss/Cargo.toml --features xmss-root --test root
+cargo run --release --locked --manifest-path examples/xmss/Cargo.toml --features xmss-root --example root -- 2 8 - 3 1
+```
+
+The arguments select signatures per child, workers, a signer file or
+`-` for test vectors, measured pairs and the child log inverse rate
+(1 or 2). The benchmark stages fifteen leaves, warms up once and times a
+fresh sixteenth leaf plus its root on each trial. It verifies every proof
+outside the proving timer. Byte counts cover proof streams only.
+
 ## Recursive XMSS aggregation
 
 A node proves an ordered list of public keys and messages. It may verify a

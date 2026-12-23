@@ -44,6 +44,19 @@ pub(in crate::programs::aggregate) struct Assembly {
     signatures: Vec<Option<(usize, usize)>>,
 }
 impl Assembly {
+    pub fn idle(&mut self, tag: u64) {
+        self.raw(
+            crate::Component {
+                witness_words: 1,
+                relation: crate::description::Relation::R1cs {
+                    constraints: Default::default(),
+                },
+                left: vec![],
+                right: vec![vec![crate::description::WordSource::Constant(tag)]],
+            },
+            None,
+        );
+    }
     pub fn new() -> Self {
         use super::super::partition::{PERM, ROOT};
         let mut signatures = vec![None; ROOT];

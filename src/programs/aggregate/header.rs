@@ -1,6 +1,7 @@
 //! Canonical statement/header bytes for a guessed child. Producers link
 //! consecutive words (bytes in the unaligned tile suffix) by their semantic
 //! positions. The sponge can only traverse them in serialization order.
+#[path = "header/descriptor.rs"]
 mod descriptor;
 #[cfg(feature = "prover")]
 use super::field::Kernel;
@@ -115,8 +116,12 @@ fn data_edges(
         prev = next;
     }
 }
-fn root(l: Layout, min_y: usize) -> Definition {
-    let public = 5 + 2 * (l.tensor() + 24); // N, self key, two carried openings
+fn root(l: Layout, min_y: usize, rate: usize) -> Definition {
+    let public = if super::DIRECT {
+        1
+    } else {
+        5 + 2 * (l.tensor() + 24)
+    };
     let mut b = Builder::new(public + 1, 0);
     let w = wires(0, public + 1);
     let id = &w[0];
@@ -182,22 +187,19 @@ fn root(l: Layout, min_y: usize) -> Definition {
     }
     b.nonzero(last_count);
     let loc = token(&mut b, COUNTS, used, 0);
-    let left_len = b.increment(n);
-    send(&mut b, WORD, id, loc, C(FIXED), left_len, None);
-    let mut fixed = vec![C(public as u64 + 2), C(0), C(super::ENTRY.into())];
-    fixed.extend_from_slice(&w[1..]);
-    data_edges(&mut b, WORD, id, FIXED, &C(0), &fixed, C(ROWS));
+    if super::DIRECT {
+        // A standalone statement has exactly n XMSS calls and no entry row.
+        send(&mut b, WORD, id, loc, C(ROWS), n.clone(), None);
+    } else {
+        let left_len = b.increment(n);
+        send(&mut b, WORD, id, loc, C(FIXED), left_len, None);
+        let mut fixed = vec![C(public as u64 + 2), C(0), C(super::ENTRY.into())];
+        fixed.extend_from_slice(&w[1..]);
+        data_edges(&mut b, WORD, id, FIXED, &C(0), &fixed, C(ROWS));
+    }
     let end_rows = token(&mut b, ROWS, n, 0);
     send(&mut b, WORD, id, end_rows, C(LAST), C(0), None); // empty right side
-    send(
-        &mut b,
-        WORD,
-        id,
-        C(LAST),
-        C(HEAD),
-        C(super::CHILD_LOG_INV_RATE as u64),
-        None,
-    );
+    send(&mut b, WORD, id, C(LAST), C(HEAD), C(rate as u64), None);
     b.left.push(port(BOUNDARY, &[&[id.clone(), C(0)], &w[1..]]));
     let db = b.bits(d, 5);
     let dy = b.bits(y, 5);
@@ -218,7 +220,11 @@ fn root(l: Layout, min_y: usize) -> Definition {
     b.left.push(port(
         sponge::HEADER,
         &[
-            &[id.clone(), counts[super::partition::PERM].clone(), stack],
+            &[
+                id.clone(),
+                counts[crate::programs::ranges::PERM].clone(),
+                stack,
+            ],
             digest,
         ],
     ));
@@ -232,7 +238,7 @@ fn root(l: Layout, min_y: usize) -> Definition {
             id.clone(),
             d.clone(),
             y.clone(),
-            counts[super::partition::PERM].clone(),
+            counts[crate::programs::ranges::PERM].clone(),
         ]],
     ));
     let mut prefix = crate::verifier::shape::HEADER_DOMAIN
@@ -357,25 +363,15 @@ pub(super) struct Heading {
     pack: EdgeSource,
 }
 impl Heading {
-    pub fn build(p: &mut Assembly, l: Layout, min_y: usize) -> crate::Result<Self> {
+    pub fn build(p: &mut Assembly, l: Layout, min_y: usize, rate: usize) -> crate::Result<Self> {
         assert_eq!(p.len(), ROOT);
 
-        let root = p.add(root(l, min_y));
+        let root = p.add(root(l, min_y, rate));
 
         let descriptors = [1, descriptor::BATCH].map(|n| p.add(descriptor::component(n)));
         // Only disabled optional root emissions send IDLE. Its sink can consume
         // any number of these and cannot match a real byte or word.
-        p.raw(
-            crate::Component {
-                witness_words: 1,
-                relation: crate::description::Relation::R1cs {
-                    constraints: Default::default(),
-                },
-                left: vec![],
-                right: vec![vec![C(IDLE)]],
-            },
-            None,
-        );
+        p.idle(IDLE);
         let pack = p.add(pack());
 
         #[cfg(feature = "prover")]
@@ -468,14 +464,18 @@ impl Heading {
         };
         emit(
             &self.root,
-            &[vec![id], st.left[0][2..].to_vec()].concat(),
+            &if super::DIRECT {
+                vec![id, st.left.len() as u64]
+            } else {
+                [vec![id], st.left[0][2..].to_vec()].concat()
+            },
             &advice,
             &mut words,
             &mut bytes,
             out,
         )?;
         // The affine range walk supplies these exact edges on the word bus.
-        for (i, cell) in st.left[1..].iter().enumerate() {
+        for (i, cell) in st.left[usize::from(!super::DIRECT)..].iter().enumerate() {
             let start = ROWS + (i as u64) * ROW_STRIDE;
             for (j, v) in std::iter::once(cell.len() as u64)
                 .chain(cell.iter().copied())

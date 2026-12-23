@@ -1,6 +1,7 @@
 //! The child's common native/Boolean layer and permutation frontier share
 //! challenges with the twelfth chi layer. Coordinates travel in short, typed
 //! records so the width of a program tuple never depends on its own gamma list.
+#[path = "common/rs64.rs"]
 mod rs64;
 #[cfg(feature = "prover")]
 use super::field::Kernel;
@@ -86,35 +87,8 @@ fn fingerprint_grind(b: &mut Builder, totals: &[WordSource], width: usize) -> Wo
     }
     b.base(strength)
 }
-fn count(l: Layout) -> Definition {
-    use crate::dsl::typed::{ComponentBuilder, Word, lower_with};
+circuit_part!("count");
 
-    let definition = lower_with(8, |b| {
-        let w = b.input_words::<8>();
-        b.receive_words(shape::POPULATION, &w[..6]);
-        b.receive_words(DEGREE, &[w[0], w[1], w[6], w[7]]);
-        let [next] = b.add_words32([&w[1]], [&Word::constant(1)]);
-        b.assert_words_unsigned([&w[2]], (MAX_Y + 1) as u8);
-        let width = u8::try_from(degree_bits(l)).expect("permutation degree width");
-        assert!(MAX_Y + l.slots < usize::from(width));
-        let totals: [Word<'_>; 2] = std::array::from_fn(|side| {
-            let slots = w[4 + side];
-            b.assert_words_unsigned([&slots], (l.slots + 1) as u8);
-            let mut degree = w[6 + side];
-            for i in 0..=l.slots {
-                let [partial] = b.mask_words([&slots.bit(i as u8)], [&w[2]]);
-                // count has at most MAX_Y+1 bits, so rotation is an exact left shift.
-                let [shifted] = b.rotate_words_left([&partial], i as u32);
-                [degree] = b.add_words_bounded([&degree], [&shifted], width);
-            }
-            degree
-        });
-        b.send_words(DEGREE, &[w[0], next, totals[0], totals[1]]);
-        b.return_words(&totals);
-    })
-    .expect("valid permutation count definition");
-    Definition::word(None, 8, 2, definition)
-}
 // A single set of permutation challenges serves a run of adjacent public
 // tuples. The counter ties each factor to exactly one translated row.
 fn rows(count: usize) -> Definition {
@@ -125,7 +99,14 @@ fn rows(count: usize) -> Definition {
     let g = fields(params);
     let mut acc = g[11].clone();
     let mut index = w[1].clone();
-    let tag = g[0].clone().add(&g[1].clone().scale(E::new(2, 0)));
+    // Fingerprint the exact caller tuple. Standalone XMSS uses [0, ENTRY,
+    // claim...], while an aggregate exposes [2, row_index, claim...].
+    let tag = if super::DIRECT {
+        g[0].clone()
+            .add(&g[2].clone().scale(E::new(super::ENTRY.into(), 0)))
+    } else {
+        g[0].clone().add(&g[1].clone().scale(E::new(2, 0)))
+    };
     b.right.push(port(BOUND, &[&w[..2], params]));
     for row in data[2..].chunks_exact(8) {
         b.right.push(port(
@@ -133,7 +114,10 @@ fn rows(count: usize) -> Definition {
             &[&[w[0].clone(), C(2), index.clone()], row],
         ));
         let mut hash = tag.clone();
-        for (v, weight) in std::iter::once(&index).chain(row).zip(&g[2..11]) {
+        if !super::DIRECT {
+            hash = hash.add(&b.mul(Expr::word(&index), g[2].clone()));
+        }
+        for (v, weight) in row.iter().zip(&g[3..11]) {
             hash = hash.add(&b.mul(Expr::word(v), weight.clone()));
         }
         acc = b.mul(hash, acc);
@@ -175,11 +159,19 @@ fn init(l: Layout) -> Definition {
     publish(&mut b, &w[0], 1, &q, true);
     let (mu, bit) = rs64::read(&mut b, &mut cur);
     publish(&mut b, &w[0], 2, &[mu, vec![bit]].concat(), true);
-    let public = b.advice(5 + 2 * (l.tensor() + 24));
+    let public = b.advice(if super::DIRECT {
+        1
+    } else {
+        5 + 2 * (l.tensor() + 24)
+    });
     b.right
         .push(port(header::BOUNDARY, &[&[w[0].clone(), C(0)], &public]));
     let degree = b.advice(2); // final natural sums on the two permutation sides
-    let base = b.increment(&public[0]);
+    let base = if super::DIRECT {
+        public[0].clone()
+    } else {
+        b.increment(&public[0])
+    };
     b.left
         .push(port(DEGREE, &[&[w[0].clone(), C(0), base, C(0)]]));
     b.right.push(port(
@@ -193,14 +185,18 @@ fn init(l: Layout) -> Definition {
     let beta = cur.sample(&mut b, 0);
     publish(&mut b, &w[0], 4, std::slice::from_ref(&beta), true);
     let roots = [cur.read(&mut b), cur.read(&mut b)];
-    // The entry is [0, ENTRY, n, key, openings...].
-    let mut external = beta
-        .clone()
-        .add(&gamma[1].clone().scale(E::new(super::ENTRY.into(), 0)));
-    for (a, g) in public.iter().zip(&gamma[2..]) {
-        external = external.add(&b.mul(Expr::word(a), g.clone()));
-    }
-    let begin = b.mul(roots[0].clone(), external);
+    let begin = if super::DIRECT {
+        roots[0].clone()
+    } else {
+        // The entry is [0, ENTRY, n, key, openings...].
+        let mut external = beta
+            .clone()
+            .add(&gamma[1].clone().scale(E::new(super::ENTRY.into(), 0)));
+        for (a, g) in public.iter().zip(&gamma[2..]) {
+            external = external.add(&b.mul(Expr::word(a), g.clone()));
+        }
+        b.mul(roots[0].clone(), external)
+    };
     let coeff = packed(&mut b, &[vec![beta], gamma[..10].to_vec()].concat());
     let begin = b.field(begin);
     let end = b.field(roots[1].clone());
@@ -361,7 +357,7 @@ impl Phases {
         let s = &node.statement;
         let child = id as u64;
         let y = h.instance_bits as u64;
-        let k = s.counts[super::partition::PERM] as u64;
+        let k = s.counts[crate::programs::ranges::PERM] as u64;
         let mut degrees = [s.left.len() as u64, 0];
         for (i, (c, &n)) in meta.iter().zip(&s.counts).enumerate() {
             let lr = c.slots.map(u64::from);
@@ -382,7 +378,15 @@ impl Phases {
             }
         }
         let args = [child, h.word_bits as u64, y, k];
-        let advice = [s.left[0][2..].to_vec(), degrees.to_vec()].concat();
+        let advice = [
+            if super::DIRECT {
+                vec![s.left.len() as u64]
+            } else {
+                s.left[0][2..].to_vec()
+            },
+            degrees.to_vec(),
+        ]
+        .concat();
         let mut samples = Vec::new();
         let (f, root) = self.plans[0].run_io(&args, &advice, |req| match req {
             Request::Event {
@@ -410,14 +414,18 @@ impl Phases {
         let beta = samples.pop().unwrap();
         let gamma = &samples[samples.len() - self.l.gamma..];
         let all = |a: &[E]| a.iter().flat_map(|e| [e.c0, e.c1]).collect::<Vec<_>>();
-        let mut val = s.left[0]
-            .iter()
-            .zip(gamma)
-            .fold(beta, |a, (&w, &g)| a + g * E::new(w, 0))
-            * E::new(root[1], root[2]);
+        let mut val = if super::DIRECT {
+            E::new(root[1], root[2])
+        } else {
+            s.left[0]
+                .iter()
+                .zip(gamma)
+                .fold(beta, |a, (&w, &g)| a + g * E::new(w, 0))
+                * E::new(root[1], root[2])
+        };
         let coeff = all(&[vec![beta], gamma[..10].to_vec()].concat());
         let mut pos = 0;
-        let cells = &s.left[1..];
+        let cells = &s.left[usize::from(!super::DIRECT)..];
         while pos < cells.len() {
             let many = cells.len() - pos >= BATCH;
             let count = if many { BATCH } else { 1 };

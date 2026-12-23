@@ -1,4 +1,4 @@
-//! The pinned rate-1/4 WHIR ladder. Levels reuse the same two fold shapes,
+//! The WHIR ladder fixed by the child proof rate. Levels reuse the same two fold shapes,
 //! query packets consume the donor's little-endian challenge bits, and each
 //! authenticated row contributes both its corrected value and terminal weight.
 #[cfg(feature = "prover")]
@@ -13,6 +13,7 @@ use super::{
 };
 use crate::{E, description::WordSource, transcript::ONE};
 use WordSource::Constant as C;
+#[path = "whir/query.rs"]
 mod query;
 
 const ROOT: usize = closing::END;
@@ -75,10 +76,10 @@ fn samples() -> Definition {
     b.right.push(port(POS, &[&w[..4], &end, &w[3..4]]));
     b.finish(Some(SAMPLES), end)
 }
-fn depths() -> Vec<usize> {
+fn depths(rate: usize) -> Vec<usize> {
     let mut range = vec![];
     for stack in MIN..=D {
-        let c = leanvm_verifier::derive_config(stack, super::CHILD_LOG_INV_RATE).unwrap();
+        let c = leanvm_verifier::derive_config(stack, rate).unwrap();
         let mut mu = stack;
         for (&f, &r) in c.folds.iter().zip(&c.log_inv_rates) {
             mu -= f;
@@ -89,7 +90,7 @@ fn depths() -> Vec<usize> {
     range.dedup();
     range
 }
-fn packet() -> Definition {
+fn packet(rate: usize) -> Definition {
     let mut b = Builder::new(7, 2);
     let w = wires(0, 7);
     b.right.push(port(POS, &[&w[..6]]));
@@ -107,7 +108,7 @@ fn packet() -> Definition {
     let bits = words.iter().flat_map(|a| b.bits(a, 64)).collect::<Vec<_>>();
     let dep = table(&mut b, &w[2], 5);
     let rem = table(&mut b, &w[6], 8);
-    let depths = depths();
+    let depths = depths(rate);
     let mut idx = w[5].clone();
     for j in 0..128 / depths[0] {
         let valid = depths
@@ -156,7 +157,13 @@ struct Config {
     last: Expr,
     level: Vec<Expr>,
 }
-fn config(b: &mut Builder, stack: &WordSource, level: &WordSource, ext: bool) -> Config {
+fn config(
+    b: &mut Builder,
+    stack: &WordSource,
+    level: &WordSource,
+    ext: bool,
+    rate: usize,
+) -> Config {
     let se = table(b, stack, 5);
     let le = table(b, level, 3);
     let mut mu = vec![Expr::default(); D + 1];
@@ -165,7 +172,7 @@ fn config(b: &mut Builder, stack: &WordSource, level: &WordSource, ext: bool) ->
     let mut block = Expr::default();
     let mut last = Expr::default();
     for s in MIN..=D {
-        let c = leanvm_verifier::derive_config(s, super::CHILD_LOG_INV_RATE).unwrap();
+        let c = leanvm_verifier::derive_config(s, rate).unwrap();
         let mut left = s;
         for (i, &k) in c.folds.iter().enumerate() {
             left -= k;
@@ -209,7 +216,7 @@ fn shifted(b: &mut Builder, le: &[Expr], p: &[Expr], j: usize, after: bool) -> E
         }
     })
 }
-fn level(ext: bool) -> Definition {
+fn level(ext: bool, rate: usize) -> Definition {
     let n = 12 + 2 * D;
     let mut b = Builder::new(n, 0);
     let w = wires(0, n);
@@ -218,7 +225,7 @@ fn level(ext: bool) -> Definition {
         merkle::AUTH,
         &[&w[..1], &w[2..3], &[C(1), C(0)], &w[4..8]],
     ));
-    let shape = config(&mut b, &w[1], &w[2], ext);
+    let shape = config(&mut b, &w[1], &w[2], ext, rate);
     let k = if ext { 4 } else { 6 };
     let mut cur = Cursor {
         child: w[0].clone(),
@@ -360,15 +367,15 @@ pub(super) struct Opening {
     plans: Vec<Kernel>,
 }
 impl Opening {
-    pub fn build(p: &mut Assembly) -> Self {
+    pub fn build(p: &mut Assembly, rate: usize) -> Self {
         assert_eq!(p.len(), ROOT);
 
         let plans: Vec<_> = [
             root(),
-            level(false),
-            level(true),
+            level(false, rate),
+            level(true, rate),
             samples(),
-            packet(),
+            packet(rate),
             batch(),
         ]
         .into_iter()

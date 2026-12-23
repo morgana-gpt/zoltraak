@@ -15,7 +15,7 @@ pub(crate) struct KeccakInputBlocks {
 
 /// A recursive parent has to authenticate and evaluate every child descriptor.
 /// Spend up to 192 zero words to remove one, within the existing PCS domain.
-#[cfg(any(test, feature = "recursion"))]
+#[cfg(any(test, feature = "recursion", feature = "xmss-root"))]
 pub(crate) fn pack_recursive_frames(
     program: &Program,
     frames: &[Vec<impl std::ops::Deref<Target = [u64]> + Sync>],

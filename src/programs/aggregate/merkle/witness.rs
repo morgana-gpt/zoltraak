@@ -1,5 +1,5 @@
 use super::*;
-use crate::programs::aggregate::permutation_frame;
+use super::super::permutation_frame;
 use crate::{Digest, Error, Result, verifier::whir_trace::Level};
 use leanvm_verifier::MerklePath;
 
@@ -26,7 +26,7 @@ fn split_queries(n: usize, depth: u32, leaves: &mut Vec<u64>, forks: &mut Vec<u6
 }
 
 impl Rows {
-    pub(in crate::programs::aggregate) fn level_frames(
+    pub(in super::super) fn level_frames(
         &self,
         out: &mut [Vec<Vec<u64>>],
         child: usize,

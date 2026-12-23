@@ -8,7 +8,9 @@ mod layer;
 mod open;
 mod pack;
 #[cfg(feature = "recursion")]
-pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames, wg2_frames};
+pub(crate) use pack::wg2_frames;
+#[cfg(any(feature = "recursion", feature = "xmss-root"))]
+pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};
 pub use pack::{pack_frames, pack_wg2};
 mod poly;
 mod prefix;
@@ -83,7 +85,7 @@ impl Verifier {
         let n = 1 << header.word_bits;
         let live = words.len();
         shape::ensure(live <= n, "tiled witness exceeds word table")?;
-        let parts = tracing::info_span!("Tiled scatter and linear maps")
+        let (parts, maps) = tracing::info_span!("Tiled scatter and linear maps")
             .in_scope(|| tables::scatter(&s, &words, wg2));
         let rate = st.log_inv_rate as usize;
         // WHIR commits whole lanes. Every subsequent lane is implicitly zero.
@@ -106,7 +108,7 @@ impl Verifier {
         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
-            .in_scope(|| layer::prove(&mut ps, &s, &parts, prefix));
+            .in_scope(|| layer::prove(&mut ps, &s, &parts, prefix, maps));
         let r = tracing::info_span!("Tiled universal contraction")
             .in_scope(|| open::universal(&mut ps, &s, &parts, &ops, &y, &z));
         drop(parts);

@@ -65,9 +65,9 @@ pub(super) fn prepare(
         .begin(&mut execution_frames, &words, children.len() as u64)?;
     let suffixes = app.segment_suffixes(&replays, &children)?;
     for (prefix, suffix) in prefixes.into_iter().zip(suffixes) {
-        witness::append(&mut execution_frames, prefix);
+        replay::append(&mut execution_frames, prefix);
         for piece in suffix {
-            witness::append(&mut execution_frames, piece);
+            replay::append(&mut execution_frames, piece);
         }
     }
     Ok(PreparedChildren {

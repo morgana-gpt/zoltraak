@@ -6,6 +6,20 @@
 //! sumcheck folds every child’s carried openings and fresh obligations.
 //! The final receiver supplies the public rows to [`AggregateProgram::verify`].
 pub type Claim = [u64; 8];
+// Resolve the few backend-specific components at compile time. The gate,
+// transcript, folding and WHIR equations are shared by the two topologies.
+macro_rules! circuit_part {
+    ($part:literal) => {
+        include!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/programs/aggregate/components/",
+            $part,
+            ".rs"
+        ));
+    };
+}
+macro_rules! word_tests { ($($test:item)*) => { $($test)* }; }
+const DIRECT: bool = false;
 mod child;
 mod closing;
 mod common;
@@ -203,7 +217,7 @@ impl AggregateProgram {
         // The verifier's own matrix dimensions affect its public opening size.
         for _ in 0..12 {
             let mut source = field::Assembly::new();
-            let neutral = MatrixPair::neutral(Digest([0; 32]), shape.tensor(), shape.rows());
+            let neutral = MatrixPair::neutral(Digest([0; 32]), shape.tensor(), shape.a);
             let partition = partition::build(
                 &mut source,
                 &public_input(neutral.tensor.program_id, 0, &neutral),
@@ -213,7 +227,12 @@ impl AggregateProgram {
             let layers = keccak::Layers::build(&mut source, profile.y_max as usize);
             let sponge = sponge::Prefix::build(&mut source, profile.y_max as usize);
             // Even a two-signature child supplies all pre-Keccak rounds.
-            let heading = header::Heading::build(&mut source, shape, gate::BEFORE_KECCAK)?;
+            let heading = header::Heading::build(
+                &mut source,
+                shape,
+                gate::BEFORE_KECCAK,
+                CHILD_LOG_INV_RATE,
+            )?;
             let bounds = shape::Bounds::build(&mut source, shape, &metadata);
             let tiles = tiling::Tiles::build(&mut source, shape, &metadata);
             let merkle = merkle::Rows::build(&mut source);
@@ -221,7 +240,7 @@ impl AggregateProgram {
             let common = common::Phases::build(&mut source, shape);
             let gate = gate::Gate::build(&mut source, shape);
             let closing = closing::Closing::build(&mut source, shape);
-            let whir = whir::Opening::build(&mut source);
+            let whir = whir::Opening::build(&mut source, CHILD_LOG_INV_RATE);
             let (source, recursive_kernels) = source.finish()?;
             let program = link(&prefix, source)?;
             let next = fold::Layout::from(&program);

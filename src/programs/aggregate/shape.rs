@@ -232,7 +232,7 @@ impl Bounds {
             let width = u64::from(h.word_bits) + 6;
             let local_free = u64::from(t.instance_bits) + u64::from(t.local.free_bits);
             let free = local_free + 6 * (1 - view);
-            let k = u64::from(c == super::partition::PERM);
+            let k = u64::from(c == crate::programs::ranges::PERM);
             let keccak_end = k * ((t.local.offset & 2047) + (1 << t.local.free_bits));
             let args = [
                 id,
