@@ -5,7 +5,9 @@ mod no_alloc;
 use rcs::dsl::build::Program;
 
 fn generated(inputs: [u64; program::M]) -> harness::Trace<{ program::M }> {
-    witness::wg1(&mut Default::default(), &inputs)
+    let mut state = program::State::default();
+    let (records, outputs) = witness::wg1(&mut state, &inputs);
+    (witness::FrozenRecords::new(state, records), outputs)
 }
 fn main() {
     let threads = std::env::args()

@@ -14,7 +14,9 @@ fn native(inputs: [u64; M]) -> harness::Trace<M> {
     >(inputs)
 }
 fn generated(inputs: [u64; M]) -> harness::Trace<M> {
-    witness::wg1(&mut Default::default(), &inputs)
+    let mut state = program::State::default();
+    let (records, outputs) = witness::wg1(&mut state, &inputs);
+    (witness::FrozenRecords::new(state, records), outputs)
 }
 
 #[test]
@@ -27,9 +29,11 @@ fn alternating_exchange_matches_every_native_record_and_permutation_tuple() {
     assert_eq!(records[1].component, witness::id!(program::worker_a));
     assert_eq!(records[2].component, witness::id!(program::worker_b));
     for r in &records[1..] {
-        assert_eq!(r.advice().len(), N * M);
+        assert_eq!(r.advice().len(), N);
     }
-    assert_eq!(&records[1].advice()[(N - 1) * M..], &outputs);
+    let expected = native(Target::inputs()).0;
+    assert!(records.state().packets().eq(expected.state().packets()));
+    assert_eq!(records.state().packets().last().unwrap(), &outputs);
 }
 
 fn packets(payloads: &[u64], domain: u64, first_channel: usize) -> Vec<u64> {
@@ -50,12 +54,14 @@ fn wg2_owns_addressable_component_blocks_after_wg1_frames_are_dropped() {
     let (records, _) = generated(Target::inputs());
     let a = witness::id!(program::worker_a);
     let width = M + 3;
+    let native = native(Target::inputs()).0;
+    let payloads: Vec<u64> = native.state().packets().flatten().copied().collect();
     let expected_left = packets(
-        records[2].advice(),
+        &payloads[..N * M],
         program::Configuration::REQUEST_DOMAIN,
         0,
     );
-    let expected_right = packets(records[1].advice(), program::Configuration::REPLY_DOMAIN, N);
+    let expected_right = packets(&payloads[N * M..], program::Configuration::REPLY_DOMAIN, N);
     let result = writer::write(writer::allocate(
         &records,
         4,
@@ -88,18 +94,27 @@ fn wg2_owns_addressable_component_blocks_after_wg1_frames_are_dropped() {
 #[test]
 fn component_blocks_keep_ten_instances_distinct_across_workers() {
     let mut records = Vec::new();
+    let mut state = program::State::default();
     let mut expected = Vec::new();
     for i in 0..10 {
         let input = std::array::from_fn(|j| 17 * i + j as u64);
-        let (mut trace, _) = generated(input);
+        let (mut trace, _) = witness::wg1(&mut state, &input);
+        let baseline = native(input).0;
         expected.push(packets(
-            trace[2].advice(),
+            &baseline
+                .state()
+                .packets()
+                .take(N)
+                .flatten()
+                .copied()
+                .collect::<Vec<_>>(),
             program::Configuration::REQUEST_DOMAIN,
-            0,
+            i as usize * 2 * N,
         ));
         records.append(&mut trace);
     }
     let a = witness::id!(program::worker_a);
+    let records = witness::FrozenRecords::new(state, records);
     for threads in [1, 8] {
         let result = writer::write(writer::allocate(
             &records,
@@ -117,11 +132,12 @@ fn component_blocks_keep_ten_instances_distinct_across_workers() {
 #[test]
 fn wg2_computes_both_images_from_witness_even_for_inconsistent_advice() {
     use rcs::dsl::build::Image;
-    let (mut records, _) = generated(Target::inputs());
+    let (state, mut records) = generated(Target::inputs()).0.into_parts();
     let r = &records[1];
     let mut replies = r.advice().to_vec();
-    replies[0] ^= 1;
+    replies[0] = 0; // Valid key, wrong packet.
     records[1] = witness::Instance::new(r.component, r.inputs(), &replies);
+    let records = witness::FrozenRecords::new(state, records);
     let result = writer::write(writer::allocate(
         &records,
         1,

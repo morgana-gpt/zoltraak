@@ -711,23 +711,78 @@ and all arguments to resolve. A receive yields an `AffineUN` at build
 time. During WG1 its advice receives a `Destination<u64>` that identifies
 the result lane in the receiving instance. The program holds an early value
 or a waiting destination in its channel table. When both are available,
-`state.deliver(dst, value)` writes the lane and enables its dependents.
+`state.deliver(&dst, value)` writes the lane and enables its dependents.
+
+When the destination lives in program state, use `S: SplitDelivery<State>`
+to borrow the state and delivery backend separately. The program can deliver an ordinary
+value or an opaque key to a value held in state.
+
+### Persistent references
+
+In [ping-pong](../../examples/ping_pong/program/src/communication.rs),
+`ChannelRef` implements `AdviceValue` for its one-word encoding. The program
+chooses how to interpret that key. For example, a program storing completed
+packets in an array can declare the following resolver.
+
+```rust,ignore
+impl Persistent<[u64; M]> for ChannelRef {
+    type State = State;
+
+    fn resolve<'a>(&self, state: &'a State) -> &'a [u64; M] {
+        &state.packets[self.0 as usize]
+    }
+}
+persistent!(pub packet, ChannelRef, M);
+```
+
+The last argument counts **words**. WGC emits a direct call to
+`packet::resolve` wherever an execution needs the packet. The program
+must keep each published key valid and its payload unchanged until the last
+WG2 read. A key can be an index that survives vector growth. The DSL never
+interprets the index. WG2 shares `&State` across workers, so the state must
+implement `Sync` and resolution must be allocation-free.
+
+For programs using persistent reads, `witness::generate()` returns
+`(FrozenRecords, outputs)`. With custom inputs, bundle the state and its
+records before starting WG2.
+
+```rust,ignore
+let mut state = program::State::default();
+let (records, outputs) = witness::wg1(&mut state, &inputs);
+let frozen = witness::FrozenRecords::new(state, records);
+let prepared = writer::allocate(&frozen, threads, &writer::BalancedStaticScheduler);
+let witness = writer::write(prepared);
+```
+
+Keep all records in a batch in the same key namespace. The ping-pong
+example appends channels on each root invocation to preserve older keys.
 
 ### Separating execution from constraints
 
 WG1 records only component inputs and stateful advice results. For example,
 the [ping-pong workers](../../examples/ping_pong/program/src/lib.rs) exchange
 payloads through ordinary advice. The receive callback takes a typed
-destination. WG1 stores the received payload in the corresponding advice lane.
+`Destination<ChannelRef>`. WG1 stores the key in the receiving advice lane.
+The packet remains in program state.
 
 ```rust
-publish::apply(b, [ids[i], value]);
-let [reply] = subscribe::apply(b, [ids[N + i]]);
-previous = b.to_wtns(reply);
+// Worker B
+let [key] = subscribe::apply(b, [ids[i]]);
+let request = packet::apply(b, key);
+let request = b.to_wtns(request);
+let mask = !(i as u64 + 1);
+let value = b.apply(step, (request, mask));
+let mask = b.constant(64, &[mask]);
+publish::apply(b, [ids[N + i].into(), key, mask.into()]);
 
-b.left(&[prefix, request_domain, ids[i], value]);
-b.right(&[prefix, reply_domain, ids[N + i], previous]);
+b.right(&[prefix, request_domain, ids[i], request]);
+b.left(&[prefix, reply_domain, ids[N + i], value]);
 ```
+
+WG1 passes the key and mask to the program. Its advice borrows the source
+packet and writes transformed words directly into the destination slot.
+Worker A uses `publish_seed` for the first request. WG2 computes `step`
+independently from the resolved packet. Both paths use `step_word`.
 
 The last two statements declare constraints. They do not schedule callbacks
 or add words to the WG1 frame. WG2 allocates the output buffers and computes
@@ -796,6 +851,13 @@ without waiting for that result. Only consumers of its eventual value need a
 separate dependency group. Independent work remains runnable regardless of its
 position relative to a blocked operation in source.
 
+WGC emits one Rust function per tasklet and assigns dense tasklet IDs across
+the program. Each component plan names its entry tasklet. Reverse edges
+name their target tasklets directly, while join counters remain local to the
+instance. The scheduler passes a frame ID and a tasklet ID to the generated
+dispatcher through a generic callback. A single match selects the function.
+Tasklet IDs are internal to this build and independent of component IDs.
+
 Each tasklet runs to completion, sharing input captures, synchronous results
 and pure prerequisites in stack locals. Effects within a group run once in
 declaration order. Different groups are ordered by data availability, so source
@@ -828,7 +890,7 @@ absolute frame range, width, publication mask and wakeup. Issuing a port binds
 that descriptor to the run, instance and publication word. A single consumer
 without a join goes directly onto the ready stack after the first delivery.
 
-Typed delivery through `state.deliver(dst, value)` skips clearing the lane for
+Typed delivery through `state.deliver(&dst, value)` skips clearing the lane for
 built-in values. Custom `AdviceValue` implementations get zeroed words by
 default. Set `WRITES_ALL` to `true` only if `encode` overwrites every word
 independently of its previous contents. Padding bits must always be zero.
@@ -886,8 +948,16 @@ generating code. Each site gets a direct call with concrete width arguments.
 Use `#[width(expression)]` to require a particular bit width at DSL build
 time. In the example, `visit::apply(b, [cid, x])` infers `C` from `Builder<C>`
 and checks `cid.bits() == C::COMPONENT_ID_BITS`. The dispatcher checks the numeric
-registry index when the ID becomes available. The generated `invoke` takes
-only the resolved widths and the execution state as generic arguments.
+registry index when the ID becomes available.
+
+WGC passes a one-word argument to `invoke_native` as a `u64` by value, even
+when the logical width is smaller. Wider arguments use fixed-size word
+arrays. The adapter decodes the declared advice type in its defining crate.
+WGC chooses frame offsets, and Rust checks array lengths
+and destination widths during compilation. The public `invoke` adapter still
+validates slices and untyped ports supplied by hand. WG1 shares a frame borrow
+across independent input projections, ending the borrow before a callback
+can grow the frame table. The publication base remains valid across callbacks.
 
 The same syntax works for program-defined traits. The name before the colon
 in `config = Memory: RamConfig` is local to the generated `apply` method.
@@ -980,7 +1050,7 @@ field backend supports only the default 128-bit field encoding.
 
 The program calls `visit::apply(b, [target, x])` inside `Call::call`.
 The ID is an `AffineUN` during build. For the configuration above, WG1 emits
-`visit::invoke::<16, _>` and the advice receives a `U<16>`. A computed ID of
+`visit::invoke_native::<16, _>` and the advice receives a `U<16>`. A computed ID of
 the same width works too. `SpawnExt<N>` lets advice call `state.spawn` without handling the dispatcher.
 
 In host code, `witness::target(witness::id!(wg1::leaf))` converts the numeric

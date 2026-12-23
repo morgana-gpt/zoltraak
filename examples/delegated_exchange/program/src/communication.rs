@@ -170,26 +170,28 @@ impl Exchange for State {
 
     fn publish(&mut self, id: u64, value: u64) -> Option<Destination<u64>> {
         let slot = self.slot(id);
+        if matches!(slot, ChannelSlot::Empty) {
+            *slot = ChannelSlot::Value(value);
+            return None;
+        }
         match std::mem::replace(slot, ChannelSlot::Delivered) {
-            ChannelSlot::Empty => {
-                *slot = ChannelSlot::Value(value);
-                None
-            }
             ChannelSlot::Receiver(dst) => Some(dst),
-            ChannelSlot::Value(_) | ChannelSlot::Delivered => {
-                panic!("duplicate send on channel {id}")
-            }
+            _ => panic!("duplicate send on channel {id}"),
         }
     }
 
     fn subscribe(&mut self, id: u64, dst: Destination<u64>) -> Option<(Destination<u64>, u64)> {
         let slot = self.slot(id);
-        match std::mem::replace(slot, ChannelSlot::Delivered) {
+        match slot {
             ChannelSlot::Empty => {
                 *slot = ChannelSlot::Receiver(dst);
                 None
             }
-            ChannelSlot::Value(value) => Some((dst, value)),
+            ChannelSlot::Value(value) => {
+                let value = *value;
+                *slot = ChannelSlot::Delivered;
+                Some((dst, value))
+            }
             ChannelSlot::Receiver(_) | ChannelSlot::Delivered => {
                 panic!("duplicate receive on channel {id}")
             }
@@ -221,12 +223,12 @@ pub fn allocate_channel<S: Exchange>(state: &mut S) -> u64 {
 #[advice(stateful)]
 pub fn publish<S: Exchange + Deliver>(state: &mut S, id: u64, value: u64) {
     if let Some(dst) = state.publish(id, value) {
-        state.deliver(dst, value);
+        state.deliver(&dst, value);
     }
 }
 #[advice(stateful)]
 pub fn subscribe<S: Exchange + Deliver>(state: &mut S, id: u64, dst: Destination<u64>) {
     if let Some((dst, value)) = state.subscribe(id, dst) {
-        state.deliver(dst, value);
+        state.deliver(&dst, value);
     }
 }

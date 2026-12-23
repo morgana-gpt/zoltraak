@@ -19,6 +19,7 @@ static PLANS: &[Plan] = &[Plan {
             counter: None,
         }],
     )],
+    entry: 0,
     groups: 2,
 }];
 
@@ -27,7 +28,7 @@ fn countdown(state: &mut Execution<'_, (), Scheduler>, _: usize, group: usize, i
         let depth = state.dispatcher.inputs(id)[0];
         let dst = state.dispatcher.port(id, 0);
         if depth == 0 {
-            state.deliver(dst.typed(), 0u64);
+            state.deliver(&dst.typed(), 0u64);
         } else {
             state.dispatcher.dispatch(0, &[depth - 1], &[dst]);
         }
@@ -91,11 +92,11 @@ fn publish_twice(
         |state, _, group, id| {
             state.state.2 += 1;
             if group == 0 {
-                let dst = state.dispatcher.port(id, 0);
+                let dst = state.dispatcher.port(id, 0).typed();
                 let first = state.state.0;
-                state.deliver(dst.typed(), first);
+                state.deliver(&dst, first);
                 let second = state.state.1;
-                state.deliver(dst.typed(), second);
+                state.deliver(&dst, second);
             } else {
                 assert_eq!(state.state.2, 2, "consumer must run once");
                 let value = state.dispatcher.advice(id, 0).unwrap()[0];
@@ -143,7 +144,7 @@ fn all_delivery_paths_share_publication_accounting() {
             *state.state += 1;
             if group == 0 {
                 let dst = state.dispatcher.port(id, 0);
-                state.deliver(dst.typed(), 7u64);
+                state.deliver(&dst.typed(), 7u64);
                 state.dispatcher.record(id, 0, &[7]);
                 // Generated offsets and wake edges match PLANS above.
                 unsafe {
@@ -177,6 +178,7 @@ fn all_delivery_paths_share_publication_accounting() {
 #[test]
 fn later_overwrite_does_not_rerun_consumers_and_records_latest_for_wg2() {
     static PLAN: &[Plan] = &[Plan {
+        entry: 0,
         groups: 3,
         recorded: &[Lane::new(
             0,
@@ -233,6 +235,7 @@ fn differing_root_outputs_are_checked_in_debug() {
         joins: &[],
         advice_words: 0,
         recorded: &[],
+        entry: 0,
         groups: 1,
     }];
     Scheduler::run(PLAN, &[()], &mut (), 0, &[], &mut [0], |state, _, _, id| {
@@ -281,6 +284,7 @@ fn reversed_publication_preserves_record_order_and_wakes_each_group_once() {
                 ],
             ),
         ],
+        entry: 0,
         groups: 4,
     }];
     let mut trace = Vec::new();
@@ -295,10 +299,10 @@ fn reversed_publication_preserves_record_order_and_wakes_each_group_once() {
             state.state.push(group);
             if group == 0 {
                 for (k, v) in [(1, 20u64), (0, 10)] {
-                    let dst = state.dispatcher.port(id, k);
-                    state.deliver(dst.typed(), v);
+                    let dst = state.dispatcher.port(id, k).typed();
+                    state.deliver(&dst, v);
                     // Republishing must not enable a join or queue a tasklet twice.
-                    state.deliver(dst.typed(), v);
+                    state.deliver(&dst, v);
                 }
             }
         },
@@ -316,6 +320,7 @@ fn nested_dispatch_checks_limb_count_and_normalizes_narrow_inputs() {
         joins: &[],
         advice_words: 0,
         recorded: &[],
+        entry: 0,
         groups: 1,
     }];
     let run = |mut child: &[u64]| {
@@ -349,6 +354,7 @@ fn wide_reply_fans_out_to_multiple_destinations() {
         outputs: &[],
         joins: &[],
         advice_words: 4,
+        entry: 0,
         groups: 1,
         recorded: &[Lane::new(0, 0, 128, &[]), Lane::new(1, 2, 128, &[])],
     }];
@@ -364,7 +370,7 @@ fn wide_reply_fans_out_to_multiple_destinations() {
                 let value = (19u128 << 64) | 7;
                 let order = if *state.state { [0, 1] } else { [1, 0] };
                 for k in order {
-                    state.deliver(state.dispatcher.port(id, k).typed(), value);
+                    state.deliver(&state.dispatcher.port(id, k).typed(), value);
                 }
             },
         );
@@ -387,7 +393,7 @@ fn stale_destination_cannot_write_to_another_run() {
             |state, _, group, id| {
                 if group == 0 {
                     let dst = *state.state.get_or_insert(state.dispatcher.port(id, 0));
-                    state.deliver(dst.typed(), 42u64);
+                    state.deliver(&dst.typed(), 42u64);
                 } else {
                     state.dispatcher.output(id, 0, 0, &[42]);
                 }
@@ -412,6 +418,7 @@ fn bad_destination_padding_does_not_release_a_tasklet() {
         normalize: None,
         outputs: &[],
         joins: &[],
+        entry: 0,
         groups: 1,
         advice_words: 1,
         recorded: &[Lane::new(0, 0, 8, &[])],
@@ -430,6 +437,7 @@ fn assignment_flags_span_multiple_words() {
         normalize: None,
         outputs: &[64; N],
         joins: &[],
+        entry: 0,
         groups: 1,
         advice_words: 0,
         recorded: &[],
@@ -448,6 +456,7 @@ const WIDE: Plan = Plan {
     normalize: None,
     outputs: &[],
     joins: &[],
+    entry: 0,
     groups: 1,
     advice_words: 2,
     recorded: &[Lane::new(0, 0, 128, &[])],
@@ -551,6 +560,7 @@ fn two_children_can_publish_to_the_same_destination() {
             joins: &[],
             advice_words: 0,
             recorded: &[],
+            entry: 0,
             groups: 1,
         },
     ];
@@ -605,7 +615,7 @@ fn typed_delivery_across_publication_words() {
     let records = Scheduler::run(PLAN, &[()], &mut (), 0, &[99], &mut [], |s, _, _, id| {
         for i in (0..N).rev() {
             let dst = s.dispatcher.port_static(id, &LANES[i]);
-            s.deliver(dst.typed(), i as u64);
+            s.deliver(&dst.typed(), i as u64);
             assert_eq!(s.dispatcher.advice(id, i), Some(&[i as u64][..]));
         }
     });
@@ -638,7 +648,7 @@ fn partial_typed_encoder_receives_zeroed_words_after_failed_fill() {
             });
         }));
         assert!(failed.is_err());
-        s.deliver(dst.typed(), LowWord(42));
+        s.deliver(&dst.typed(), LowWord(42));
     });
     assert_eq!(records[0].advice(), [42, 0]);
 }
@@ -662,6 +672,37 @@ fn typed_delivery_rejects_noncanonical_padding() {
         ..WIDE
     }];
     Scheduler::run(PLAN, &[()], &mut (), 0, &[], &mut [], |s, _, _, id| {
-        s.deliver(s.dispatcher.port(id, 0).typed(), Invalid);
+        s.deliver(&s.dispatcher.port(id, 0).typed(), Invalid);
     });
+}
+
+#[test]
+fn waiting_destination_can_be_borrowed_in_place_and_reused() {
+    use zoltraak_witness_runtime::discovery::{Destination, SplitDelivery};
+
+    let mut waiting: Option<Destination<u64>> = None;
+    let mut output = [0];
+    let records = Scheduler::run(
+        PLANS,
+        &[()],
+        &mut waiting,
+        0,
+        &[0],
+        &mut output,
+        |s, _, group, id| {
+            if group == 0 {
+                *s.state = Some(s.dispatcher.port(id, 0).typed());
+                let (slot, delivery) = s.split_delivery();
+                let dst = slot.as_ref().unwrap();
+                delivery.deliver(dst, 37);
+                delivery.deliver(dst, 37);
+            } else {
+                assert!(s.state.take().is_some(), "consumer woke twice");
+                s.dispatcher.output_from_frame::<1, 1>(id, 0, 1, 0);
+            }
+        },
+    );
+    assert_eq!(output, [37]);
+    assert_eq!(records[0].advice(), [37]);
+    assert!(waiting.is_none());
 }

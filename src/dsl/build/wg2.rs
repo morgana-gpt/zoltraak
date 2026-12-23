@@ -50,6 +50,21 @@ impl BuiltProgram {
             "pub const RECORD_WORDS: [usize; C] = {record_words:?};"
         )
         .unwrap();
+        if self.persistent() {
+            out.push_str(
+                "type State = <program::Target as ::rcs::dsl::build::Program>::State;
+pub type InputRecords = ::rcs::dsl::build::Frozen<State>;
+fn context(records: &InputRecords) -> &State { records.state() }
+",
+            );
+        } else {
+            out.push_str(
+                "type State = ();
+pub type InputRecords = [Instance];
+fn context(_: &InputRecords) -> &State { &() }
+",
+            );
+        }
         let accessor;
         if component_blocks {
             out.push_str("pub static TUPLE_RANGES: [[&[std::ops::Range<usize>]; 2]; C] = [\n");
@@ -77,6 +92,11 @@ impl BuiltProgram {
             out.push_str(COMPONENT_ENTRY);
             accessor = "impl Witness { pub fn permutation_instance(&self, component: usize, instance: usize, side: usize) -> &[u64] { self.images.permutation[side][component].instance(instance) }\n pub fn permutation_tuple(&self, component: usize, instance: usize, side: usize, slot: usize) -> &[u64] { self.images.permutation[side][component].tuple(instance, slot) } }\n";
         } else {
+            if self.persistent() {
+                out.push_str("pub fn write_groups(groups: &::rcs::dsl::build::Frozen<State, Vec<Records>>, previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness { write_groups_inner(groups.state(), groups, previous, schedule) }\n");
+            } else {
+                out.push_str("pub fn write_groups(groups: &[Records], previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness { write_groups_inner(&(), groups, previous, schedule) }\n");
+            }
             out.push_str(ENTRY);
             // Flat storage supports grouped writers and subword tuples;
             // consumers use the same explicit per-instance accessor.
@@ -104,13 +124,13 @@ pub use zoltraak_witness_runtime::distribution::{Scheduler, ComponentCount, Dist
 use zoltraak_witness_runtime::{allocation::{Batch, Destinations, grouped}, distribution::Workers};
 
 pub struct Prepared<'a> {
-    workers: Workers,
-    records: &'a [Instance],
+    workers: Workers<InputRecords>,
+    records: &'a InputRecords,
     plan: AllocationPlan<C>,
     buffers: Buffers,
 }
 
-pub fn allocate<'a>(records: &'a [Instance], threads: usize, scheduler: &impl Scheduler) -> Prepared<'a> {
+pub fn allocate<'a>(records: &'a InputRecords, threads: usize, scheduler: &impl Scheduler) -> Prepared<'a> {
     let plan = plan(records);
     let buffers = plan.allocate();
     let workers = Workers::prepare(&plan, threads, scheduler, write_batch);
@@ -131,7 +151,7 @@ pub fn write(prepared: Prepared<'_>) -> Witness {
 }
 
 pub type Records = grouped::Records<C>;
-pub use grouped::Job;
+pub type Job<'a> = grouped::Job<'a, State>;
 
 /// Reserve estimated instances per root before discovery. Counts may grow freely.
 pub fn reserve_records(records: &mut Records, hints: &[(usize, usize)], roots: usize) {
@@ -139,9 +159,9 @@ pub fn reserve_records(records: &mut Records, hints: &[(usize, usize)], roots: u
 }
 
 /// Reuse equally sized images from a previous proof. Each word is written anew.
-pub fn write_groups(groups: &[Records], previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness {
-    let (components, buffers) = grouped::write(&LAYOUTS, groups, previous.map(|w| w.images), schedule,
-        |id, stream, dst| write_rows(id, stream.rows(), dst));
+fn write_groups_inner(state: &State, groups: &[Records], previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness {
+    let (components, buffers) = grouped::write(state, &LAYOUTS, groups, previous.map(|w| w.images), schedule,
+        |state, id, stream, dst| write_rows(state, id, stream.rows(), dst));
     // SAFETY: grouped::write checks that every disjoint job completed.
     // write_rows exhausts its destinations and WGC checks every kernel store.
     unsafe { finish(components, buffers) }
@@ -154,15 +174,15 @@ unsafe fn finish(components: [ComponentRange; C], buffers: Buffers) -> Witness {
     Witness { components, images }
 }
 
-fn write_batch(records: &[Instance], batch: Batch<'_>) {
+fn write_batch(records: &InputRecords, batch: Batch<'_>) {
     let rows = batch.indices.iter().map(|&index| {
         let r = &records[index];
         (r.inputs(), r.advice())
     });
-    write_rows(batch.component, rows, batch.destinations)
+    write_rows(context(records), batch.component, rows, batch.destinations)
 }
 
-fn write_rows<'a>(id: usize, rows: impl Iterator<Item = (&'a [u64], &'a [u64])>, mut dst: Destinations<'_>) {
+fn write_rows<'a>(state: &State, id: usize, rows: impl Iterator<Item = (&'a [u64], &'a [u64])>, mut dst: Destinations<'_>) {
         match id {
 "#;
 
@@ -172,13 +192,13 @@ pub use zoltraak_witness_runtime::distribution::{Scheduler, ComponentCount, Dist
 use zoltraak_witness_runtime::{allocation::{Batch, Destinations, component}, distribution::Workers};
 
 pub struct Prepared<'a> {
-    workers: Workers,
-    records: &'a [Instance],
+    workers: Workers<InputRecords>,
+    records: &'a InputRecords,
     plan: AllocationPlan<C>,
     buffers: component::Buffers,
 }
 
-pub fn allocate<'a>(records: &'a [Instance], threads: usize, scheduler: &impl Scheduler) -> Prepared<'a> {
+pub fn allocate<'a>(records: &'a InputRecords, threads: usize, scheduler: &impl Scheduler) -> Prepared<'a> {
     let plan = plan(records);
     let buffers = plan.allocate_components();
     let workers = Workers::prepare(&plan, threads, scheduler, write_batch);
@@ -207,15 +227,15 @@ unsafe fn finish(components: [ComponentRange; C], buffers: component::Buffers) -
     Witness { components, images }
 }
 
-fn write_batch(records: &[Instance], batch: Batch<'_>) {
+fn write_batch(records: &InputRecords, batch: Batch<'_>) {
     let rows = batch.indices.iter().map(|&index| {
         let r = &records[index];
         (r.inputs(), r.advice())
     });
-    write_rows(batch.component, rows, batch.destinations)
+    write_rows(context(records), batch.component, rows, batch.destinations)
 }
 
-fn write_rows<'a>(id: usize, rows: impl Iterator<Item = (&'a [u64], &'a [u64])>, mut dst: Destinations<'_>) {
+fn write_rows<'a>(state: &State, id: usize, rows: impl Iterator<Item = (&'a [u64], &'a [u64])>, mut dst: Destinations<'_>) {
         match id {
 "#;
 
@@ -376,8 +396,8 @@ fn emit_writer(e: &mut Emitter<'_>, c: &BuiltComponent, id: usize, dispatch: &mu
     let plan = c.ir.execution();
     let inputs = plan.input_words;
     let advice = plan.advice_words;
-    writeln!(e.out, "#[allow(unused_variables, clippy::too_many_arguments)]\nfn write_{id}(inputs: &[u64; {inputs}], advice: &[u64; {advice}],").unwrap();
-    writeln!(dispatch, "            {id} => for (inputs, advice) in rows {{\n                write_{id}(inputs.try_into().expect(\"wrong input length\"), advice.try_into().expect(\"wrong advice length\"),").unwrap();
+    writeln!(e.out, "#[allow(unused_variables, clippy::too_many_arguments)]\nfn write_{id}(state: &State, inputs: &[u64; {inputs}], advice: &[u64; {advice}],").unwrap();
+    writeln!(dispatch, "            {id} => for (inputs, advice) in rows {{\n                write_{id}(state, inputs.try_into().expect(\"wrong input length\"), advice.try_into().expect(\"wrong advice length\"),").unwrap();
     let mut stores = Vec::new();
     for output in outputs.values() {
         output.check();

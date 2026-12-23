@@ -2,7 +2,7 @@
 pub mod communication;
 pub mod reference;
 pub use communication::State;
-use communication::{allocate, publish, spawn, spawn_result, subscribe};
+use communication::{allocate, packet, publish, publish_seed, spawn, spawn_result, subscribe};
 use rcs::dsl::build::*;
 
 const fn parameter(s: Option<&str>, default: usize) -> usize {
@@ -36,12 +36,16 @@ impl Configuration {
     pub const REPLY_DOMAIN: u64 = (1 << 63) | 1;
 }
 
+fn step_word(word: u64, mask: u64) -> u64 {
+    word.rotate_left(1) ^ mask
+}
+
 /// Each word is an affine transform of the preceding received word.
 #[affine]
 pub fn step(packet: U<BITS>, #[constant] mask: u64) -> U<BITS> {
     let mut words = packet.words();
     for word in words.as_mut() {
-        *word = word.rotate_left(1) ^ mask;
+        *word = step_word(*word, mask);
     }
     U::from_words(words)
 }
@@ -100,10 +104,19 @@ pub fn worker_a(b: &mut Builder<Configuration>) {
     let request_domain = b.constant(64, &[Configuration::REQUEST_DOMAIN]);
     let reply_domain = b.constant(64, &[Configuration::REPLY_DOMAIN]);
     let mut previous = seed;
+    let mut previous_key: Option<Val> = None;
     for i in 0..N {
-        let value = b.apply(step, (previous, i as u64 + 1));
-        publish::apply(b, [ids[i], value]);
-        let [reply] = subscribe::apply(b, [ids[N + i]]);
+        let mask = i as u64 + 1;
+        let value = b.apply(step, (previous, mask));
+        let mask = b.constant(64, &[mask]);
+        if let Some(key) = previous_key {
+            publish::apply(b, [ids[i].into(), key, mask.into()]);
+        } else {
+            publish_seed::apply(b, [ids[i], seed, mask]);
+        }
+        let [key] = subscribe::apply(b, [ids[N + i]]);
+        previous_key = Some(key);
+        let reply = packet::apply(b, key);
         previous = b.to_wtns(reply);
         b.left(&[prefix, request_domain, ids[i], value]);
         b.right(&[prefix, reply_domain, ids[N + i], previous]);
@@ -123,10 +136,13 @@ pub fn worker_b(b: &mut Builder<Configuration>) {
     let request_domain = b.constant(64, &[Configuration::REQUEST_DOMAIN]);
     let reply_domain = b.constant(64, &[Configuration::REPLY_DOMAIN]);
     for i in 0..N {
-        let [request] = subscribe::apply(b, [ids[i]]);
+        let [key] = subscribe::apply(b, [ids[i]]);
+        let request = packet::apply(b, key);
         let request = b.to_wtns(request);
-        let value = b.apply(step, (request, !(i as u64 + 1)));
-        publish::apply(b, [ids[N + i], value]);
+        let mask = !(i as u64 + 1);
+        let value = b.apply(step, (request, mask));
+        let mask = b.constant(64, &[mask]);
+        publish::apply(b, [ids[N + i].into(), key, mask.into()]);
         b.right(&[prefix, request_domain, ids[i], request]);
         b.left(&[prefix, reply_domain, ids[N + i], value]);
     }

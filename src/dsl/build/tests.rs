@@ -868,7 +868,7 @@ fn deferred_completion_survives_publication_compaction() {
     let code = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]).emit_wg1();
     assert_eq!(code.matches("Lane::new(").count(), 1);
     assert!(code.contains("Lane::new(0,1,64,"));
-    assert!(code.contains("dispatcher.port_static(id,&PLANS[0].recorded[0])"));
+    assert!(code.contains("ports.port(&PLANS[0].recorded[0])"));
     assert!(code.contains("store_advice::<0,1>"));
     assert!(code.contains("store_advice::<2,1>"));
 }

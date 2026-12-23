@@ -7,9 +7,14 @@ from PING_PONG_N and PING_PONG_M, defaulting to 2 and 2.
 
 The workers call ordinary stateful advice to publish packets and subscribe
 to replies. The program holds an early packet or a waiting destination.
-Each worker records N received packets of M words as advice. The root
+Each worker records N one-word ChannelRef keys. State owns the 2N packets,
+which WG1 and WG2 borrow through packet::resolve. The root
 records 2N channel IDs and the final M-word result. Including inputs, the
-three WG1 frames hold 4M + 6N + 2NM words.
+three WG1 frames hold 4M + 8N words.
+
+The first send reads the seed. Subsequent sends use the preceding key and a
+mask to write the transformed words directly into the destination slot.
+WG2 resolves the same keys and independently applies the affine step.
 
 The workers separately declare left and right permutation tuples. WG2
 computes the prefix, domain, channel ID and payload from the declared

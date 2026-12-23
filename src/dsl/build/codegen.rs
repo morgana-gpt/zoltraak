@@ -14,7 +14,10 @@ pub(super) struct Emitter<'a> {
     pub(super) out: &'a mut String,
     defined: HashSet<usize>,
     applications: HashSet<usize>,
+    frame_used: std::cell::Cell<bool>,
     frames: HashMap<usize, usize>,
+    reads: HashMap<usize, String>,
+    pub(super) state: &'static str,
     borrowed: HashSet<usize>,
     pending: Vec<(AffineUN, usize)>,
     plan: &'a execution::ExecutionPlan,
@@ -34,7 +37,10 @@ impl<'a> Emitter<'a> {
             writer: false,
             defined: HashSet::new(),
             applications: HashSet::new(),
+            frame_used: std::cell::Cell::new(false),
             frames: HashMap::new(),
+            reads: HashMap::new(),
+            state: "state.state",
             borrowed: HashSet::new(),
             pending: Vec::new(),
         }
@@ -62,10 +68,30 @@ impl<'a> Emitter<'a> {
         self.frames.get(&x.id).copied()
     }
 
+    // Emit a single shared borrow for this straight-line region, only if
+    // it accessed the frame. A callback ends the region and can grow frames.
+    pub(super) fn finish_reads(&mut self, start: usize) {
+        if self.frame_used.take() {
+            let words = self.plan.input_words + self.plan.advice_words;
+            self.out.insert_str(
+                start,
+                &format!(
+                    " let frame = unsafe {{ state.dispatcher.frame_static::<{words}>(id) }};\n"
+                ),
+            );
+        }
+    }
+
     /// Borrow only at the use site. Never retain a frame borrow across advice.
     pub(super) fn reference(&self, x: AffineUN) -> String {
-        if let Some(offset) = self.frame(x) {
-            format!("state.dispatcher.read_words::<{offset},{}>(id)", limbs(x))
+        if let Some(read) = self.reads.get(&x.id) {
+            if !self.frames.is_empty() {
+                self.frame_used.set(true);
+            }
+            read.clone()
+        } else if let Some(offset) = self.frame(x) {
+            self.frame_used.set(true);
+            format!("frame.words::<{offset},{}>()", limbs(x))
         } else if self.borrowed.contains(&x.id) {
             format!("v{}", x.id)
         } else {
@@ -101,6 +127,7 @@ impl<'a> Emitter<'a> {
     ) -> Self {
         Self {
             writer: true,
+            state: "state",
             ..Self::new(g, out, kernels)
         }
     }
@@ -109,7 +136,7 @@ impl<'a> Emitter<'a> {
     fn load_record(&mut self, slot: Val, source: &str, offset: usize) {
         let x = slot.expression;
         if x.bits % 64 == 0 {
-            return self.load(slot, source, offset);
+            return self.load_borrowed(x, source, offset);
         }
         let mask = (1u64 << (x.bits % 64)) - 1;
         let last = x.bits / 64;
@@ -131,31 +158,46 @@ impl<'a> Emitter<'a> {
             s.decl.stateful,
             "wrong advice calling convention"
         );
+        if s.kind == SiteKind::Resolve {
+            let x = s.results[0].expression;
+            let read = format!(
+                "::{}::resolve({}, {})",
+                s.decl.path,
+                self.state,
+                self.reference(s.args[0])
+            );
+            if self.writer {
+                writeln!(self.out, " let v{} = {read};", x.id).unwrap();
+                self.borrowed.insert(x.id);
+            } else {
+                // Resolve on use. Do not hold a borrow across a mutable callback.
+                self.reads.insert(x.id, read);
+            }
+            assert!(self.defined.insert(x.id));
+            return;
+        }
         let state_arg = state.map_or_else(String::new, |name| format!("{name},"));
         // Finish frame reads before borrowing the dispatcher for a callback
         // that can grow the frame table.
-        let frame_args = state.is_some() && s.args.iter().any(|&x| self.frame(x).is_some());
-        let native = frame_args && s.native_args;
+        let frame_args = state.is_some()
+            && s.args
+                .iter()
+                .any(|&x| self.frame(x).is_some() || self.reads.contains_key(&x.id));
+        let native = s.native_args;
         let method = if native { "invoke_native" } else { "invoke" };
         let mut inputs = String::new();
         for (i, &x) in s.args.iter().enumerate() {
             assert!(self.defined.contains(&x.id));
             let source = self.reference(x);
-            if native {
-                writeln!(
-                    self.out,
-                    " let arg_{i} = ::rcs::dsl::build::decode_advice({source});"
-                )
-                .unwrap();
+            if native && limbs(x) == 1 {
+                // Read scalars before the callback borrows both owners. Only
+                // the definition-site codec knows the program's native type.
+                writeln!(self.out, " let arg_{i}: u64 = ({source})[0];").unwrap();
                 write!(inputs, "arg_{i},").unwrap();
-            } else if frame_args && self.frame(x).is_some() {
-                // Handwritten slice adapters require an owned value across dispatch.
-                writeln!(
-                    self.out,
-                    " let arg_{i}: [u64; {}] = ({source}).try_into().unwrap();",
-                    limbs(x)
-                )
-                .unwrap();
+            } else if frame_args && (self.frame(x).is_some() || self.reads.contains_key(&x.id)) {
+                // The callback mutably borrows the dispatcher and program state.
+                // Only inputs borrowed from those owners need local storage.
+                writeln!(self.out, " let arg_{i}: [u64; {}] = *({source});", limbs(x)).unwrap();
                 write!(inputs, "&arg_{i},").unwrap();
             } else {
                 write!(inputs, "{source},").unwrap();
@@ -227,7 +269,7 @@ impl<'a> Emitter<'a> {
         let args = app
             .arguments
             .iter()
-            .map(|&x| format!("({}).try_into().unwrap()", self.reference(x)))
+            .map(|&x| self.reference(x))
             .collect::<Vec<_>>()
             .join(", ");
         let results = (0..native.output_bits.len())

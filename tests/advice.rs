@@ -200,8 +200,8 @@ fn wg1_specializes_each_call_site_independently() {
         .build(&())
         .unwrap();
     let code = program.emit_wg1();
-    assert!(code.contains("::fold::invoke::<128,8,64>("));
-    assert!(code.contains("::fold::invoke::<64,8,32>("));
+    assert!(code.contains("::fold::invoke_native::<128,8,64>("));
+    assert!(code.contains("::fold::invoke_native::<64,8,32>("));
 }
 
 #[test]
@@ -246,7 +246,7 @@ fn advice_config_stays_in_the_builder() {
         .build(&TestConfig::<16>)
         .unwrap();
     let code = program.emit_wg1();
-    assert!(code.contains("::read_half::invoke::<8,32>("));
+    assert!(code.contains("::read_half::invoke_native::<8,32>("));
     assert!(!code.contains("RamConfig"));
     let mut out = [0];
     read_half::invoke::<8, 32>([&[9], &[42]], [&mut out]);
@@ -309,6 +309,7 @@ fn program_can_translate_a_target_or_answer_without_dispatch() {
             recorded: &[Lane::new(0, 0, 64, &[]), Lane::new(1, 1, 64, &[])],
             advice_words: 2,
             joins: &[],
+            entry: 0,
             groups: 1,
         },
         Plan {
@@ -318,6 +319,7 @@ fn program_can_translate_a_target_or_answer_without_dispatch() {
             recorded: &[],
             advice_words: 0,
             joins: &[],
+            entry: 0,
             groups: 1,
         },
     ];
@@ -357,8 +359,8 @@ fn deferred_pair<const N: usize, S: rcs::dsl::build::Deliver>(
     first: rcs::dsl::build::Destination<U<N>>,
     second: rcs::dsl::build::Destination<U<{ N / 2 }>>,
 ) {
-    state.deliver(first, input);
-    state.deliver(second, input.low());
+    state.deliver(&first, input);
+    state.deliver(&second, input.low());
 }
 
 #[test]

@@ -40,11 +40,12 @@ def measure_case(n, m):
     assert [int(groups) for _, _, groups in plans] == [2, n + 1, n + 1]
     assert sum(int(groups) for _, _, groups in plans) == 2 * n + 4
     assert sum(int(inputs) + int(advice) for inputs, advice, _ in plans) == (
-        4 * m + 6 * n + 2 * n * m
+        4 * m + 8 * n
     )
     assert "permutation" not in generated
-    assert generated.count("::publish::invoke(") == 2 * n
-    assert generated.count("::subscribe::invoke(") == 2 * n
+    assert generated.count("::publish::invoke_native(") == 2 * n - 1
+    assert generated.count("::publish_seed::invoke_native(") == 1
+    assert generated.count("::subscribe::invoke_native(") == 2 * n
     metadata = dict(n=n, m=m, plans=plans)
     (OUTPUT / f"counts-{n}-{m}.json").write_text(json.dumps(metadata))
     with (OUTPUT / f"{n}-{m}.csv").open("w") as output:

@@ -53,7 +53,7 @@ fn valid<const M: usize>(
 fn full_products() {
     let built = program::Target::build();
     let discovery = built.emit_wg1();
-    assert!(discovery.contains("::multiply::product::invoke::<21,42>"));
+    assert!(discovery.contains("::multiply::product::invoke_native::<21,42>"));
     assert!(!discovery.contains("::multiply::accumulators::invoke"));
     assert!(!discovery.contains("::multiply::advance::invoke"));
     built

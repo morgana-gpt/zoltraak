@@ -138,6 +138,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
         decoded_calls.push(quote!(__state));
     }
     let mut destinations = Vec::new();
+    let mut destination_types = Vec::new();
     let mut native_inputs = Vec::new();
     for arg in args {
         let i = inputs.len();
@@ -148,7 +149,9 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
             let index = destinations.len();
             destinations.push(lane_width(&mut widths, inner, None)?);
             calls.push(quote!(__destinations[#index].typed()));
-            decoded_calls.push(quote!(__destinations[#index].typed()));
+            let field = syn::Index::from(index);
+            destination_types.push(quote!(impl #dsl::StaticDestination));
+            decoded_calls.push(quote!(#dsl::StaticDestination::bind(__destinations.#field)));
             continue;
         }
         let mut annotations = x.attrs.iter().filter(|attr| attr.path().is_ident("width"));
@@ -174,8 +177,8 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
         inputs.push(lane_width(&mut widths, ty, Some(parse_quote!(args[#i])))?);
         calls.push(quote!(#borrow #dsl::decode_advice::<#ty>(__inputs[#i])));
         let local = quote::format_ident!("__arg_{i}");
-        native_inputs.push(quote!(#local: #ty));
-        decoded_calls.push(quote!(#borrow #local));
+        native_inputs.push(quote!(#local: impl #dsl::StaticWords));
+        decoded_calls.push(quote!(#borrow #dsl::StaticWords::read::<#ty>(&#local)));
     }
     let count = inputs.len();
     let deferred = !destinations.is_empty();
@@ -204,7 +207,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
                         quote!([#(#ns),*]),
                         quote!(#n),
                         quote!(
-                            #(#dsl::encode_advice(__result.#fields, __outputs[#fields]);)*
+                            #(__encode(__result.#fields, __outputs[#fields]);)*
                         ),
                     )
                 }
@@ -214,11 +217,9 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
                     (
                         quote!([#n;#len]),
                         quote!(#len),
-                        quote!(
-                            for (value,words) in __result.into_iter().zip(__outputs){
-                                #dsl::encode_advice(value,words);
-                            }
-                        ),
+                        quote!(for (value, words) in __result.into_iter().zip(__outputs) {
+                            __encode(value, words);
+                        }),
                     )
                 }
                 ty => {
@@ -226,7 +227,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
                     (
                         quote!([#n]),
                         quote!(1),
-                        quote!(#dsl::encode_advice(__result,__outputs[0]);),
+                        quote!(__encode(__result,__outputs[0]);),
                     )
                 }
             },
@@ -276,14 +277,20 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     } else {
         quote!(__outputs:[&mut [u64];#len])
     };
-    let native_adapter = stateful.then(|| quote! {
+    let native_output = if deferred {
+        quote!(__destinations: (#(#destination_types,)*))
+    } else {
+        output_arg.clone()
+    };
+    let native_adapter = quote! {
         #[doc(hidden)]
-        pub fn invoke_native #generics (#state_arg #(#native_inputs,)* #output_arg) #where_clause {
+        pub fn invoke_native #generics (#state_arg #(#native_inputs,)* #native_output) #where_clause {
+            #[allow(unused_imports)] use #dsl::encode_generated as __encode;
             let __result = #name #native (#(#decoded_calls),*);
             #write
         }
-    });
-    let mark_native = stateful.then(|| quote!(builder.native_arguments();));
+    };
+    let mark_native = quote!(builder.native_arguments(););
     Ok(quote!{
         #f
         #[allow(non_camel_case_types)]
@@ -308,6 +315,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
             #[doc(hidden)]
             #[inline(always)]
             pub fn invoke #generics (#state_arg __inputs:[&[u64];#count],#output_arg) #where_clause {
+                #[allow(unused_imports)] use #dsl::encode_advice as __encode;
                 let __result=#name #native (#(#calls),*);
                 #write
             }

@@ -24,7 +24,7 @@ fn discovery() {
     };
     run(&["xtask", "codegen"]);
     let generated = fs::read_to_string(repo.join(".local/wg1-witness/src/lib.rs")).unwrap();
-    assert!(!generated.contains("::unused::invoke("));
+    assert!(!generated.contains("::unused::invoke_native("));
     assert!(generated.contains("use program::Target;"));
     assert!(generated.contains("<Target as Program>::State"));
     assert!(generated.contains("<Target as Program>::Config"));
@@ -45,7 +45,7 @@ fn discovery() {
         fs::read_to_string(repo.join(".local/delegated_exchange-wg1-witness/src/lib.rs")).unwrap();
     assert!(!exchange.contains("continue_here()"));
     assert!(!exchange.contains("scratch"));
-    assert!(exchange.contains("dispatcher.port_static(id,&PLANS["));
+    assert!(exchange.contains("dispatcher.port_base(id)"));
     assert!(!exchange.contains("publish(&[1])"));
     let ping_pong =
         fs::read_to_string(repo.join(".local/ping_pong-wg1-witness/src/lib.rs")).unwrap();
@@ -54,9 +54,42 @@ fn discovery() {
         .filter(|line| line.starts_with("Plan{"))
         .collect();
     assert_eq!(plans.len(), 3);
-    assert_eq!(ping_pong.matches("::publish::invoke(").count(), 4);
-    assert_eq!(ping_pong.matches("::subscribe::invoke(").count(), 4);
-    assert!(ping_pong.contains("dispatcher.read_words::<"));
+    assert_eq!(ping_pong.matches("::publish::invoke_native(").count(), 3);
+    assert_eq!(
+        ping_pong.matches("::publish_seed::invoke_native(").count(),
+        1
+    );
+    assert_eq!(ping_pong.matches("::packet::resolve(").count(), 1);
+    assert_eq!(ping_pong.matches("fn tasklet_").count(), 8);
+    assert_eq!(ping_pong.matches("match tasklet").count(), 1);
+    assert!(!ping_pong.contains("match group"));
+    assert!(!ping_pong.contains("match component"));
+    assert!(ping_pong.contains("let arg_1: u64 = (frame.words::<"));
+    assert_eq!(ping_pong.matches(",arg_0,arg_1,arg_2,[]);").count(), 3);
+    for (plan, id) in plans.iter().zip([0, 2, 5]) {
+        assert!(plan.contains(&format!("entry:{id},")));
+    }
+    for worker in [2, 5] {
+        let start = format!("fn tasklet_{worker}(");
+        let entry = ping_pong
+            .split_once(&start)
+            .unwrap()
+            .1
+            .split_once("\n}\n")
+            .unwrap()
+            .0;
+        assert_eq!(entry.matches("dispatcher.frame_static::<").count(), 1);
+        assert_eq!(entry.matches("dispatcher.port_base(id)").count(), 1);
+    }
+    assert_eq!(ping_pong.matches("::subscribe::invoke_native(").count(), 4);
+    assert!(!ping_pong.contains("dispatcher.read_words::<"));
+    assert!(ping_pong.contains("ports.destination::<64>"));
+    assert_eq!(
+        ping_pong
+            .matches("let ports = state.dispatcher.port_base(id)")
+            .count(),
+        3
+    );
     assert!(ping_pong.contains("output_from_frame::<"));
     assert!(!ping_pong.contains("permutation"));
     assert!(!ping_pong.contains("TupleSite"));
@@ -64,20 +97,24 @@ fn discovery() {
     assert!(
         plans[1..]
             .iter()
-            .all(|line| line.contains("advice_words:4,"))
+            .all(|line| line.contains("advice_words:2,"))
     );
+    // One key per packet. Reads in both stages use the program's resolver.
+    assert!(ping_pong.contains("::packet::resolve(state.state, frame.words::<"));
+    let writer = fs::read_to_string(repo.join(".local/ping_pong-wg2-witness/src/lib.rs")).unwrap();
+    assert_eq!(writer.matches("::packet::resolve(state,").count(), 4);
     assert!(plans[0].contains("groups:2,"));
     // The default N=2 exchange has entry plus two receive-dependent groups
     // in each worker, including A's final output publication.
     assert!(plans[1..].iter().all(|line| line.contains("groups:3,")));
     let shift = fs::read_to_string(repo.join(".local/left_shift-wg1-witness/src/lib.rs")).unwrap();
     assert!(shift.contains("pure_0(inputs)"));
-    assert!(shift.contains("::helpers::shift::lshift::invoke("));
-    assert!(!shift.contains("::helpers::shift::mask::invoke("));
+    assert!(shift.contains("::helpers::shift::lshift::invoke_native("));
+    assert!(!shift.contains("::helpers::shift::mask::invoke_native("));
     assert!(!shift.contains("::zoltraak_witness_runtime::E"));
     assert!(!generated.contains("impl Spawn"));
     assert!(!generated.contains("pub struct Execution"));
-    assert!(generated.contains("fn visit_0(state:&mut Execution"));
+    assert!(generated.contains("fn tasklet_0(state:&mut Execution"));
     assert!(!generated.contains("impl_spawn!"));
     assert!(!generated.contains("__Wg1State_"));
     assert!(!generated.contains("trait State"));
@@ -85,16 +122,13 @@ fn discovery() {
     assert!(!generated.contains("type ComponentId ="));
     assert_eq!(
         generated
-            .matches("::program::call::visit::invoke::<16,_>(")
-            .count()
-            + generated
-                .matches("::program::call::visit::invoke_native::<16,_>(")
-                .count(),
+            .matches("::program::call::visit::invoke_native::<16,_>(")
+            .count(),
         3
     );
-    assert_eq!(generated.matches("::pair::invoke::<16>(").count(), 1);
+    assert_eq!(generated.matches("::pair::invoke_native::<16>(").count(), 1);
     // Both calls share their pure prerequisite in the same entry tasklet.
-    assert_eq!(generated.matches("::double::invoke(").count(), 1);
+    assert_eq!(generated.matches("::double::invoke_native(").count(), 1);
     let kernels = fs::read_to_string(repo.join(".local/affine-kernels/src/lib.rs")).unwrap();
     assert!(generated.contains("::affine_kernels::kernel_"));
     assert_eq!(kernels.matches("::wg1::reorder::native(").count(), 1);

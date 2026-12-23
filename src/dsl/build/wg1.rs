@@ -86,6 +86,7 @@ type Scheduler<'a> = RuntimeScheduler<'a,Metadata>;
         let kernels = self.binary_definitions();
         let mut functions = String::new();
         let mut direct = String::new();
+        let mut entry = 0usize;
         out.push_str("static PLANS:&[Plan]=&[\n");
         for (i, c) in self.components.iter().enumerate() {
             let plan = Groups::build(c);
@@ -124,11 +125,15 @@ fn entry_{i}(inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]) {{
                 )
                 .unwrap();
             }
-            plan.emit(&mut out, &mut functions, i, &kernels);
+            let next = entry
+                .checked_add(plan.groups.len())
+                .expect("WG1 tasklet ID overflow");
+            plan.emit(&mut out, &mut functions, i, entry, &kernels);
+            entry = next;
         }
-        out.push_str("];\nfn run_group(state:&mut Execution<'_,State,Scheduler>,component:usize,group:usize,id:usize){match component {\n");
-        for i in 0..self.components.len() {
-            writeln!(out, "{i}=>visit_{i}(state,group,id),").unwrap();
+        out.push_str("];\nfn run_tasklet(state:&mut Execution<'_,State,Scheduler>,tasklet:usize,id:usize){match tasklet {\n");
+        for tasklet in 0..entry {
+            writeln!(out, "{tasklet}=>tasklet_{tasklet}(state,id),").unwrap();
         }
         out.push_str("_=>unreachable!(),}}\n");
         out.push_str(&functions);
@@ -136,9 +141,14 @@ fn entry_{i}(inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]) {{
         let c = &self.components[root];
         let n = c.ir.execution().input_words;
         let m = c.ir.execution().output_words;
-        let start = if c.ir.advice.iter().any(|s| s.decl.stateful) {
+        let start = if c
+            .ir
+            .advice
+            .iter()
+            .any(|s| s.decl.stateful || s.kind == SiteKind::Resolve)
+        {
             format!(
-                "let mut outputs = [0; {m}];\n    let records = unsafe {{ Scheduler::run_generated(PLANS,&METADATA,state,{root},inputs,&mut outputs,run_group) }};\n    (records, outputs)"
+                "let mut outputs = [0; {m}];\n    let records = unsafe {{ Scheduler::run_generated(PLANS,&METADATA,state,{root},inputs,&mut outputs,run_tasklet) }};\n    (records, outputs)"
             )
         } else {
             format!("entry_{root}(inputs)")
@@ -148,7 +158,7 @@ fn entry_{i}(inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]) {{
 pub fn wg1_at<const M: usize>(state: &mut State, component: usize, inputs: &[u64]) -> (Vec<Instance>, [u64; M]) {{
     let mut outputs = [0; M];
     Target::init_root(state,component,&METADATA[component]);
-{direct}    let records = unsafe {{ Scheduler::run_generated(PLANS,&METADATA,state,component,inputs,&mut outputs,run_group) }};
+{direct}    let records = unsafe {{ Scheduler::run_generated(PLANS,&METADATA,state,component,inputs,&mut outputs,run_tasklet) }};
     (records,outputs)
 }}
 
@@ -159,10 +169,8 @@ pub fn wg1(state: &mut State, inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]
     {start}
 }}
 
-/// Start a new execution using the selected program's entry inputs.
-pub fn generate() -> (Vec<Instance>, [u64; {m}]) {{
-    wg1(&mut State::default(), Target::inputs().as_ref().try_into().expect(\"WG1 input word count\"))
-}}").unwrap();
+").unwrap();
+        self.emit_generate(&mut out, m);
         out
     }
 }
@@ -292,13 +300,18 @@ impl<'a> Groups<'a> {
         self.ir.inputs.iter().any(|x| x.expression.bits % 64 != 0)
     }
     fn is_pure(&self) -> bool {
-        !self.ir.advice.iter().any(|site| site.decl.stateful)
+        !self
+            .ir
+            .advice
+            .iter()
+            .any(|site| site.decl.stateful || site.kind == SiteKind::Resolve)
     }
     fn emit(
         &self,
         out: &mut String,
         functions: &mut String,
         id: usize,
+        entry: usize,
         kernels: &[&affine::BinaryDefinition],
     ) {
         let g = self.ir;
@@ -351,7 +364,7 @@ impl<'a> Groups<'a> {
                 joins.len() - 1
             });
             for slot in deps {
-                reverse[slot].push((index, counter));
+                reverse[slot].push((entry + index, counter));
             }
         }
         assert_eq!(emitted_outputs.len(), g.outputs.len());
@@ -361,7 +374,7 @@ impl<'a> Groups<'a> {
                 .map(|(g, c)| format!("Wake{{group:{g},counter:{c:?}}},"))
                 .collect::<String>()
         };
-        writeln!(out,"Plan{{input_words:{input_words},normalize:{normalize},outputs:&{outputs:?},advice_words:{advice_words},joins:&{joins:?},groups:{},recorded:&[",self.groups.len()).unwrap();
+        writeln!(out,"Plan{{input_words:{input_words},normalize:{normalize},outputs:&{outputs:?},advice_words:{advice_words},joins:&{joins:?},groups:{},entry:{entry},recorded:&[",self.groups.len()).unwrap();
         // Physical offsets include all results. Only deferred writes and
         // cross-tasklet dependencies need scheduler publication slots.
         let deferred = g
@@ -415,7 +428,7 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                     write!(result, "({})[{word}],", e.reference(x)).unwrap();
                 }
             }
-            writeln!(e.out, " [{result}]\n}}\nfn visit_{id}(state:&mut Execution<'_,State,Scheduler>,_group:usize,id:usize){{\n let outputs = pure_{id}(state.dispatcher.inputs(id));").unwrap();
+            writeln!(e.out, " [{result}]\n}}\n#[inline(never)]\nfn tasklet_{entry}(state:&mut Execution<'_,State,Scheduler>,id:usize){{\n let outputs = pure_{id}(state.dispatcher.inputs(id));").unwrap();
             for &(i, x) in &group.outputs {
                 let offset = self.execution.output_offsets[i];
                 let end = offset + codegen::limbs(x);
@@ -425,9 +438,10 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
             out.push_str("]},\n");
             return;
         }
-        writeln!(functions,"#[allow(unused_variables,unused_mut,unused_labels)]\nfn visit_{id}(state:&mut Execution<'_,State,Scheduler>,group:usize,id:usize){{match group{{").unwrap();
         for (index, (key, group)) in self.groups.iter().enumerate() {
-            writeln!(functions, " {index}=>{{ // preimage {key:?}").unwrap();
+            // Keep the entry tasklet's large stack frame out of continuations.
+            let tasklet = entry + index;
+            writeln!(functions, "#[allow(unused_variables,unused_mut)]\n#[inline(never)]\nfn tasklet_{tasklet}(state:&mut Execution<'_,State,Scheduler>,id:usize){{ // preimage {key:?}").unwrap();
             let mut e = Emitter::new(g, functions, kernels);
             for &(x, offset) in &group.inputs {
                 e.load_frame(x.expression, offset);
@@ -436,6 +450,30 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                 assert_eq!(x.bits, self.slots[k]);
                 e.load_frame(x, input_words + lanes[k].1);
             }
+            if group
+                .effects
+                .iter()
+                .any(|&i| g.advice[i].kind == SiteKind::Deferred)
+            {
+                writeln!(e.out, " let ports = state.dispatcher.port_base(id);").unwrap();
+            }
+            let mut start_reads = e.out.len();
+            // Hoist small projections of immutable inputs before any callback.
+            // Do not move advice reads, effects, or dependent operations.
+            for &i in &group.effects {
+                for &x in &g.advice[i].args {
+                    let deps = &self.execution.dependencies[x.id];
+                    if x.bits <= 64
+                        && matches!(self.execution.producers[x.id], Producer::Affine)
+                        && !deps.is_empty()
+                        && deps
+                            .iter()
+                            .all(|d| matches!(self.execution.producers[d.id], Producer::Input(..)))
+                    {
+                        e.require(x);
+                    }
+                }
+            }
             for &i in &group.effects {
                 let site = &g.advice[i];
                 if site.kind == SiteKind::Deferred {
@@ -443,18 +481,25 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                         .results
                         .iter()
                         .map(|x| {
-                            format!(
-                                "state.dispatcher.port_static(id,&PLANS[{id}].recorded[{}]),",
-                                tracked[self.execution.lane(x.expression)].unwrap()
-                            )
+                            let lane = tracked[self.execution.lane(x.expression)].unwrap();
+                            if site.native_args {
+                                format!("unsafe {{ ports.destination::<{}>(&PLANS[{id}].recorded[{lane}]) }},", x.bits())
+                            } else {
+                                format!("ports.port(&PLANS[{id}].recorded[{lane}]),")
+                            }
                         })
                         .collect::<String>();
-                    writeln!(e.out, " let destinations=[{ports}];").unwrap();
+                    if site.native_args {
+                        writeln!(e.out, " let destinations=({ports});").unwrap();
+                    } else {
+                        writeln!(e.out, " let destinations=[{ports}];").unwrap();
+                    }
                 }
                 for &arg in &site.args {
                     e.require(arg);
                 }
                 e.invoke(site, Some("&mut Execution { state: state.state, dispatcher: &mut state.dispatcher.for_advice() }"));
+                e.finish_reads(start_reads);
                 if site.kind != SiteKind::Deferred {
                     for x in &site.results {
                         let k = self.execution.lane(x.expression);
@@ -472,6 +517,7 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                         }
                     }
                 }
+                start_reads = e.out.len();
             }
             for &(i, x) in &group.outputs {
                 e.require(x);
@@ -485,17 +531,19 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                     )
                     .unwrap();
                 } else {
+                    let source = e.reference(x);
                     writeln!(
                         e.out,
-                        " unsafe {{ state.dispatcher.output_static(id,{i},{bit},{offset},&v{}); }}",
-                        x.id
+                        " unsafe {{ state.dispatcher.output_static(id,{i},{bit},{offset},{source}); }}"
                     )
                     .unwrap();
                 }
+                e.finish_reads(start_reads);
+                start_reads = e.out.len();
             }
-            functions.push_str(" },\n");
+            e.finish_reads(start_reads);
+            functions.push_str("}\n");
         }
-        functions.push_str("_=>unreachable!(),}}\n");
         out.push_str("]},\n");
     }
 }
@@ -580,9 +628,14 @@ mod tests {
             [2, 3]
         );
         let (mut description, mut functions) = (String::new(), String::new());
-        groups.emit(&mut description, &mut functions, 0, &[]);
+        groups.emit(&mut description, &mut functions, 0, 17, &[]);
         // Both deferred events and both immediate producers must publish
         // before this group can perform its static loads.
         assert!(description.contains("joins:&[4]"));
+        // The join is local group 2, and its counter remains local to the frame.
+        let wake = "Wake{group:19,counter:Some(0)}";
+        assert_eq!(description.matches(wake).count(), 4);
+        assert_eq!(functions.matches(wake).count(), 2);
+        assert!(functions.contains("fn tasklet_19("));
     }
 }

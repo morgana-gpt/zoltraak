@@ -141,6 +141,7 @@ fn both_delivery_orders_resolve_once() {
         recorded: &[Lane::new(0, 0, 64, &[]), Lane::new(1, 1, 64, &[])],
         advice_words: 2,
         joins: &[],
+        entry: 0,
         groups: 1,
     }];
     let mut state = State::default();

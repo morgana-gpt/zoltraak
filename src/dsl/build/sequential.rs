@@ -160,9 +160,8 @@ pub fn wg1_at<const M:usize>(state: &mut State, component: usize, inputs: &[u64]
 pub fn wg1(state:&mut State, inputs:&[u64;{n}]) -> (Vec<Instance>, [u64;{m}]) {{
     wg1_at(state,{root},inputs)
 }}
-pub fn generate() -> (Vec<Instance>, [u64;{m}]) {{
-    wg1(&mut State::default(),Target::inputs().as_ref().try_into().expect("WG1 input word count"))
-}}"#).unwrap();
+"#).unwrap();
+        self.emit_generate(&mut out, m);
         out
     }
 }
@@ -181,10 +180,15 @@ fn emit_call(e: &mut Emitter<'_>, call: &[AffineUN], outputs: &[Val]) {
     let mut off = 0;
     for &x in args {
         let end = off + limbs(x);
-        writeln!(e.out, " args[{off}..{end}].copy_from_slice(&v{});", x.id).unwrap();
+        writeln!(
+            e.out,
+            " args[{off}..{end}].copy_from_slice({});",
+            e.reference(x)
+        )
+        .unwrap();
         off = end;
     }
-    writeln!(e.out," call(state,records,usize::try_from(v{}[0]).unwrap(),&args,&mut result,Some((&{widths:?},&{results:?})));",target.id).unwrap();
+    writeln!(e.out," call(state,records,usize::try_from(({})[0]).unwrap(),&args,&mut result,Some((&{widths:?},&{results:?})));",e.reference(*target)).unwrap();
     off = 0;
     for &v in outputs {
         e.load(v, "result", off);
@@ -193,6 +197,7 @@ fn emit_call(e: &mut Emitter<'_>, call: &[AffineUN], outputs: &[Val]) {
 }
 
 fn emit_direct(e: &mut Emitter<'_>, i: usize) {
+    e.state = "state";
     let ir = e.g;
     let plan = ir.execution();
     let (n, m, a) = (plan.input_words, plan.output_words, plan.advice_words);
@@ -226,6 +231,7 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
             SiteKind::Call => {
                 emit_call(e, &site.args, &site.results);
             }
+            SiteKind::Resolve => unreachable!(),
             SiteKind::Deferred => panic!("synchronous WG1 cannot suspend on a Destination"),
         }
     }
@@ -233,18 +239,18 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         e.require(x);
         writeln!(
             e.out,
-            " outputs[{off}..{}].copy_from_slice(&v{});",
+            " outputs[{off}..{}].copy_from_slice({});",
             off + limbs(x),
-            x.id
+            e.reference(x)
         )
         .unwrap();
     }
     for &(x, off) in &plan.lanes {
         writeln!(
             e.out,
-            " advice[{off}..{}].copy_from_slice(&v{});",
+            " advice[{off}..{}].copy_from_slice({});",
             off + limbs(x),
-            x.id
+            e.reference(x)
         )
         .unwrap();
     }
@@ -256,16 +262,16 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         for &x in &end.next {
             e.require(x);
         }
-        writeln!(e.out, " if v{}[0] != 0 {{", end.again.id).unwrap();
+        writeln!(e.out, " if ({})[0] != 0 {{", e.reference(end.again)).unwrap();
         for (&input, &x) in ir.inputs.iter().zip(&end.next) {
             let Producer::Input(_, off) = plan.producers[input.expression.id] else {
                 unreachable!()
             };
             writeln!(
                 e.out,
-                " inputs[{off}..{}].copy_from_slice(&v{});",
+                " inputs[{off}..{}].copy_from_slice({});",
                 off + limbs(x),
-                x.id
+                e.reference(x)
             )
             .unwrap();
         }

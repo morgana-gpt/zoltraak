@@ -5,6 +5,97 @@ use crate::{
     uint::{Storage, Width},
 };
 
+/// Borrow a generated frame only until the next mutable callback.
+#[doc(hidden)]
+pub struct Frame<'a, const N: usize>(&'a [u64; N]);
+impl<'a, const N: usize> Frame<'a, N> {
+    #[inline(always)]
+    pub fn words<const START: usize, const WIDTH: usize>(&self) -> &'a [u64; WIDTH] {
+        const {
+            assert!(START <= N && WIDTH <= N - START);
+        }
+        // SAFETY: the constant check proves the entire array is in this borrow.
+        unsafe { &*self.0.as_ptr().add(START).cast::<[u64; WIDTH]>() }
+    }
+}
+
+/// Copyable coordinates remain valid when dispatch grows the frame table.
+#[doc(hidden)]
+#[derive(Clone, Copy)]
+pub struct PortBase {
+    run: usize,
+    frame: usize,
+    written: usize,
+}
+impl PortBase {
+    #[inline(always)]
+    pub fn port(self, lane: &'static Lane) -> Port {
+        Port {
+            run: self.run,
+            frame: self.frame,
+            flag: self.written + lane.flag_word,
+            lane,
+        }
+    }
+    /// # Safety
+    /// WGC must use the recorded lane of this result in this component.
+    #[inline(always)]
+    pub unsafe fn destination<const BITS: usize>(self, lane: &'static Lane) -> Issued<BITS> {
+        debug_assert_eq!(lane.bits, BITS);
+        Issued(self.port(lane))
+    }
+}
+
+/// WGC names just the width. The adapter knows the private result type.
+#[doc(hidden)]
+pub struct Issued<const BITS: usize>(Port);
+
+#[doc(hidden)]
+pub trait StaticDestination: Sized {
+    fn bind<T: AdviceValue>(self) -> Destination<T>;
+}
+impl<const BITS: usize> StaticDestination for Issued<BITS> {
+    #[inline(always)]
+    fn bind<T: AdviceValue>(self) -> Destination<T> {
+        const {
+            assert!(BITS == T::BITS);
+        }
+        Destination(self.0, PhantomData)
+    }
+}
+
+/// Only the definition-site adapter needs to name the user codec.
+#[doc(hidden)]
+pub trait StaticWords {
+    fn words(&self) -> &[u64];
+    const WORDS: usize;
+    #[inline(always)]
+    fn read<T: AdviceValue>(&self) -> T {
+        const {
+            assert!(Self::WORDS == T::BITS.div_ceil(64));
+        }
+        T::decode(self.words())
+    }
+}
+impl StaticWords for u64 {
+    const WORDS: usize = 1;
+    fn words(&self) -> &[u64] {
+        std::slice::from_ref(self)
+    }
+}
+impl<const N: usize> StaticWords for [u64; N] {
+    const WORDS: usize = N;
+    fn words(&self) -> &[u64] {
+        &self[..]
+    }
+}
+impl<const N: usize> StaticWords for &[u64; N] {
+    const WORDS: usize = N;
+    fn words(&self) -> &[u64] {
+        &self[..]
+    }
+}
+
 /// A single advice lane of N bits. Words are ordered least significant first.
 /// Implementations must preserve all logical bits and zero any unused high bits.
 pub trait AdviceValue: Sized {
@@ -14,6 +105,37 @@ pub trait AdviceValue: Sized {
     const WRITES_ALL: bool = false;
     fn decode(words: &[u64]) -> Self;
     fn encode(self, words: &mut [u64]);
+}
+
+/// A program-defined key. Once published, its target must stay unchanged
+/// for all later WG1 tasklets and WG2 readers of the same execution.
+pub trait Persistent<T>: AdviceValue {
+    type State;
+    fn resolve<'a>(&self, state: &'a Self::State) -> &'a T;
+}
+
+/// Keep the key namespace alive alongside all records that refer to it.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Frozen<S, R = Vec<Instance>> {
+    state: S,
+    records: R,
+}
+impl<S, R> Frozen<S, R> {
+    pub fn new(state: S, records: R) -> Self {
+        Self { state, records }
+    }
+    pub fn state(&self) -> &S {
+        &self.state
+    }
+    pub fn into_parts(self) -> (S, R) {
+        (self.state, self.records)
+    }
+}
+impl<S, R> std::ops::Deref for Frozen<S, R> {
+    type Target = R;
+    fn deref(&self) -> &R {
+        &self.records
+    }
 }
 
 fn check_length<T: AdviceValue>(words: &[u64]) -> usize {
@@ -52,8 +174,18 @@ fn decode_padded<T: AdviceValue>(words: &[u64]) -> T {
 #[doc(hidden)]
 #[inline(always)]
 pub fn encode<T: AdviceValue>(value: T, words: &mut [u64]) {
+    check_length::<T>(words);
+    encode_generated(value, words);
+}
+
+/// Generated output arrays have exactly ceil(T::BITS/64) limbs. Padding
+/// depends on the user codec and must still be checked after the write.
+#[doc(hidden)]
+#[inline(always)]
+pub fn encode_generated<T: AdviceValue>(value: T, words: &mut [u64]) {
+    debug_assert_eq!(words.len(), T::BITS.div_ceil(64));
     value.encode(words);
-    let bits = check_length::<T>(words);
+    let bits = T::BITS;
     assert!(
         bits % 64 == 0 || words[bits / 64] >> (bits % 64) == 0,
         "nonzero advice padding"
@@ -164,11 +296,28 @@ impl<T> From<Destination<T>> for Port {
     }
 }
 pub trait Deliver {
-    fn deliver<T: AdviceValue>(&mut self, dst: Destination<T>, value: T);
+    fn deliver<T: AdviceValue>(&mut self, dst: &Destination<T>, value: T);
 }
 impl<S, D: Dispatch> Deliver for Execution<'_, S, D> {
-    fn deliver<T: AdviceValue>(&mut self, dst: Destination<T>, value: T) {
+    fn deliver<T: AdviceValue>(&mut self, dst: &Destination<T>, value: T) {
         self.dispatcher.write_value(dst, value)
+    }
+}
+
+impl<D: Dispatch> Deliver for D {
+    fn deliver<T: AdviceValue>(&mut self, dst: &Destination<T>, value: T) {
+        self.write_value(dst, value)
+    }
+}
+
+/// Borrow a destination stored in program state while delivering through
+/// the disjoint scheduler. No state borrow survives the advice callback.
+pub trait SplitDelivery<S> {
+    fn split_delivery(&mut self) -> (&mut S, &mut impl Deliver);
+}
+impl<S, D: Dispatch> SplitDelivery<S> for Execution<'_, S, D> {
+    fn split_delivery(&mut self) -> (&mut S, &mut impl Deliver) {
+        (self.state, self.dispatcher)
     }
 }
 
@@ -179,7 +328,7 @@ fn limbs(n: usize) -> usize {
 
 pub trait Dispatch {
     /// Other backends can keep implementing just the initialized-slice API.
-    fn write_value<T: AdviceValue>(&mut self, dst: Destination<T>, value: T) {
+    fn write_value<T: AdviceValue>(&mut self, dst: &Destination<T>, value: T) {
         self.write(dst.0, |words| encode(value, words))
     }
     fn write(&mut self, dst: Port, fill: impl FnOnce(&mut [u64]));
@@ -337,6 +486,8 @@ pub struct Plan {
     pub advice_words: usize,
     pub joins: &'static [usize],
     pub groups: usize,
+    /// First tasklet ID, in the same numbering as this plan's wake edges.
+    pub entry: usize,
 }
 
 // Small runs keep bookkeeping on the stack. Larger runs spill by table,
@@ -399,7 +550,7 @@ struct Publication {
     mask: usize,
 }
 impl Port {
-    fn publication(self) -> Publication {
+    fn publication(&self) -> Publication {
         Publication {
             index: self.flag,
             mask: self.lane.mask,
@@ -426,7 +577,7 @@ pub struct Scheduler<'out, M: 'static = ()> {
 // tasklets, manipulate join counters or retrieve unissued ports.
 struct AdviceDispatch<'a, 'out, M: 'static>(&'a mut Scheduler<'out, M>);
 impl<M> Dispatch for AdviceDispatch<'_, '_, M> {
-    fn write_value<T: AdviceValue>(&mut self, dst: Destination<T>, value: T) {
+    fn write_value<T: AdviceValue>(&mut self, dst: &Destination<T>, value: T) {
         self.0.write_value(dst, value)
     }
     type Metadata = M;
@@ -448,22 +599,22 @@ impl<M> Dispatch for Scheduler<'_, M> {
     fn dispatch(&mut self, component: usize, inputs: &[u64], outputs: &[Port]) {
         let p = &self.plans[component];
         assert_eq!(p.outputs.len(), outputs.len(), "WG1 output port count");
-        for (&dst, &n) in outputs.iter().zip(p.outputs) {
+        for (dst, &n) in outputs.iter().zip(p.outputs) {
             self.check_run(dst);
             assert_eq!(dst.lane.bits, n, "WG1 output port width");
         }
         self.enqueue(component, inputs, outputs)
     }
     fn write(&mut self, dst: Port, fill: impl FnOnce(&mut [u64])) {
-        self.check_run(dst);
-        self.fill_range(dst, dst.lane.end - dst.lane.start, |words| {
+        self.check_run(&dst);
+        self.fill_range(&dst, dst.lane.end - dst.lane.start, |words| {
             words.fill(0);
             fill(words);
             check_padding(dst.lane.bits, words);
         });
     }
-    fn write_value<T: AdviceValue>(&mut self, dst: Destination<T>, value: T) {
-        let dst = dst.0;
+    fn write_value<T: AdviceValue>(&mut self, dst: &Destination<T>, value: T) {
+        let dst = &dst.0;
         self.check_run(dst);
         // Port::typed established the width before the destination escaped.
         // Use the type's fixed word count even when the frame is dynamic.
@@ -491,6 +642,19 @@ fn check_padding(n: usize, words: &[u64]) {
     }
 }
 impl<'out, M> Scheduler<'out, M> {
+    /// # Safety
+    /// WGC selects the component from this queued id. Enqueue allocates
+    /// exactly input_words + advice_words for the corresponding plan.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub unsafe fn frame_static<const N: usize>(&self, id: usize) -> Frame<'_, N> {
+        // SAFETY: the queued instance remains live through the entire run.
+        let words = unsafe { &self.frames.get_unchecked(id).words };
+        debug_assert_eq!(words.len(), N);
+        // SAFETY: the generated plan establishes N, as required above.
+        Frame(unsafe { &*words.as_ptr().cast::<[u64; N]>() })
+    }
+
     /// WGC fixes the physical range. Only the instance varies.
     #[doc(hidden)]
     pub fn read_words<const START: usize, const WORDS: usize>(&self, id: usize) -> &[u64] {
@@ -559,17 +723,21 @@ impl<'out, M> Scheduler<'out, M> {
     /// its publication table base vary between executions of this site.
     #[doc(hidden)]
     pub fn port_static(&self, id: usize, lane: &'static Lane) -> Port {
-        Port {
+        self.port_base(id).port(lane)
+    }
+
+    #[doc(hidden)]
+    pub fn port_base(&self, id: usize) -> PortBase {
+        PortBase {
             run: self.run,
             frame: id,
-            flag: self.offsets[id].written + lane.flag_word,
-            lane,
+            written: self.offsets[id].written,
         }
     }
-    fn check_run(&self, dst: Port) {
+    fn check_run(&self, dst: &Port) {
         assert_eq!(self.run, dst.run, "foreign WG1 destination");
     }
-    fn fill_range(&mut self, dst: Port, words: usize, fill: impl FnOnce(&mut [u64])) {
+    fn fill_range(&mut self, dst: &Port, words: usize, fill: impl FnOnce(&mut [u64])) {
         let start = dst.lane.start;
         debug_assert_eq!(start + words, dst.lane.end);
         #[cfg(debug_assertions)]
@@ -630,7 +798,7 @@ impl<'out, M> Scheduler<'out, M> {
             self.routes.push(Some(dst));
         }
         self.remaining += p.groups + lanes;
-        self.queue(id, 0);
+        self.queue(id, p.entry);
     }
     fn flag(&self, id: usize, lane: usize) -> (usize, usize) {
         let bits = usize::BITS as usize;
@@ -654,7 +822,7 @@ impl<'out, M> Scheduler<'out, M> {
         first
     }
     #[inline(always)]
-    fn publish_delivery(&mut self, dst: Port) {
+    fn publish_delivery(&mut self, dst: &Port) {
         if self.publish(dst.publication()) {
             match dst.lane.wake {
                 Wakeup::Direct(group) => self.queue(dst.frame, group),
@@ -671,7 +839,7 @@ impl<'out, M> Scheduler<'out, M> {
         #[cfg(debug_assertions)]
         self.check_overwrite(dst.frame, lane.start, dst.publication(), words);
         self.frames[dst.frame].words[lane.start..lane.end].copy_from_slice(words);
-        self.publish_delivery(dst);
+        self.publish_delivery(&dst);
     }
     pub fn output(&mut self, id: usize, k: usize, offset: usize, words: &[u64]) {
         let p = self.plan(id);
@@ -751,7 +919,7 @@ impl<'out, M> Scheduler<'out, M> {
             let words = &child[0].words[START..START + WORDS];
             check_padding(lane.bits, words);
             parents[dst.frame].words[lane.start..lane.end].copy_from_slice(words);
-            self.publish_delivery(dst);
+            self.publish_delivery(&dst);
         }
         self.publish(publication);
     }
@@ -809,15 +977,28 @@ impl<'out, M> Scheduler<'out, M> {
         component: usize,
         inputs: &[u64],
         outputs: &'out mut [u64],
-        kernel: fn(&mut Execution<'_, S, Self>, usize, usize, usize),
+        kernel: impl Fn(&mut Execution<'_, S, Self>, usize, usize, usize),
     ) -> Vec<Instance> {
-        Self::execute::<S, false>(plans, metadata, state, component, inputs, outputs, kernel)
+        // Only handwritten kernels use component-local group numbers.
+        Self::execute::<S, false>(
+            plans,
+            metadata,
+            state,
+            component,
+            inputs,
+            outputs,
+            |execution, group, id| {
+                let component = execution.dispatcher.frames[id].component;
+                kernel(execution, component, group, id)
+            },
+        )
     }
     /// # Safety
     /// WGC must validate the complete physical layout and emit a matching kernel.
     /// Only immediate stores without downstream tasklets may omit publication.
     /// Each tasklet runs at most once, only after its dependencies. Only the
     /// generated kernel may control scheduling. Advice gets for_advice().
+    /// All entry and wake IDs must select a tasklet of the owning frame.
     #[doc(hidden)]
     pub unsafe fn run_generated<S>(
         plans: &'static [Plan],
@@ -826,7 +1007,7 @@ impl<'out, M> Scheduler<'out, M> {
         component: usize,
         inputs: &[u64],
         outputs: &'out mut [u64],
-        kernel: fn(&mut Execution<'_, S, Self>, usize, usize, usize),
+        kernel: impl Fn(&mut Execution<'_, S, Self>, usize, usize),
     ) -> Vec<Instance> {
         Self::execute::<S, true>(plans, metadata, state, component, inputs, outputs, kernel)
     }
@@ -837,7 +1018,7 @@ impl<'out, M> Scheduler<'out, M> {
         component: usize,
         inputs: &[u64],
         outputs: &'out mut [u64],
-        kernel: fn(&mut Execution<'_, S, Self>, usize, usize, usize),
+        kernel: impl Fn(&mut Execution<'_, S, Self>, usize, usize),
     ) -> Vec<Instance> {
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let run = NEXT
@@ -869,13 +1050,11 @@ impl<'out, M> Scheduler<'out, M> {
         scheduler.enqueue(component, inputs, &[]);
         while let Some((id, group)) = scheduler.jobs.pop() {
             scheduler.prior = scheduler.jobs.len();
-            let c = scheduler.frames[id].component;
             kernel(
                 &mut Execution {
                     state,
                     dispatcher: &mut scheduler,
                 },
-                c,
                 group,
                 id,
             );

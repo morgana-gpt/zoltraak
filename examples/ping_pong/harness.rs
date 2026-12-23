@@ -1,7 +1,7 @@
 //! Measurement and word-aligned image validation, independent of program state.
 use std::{hint::black_box as bb, time::Instant};
-use witness::Instance;
-pub type Trace<const WORDS: usize> = (Vec<Instance>, [u64; WORDS]);
+use witness::FrozenRecords;
+pub type Trace<const WORDS: usize> = (FrozenRecords, [u64; WORDS]);
 fn rows(w: &writer::Witness) -> [Vec<Vec<u64>>; 2] {
     let mut rows = [Vec::new(), Vec::new()];
     for (id, c) in w.components.iter().enumerate() {
@@ -31,7 +31,9 @@ pub fn validate<const WORDS: usize>(
 ) {
     for seed in [inputs, [0; WORDS], [u64::MAX; WORDS]] {
         let trace = generated(seed);
-        assert_eq!(trace, native(seed));
+        let expected = native(seed);
+        assert_eq!(trace.1, expected.1);
+        assert_eq!(*trace.0, *expected.0);
         let prepared = writer::allocate(&trace.0, threads, &writer::BalancedStaticScheduler);
         #[cfg(feature = "no-alloc")]
         let w = crate::no_alloc::check(|| writer::write(prepared));

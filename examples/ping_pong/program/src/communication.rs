@@ -4,40 +4,130 @@ use rcs::dsl::build::*;
 
 pub type Packet = U<BITS>;
 
-#[derive(Default)]
+#[derive(Debug, Clone, Copy)]
+pub struct ChannelRef(u64);
+
+impl AdviceValue for ChannelRef {
+    const BITS: usize = 64;
+    const WRITES_ALL: bool = true;
+    fn encode(self, words: &mut [u64]) {
+        words[0] = self.0;
+    }
+    fn decode(words: &[u64]) -> Self {
+        Self(words[0])
+    }
+}
+
+impl Persistent<[u64; M]> for ChannelRef {
+    type State = State;
+    fn resolve<'a>(&self, state: &'a State) -> &'a [u64; M] {
+        state.slots[self.0 as usize].packet()
+    }
+}
+persistent!(pub packet, ChannelRef, M);
+
+#[derive(Default, Debug)]
 pub struct State {
     slots: Vec<Channel>,
     next: usize,
 }
+#[derive(Debug)]
 enum Channel {
     Empty,
-    Value(Packet),
-    Receiver(Destination<Packet>),
-    Delivered,
+    Value { packet: [u64; M], delivered: bool },
+    Receiver(Destination<ChannelRef>),
 }
 impl State {
     pub(crate) fn begin(&mut self) {
-        self.slots = (0..2 * N).map(|_| Channel::Empty).collect();
-        self.next = 0;
+        // Multiple roots can share one persistent key namespace.
+        self.next = self.slots.len();
+        self.slots.resize_with(self.next + 2 * N, || Channel::Empty);
+    }
+    pub(crate) fn native(packets: impl Iterator<Item = [u64; M]>) -> Self {
+        Self {
+            slots: packets
+                .map(|packet| Channel::Value {
+                    packet,
+                    delivered: true,
+                })
+                .collect(),
+            next: 2 * N,
+        }
+    }
+    pub fn packets(&self) -> impl Iterator<Item = &[u64; M]> {
+        (0..self.slots.len()).map(|i| ChannelRef(i as u64).resolve(self))
+    }
+}
+
+impl Channel {
+    fn packet(&self) -> &[u64; M] {
+        match self {
+            Channel::Value {
+                packet,
+                delivered: true,
+            } => packet,
+            _ => panic!("packet is not ready"),
+        }
+    }
+
+    fn write(&mut self, delivery: &mut impl Deliver, channel: u64, input: &[u64; M], mask: u64) {
+        let delivered = match self {
+            Channel::Empty => false,
+            Channel::Receiver(dst) => {
+                // Delivery enqueues readers. They cannot run until this advice returns.
+                delivery.deliver(dst, ChannelRef(channel));
+                true
+            }
+            Channel::Value { .. } => panic!("duplicate send"),
+        };
+        *self = Channel::Value {
+            packet: [0; M],
+            delivered,
+        };
+        let Channel::Value { packet, .. } = self else {
+            unreachable!()
+        };
+        for (dst, &src) in packet.iter_mut().zip(input) {
+            *dst = crate::step_word(src, mask);
+        }
     }
 }
 
 #[advice(stateful)]
-pub fn publish<S: AsMut<State> + Deliver>(state: &mut S, channel: u64, value: Packet) {
-    let slot = &mut state.as_mut().slots[channel as usize];
-    match std::mem::replace(slot, Channel::Delivered) {
-        Channel::Empty => *slot = Channel::Value(value),
-        Channel::Receiver(dst) => state.deliver(dst, value),
-        _ => panic!("duplicate send"),
-    }
+pub fn publish_seed<S: SplitDelivery<State>>(state: &mut S, channel: u64, seed: Packet, mask: u64) {
+    let (state, delivery) = state.split_delivery();
+    state.slots[channel as usize].write(delivery, channel, &seed.words(), mask);
 }
 
 #[advice(stateful)]
-pub fn subscribe<S: AsMut<State> + Deliver>(state: &mut S, channel: u64, dst: Destination<Packet>) {
-    let slot = &mut state.as_mut().slots[channel as usize];
-    match std::mem::replace(slot, Channel::Delivered) {
+pub fn publish<S: SplitDelivery<State>>(
+    state: &mut S,
+    channel: u64,
+    source: ChannelRef,
+    mask: u64,
+) {
+    let (state, delivery) = state.split_delivery();
+    let [src, dst] = state
+        .slots
+        .get_disjoint_mut([source.0 as usize, channel as usize])
+        .expect("source and destination must be distinct channels");
+    dst.write(delivery, channel, src.packet(), mask);
+}
+
+#[advice(stateful)]
+pub fn subscribe<S: SplitDelivery<State>>(
+    state: &mut S,
+    channel: u64,
+    dst: Destination<ChannelRef>,
+) {
+    let (state, delivery) = state.split_delivery();
+    let slot = &mut state.slots[channel as usize];
+    match slot {
         Channel::Empty => *slot = Channel::Receiver(dst),
-        Channel::Value(value) => state.deliver(dst, value),
+        Channel::Value { delivered, .. } if !*delivered => {
+            *delivered = true;
+            delivery.deliver(&dst, ChannelRef(channel));
+        }
         _ => panic!("duplicate receive"),
     }
 }

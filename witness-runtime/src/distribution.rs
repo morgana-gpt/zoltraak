@@ -98,30 +98,30 @@ impl Distribution {
     }
 }
 
-struct Work<'a> {
-    records: &'a [Instance],
+struct Work<'a, R: ?Sized> {
+    records: &'a R,
     chunks: Vec<Batch<'a>>,
 }
 
-enum Command {
+enum Command<R: ?Sized + 'static> {
     Starting,
     Waiting,
-    Run(Work<'static>),
+    Run(Work<'static, R>),
     Stop,
 }
 
-struct Signal {
-    command: Mutex<Command>,
+struct Signal<R: ?Sized + Sync + 'static> {
+    command: Mutex<Command<R>>,
     changed: Condvar,
 }
 
-struct Worker {
-    signal: Arc<Signal>,
+struct Worker<R: ?Sized + Sync + 'static> {
+    signal: Arc<Signal<R>>,
     handle: Option<JoinHandle<()>>,
 }
 
-impl Worker {
-    fn start(write: impl for<'a> Fn(&[Instance], Batch<'a>) + Send + 'static) -> Self {
+impl<R: ?Sized + Sync + 'static> Worker<R> {
+    fn start(write: impl for<'a> Fn(&R, Batch<'a>) + Send + 'static) -> Self {
         let signal = Arc::new(Signal {
             command: Mutex::new(Command::Starting),
             changed: Condvar::new(),
@@ -156,7 +156,7 @@ impl Worker {
         }
     }
 
-    fn submit(&self, work: Work<'static>) {
+    fn submit(&self, work: Work<'static, R>) {
         *self.signal.command.lock().unwrap() = Command::Run(work);
         self.signal.changed.notify_one();
     }
@@ -181,7 +181,7 @@ impl Worker {
     }
 }
 
-impl Drop for Worker {
+impl<R: ?Sized + Sync + 'static> Drop for Worker<R> {
     fn drop(&mut self) {
         let _ = self.join();
     }
@@ -189,20 +189,20 @@ impl Drop for Worker {
 
 /// Single-use team. Worker zero runs on the calling thread. Other threads
 /// wait for one handoff and then execute their lists without further locks.
-pub struct Workers {
+pub struct Workers<R: ?Sized + Sync + 'static = [Instance]> {
     // Nonempty assignments in component order, with the worker and chunk size fixed.
     assignments: Box<[(usize, usize)]>,
-    workers: Vec<Worker>,
+    workers: Vec<Worker<R>>,
     // Empty until run borrows the final buffers. Capacities are fixed in preparation.
     lists: Vec<Vec<Batch<'static>>>,
 }
 
-impl Workers {
+impl<R: ?Sized + Sync + 'static> Workers<R> {
     pub fn prepare<const C: usize>(
         plan: &AllocationPlan<C>,
         threads: usize,
         scheduler: &impl Scheduler,
-        write: impl for<'a> Fn(&[Instance], Batch<'a>) + Send + Copy + 'static,
+        write: impl for<'a> Fn(&R, Batch<'a>) + Send + Copy + 'static,
     ) -> Self {
         let distribution = Distribution::new(plan, threads, scheduler);
         if threads == 1 {
@@ -235,8 +235,8 @@ impl Workers {
         self,
         plan: &'a AllocationPlan<C>,
         buffers: &'a mut Buffers,
-        records: &'a [Instance],
-        write: impl for<'b> Fn(&[Instance], Batch<'b>),
+        records: &'a R,
+        write: impl for<'b> Fn(&R, Batch<'b>),
     ) {
         self.run_batches(plan.batches(buffers), records, write)
     }
@@ -244,8 +244,8 @@ impl Workers {
     pub fn run_batches<'a>(
         self,
         batches: impl Iterator<Item = Batch<'a>>,
-        records: &'a [Instance],
-        write: impl for<'b> Fn(&[Instance], Batch<'b>),
+        records: &'a R,
+        write: impl for<'b> Fn(&R, Batch<'b>),
     ) {
         let Self {
             assignments,
@@ -279,7 +279,7 @@ impl Workers {
             // SAFETY: these disjoint reborrows are sent only inside run. No handle
             // escapes: all workers join before run returns, including on unwind
             // via Worker::drop. The callback is valid for arbitrary lifetimes.
-            let work = unsafe { std::mem::transmute::<Work<'a>, Work<'static>>(work) };
+            let work = unsafe { std::mem::transmute::<Work<'a, R>, Work<'static, R>>(work) };
             worker.submit(work);
         }
         for chunk in local {

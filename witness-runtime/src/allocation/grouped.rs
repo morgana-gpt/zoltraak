@@ -85,33 +85,35 @@ impl Stream {
     }
 }
 
-type Kernel = fn(usize, &Stream, Destinations<'_>);
+type Kernel<S> = fn(&S, usize, &Stream, Destinations<'_>);
 
 /// One disjoint output slice. The application may run jobs in any order.
-pub struct Job<'a> {
+pub struct Job<'a, S = ()> {
+    state: &'a S,
     id: usize,
     records: &'a Stream,
     destinations: Option<Destinations<'a>>,
-    write: Kernel,
+    write: Kernel<S>,
     complete: bool,
 }
 
-impl Job<'_> {
+impl<S> Job<'_, S> {
     pub fn run(&mut self) {
         let dst = self.destinations.take().expect("WG2 job already started");
-        (self.write)(self.id, self.records, dst);
+        (self.write)(self.state, self.id, self.records, dst);
         self.complete = true;
     }
 }
 
 /// Partition outputs in component order, then in the original order of
 /// producer groups. Only the generated caller can mark the buffers initialized.
-pub fn write<const C: usize>(
+pub fn write<const C: usize, S>(
+    state: &S,
     layouts: &[Layout; C],
     groups: &[Records<C>],
     previous: Option<Images<Box<[u64]>>>,
-    schedule: impl FnOnce(&mut [Job<'_>]),
-    kernel: Kernel,
+    schedule: impl FnOnce(&mut [Job<'_, S>]),
+    kernel: Kernel<S>,
 ) -> ([ComponentRange; C], Buffers) {
     let counts = array::from_fn(|i| {
         groups
@@ -129,6 +131,7 @@ pub fn write<const C: usize>(
             if records.count != 0 {
                 let size = Layout::ZERO.advance(stride, records.count);
                 jobs.push(Job {
+                    state,
                     id,
                     records,
                     destinations: Some(dst.take(size)),

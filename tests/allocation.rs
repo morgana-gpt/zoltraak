@@ -147,6 +147,7 @@ fn incomplete_group_schedules_never_publish_buffers() {
     for start in [false, true] {
         let result = catch_unwind(|| {
             grouped::write(
+                &(),
                 &[layout],
                 &groups,
                 None,
@@ -156,7 +157,7 @@ fn incomplete_group_schedules_never_publish_buffers() {
                         let _ = catch_unwind(AssertUnwindSafe(|| jobs[0].run()));
                     }
                 },
-                |_, _, _| panic!("interrupted writer"),
+                |_, _, _, _| panic!("interrupted writer"),
             )
         });
         assert!(result.is_err());
