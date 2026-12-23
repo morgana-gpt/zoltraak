@@ -39,7 +39,9 @@ witness generators work independently of that feature.
 ## XMSS
 
 The XMSS program verifies a height-32 signature with synchronous calls and a
-custom Keccak component. See [examples/xmss/program/src/lib.rs:1-13](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/examples/xmss/program/src/lib.rs#L1-L13).
+custom Keccak component. Each call along the authentication path processes
+two levels. See the [unrolling measurements](docs/benchmarks/recursive-dsl.md#xmss-loop-unrolling)
+and [examples/xmss/program/src/lib.rs:150-206](https://github.com/morgana-gpt/zoltraak/blob/2a285cdb45543177d748f343806c0122c3d05055/examples/xmss/program/src/lib.rs#L150-L206).
 Run its known-answer and rejection tests, then compare the RS64 and RMFE16
 Boolean backends on the same inputs. Every timed proof is verified.
 

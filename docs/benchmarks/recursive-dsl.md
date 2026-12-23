@@ -1,6 +1,114 @@
 # Fixed and self-recursive XMSS roots on the affine DSL
 
+## XMSS loop unrolling
+
+Use **two Merkle levels per call**. The 32-level path now takes 15 calls
+to the loop body and one final call that checks the height and root.
+Keep the eight WOTS groups and eight Keccak absorption blocks together
+in the entry component. These choices are explicit in the program.
+Each step has a separate V-SPARK scope.
+
+### How much to unroll
+
+The 8∶1 heuristic divides fresh witness bits in a chunk by the live
+context passed across one boundary. Exclude context inputs, call tags,
+alignment and loop dispatch from the numerator. The component report
+measures the complete layouts separately.
+
+| Work per chunk | Fresh bits | Context bits | Ratio |
+|:--|--:|--:|--:|
+| One Merkle level | 1,861 | 422 | 4.41 |
+| Two Merkle levels | 3,722 | 422 | 8.82 |
+| Four Merkle levels | 7,444 | 422 | 17.64 |
+| Four WOTS groups and four absorption blocks | 10,556 | 1,960 | 5.39 |
+| All eight groups and blocks | 21,112 | 1,960 for comparison | 10.77 |
+
+One level adds a 128-bit sibling, 128 swap bits, a 1,600-bit Keccak
+output and five carry bits. Calling Keccak directly removes one short-hash
+call for each level. The root, current node and public parameter occupy
+128 bits each, the position 32 and the height six. The 128-bit header
+brings an encoded call to 550 bits, or 1,100 across sender and receiver.
+With that accounting two levels give 6.77 per sent bit or 3.38 per bit
+across both ends. The loop and its exit accept identical arguments,
+so only the target ID changes. In a pilot, an exit taking just the two
+hashes raised the Boolean target count from 5,160 to 7,720 per signature.
+
+A WOTS group returns 1,024 endpoint bits and eight checksum bits.
+The checksum addition costs seven carries. A Keccak block adds 1,600
+bits. Four groups plus the four prefix words fill four 17-word blocks
+exactly. Splitting there would send the Keccak state, root, public
+parameter, index, eight-bit checksum and 64 remaining digit bits.
+A verified four-plus-four prototype added 4,176 I/O bits per signature,
+one 1,960-bit payload and a 128-bit header at each end.
+Keeping all eight together eliminates that transfer.
+
+The smaller prototype also exposed a fixed-root verifier bug. The native
+gate check needed ten row coordinates. Keccak still sampled eleven.
+The recursive verifier now consumes only the native prefix for the gate
+check while retaining every Keccak challenge.
+
+### Measured effect
+
+| Standalone XMSS | Previous | Two levels | Four levels |
+|:--|--:|--:|--:|
+| Direct calls from the entry component | 49 | 18 | 18 |
+| Component executions per signature | 297 | 249 | 241 |
+| Keccak calls per signature | 100 | 100 | 100 |
+| Witness bits per signature | 778,487 | 747,519 | 744,087 |
+| Combined I/O bits per signature | 958,128 | 883,178 | 874,378 |
+| Boolean targets per signature | 4,808 | 5,160 | 5,112 |
+| V-SPARK operations per program | 5,297 | 4,204 | 4,487 |
+
+The per-signature rows weight component sizes by the first leaf's
+execution counts and divide by 1,300. See the [full component reports](recursion-components.md).
+The two-level program cuts witness bits by 4.0% and I/O by 7.8%.
+The Boolean target count increases by 7.3% because the loop now has
+to check the height and dispatch.
+
+The extra scopes deserve a separate check. A two-level pilot with scopes
+only on Merkle steps needed 3,835 V-SPARK operations. Giving each WOTS
+group and absorption block a scope raised that to 4,204, with identical
+witness, I/O and target counts. Those scopes make the iteration boundaries
+explicit but cost 369 operations in this construction.
+
+| Root | Program | Leaf ms | Root ms | Paired ms | Block A / B paired ms | Leaf / root proof bytes |
+|:--|:--|--:|--:|--:|--:|--:|
+| Fixed | Previous | 387.6 | 494.9 | 883.7 | 891.2 / 879.6 | 211,481 / 306,897 |
+| Fixed | Two levels | 383.9 | 495.0 | 883.4 | 876.0 / 888.6 | 210,233 / 307,057 |
+| Fixed | Four levels | 382.3 | 492.8 | 876.4 | 883.3 / 874.5 | 208,209 / 308,529 |
+| Self | Previous | 390.5 | 636.8 | 1,027.3 | 1,029.4 / 1,025.2 | 214,505 / 269,985 |
+| Self | Two levels | 392.2 | 631.0 | 1,023.1 | 1,023.0 / 1,023.1 | 214,281 / 270,977 |
+| Self | Four levels | 393.0 | 634.2 | 1,028.6 | 1,025.9 / 1,030.9 | 214,729 / 271,521 |
+
+Each time is the median of ten verified trials in two blocks of five.
+The paired time takes the median of the ten individual sums.
+The fixed-root ranking reversed between blocks. Four levels saved
+another 8,800 I/O bits per signature but enlarged the V-SPARK dictionary
+and showed no consistent timing advantage. Two is the smallest unroll
+factor that satisfies the payload heuristic. All leaves stayed at log 24,
+fixed roots at log 24 and self-recursive roots at log 25.
+
+### Repeating the loop comparison
+
+Use the [benchmark setup](#reproduction) below with 24 workers, five trials
+per process and `RECURSION_STATS=1`. In block A run previous, two and
+four levels in that order, fixed then self for each. Reverse all six runs
+in block B. The payload is the same 16 × 1,300 signatures throughout.
+Each trial times one fresh leaf and a root using 15 staged siblings.
+Changing the program changes transcript challenges and can affect root
+proof sizes and call counts.
+
+The previous entry component is in [examples/xmss/program/src/lib.rs:62-93](https://github.com/morgana-gpt/zoltraak/blob/c286c89ca7cf051f5bab3024a174c04bd4c24442/examples/xmss/program/src/lib.rs#L62-L93).
+For the two-level version see [examples/xmss/program/src/lib.rs:62-102](https://github.com/morgana-gpt/zoltraak/blob/2a285cdb45543177d748f343806c0122c3d05055/examples/xmss/program/src/lib.rs#L62-L102),
+[examples/xmss/program/src/lib.rs:221-249](https://github.com/morgana-gpt/zoltraak/blob/2a285cdb45543177d748f343806c0122c3d05055/examples/xmss/program/src/lib.rs#L221-L249), and [examples/xmss/program/src/lib.rs:150-206](https://github.com/morgana-gpt/zoltraak/blob/2a285cdb45543177d748f343806c0122c3d05055/examples/xmss/program/src/lib.rs#L150-L206).
+For the four-level comparison set `PATH_CHUNK` to four and regenerate
+both applications before building. The split, short-exit and scope
+pilots were exploratory builds. Only the selected program is maintained.
+The gate schedule change is in [src/programs/aggregate/gate.rs:266-285](https://github.com/morgana-gpt/zoltraak/blob/2a285cdb45543177d748f343806c0122c3d05055/src/programs/aggregate/gate.rs#L266-L285).
+
 ## Verifying key identity
+
+The following measurements used the earlier XMSS program.
 
 After switching Fiat–Shamir to the V-SPARK key, one new leaf plus its
 root took **876.2 ms** with the fixed root and **1,029.5 ms** with
@@ -131,8 +239,8 @@ Set `SIGNERS` to this file. Both runs used child rate 1/4 and root rate 1/2.
 The first leaf was freshly proved alongside fifteen staged siblings. Each
 trial included witness generation, packing and proving. Setup and proof
 verification were outside the timer. Each program verified all proofs.
-After one warmup, the 24-core runs used seven trials and the 10-core runs
-used five. See [examples/xmss/examples/root.rs:46-129](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/examples/xmss/examples/root.rs#L46-L129)
+For the historical comparison before the identity change, the 24-core runs
+used seven trials and the 10-core runs used five after one warmup. See [examples/xmss/examples/root.rs:46-129](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/examples/xmss/examples/root.rs#L46-L129)
 and [examples/recursion/src/main.rs:113-179](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/examples/recursion/src/main.rs#L113-L179).
 
 ```sh
