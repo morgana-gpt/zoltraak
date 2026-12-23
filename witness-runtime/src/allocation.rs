@@ -3,6 +3,7 @@
 use crate::discovery::Instance;
 use std::{array, mem::MaybeUninit};
 
+pub mod component;
 pub mod grouped;
 
 /// One entry per component. ABC share the same row numbering within a family.
@@ -44,12 +45,13 @@ pub type Buffers = Images<Buffer>;
 pub type Destinations<'a> = Images<&'a mut [Word]>;
 
 /// The same image order for owned storage and disjoint mutable views.
+/// P can expose component tuple blocks independently of the other image buffers.
 #[derive(Debug, Default, PartialEq, Eq)]
-pub struct Images<T> {
+pub struct Images<T, P = T> {
     pub witness: T,
     pub boolean: [T; 3],
     pub field: [T; 3],
-    pub permutation: [T; 2],
+    pub permutation: [P; 2],
 }
 
 impl<T> Images<T> {

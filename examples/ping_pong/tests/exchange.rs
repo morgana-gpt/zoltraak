@@ -1,243 +1,146 @@
-use program::{State, communication::Exchange};
+#[path = "../harness.rs"]
+mod harness;
+#[cfg(feature = "no-alloc")]
+#[path = "../../common/no_alloc.rs"]
+mod no_alloc;
+use program::{M, N, Target};
+use rcs::dsl::build::Program;
 
-// Decode the emitted tuple boundaries independently of the packing code.
-fn rows(result: &writer::Witness) -> [Vec<Vec<u64>>; 2] {
-    let mut rows = [Vec::new(), Vec::new()];
-    for (component, range) in witness::matrices::PROGRAM
-        .components
-        .iter()
-        .zip(result.components)
-    {
-        for (side, layout) in [&component.left, &component.right].into_iter().enumerate() {
-            for j in 0..range.count {
-                let start = range.base.permutation[side] + j * range.stride.permutation[side];
-                for tuple in layout.tuples {
-                    rows[side].push(
-                        tuple
-                            .iter()
-                            .map(|&(bit, i)| {
-                                assert_eq!(component.expressions[i].bits, 64);
-                                assert_eq!(bit % 64, 0);
-                                result.images.permutation[side][start + bit / 64]
-                            })
-                            .collect(),
-                    );
-                }
-            }
-        }
-    }
-    for side in &mut rows {
-        side.sort();
-    }
-    rows
+fn native(inputs: [u64; M]) -> harness::Trace<M> {
+    program::reference::generate::<
+        { witness::id!(program::root) },
+        { witness::id!(program::worker_a) },
+        { witness::id!(program::worker_b) },
+    >(inputs)
+}
+fn generated(inputs: [u64; M]) -> harness::Trace<M> {
+    witness::wg1(&mut Default::default(), &inputs)
 }
 
 #[test]
-fn overlapping_delegated_responses() {
-    let mut state = State::default();
-    let (records, results) = witness::wg1(&mut state, &[5, 7]);
-    let b = witness::id!(program::component_b) as u64;
-    let c = witness::id!(program::component_c) as u64;
-    assert_eq!(results, [6, 10]);
-
-    let [a, b1, b2, c1, c2] = records.as_slice() else {
-        panic!("expected one A and two instances each of B and C")
-    };
-    assert_eq!(a.component, witness::id!(program::component_a));
-    assert_eq!(a.inputs(), [5, 7]);
-    assert_eq!(a.advice(), [1, 2, 3, 4, 5, 6, 10, 3, 14, 5]);
-    for item in [b1, b2] {
-        assert_eq!(item.component, b as usize);
+fn alternating_exchange_matches_every_native_record_and_permutation_tuple() {
+    for threads in [1, 4] {
+        harness::validate(Target::inputs(), native, generated, threads);
     }
-    for item in [c1, c2] {
-        assert_eq!(item.component, c as usize);
-        assert!(item.advice().is_empty());
+    let (records, outputs) = generated(Target::inputs());
+    assert_eq!(records.len(), 3); // Launcher, A, B; no delegated C.
+    assert_eq!(records[1].component, witness::id!(program::worker_a));
+    assert_eq!(records[2].component, witness::id!(program::worker_b));
+    for r in &records[1..] {
+        assert_eq!(r.advice().len(), N * M);
     }
-    assert_eq!(b1.inputs(), [5, 1, 2, 3]);
-    assert_eq!(b2.inputs(), [7, 4, 5, 6]);
-    assert_eq!(b1.advice(), [9]);
-    assert_eq!(b2.advice(), [11]);
-    assert_eq!(c1.inputs(), [10, 9, 3]);
-    assert_eq!(c2.inputs(), [14, 11, 6]);
-    drop(state);
+    assert_eq!(&records[1].advice()[(N - 1) * M..], &outputs);
+}
 
-    let write = |threads| {
-        writer::write(writer::allocate(
-            &records,
-            threads,
-            &writer::BalancedStaticScheduler,
-        ))
-    };
-    let result = write(1);
-    assert_eq!(result.images, write(4).images);
-    assert_eq!(result.images.witness.len(), 28);
-    let [left, right] = rows(&result);
-    assert_eq!(left, right);
-    let m = (1u64 << 63) | ((a.component as u64) << 2);
+fn packets(payloads: &[u64], domain: u64, first_channel: usize) -> Vec<u64> {
+    let mut tuples = Vec::new();
+    for (i, payload) in payloads.chunks_exact(M).enumerate() {
+        tuples.extend([
+            program::Configuration::COMMUNICATION_PREFIX,
+            domain,
+            (first_channel + i) as u64,
+        ]);
+        tuples.extend_from_slice(payload);
+    }
+    tuples
+}
+
+#[test]
+fn wg2_owns_addressable_component_blocks_after_wg1_frames_are_dropped() {
+    let (records, _) = generated(Target::inputs());
+    let a = witness::id!(program::worker_a);
+    let width = M + 3;
+    let expected_left = packets(
+        records[2].advice(),
+        program::Configuration::REQUEST_DOMAIN,
+        0,
+    );
+    let expected_right = packets(records[1].advice(), program::Configuration::REPLY_DOMAIN, N);
+    let result = writer::write(writer::allocate(
+        &records,
+        4,
+        &writer::BalancedStaticScheduler,
+    ));
+    for slot in 0..N {
+        let range = slot * width..(slot + 1) * width;
+        assert_eq!(
+            result.permutation_tuple(a, 0, 0, slot),
+            &expected_left[range.clone()]
+        );
+        // Call acceptance is the final right tuple, after the replies.
+        assert_eq!(
+            result.permutation_tuple(a, 0, 1, slot),
+            &expected_right[range]
+        );
+    }
+    drop(records);
+    assert_eq!(result.images.permutation[0][a].instances, 1);
     assert_eq!(
-        left,
-        [
-            vec![4, c, 10, 9, 3],
-            vec![4, c, 14, 11, 6],
-            vec![5, b, 5, 1, 2, 3],
-            vec![5, b, 7, 4, 5, 6],
-            vec![m, 1, 10],
-            vec![m, 4, 14],
-            vec![m + 1, 2, 9],
-            vec![m + 1, 5, 11],
-            vec![m + 2, 3, 3],
-            vec![m + 2, 6, 5],
-        ]
+        result.images.permutation[0][a].tuple(0, 0)[0],
+        program::Configuration::COMMUNICATION_PREFIX
+    );
+    assert_eq!(
+        result.images.permutation[0][a].tuple(0, 0).as_ptr(),
+        result.images.permutation[0][a].words.as_ptr()
     );
 }
 
 #[test]
-fn swapping_delegated_replies_breaks_call_and_message_balance() {
-    let (mut records, _) = witness::generate();
-    let [_, _, _, first, second] = records.as_mut_slice() else {
-        unreachable!()
-    };
-    std::mem::swap(&mut first.inputs_mut()[2], &mut second.inputs_mut()[2]);
+fn component_blocks_keep_ten_instances_distinct_across_workers() {
+    let mut records = Vec::new();
+    let mut expected = Vec::new();
+    for i in 0..10 {
+        let input = std::array::from_fn(|j| 17 * i + j as u64);
+        let (mut trace, _) = generated(input);
+        expected.push(packets(
+            trace[2].advice(),
+            program::Configuration::REQUEST_DOMAIN,
+            0,
+        ));
+        records.append(&mut trace);
+    }
+    let a = witness::id!(program::worker_a);
+    for threads in [1, 8] {
+        let result = writer::write(writer::allocate(
+            &records,
+            threads,
+            &writer::BalancedStaticScheduler,
+        ));
+        let component = &result.images.permutation[0][a];
+        assert_eq!(component.instances, 10);
+        for (instance, expected) in expected.iter().enumerate() {
+            assert_eq!(component.instance(instance), expected);
+        }
+    }
+}
+
+#[test]
+fn wg2_computes_both_images_from_witness_even_for_inconsistent_advice() {
+    use rcs::dsl::build::Image;
+    let (mut records, _) = generated(Target::inputs());
+    let r = &records[1];
+    let mut replies = r.advice().to_vec();
+    replies[0] ^= 1;
+    records[1] = witness::Instance::new(r.component, r.inputs(), &replies);
     let result = writer::write(writer::allocate(
         &records,
         1,
         &writer::BalancedStaticScheduler,
     ));
-    let [left, right] = rows(&result);
-    assert_ne!(&left[..2], &right[..2]);
-    assert_eq!(&left[2..4], &right[2..4]);
-    assert_ne!(&left[4..], &right[4..]);
-}
-
-#[test]
-fn metadata_counts_creation_sites_only() {
-    let counts = &witness::METADATA;
-    assert_eq!(counts[witness::id!(program::component_a)].channels, 6);
-    assert_eq!(counts[witness::id!(program::component_b)].channels, 0);
-    assert_eq!(counts[witness::id!(program::component_c)].channels, 0);
-}
-
-#[test]
-fn channel_ids_are_allocated_at_execution() {
-    let mut state = State::default();
-    let (first, _) = witness::wg1(&mut state, &[5, 7]);
-    let (second, results) = witness::wg1(&mut state, &[5, 7]);
-    assert_eq!(first[0].advice()[..6], [1, 2, 3, 4, 5, 6]);
-    assert_eq!(second[0].advice()[..6], [7, 8, 9, 10, 11, 12]);
-    assert_eq!(second[1].inputs(), [5, 7, 8, 9]);
-    assert_eq!(second[2].inputs(), [7, 10, 11, 12]);
-    assert_eq!(results, [6, 10]);
-}
-
-#[test]
-fn both_delivery_orders_resolve_once() {
-    use program::communication::{publish, subscribe};
-    use rcs::dsl::build::Scheduler;
-    use rcs::dsl::build::{Lane, Plan};
-    static PLAN: &[Plan] = &[Plan {
-        input_words: 0,
-        normalize: None,
-        outputs: &[],
-        recorded: &[
-            Lane {
-                bits: 64,
-                offset: 0,
-                wake: &[],
-            },
-            Lane {
-                bits: 64,
-                offset: 1,
-                wake: &[],
-            },
-        ],
-        advice_words: 2,
-        joins: &[],
-        groups: 1,
-    }];
-    let mut state = State::default();
-    state.reserve_channels(&program::ComponentMetadata { channels: 2 });
-
-    let records = Scheduler::run(PLAN, &[()], &mut state, 0, &[], &mut [], |s, _, _, id| {
-        let first = s.allocate_channel();
-        let second = s.allocate_channel();
-        let a = s.dispatcher.port(id, 0).typed();
-        let b = s.dispatcher.port(id, 1).typed();
-        subscribe(s, first, a);
-        publish(s, second, 21);
-        assert_eq!(s.dispatcher.advice(id, 0), None);
-        assert_eq!(s.dispatcher.advice(id, 1), None);
-        subscribe(s, second, b);
-        assert_eq!(s.dispatcher.advice(id, 0), None);
-        assert_eq!(s.dispatcher.advice(id, 1).unwrap(), [21]);
-        publish(s, first, 20);
-    });
-    assert_eq!(records[0].advice(), [20, 21]);
-}
-
-#[test]
-fn call_arity_includes_empty_and_wide_payloads() {
-    use program::communication::{Call, CommunicationExt};
-    use rcs::dsl::build::{Builder, Port, SpawnExt, U};
-
-    #[derive(Default)]
-    struct Capture(Vec<u64>);
-    impl SpawnExt<64> for Capture {
-        fn spawn(&mut self, target: U<64>, args: &[u64], outputs: &[Port]) {
-            assert!(outputs.is_empty());
-            self.0.extend(target.words());
-            self.0.extend_from_slice(args);
+    let matrices = witness::vspark::PROGRAM.load();
+    for (id, c) in result.components.iter().enumerate() {
+        let w = &result.images.witness[c.base.witness..c.base.witness + c.stride.witness];
+        for (side, image) in [Image::Left, Image::Right].into_iter().enumerate() {
+            assert_eq!(
+                matrices.evaluate(id, image, w),
+                result.permutation_instance(id, 0, side)
+            );
         }
     }
-    fn check<const N: usize>() {
-        let mut builder = Builder::new(&program::ProgramConfig, &[64; N]);
-        let tuple = std::array::from_fn::<_, N, _>(|i| builder.to_wtns(builder.unconstr_input(i)));
-        builder.call(tuple);
-        builder.accept(tuple);
-        let component = builder.finish();
-        for side in &component.permutation {
-            assert_eq!(side.tuples.len(), 1);
-            assert_eq!(side.tuples[0].len(), N + 1);
-        }
-
-        let words = std::array::from_fn::<_, N, _>(|i| [i as u64 + 9]);
-        let lanes = words.each_ref().map(|word| word.as_slice());
-        let mut capture = Capture::default();
-        Call::invoke(&mut capture, lanes, []);
-        assert_eq!(capture.0, words.as_flattened());
-    }
-    check::<1>();
-    check::<2>();
-    check::<9>();
-}
-
-#[test]
-fn spawn_reserves_the_routed_components_channels() {
-    use rcs::dsl::build::{Dispatch, Port, Spawn};
-    struct Backend;
-    impl Dispatch for Backend {
-        fn write(&mut self, _: Port, _: impl FnOnce(&mut [u64])) {
-            unreachable!()
-        }
-        type Metadata = program::ComponentMetadata;
-        fn metadata(&self, component: usize) -> &'static Self::Metadata {
-            &witness::METADATA[component]
-        }
-        fn dispatch(&mut self, component: usize, _: &[u64], _: &[Port]) {
-            assert_eq!(component, witness::id!(program::component_a));
-        }
-    }
-    let mut state = State::default();
-    let target = witness::target(witness::id!(program::component_a));
-    state.spawn(target, &[5, 7], &[], &mut Backend);
-    for id in 1..=6 {
-        assert_eq!(state.allocate_channel(), id);
-    }
-}
-
-#[test]
-#[should_panic(expected = "channel budget exhausted")]
-fn forwarding_does_not_reserve_channels() {
-    let mut state = State::default();
-    state.reserve_channels(&witness::METADATA[witness::id!(program::component_b)]);
-    state.allocate_channel();
+    let a = witness::id!(program::worker_a);
+    let b = witness::id!(program::worker_b);
+    assert_ne!(
+        result.permutation_tuple(a, 0, 1, 0),
+        result.permutation_tuple(b, 0, 0, 0)
+    );
 }

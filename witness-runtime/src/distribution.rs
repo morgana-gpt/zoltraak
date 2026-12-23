@@ -238,20 +238,29 @@ impl Workers {
         records: &'a [Instance],
         write: impl for<'b> Fn(&[Instance], Batch<'b>),
     ) {
+        self.run_batches(plan.batches(buffers), records, write)
+    }
+
+    pub fn run_batches<'a>(
+        self,
+        batches: impl Iterator<Item = Batch<'a>>,
+        records: &'a [Instance],
+        write: impl for<'b> Fn(&[Instance], Batch<'b>),
+    ) {
         let Self {
             assignments,
             mut workers,
             lists,
         } = self;
         if workers.is_empty() {
-            for batch in plan.batches(buffers) {
+            for batch in batches {
                 write(records, batch);
             }
             return;
         }
         let mut assignments = assignments.iter();
         let mut lists: Vec<Vec<Batch<'a>>> = lists;
-        for batch in plan.batches(buffers) {
+        for batch in batches {
             let mut rest = batch;
             // Bind the precomputed partitions only while the caller's buffers
             // are borrowed. No scheduler calls or new allocations here.

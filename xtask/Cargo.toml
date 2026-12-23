@@ -14,3 +14,5 @@ arithmetic_program = { package = "arithmetic-program", path = "../examples/arith
 ping_pong_program = { package = "ping_pong-program", path = "../examples/ping_pong/program" }
 xmss_program = { package = "xmss-program", path = "../examples/xmss/program" }
 recursion_program = { package = "recursion-program", path = "../examples/recursion/program" }
+
+delegated_exchange_program = { package = "delegated_exchange-program", path = "../examples/delegated_exchange/program" }

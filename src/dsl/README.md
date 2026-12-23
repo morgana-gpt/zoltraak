@@ -21,8 +21,9 @@ cargo run --locked --manifest-path examples/wg1/Cargo.toml
 ```
 
 To regenerate one program, pass its name to codegen. Each program has its
-own generated crates under `.local/`. The witness examples below use the
-same harness. [XMSS](../../examples/xmss/src/main.rs) also proves and verifies.
+own generated crates under `.local/`. Most witness examples below share a
+harness; ping-pong has its own paired native/WG1 harness.
+[XMSS](../../examples/xmss/src/main.rs) also proves and verifies.
 
 ```sh
 cargo xtask codegen ping_pong
@@ -35,22 +36,36 @@ cargo xtask codegen arithmetic
 cargo test --locked --manifest-path examples/arithmetic/Cargo.toml
 ```
 
-The first argument sets the thread count. Add `--bench` to measure the
-whole trace, including WG1, allocation, WG2 and cleanup. The harness warms
-up once and reports the mean and sample standard deviation of ten batches.
+The first argument sets the thread count. For examples using the shared
+harness, add `--bench` to measure the whole trace, including WG1, allocation,
+WG2 and cleanup. That harness warms up once and reports the mean and sample
+standard deviation of ten batches.
 These small fixtures include worker startup costs and generate no proof.
+
+The alternating [ping-pong program](../../examples/ping_pong/program/src/lib.rs)
+uses ordinary stateful advice to exchange payloads. Its components separately
+declare permutation tuples for WG2. Run the paired native/WG1 benchmark with
+
+```sh
+cargo run --release --locked --manifest-path examples/ping_pong/Cargo.toml
+python3 examples/ping_pong/sweep.py execution-only
+```
+
+See its [README](../../examples/ping_pong/README.txt) for N/M specialization
+and exact record/image validation. The previous A/B/C fixture is preserved
+separately as `delegated_exchange`.
 
 ### Measuring witness generation overhead
 
 After codegen, run the single-threaded comparison against handwritten Rust.
 
 ```sh
-for example in left_shift ram wg1 ping_pong arithmetic; do
+for example in left_shift ram wg1 delegated_exchange arithmetic; do
     cargo bench --locked --manifest-path "examples/$example/Cargo.toml" --bench overhead
 done
 ```
 
-Each example's `baseline.rs` implements the native calculation, direct
+Each example in that loop has a `baseline.rs` that implements the native calculation, direct
 construction of the same WG1 records and a writer for its exact trace
 layout. The [shared benchmark](../../examples/common/overhead.rs) checks
 outputs, records and every word of each image before timing. It reports
@@ -70,7 +85,7 @@ instrumentation stays out of the timed loops.
 
 - Native, native with records, WG1 and end-to-end release each trace
   immediately. The native paths skip scheduling.
-  In ping-pong the two XORs cancel, so optimized native outputs are constants.
+  In delegated_exchange the two XORs cancel, so optimized native outputs are constants.
 - Allocation includes planning and buffer preparation. Both writers use
   batches of 64 prepared destinations. The handwritten writer overwrites
   initialized slices. WG2 consumes its plan, dispatches batches and returns
@@ -82,7 +97,10 @@ instrumentation stays out of the timed loops.
 
 ### Example programs
 
-- [Ping-pong](../../examples/ping_pong/program/src/lib.rs) shows how B can
+- [Ping-pong](../../examples/ping_pong/program/src/lib.rs) alternates N
+  requests and replies between two workers, with M words per packet.
+  Each message depends on the preceding received packet.
+- [Delegated exchange](../../examples/delegated_exchange/program/src/lib.rs) shows how B can
   delegate a reply to C while A waits on the original channel.
 - [RAM](../../examples/ram/program/src/lib.rs) updates address 1 from 20 to
   30 to 40. The entry component fixes both memory boundaries. Stateful
@@ -628,8 +646,8 @@ selected registry, or configuration values. Generated files stay untracked.
 
 ### Calls and deferred messages in WG1
 
-The [ping-pong components](../../examples/ping_pong/program/src/lib.rs) use
-a [program-defined communication library](../../examples/ping_pong/program/src/communication.rs).
+The [delegated-exchange components](../../examples/delegated_exchange/program/src/lib.rs) use
+a [program-defined communication library](../../examples/delegated_exchange/program/src/communication.rs).
 A allocates three channels for each instance of B and passes their IDs as
 ordinary arguments.
 
@@ -695,10 +713,44 @@ the result lane in the receiving instance. The program holds an early value
 or a waiting destination in its channel table. When both are available,
 `state.deliver(dst, value)` writes the lane and enables its dependents.
 
+### Separating execution from constraints
+
+WG1 records only component inputs and stateful advice results. For example,
+the [ping-pong workers](../../examples/ping_pong/program/src/lib.rs) exchange
+payloads through ordinary advice. The receive callback takes a typed
+destination. WG1 stores the received payload in the corresponding advice lane.
+
+```rust
+publish::apply(b, [ids[i], value]);
+let [reply] = subscribe::apply(b, [ids[N + i]]);
+previous = b.to_wtns(reply);
+
+b.left(&[prefix, request_domain, ids[i], value]);
+b.right(&[prefix, reply_domain, ids[N + i], previous]);
+```
+
+The last two statements declare constraints. They do not schedule callbacks
+or add words to the WG1 frame. WG2 allocates the output buffers and computes
+each tuple from the same affine expressions used for the matrix definitions.
+For word-aligned tuples, `emit_wg2_component_blocks()` gives each component
+its own block per side. Read it with
+`result.images.permutation[side][component].tuple(instance, slot)`.
+
+This example tests execution and image generation. The program allocates
+distinct channel IDs during execution, but its constraints do not prove
+uniqueness. Tuple balance alone does not establish private channel identity.
+
+`AffineU<BITS>` and `AffineWord<C>` optionally check widths in the frontend.
+`b.typed::<BITS>(x)` checks an exact conversion. `b.normalize_words(&values)`
+splits each input independently into `C::WORD_BITS` chunks, low first,
+zero-extending the final chunk. A program can accept `WordInputs<C>` to
+support both typed words and mixed-width `AffineUN` values. Normalization
+creates affine expressions during build and requires no additional witness.
+
 ### Per-component metadata
 
 Set `Config::Metadata` to `()` when the program has no resource counts.
-Ping-pong defines its own type in [program/src/lib.rs](../../examples/ping_pong/program/src/lib.rs).
+Delegated exchange defines its own type in [program/src/lib.rs](../../examples/delegated_exchange/program/src/lib.rs).
 
 ```rust
 #[derive(Default, Metadata)]
@@ -737,36 +789,55 @@ runtime routing and does not establish isolation against such a witness.
 
 ### Tasklets and frame lifetime
 
-WGC groups work by the inputs and effects required to run it. Each tasklet
-runs to completion. It reads inputs and recorded advice, computes its pure
-prerequisites in stack locals and writes its results. Two tasklets using
-the same pure prerequisite each compute it once. Stateful sites run once
-per instance in declaration order. A later site can start before an earlier
-reply arrives if it does not read that reply.
+WGC groups computations by their deferred-result preimages. Inputs and
+constants are available at entry. Synchronous stateful advice executes within
+its group and supplies local results. Registering a deferred result executes
+without waiting for that result. Only consumers of its eventual value need a
+separate dependency group. Independent work remains runnable regardless of its
+position relative to a blocked operation in source.
+
+Each tasklet runs to completion, sharing input captures, synchronous results
+and pure prerequisites in stack locals. Effects within a group run once in
+declaration order. Different groups are ordered by data availability, so source
+order across those groups is not a sequencing guarantee. To order effects across
+groups, express the dependency in their inputs.
 
 The [WG1 driver](../../witness-runtime/src/discovery.rs) uses one job stack.
-It reverses newly queued jobs after each tasklet so they run first in
-publication order. A ready successor runs directly when no earlier spawn
-or publication has priority. Pure entry points bypass scheduling.
+A tasklet can enqueue children or consumers while continuing its own work.
+New jobs run after the tasklet returns. The driver reverses newly queued jobs
+so they run first in publication order. Pure entry points bypass scheduling.
 
 Each instance owns one contiguous block of input and advice words. WG2 reads
 `record.inputs()` and `record.advice()` directly in spawn order through
 the allocation plan's index lists. Join counters, destination routing and
-single-assignment flags live only in WG1. Small tables are inline and grow
+publication flags live only in WG1. Small tables are inline and grow
 on the heap when necessary. Root outputs use a local array that is returned by value.
 
 WG1 copies inputs directly into the frame. WGC resolves word offsets,
 widths, join indices and publication dependencies. Generated tasklets load
 advice only after publication or a preceding synchronous effect. They write
-to fixed destinations and check for duplicate publication. Program callbacks
+to fixed destinations. Repeated publication overwrites the stored value;
+completion accounting and wakeups occur only on the first publication.
+Debug builds check that repeated values agree. Program callbacks
 get a dispatcher that can deliver values and spawn children but cannot
 schedule tasklets. A custom `Dispatch::write` callback receives an initialized
 `&mut [u64]`, so WG1 clears that lane before calling it.
 
+WGC emits a static descriptor for each deferred destination. It contains the
+absolute frame range, width, publication mask and wakeup. Issuing a port binds
+that descriptor to the run, instance and publication word. A single consumer
+without a join goes directly onto the ready stack after the first delivery.
+
+Typed delivery through `state.deliver(dst, value)` skips clearing the lane for
+built-in values. Custom `AdviceValue` implementations get zeroed words by
+default. Set `WRITES_ALL` to `true` only if `encode` overwrites every word
+independently of its previous contents. Padding bits must always be zero.
+
 When the queue drains, WG1 checks that no tasklets or publications remain.
 Generated release builds then return the existing frame vector directly.
-Debug builds and handwritten `Scheduler::run` kernels also verify every
-frame's layout and publication bitmap. Handwritten kernels use
+WGC verifies the full frame layout before assigning publication indices.
+Debug builds also verify each publication bitmap. Handwritten
+`Scheduler::run` kernels verify both layout and bitmap at runtime and use
 `scheduler.advice(id, lane)`, which returns `None` until publication.
 
 ## Advice values and component IDs
@@ -801,7 +872,10 @@ output wires in declaration order. The DSL call still supplies only the input
 wires. Pass the destination to a child as above, or add a `Deliver` bound to
 the advice state and deliver directly. One publication can feed multiple
 tasklets. For multiple distinct result cells, deliver to each destination.
-The runtime checks the run identity, width, padding and single assignment.
+The runtime checks run identity, width and padding. An overwrite updates the
+stored words without scheduling consumers again. WG1 reads the currently
+stored value; WG2 consumes the final frame contents. Debug builds additionally
+check equality with a previously published value.
 An incomplete run fails with a deadlock diagnostic.
 
 The builder infers each width parameter from a `U<N>` or `&U<N>` input.
@@ -821,13 +895,13 @@ in `config = Memory: RamConfig` is local to the generated `apply` method.
 ```rust
 trait RamConfig {
     const ADDRESS_BITS: usize;
-    const WORD_BITS: usize;
+    const CELL_BITS: usize;
 }
 
 #[advice(pure, config = Memory: RamConfig)]
 fn read_half<const A: usize, const V: usize>(
     #[width(Memory::ADDRESS_BITS)] _: U<A>,
-    #[width(Memory::WORD_BITS / 2)] value: U<V>,
+    #[width(Memory::CELL_BITS / 2)] value: U<V>,
 ) -> U<V> {
     value
 }
@@ -892,13 +966,14 @@ each target. Override the encoder to change both sides together.
 ```rust
 impl Config for ProgramConfig {
     type Metadata = ();
+    const WORD_BITS: usize = 64;
     const COMPONENT_ID_BITS: usize = 16;
     const FIELD_BITS: usize = 128;
 }
 impl CallConvention for ProgramConfig {}
 ```
 
-`COMPONENT_ID_BITS` and `FIELD_BITS` both count bits.
+`WORD_BITS`, `COMPONENT_ID_BITS` and `FIELD_BITS` count bits.
 Registry declarations have no config parameter. Each build borrows one config
 that satisfies the requirements of every component in the flattened registry. The default `()` configuration uses 64-bit IDs. The current
 field backend supports only the default 128-bit field encoding.
@@ -1322,3 +1397,40 @@ Witness execution uses only the native functions.
 The check covers the specializations already generated. Run
 `cargo xtask codegen` after changing the component graph, width arguments,
 constants or layouts, even if the existing helpers still compute the same maps.
+
+## Initial WG1 allocation hints
+
+A program may implement `Program::allocation_hints()` to return
+`&'static [(usize, usize)]`. Each pair is a registry-resolved component ID
+and an estimated instance count per root execution. The default is empty.
+Use `literal_id!(COMPONENTS; component)` to resolve a component.
+
+Before collecting a group of roots, the application can reserve record storage.
+The generated WG2 crate supplies record strides, so callers specify counts only.
+
+```rust
+let mut records = writer::Records::default();
+writer::reserve_records(&mut records, Target::allocation_hints(), root_count);
+// Run WG1 roots into records, then pass records to WG2.
+```
+
+Each run starts with its supplied hints. They need no measurements from earlier
+executions. Missing and underestimated hints allow normal vector growth.
+Overestimates leave spare capacity and do not create component instances.
+The XMSS application reserves storage for each group before executing its roots.
+
+WG1 tasklets share their component's persistent frame. WGC emits the word offset
+and length at each access. Only the instance index varies
+at runtime. Stateful advice receives native arguments decoded before borrowing
+the dispatcher mutably. A callback can therefore spawn children and grow the
+frame table safely. Forwarded outputs use `output_from_frame` with a constant
+offset and length.
+
+An immediate result with no consumers in other tasklets needs only a store.
+WGC omits its publication bit and wake list. A deferred result still needs a completion bit even when no tasklet
+reads it. The scheduler can then detect missing deliveries. Publication indices
+are independent of the physical offsets used by WG2.
+
+Affine kernels borrow their input arrays, allowing selectors to read only the
+words they use. Pure entrypoints also borrow inputs; their returned output
+array contains the values they actually produce.

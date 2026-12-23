@@ -9,6 +9,9 @@ use crate::{
 /// Implementations must preserve all logical bits and zero any unused high bits.
 pub trait AdviceValue: Sized {
     const BITS: usize;
+    /// True when encode overwrites every word without reading its prior value.
+    /// Custom encoders receive a zeroed slice by default.
+    const WRITES_ALL: bool = false;
     fn decode(words: &[u64]) -> Self;
     fn encode(self, words: &mut [u64]);
 }
@@ -61,6 +64,7 @@ macro_rules! scalar {
     ($($t:ty),*) => {$(
         impl AdviceValue for $t {
             const BITS:usize=<$t>::BITS as usize;
+            const WRITES_ALL: bool = true;
             #[inline(always)]
             fn decode(words:&[u64])->Self {words[0] as Self}
             #[inline(always)]
@@ -71,6 +75,7 @@ macro_rules! scalar {
 scalar!(u8, u16, u32, u64);
 impl AdviceValue for bool {
     const BITS: usize = 1;
+    const WRITES_ALL: bool = true;
     fn decode(words: &[u64]) -> Self {
         words[0] != 0
     }
@@ -80,6 +85,7 @@ impl AdviceValue for bool {
 }
 impl AdviceValue for u128 {
     const BITS: usize = 128;
+    const WRITES_ALL: bool = true;
     fn decode(words: &[u64]) -> Self {
         words[0] as u128 | ((words[1] as u128) << 64)
     }
@@ -92,6 +98,7 @@ where
     Width<N>: Storage,
 {
     const BITS: usize = N;
+    const WRITES_ALL: bool = true;
     #[inline(always)]
     fn decode(words: &[u64]) -> Self {
         let mut limbs = Width::<N>::zero();
@@ -136,18 +143,19 @@ use std::{
 pub struct Port {
     run: usize,
     frame: usize,
-    lane: usize,
-    bits: usize,
+    flag: usize,
+    lane: &'static Lane,
 }
 impl Port {
     pub fn typed<T: AdviceValue>(self) -> Destination<T> {
-        assert_eq!(T::BITS, self.bits, "wrong destination width");
+        assert_eq!(T::BITS, self.lane.bits, "wrong destination width");
         Destination(self, PhantomData)
     }
 }
 
-/// A single-assignment advice output. The program can forward it to a child
-/// or keep it in its own state until a value is available.
+/// An advice output address. Repeated publications overwrite its words, but
+/// notify dependents only once. Debug builds check that published values agree.
+/// The program can forward it to a child or retain it until a value is available.
 #[derive(Debug)]
 pub struct Destination<T>(Port, PhantomData<fn(T)>);
 impl<T> From<Destination<T>> for Port {
@@ -160,7 +168,7 @@ pub trait Deliver {
 }
 impl<S, D: Dispatch> Deliver for Execution<'_, S, D> {
     fn deliver<T: AdviceValue>(&mut self, dst: Destination<T>, value: T) {
-        self.dispatcher.write(dst.0, |words| encode(value, words))
+        self.dispatcher.write_value(dst, value)
     }
 }
 
@@ -170,6 +178,10 @@ fn limbs(n: usize) -> usize {
 }
 
 pub trait Dispatch {
+    /// Other backends can keep implementing just the initialized-slice API.
+    fn write_value<T: AdviceValue>(&mut self, dst: Destination<T>, value: T) {
+        self.write(dst.0, |words| encode(value, words))
+    }
     fn write(&mut self, dst: Port, fill: impl FnOnce(&mut [u64]));
     type Metadata: 'static;
     fn metadata(&self, component: usize) -> &'static Self::Metadata;
@@ -198,6 +210,11 @@ pub struct Execution<'a, S, D> {
     pub state: &'a mut S,
     pub dispatcher: &'a mut D,
 }
+impl<S, D> AsMut<S> for Execution<'_, S, D> {
+    fn as_mut(&mut self) -> &mut S {
+        self.state
+    }
+}
 impl<const N: usize, S: Spawn<N, D::Metadata>, D: Dispatch> SpawnExt<N> for Execution<'_, S, D>
 where
     Width<N>: Storage,
@@ -207,7 +224,7 @@ where
     }
 }
 
-/// Zero-initialized input and advice storage, returned in spawn order.
+/// One frame per instance, containing only inputs and stateful advice.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Instance {
     pub component: usize,
@@ -260,28 +277,53 @@ impl Instance {
             words,
         }
     }
-    fn lane_mut(&mut self, lane: &Lane) -> &mut [u64] {
-        &mut self.words[self.split..][lane.range()]
-    }
 }
-impl Lane {
-    fn range(&self) -> std::ops::Range<usize> {
-        self.offset..self.offset.checked_add(limbs(self.bits)).unwrap()
-    }
-}
-
 /// A compiled reverse edge. Only joins require counters.
 #[doc(hidden)]
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy)]
 pub struct Wake {
     pub group: usize,
     pub counter: Option<usize>,
 }
+#[derive(Debug)]
+enum Wakeup {
+    Direct(usize),
+    Edges(&'static [Wake]),
+}
+
+/// WGC emits one immutable descriptor per tracked result. The word range
+/// includes the input prefix. Publication indices are independent of offsets.
 #[doc(hidden)]
+#[derive(Debug)]
 pub struct Lane {
-    pub bits: usize,
-    pub offset: usize,
-    pub wake: &'static [Wake],
+    bits: usize,
+    start: usize,
+    end: usize,
+    flag_word: usize,
+    mask: usize,
+    wake: Wakeup,
+}
+impl Lane {
+    pub const fn new(index: usize, start: usize, bits: usize, edges: &'static [Wake]) -> Self {
+        assert!(bits > 0);
+        let wake = match edges {
+            [
+                Wake {
+                    group,
+                    counter: None,
+                },
+            ] => Wakeup::Direct(*group),
+            _ => Wakeup::Edges(edges),
+        };
+        Self {
+            bits,
+            start,
+            end: start.checked_add(bits.div_ceil(64)).unwrap(),
+            flag_word: index / usize::BITS as usize,
+            mask: 1 << (index % usize::BITS as usize),
+            wake,
+        }
+    }
 }
 #[doc(hidden)]
 pub struct Plan {
@@ -289,6 +331,8 @@ pub struct Plan {
     /// WGC emits stores only for subword lanes, at their final limb offsets.
     pub normalize: Option<fn(&mut [u64])>,
     pub outputs: &'static [usize],
+    /// Generated plans list only tracked publications. Physical offsets may
+    /// skip immediate results that have no cross-tasklet dependents.
     pub recorded: &'static [Lane],
     pub advice_words: usize,
     pub joins: &'static [usize],
@@ -348,6 +392,21 @@ struct Offsets {
     routes: usize,
 }
 
+/// Operation-local metadata; persistent frame and port layouts stay unchanged.
+#[derive(Clone, Copy)]
+struct Publication {
+    index: usize,
+    mask: usize,
+}
+impl Port {
+    fn publication(self) -> Publication {
+        Publication {
+            index: self.flag,
+            mask: self.lane.mask,
+        }
+    }
+}
+
 /// Single-threaded discovery. Tasklets borrow a frame only for individual
 /// reads and writes. No borrow survives a call into the program.
 pub struct Scheduler<'out, M: 'static = ()> {
@@ -367,6 +426,9 @@ pub struct Scheduler<'out, M: 'static = ()> {
 // tasklets, manipulate join counters or retrieve unissued ports.
 struct AdviceDispatch<'a, 'out, M: 'static>(&'a mut Scheduler<'out, M>);
 impl<M> Dispatch for AdviceDispatch<'_, '_, M> {
+    fn write_value<T: AdviceValue>(&mut self, dst: Destination<T>, value: T) {
+        self.0.write_value(dst, value)
+    }
     type Metadata = M;
     fn metadata(&self, component: usize) -> &'static M {
         self.0.metadata(component)
@@ -387,21 +449,38 @@ impl<M> Dispatch for Scheduler<'_, M> {
         let p = &self.plans[component];
         assert_eq!(p.outputs.len(), outputs.len(), "WG1 output port count");
         for (&dst, &n) in outputs.iter().zip(p.outputs) {
-            self.validate(dst);
-            assert_eq!(dst.bits, n, "WG1 output port width");
+            self.check_run(dst);
+            assert_eq!(dst.lane.bits, n, "WG1 output port width");
         }
         self.enqueue(component, inputs, outputs)
     }
     fn write(&mut self, dst: Port, fill: impl FnOnce(&mut [u64])) {
-        let lane = self.validate(dst);
-        // A user codec can read or partially fill its &mut [u64].
-        let dst_words = self.frames[dst.frame].lane_mut(lane);
-        dst_words.fill(0);
-        let words = dst_words;
-        fill(words);
-        check_padding(lane.bits, words);
-        self.mark(dst.frame, dst.lane);
-        self.wake(dst.frame, lane.wake);
+        self.check_run(dst);
+        self.fill_range(dst, dst.lane.end - dst.lane.start, |words| {
+            words.fill(0);
+            fill(words);
+            check_padding(dst.lane.bits, words);
+        });
+    }
+    fn write_value<T: AdviceValue>(&mut self, dst: Destination<T>, value: T) {
+        let dst = dst.0;
+        self.check_run(dst);
+        // Port::typed established the width before the destination escaped.
+        // Use the type's fixed word count even when the frame is dynamic.
+        let n = const { T::BITS.div_ceil(64) };
+        self.fill_range(dst, n, |words| {
+            if !T::WRITES_ALL {
+                words.fill(0);
+            }
+            value.encode(words);
+            if T::BITS % 64 != 0 {
+                assert_eq!(
+                    words[T::BITS / 64] >> (T::BITS % 64),
+                    0,
+                    "nonzero advice padding"
+                );
+            }
+        });
     }
 }
 
@@ -412,6 +491,12 @@ fn check_padding(n: usize, words: &[u64]) {
     }
 }
 impl<'out, M> Scheduler<'out, M> {
+    /// WGC fixes the physical range. Only the instance varies.
+    #[doc(hidden)]
+    pub fn read_words<const START: usize, const WORDS: usize>(&self, id: usize) -> &[u64] {
+        &self.frames[id].words[START..START + WORDS]
+    }
+
     #[doc(hidden)]
     #[inline(always)]
     pub fn for_advice(&mut self) -> impl Dispatch<Metadata = M> + '_ {
@@ -431,26 +516,8 @@ impl<'out, M> Scheduler<'out, M> {
             return None;
         }
         let frame = &self.frames[id];
-        Some(&frame.words[frame.split..][lane.range()])
+        Some(&frame.words[lane.start..lane.end])
     }
-    /// # Safety
-    /// WGC must schedule this tasklet only after lane k has been fully
-    /// published and supply its exact absolute word offset and width.
-    #[doc(hidden)]
-    #[inline(always)]
-    pub unsafe fn load_static<const N: usize>(
-        &self,
-        id: usize,
-        k: usize,
-        start: usize,
-    ) -> [u64; N] {
-        let frame = &self.frames[id];
-        debug_assert_eq!(start, frame.split + self.plan(id).recorded[k].offset);
-        debug_assert_eq!(self.advice(id, k).map(<[u64]>::len), Some(N));
-        // SAFETY: the generated preimage covers this entire lane.
-        unsafe { frame.words.as_ptr().add(start).cast::<[u64; N]>().read() }
-    }
-
     /// # Safety
     /// The offset, width and reverse edges must match recorded lane k.
     #[doc(hidden)]
@@ -463,15 +530,16 @@ impl<'out, M> Scheduler<'out, M> {
         words: &[u64; N],
         wake: &[Wake],
     ) {
-        debug_assert_eq!(
-            start,
-            self.frames[id].split + self.plan(id).recorded[k].offset
-        );
+        debug_assert_eq!(start, self.plan(id).recorded[k].start);
         debug_assert_eq!(N, limbs(self.plan(id).recorded[k].bits));
-        self.check_unwritten(id, k);
+        let publication = self.publication(id, k);
+        #[cfg(debug_assertions)]
+        self.check_overwrite(id, start, publication, words);
         // SAFETY: WGC gives this lane an in-bounds range of exactly N words.
         unsafe { self.frames[id].words.get_unchecked_mut(start..start + N) }.copy_from_slice(words);
-        self.mark(id, k);
+        if !self.publish(publication) {
+            return;
+        }
         for edge in wake {
             // SAFETY: WGC emits these edges from the same join table as the plan.
             if edge
@@ -483,28 +551,61 @@ impl<'out, M> Scheduler<'out, M> {
         }
     }
 
-    pub fn port(&self, id: usize, lane: usize) -> Port {
+    pub fn port(&self, id: usize, index: usize) -> Port {
+        self.port_static(id, &self.plan(id).recorded[index])
+    }
+
+    /// Generated code names the descriptor directly. Only the instance and
+    /// its publication table base vary between executions of this site.
+    #[doc(hidden)]
+    pub fn port_static(&self, id: usize, lane: &'static Lane) -> Port {
         Port {
             run: self.run,
             frame: id,
+            flag: self.offsets[id].written + lane.flag_word,
             lane,
-            bits: self.plan(id).recorded[lane].bits,
         }
     }
-    fn validate(&self, dst: Port) -> &'static Lane {
+    fn check_run(&self, dst: Port) {
         assert_eq!(self.run, dst.run, "foreign WG1 destination");
-        let lane = &self.plan(dst.frame).recorded[dst.lane];
-        assert_eq!(dst.bits, lane.bits, "wrong WG1 destination width");
-        self.check_unwritten(dst.frame, dst.lane);
-        lane
     }
-    fn check_unwritten(&self, id: usize, k: usize) {
-        let (i, bit) = self.flag(id, k);
-        assert_eq!(
-            self.bookkeeping[i] & bit,
-            0,
-            "WG1 destination resolved twice"
-        );
+    fn fill_range(&mut self, dst: Port, words: usize, fill: impl FnOnce(&mut [u64])) {
+        let start = dst.lane.start;
+        debug_assert_eq!(start + words, dst.lane.end);
+        #[cfg(debug_assertions)]
+        let published = self.is_published(dst.publication());
+        let target = &mut self.frames[dst.frame].words[start..start + words];
+        #[cfg(debug_assertions)]
+        let previous = published.then(|| target.to_vec());
+        fill(target);
+        #[cfg(debug_assertions)]
+        if let Some(previous) = previous {
+            debug_assert_eq!(target, previous.as_slice(), "WG1 overwrite changed value");
+        }
+        self.publish_delivery(dst);
+    }
+    fn is_published(&self, publication: Publication) -> bool {
+        self.bookkeeping[publication.index] & publication.mask != 0
+    }
+    #[cfg(debug_assertions)]
+    fn check_overwrite(&self, id: usize, start: usize, publication: Publication, words: &[u64]) {
+        if self.is_published(publication) {
+            debug_assert_eq!(
+                &self.frames[id].words[start..start + words.len()],
+                words,
+                "WG1 overwrite changed value"
+            );
+        }
+    }
+    #[cfg(debug_assertions)]
+    fn check_root_overwrite(&self, offset: usize, publication: Publication, words: &[u64]) {
+        if self.is_published(publication) {
+            debug_assert_eq!(
+                &self.root[offset..offset + words.len()],
+                words,
+                "WG1 overwrite changed value"
+            );
+        }
     }
     fn enqueue(&mut self, component: usize, inputs: &[u64], outputs: &[Port]) {
         let p = &self.plans[component];
@@ -535,20 +636,42 @@ impl<'out, M> Scheduler<'out, M> {
         let bits = usize::BITS as usize;
         (self.offsets[id].written + lane / bits, 1 << (lane % bits))
     }
-    fn mark(&mut self, id: usize, lane: usize) {
-        let (i, mask) = self.flag(id, lane);
-        debug_assert_eq!(self.bookkeeping[i] & mask, 0);
-        self.bookkeeping[i] |= mask;
-        self.remaining -= 1;
+    #[inline(always)]
+    fn publication(&self, id: usize, lane: usize) -> Publication {
+        let (index, mask) = self.flag(id, lane);
+        Publication { index, mask }
+    }
+    /// One flag load/store. Repeated publications do not count or wake again.
+    #[inline(always)]
+    fn publish(&mut self, publication: Publication) -> bool {
+        let flags = &mut self.bookkeeping[publication.index];
+        let old = *flags;
+        *flags = old | publication.mask;
+        let first = old & publication.mask == 0;
+        if first {
+            self.remaining -= 1;
+        }
+        first
     }
     #[inline(always)]
+    fn publish_delivery(&mut self, dst: Port) {
+        if self.publish(dst.publication()) {
+            match dst.lane.wake {
+                Wakeup::Direct(group) => self.queue(dst.frame, group),
+                Wakeup::Edges(edges) => self.wake(dst.frame, edges),
+            }
+        }
+    }
     pub fn record(&mut self, id: usize, k: usize, words: &[u64]) {
-        let lane = &self.plan(id).recorded[k];
-        assert_eq!(words.len(), limbs(lane.bits));
-        self.check_unwritten(id, k);
-        self.frames[id].lane_mut(lane).copy_from_slice(words);
-        self.mark(id, k);
-        self.wake(id, lane.wake);
+        self.record_port(self.port(id, k), words);
+    }
+    fn record_port(&mut self, dst: Port, words: &[u64]) {
+        let lane = dst.lane;
+        assert_eq!(words.len(), lane.end - lane.start);
+        #[cfg(debug_assertions)]
+        self.check_overwrite(dst.frame, lane.start, dst.publication(), words);
+        self.frames[dst.frame].words[lane.start..lane.end].copy_from_slice(words);
+        self.publish_delivery(dst);
     }
     pub fn output(&mut self, id: usize, k: usize, offset: usize, words: &[u64]) {
         let p = self.plan(id);
@@ -582,15 +705,64 @@ impl<'out, M> Scheduler<'out, M> {
                 .map(limbs)
                 .sum::<usize>()
         );
-        self.check_unwritten(id, bit);
+        let publication = self.publication(id, bit);
         if id == 0 {
+            #[cfg(debug_assertions)]
+            self.check_root_overwrite(offset, publication, words);
             self.root[offset..offset + words.len()].copy_from_slice(words);
         } else {
             let dst = self.routes[self.offsets[id].routes + k].unwrap();
-            check_padding(dst.bits, words);
-            self.record(dst.frame, dst.lane, words);
+            check_padding(dst.lane.bits, words);
+            self.record_port(dst, words);
         }
-        self.mark(id, bit);
+        self.publish(publication);
+    }
+    /// Forward a fixed range of this instance without borrowing across a spawn.
+    /// Child output routes are issued before enqueue, so their targets always
+    /// precede the child. Root output storage is independent of every frame.
+    #[doc(hidden)]
+    pub fn output_from_frame<const START: usize, const WORDS: usize>(
+        &mut self,
+        id: usize,
+        k: usize,
+        bit: usize,
+        offset: usize,
+    ) {
+        debug_assert_eq!(bit, self.plan(id).recorded.len() + k);
+        debug_assert_eq!(WORDS, limbs(self.plan(id).outputs[k]));
+        let publication = self.publication(id, bit);
+        if id == 0 {
+            let words = &self.frames[id].words[START..START + WORDS];
+            #[cfg(debug_assertions)]
+            self.check_root_overwrite(offset, publication, words);
+            self.root[offset..offset + WORDS].copy_from_slice(words);
+        } else {
+            let dst = self.routes[self.offsets[id].routes + k].unwrap();
+            // Dispatch already checked the destination run and width.
+            let lane = dst.lane;
+            #[cfg(debug_assertions)]
+            self.check_overwrite(
+                dst.frame,
+                lane.start,
+                dst.publication(),
+                &self.frames[id].words[START..START + WORDS],
+            );
+            let (parents, child) = self.frames.split_at_mut(id);
+            let words = &child[0].words[START..START + WORDS];
+            check_padding(lane.bits, words);
+            parents[dst.frame].words[lane.start..lane.end].copy_from_slice(words);
+            self.publish_delivery(dst);
+        }
+        self.publish(publication);
+    }
+    /// Unobserved immediate results are written once by their owning tasklet.
+    #[doc(hidden)]
+    pub fn store_advice<const START: usize, const N: usize>(
+        &mut self,
+        id: usize,
+        words: &[u64; N],
+    ) {
+        self.frames[id].words[START..START + N].copy_from_slice(words);
     }
     #[inline(always)]
     pub fn queue(&mut self, id: usize, group: usize) {
@@ -642,7 +814,8 @@ impl<'out, M> Scheduler<'out, M> {
         Self::execute::<S, false>(plans, metadata, state, component, inputs, outputs, kernel)
     }
     /// # Safety
-    /// WGC must provide a complete, contiguous layout and a matching kernel.
+    /// WGC must validate the complete physical layout and emit a matching kernel.
+    /// Only immediate stores without downstream tasklets may omit publication.
     /// Each tasklet runs at most once, only after its dependencies. Only the
     /// generated kernel may control scheduling. Advice gets for_advice().
     #[doc(hidden)]
@@ -713,22 +886,28 @@ impl<'out, M> Scheduler<'out, M> {
             scheduler.remaining, 0,
             "WG1 deadlock: unresolved dependencies"
         );
-        // WGC assigns one publication bit per lane/output and an exact group
+        // WGC assigns one publication bit per tracked lane/output and an exact group
         // count. Each can decrement remaining only once. Handwritten kernels
         // do not carry that guarantee, so verify their layout and marks.
         if !GENERATED || cfg!(debug_assertions) {
             for (id, frame) in scheduler.frames.iter().enumerate() {
                 let plan = &plans[frame.component];
-                let mut end = 0;
-                for lane in plan.recorded {
-                    assert_eq!(lane.offset, end, "noncontiguous WG1 advice layout");
-                    end = lane.range().end;
+                // WGC checks the full layout before compacting the publication
+                // table. Handwritten plans still describe every physical lane.
+                if !GENERATED {
+                    let mut end = plan.input_words;
+                    for (index, lane) in plan.recorded.iter().enumerate() {
+                        assert_eq!(lane.mask, 1usize << (index % usize::BITS as usize));
+                        assert_eq!(lane.flag_word, index / usize::BITS as usize);
+                        assert_eq!(lane.start, end, "noncontiguous WG1 lane layout");
+                        end = lane.end;
+                    }
+                    assert_eq!(
+                        end,
+                        plan.input_words + plan.advice_words,
+                        "incomplete WG1 frame layout"
+                    );
                 }
-                assert_eq!(
-                    end,
-                    frame.words.len() - frame.split,
-                    "incomplete WG1 advice layout"
-                );
                 let bits = usize::BITS as usize;
                 let count = plan.recorded.len() + plan.outputs.len();
                 for start in (0..count).step_by(bits) {

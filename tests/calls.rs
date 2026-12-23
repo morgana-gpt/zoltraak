@@ -79,6 +79,7 @@ fn omitted_and_empty_inputs_are_distinct() {
 fn both_sides_use_the_program_encoder() {
     struct Custom;
     impl Config for Custom {
+        const WORD_BITS: usize = 64;
         type Metadata = ();
         const COMPONENT_ID_BITS: usize = 8;
         const FIELD_BITS: usize = 128;

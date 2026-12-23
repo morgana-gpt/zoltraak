@@ -32,6 +32,7 @@ impl<C: Config> Builder<'_, C> {
         let args = self.direct_args(target, args.iter().map(|x| x.expression));
         let results = result_bits.map(|bits| self.private(bits));
         self.data.ir.advice.push(Site {
+            native_args: false,
             decl: Advice {
                 path: "invoke_sync",
                 stateful: true,

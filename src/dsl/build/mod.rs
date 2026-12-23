@@ -31,6 +31,7 @@ use std::{
 pub use zoltraak_dsl_macros::{
     Metadata, advice, affine, builder_extension, component, scoped, state_extension,
 };
+
 mod advice;
 pub use advice::*;
 mod codegen;
@@ -44,7 +45,9 @@ mod sequential;
 mod wg1;
 mod wg2;
 mod wiring;
+mod word;
 use std::sync::Arc;
+pub use word::{AffineU, AffineWord, WidthMismatch, WordInputs, WordStorage, WordValue};
 
 /// Emit an immutable WG1 initializer. The generated crate names this type Metadata.
 pub trait Metadata: Default + Sync + 'static {
@@ -59,6 +62,8 @@ impl Metadata for () {
 /// Required build-time parameters for every program.
 pub trait Config {
     type Metadata: Metadata;
+    /// Logical word width at the communication boundary, in bits.
+    const WORD_BITS: usize;
     /// Width of a registry index in bits.
     const COMPONENT_ID_BITS: usize;
     /// Width in bits of the backend field encoding.
@@ -67,6 +72,7 @@ pub trait Config {
 
 impl Config for () {
     type Metadata = ();
+    const WORD_BITS: usize = 64;
     const COMPONENT_ID_BITS: usize = 64;
     const FIELD_BITS: usize = 128;
 }
@@ -179,6 +185,7 @@ impl ComponentIr {
 }
 #[derive(Debug)]
 pub struct BuiltComponent {
+    word_bits: usize,
     custom: Option<CustomComponent>,
     scopes: Vec<Scope>,
     metadata: String,
@@ -212,6 +219,10 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
     pub fn new(config: &'cfg C, inputs: &[usize]) -> Self {
         let field_bits = C::FIELD_BITS;
         check_width(C::COMPONENT_ID_BITS);
+        assert!(
+            (1..=uint::MAX_BITS).contains(&C::WORD_BITS),
+            "invalid communication word width"
+        );
         assert_eq!(field_bits, 128, "unsupported field encoding");
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let owner = NEXT
@@ -229,6 +240,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             incoming: None,
             wtns_results: None,
             data: BuiltComponent {
+                word_bits: C::WORD_BITS,
                 custom: None,
                 scopes: Vec::new(),
                 metadata: String::new(),

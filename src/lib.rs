@@ -1,4 +1,7 @@
 //! Tiled recursive constraint systems with one packed-word WHIR commitment.
+#![feature(generic_const_items, gca_const_items, gca_min_const_items)]
+#![allow(incomplete_features)]
+
 extern crate self as rcs;
 
 pub mod description;

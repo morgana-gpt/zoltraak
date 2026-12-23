@@ -32,20 +32,46 @@ fn discovery() {
     assert!(!generated.contains("ProgramConfig"));
     assert!(!generated.contains("ProgramState"));
     assert!(generated.contains("Scheduler::run_generated(PLANS"));
-    assert!(generated.contains("dispatcher.load_static("));
-    assert!(generated.contains("dispatcher.record_static("));
+    assert!(!generated.contains("dispatcher.load_static("));
+    assert!(!generated.contains("FrameAddress"));
+    assert!(!generated.contains("state.dispatcher.inputs(id)["));
+    assert!(generated.contains("::invoke_native"));
+    assert!(generated.contains("dispatcher.store_advice::<"));
     assert!(generated.contains("dispatcher.output_static("));
     assert!(generated.contains("dispatcher.for_advice()"));
     assert!(!generated.contains("dispatcher.advice("));
     assert!(!generated.contains("frame.slots"));
     let exchange =
-        fs::read_to_string(repo.join(".local/ping_pong-wg1-witness/src/lib.rs")).unwrap();
-    assert!(exchange.contains("continue_here()"));
+        fs::read_to_string(repo.join(".local/delegated_exchange-wg1-witness/src/lib.rs")).unwrap();
+    assert!(!exchange.contains("continue_here()"));
     assert!(!exchange.contains("scratch"));
-    assert!(exchange.contains("dispatcher.port(id,"));
+    assert!(exchange.contains("dispatcher.port_static(id,&PLANS["));
     assert!(!exchange.contains("publish(&[1])"));
+    let ping_pong =
+        fs::read_to_string(repo.join(".local/ping_pong-wg1-witness/src/lib.rs")).unwrap();
+    let plans: Vec<_> = ping_pong
+        .lines()
+        .filter(|line| line.starts_with("Plan{"))
+        .collect();
+    assert_eq!(plans.len(), 3);
+    assert_eq!(ping_pong.matches("::publish::invoke(").count(), 4);
+    assert_eq!(ping_pong.matches("::subscribe::invoke(").count(), 4);
+    assert!(ping_pong.contains("dispatcher.read_words::<"));
+    assert!(ping_pong.contains("output_from_frame::<"));
+    assert!(!ping_pong.contains("permutation"));
+    assert!(!ping_pong.contains("TupleSite"));
+    assert!(!ping_pong.contains("invoke_image"));
+    assert!(
+        plans[1..]
+            .iter()
+            .all(|line| line.contains("advice_words:4,"))
+    );
+    assert!(plans[0].contains("groups:2,"));
+    // The default N=2 exchange has entry plus two receive-dependent groups
+    // in each worker, including A's final output publication.
+    assert!(plans[1..].iter().all(|line| line.contains("groups:3,")));
     let shift = fs::read_to_string(repo.join(".local/left_shift-wg1-witness/src/lib.rs")).unwrap();
-    assert!(shift.contains("pure_0(inputs,"));
+    assert!(shift.contains("pure_0(inputs)"));
     assert!(shift.contains("::helpers::shift::lshift::invoke("));
     assert!(!shift.contains("::helpers::shift::mask::invoke("));
     assert!(!shift.contains("::zoltraak_witness_runtime::E"));
@@ -60,18 +86,28 @@ fn discovery() {
     assert_eq!(
         generated
             .matches("::program::call::visit::invoke::<16,_>(")
-            .count(),
+            .count()
+            + generated
+                .matches("::program::call::visit::invoke_native::<16,_>(")
+                .count(),
         3
     );
     assert_eq!(generated.matches("::pair::invoke::<16>(").count(), 1);
-    // The two calls consume the same pure prerequisite in different tasklets.
-    assert_eq!(generated.matches("::double::invoke(").count(), 2);
+    // Both calls share their pure prerequisite in the same entry tasklet.
+    assert_eq!(generated.matches("::double::invoke(").count(), 1);
     let kernels = fs::read_to_string(repo.join(".local/affine-kernels/src/lib.rs")).unwrap();
     assert!(generated.contains("::affine_kernels::kernel_"));
     assert_eq!(kernels.matches("::wg1::reorder::native(").count(), 1);
     assert_eq!(kernels.matches("::split::native::<128,64,64>").count(), 1);
     assert!(kernels.contains("::shift_down::native::<128>"));
-    for name in ["wg1", "ram", "left_shift", "ping_pong", "arithmetic"] {
+    for name in [
+        "wg1",
+        "ram",
+        "left_shift",
+        "ping_pong",
+        "delegated_exchange",
+        "arithmetic",
+    ] {
         run(&[
             "test",
             "--locked",

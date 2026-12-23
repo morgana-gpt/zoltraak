@@ -44,6 +44,8 @@ impl WitnessGenerator {
         parallel::chunks_mut(&mut self.groups, 1, |i, group| {
             let records = &mut group[0];
             records.clear();
+            let roots = width.min(inputs.len() - i * width);
+            wg2::reserve_records(records, Target::allocation_hints(), roots);
             for (claim, sig) in inputs[i * width..].iter().take(width) {
                 wg1::wg1_into(&mut signature(sig), &claim.words(), records);
             }

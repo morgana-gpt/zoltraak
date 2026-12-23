@@ -79,16 +79,12 @@ fn all_images_match_sparse_and_generated_writers() {
         let sparse = c.declaration();
         assert_eq!(flat.components[id].witness_bits, c.witness.bits);
         for image in IMAGES {
-            let (buffer, base, stride) = match image {
-                Image::Boolean(i) => (&images.boolean[i], range.base.boolean, range.stride.boolean),
-                Image::Field(i) => (&images.field[i], range.base.field, range.stride.field),
+            let (base, stride) = match image {
+                Image::Boolean(i) => (range.base.boolean, range.stride.boolean),
+                Image::Field(i) => (range.base.field, range.stride.field),
                 Image::Left | Image::Right => {
                     let side = usize::from(image == Image::Right);
-                    (
-                        &images.permutation[side],
-                        range.base.permutation[side],
-                        range.stride.permutation[side],
-                    )
+                    (range.base.permutation[side], range.stride.permutation[side])
                 }
             };
             let map = generated.components[id].map(image);
@@ -129,7 +125,13 @@ fn all_images_match_sparse_and_generated_writers() {
                 let start = range.base.witness + j * range.stride.witness;
                 let w = &images.witness[start..start + range.stride.witness];
                 let offset = base + j * stride;
-                let actual = &buffer[offset..offset + stride];
+                let actual = match image {
+                    Image::Boolean(i) => &images.boolean[i][offset..offset + stride],
+                    Image::Field(i) => &images.field[i][offset..offset + stride],
+                    Image::Left | Image::Right => {
+                        result.permutation_instance(id, j, usize::from(image == Image::Right))
+                    }
+                };
                 assert_eq!(
                     generated.evaluate(id, image, w),
                     actual,

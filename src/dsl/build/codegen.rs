@@ -1,7 +1,7 @@
 //! Emit straight-line Rust for a component. The caller selects the roots and
 //! supplies inputs and stateful results. Dependency traversal only invokes pure advice.
 use super::*;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 pub(super) fn limbs(x: AffineUN) -> usize {
@@ -14,6 +14,8 @@ pub(super) struct Emitter<'a> {
     pub(super) out: &'a mut String,
     defined: HashSet<usize>,
     applications: HashSet<usize>,
+    frames: HashMap<usize, usize>,
+    borrowed: HashSet<usize>,
     pending: Vec<(AffineUN, usize)>,
     plan: &'a execution::ExecutionPlan,
     writer: bool,
@@ -32,19 +34,47 @@ impl<'a> Emitter<'a> {
             writer: false,
             defined: HashSet::new(),
             applications: HashSet::new(),
+            frames: HashMap::new(),
+            borrowed: HashSet::new(),
             pending: Vec::new(),
         }
     }
 
-    pub(super) fn load_advice(&mut self, x: AffineUN, lane: usize, start: usize) {
+    pub(super) fn load_frame(&mut self, x: AffineUN, start: usize) {
+        assert!(self.defined.insert(x.id));
+        self.frames.insert(x.id, start);
+    }
+
+    pub(super) fn load_borrowed(&mut self, x: AffineUN, source: &str, start: usize) {
+        let end = start + limbs(x);
         writeln!(
             self.out,
-            " let v{}: [u64; {}] = unsafe {{ state.dispatcher.load_static(id,{lane},{start}) }};",
+            " let v{}: &[u64; {}] = {source}[{start}..{end}].try_into().unwrap();",
             x.id,
             limbs(x)
         )
         .unwrap();
         assert!(self.defined.insert(x.id));
+        self.borrowed.insert(x.id);
+    }
+
+    pub(super) fn frame(&self, x: AffineUN) -> Option<usize> {
+        self.frames.get(&x.id).copied()
+    }
+
+    /// Borrow only at the use site. Never retain a frame borrow across advice.
+    pub(super) fn reference(&self, x: AffineUN) -> String {
+        if let Some(offset) = self.frame(x) {
+            format!("state.dispatcher.read_words::<{offset},{}>(id)", limbs(x))
+        } else if self.borrowed.contains(&x.id) {
+            format!("v{}", x.id)
+        } else {
+            format!("&v{}", x.id)
+        }
+    }
+
+    fn word(&self, x: AffineUN, index: usize) -> String {
+        format!("({})[{index}]", self.reference(x))
     }
 
     fn load_saved(&mut self, x: AffineUN, source: &str, start: usize) {
@@ -102,10 +132,37 @@ impl<'a> Emitter<'a> {
             "wrong advice calling convention"
         );
         let state_arg = state.map_or_else(String::new, |name| format!("{name},"));
+        // Finish frame reads before borrowing the dispatcher for a callback
+        // that can grow the frame table.
+        let frame_args = state.is_some() && s.args.iter().any(|&x| self.frame(x).is_some());
+        let native = frame_args && s.native_args;
+        let method = if native { "invoke_native" } else { "invoke" };
         let mut inputs = String::new();
-        for &x in &s.args {
+        for (i, &x) in s.args.iter().enumerate() {
             assert!(self.defined.contains(&x.id));
-            write!(inputs, "&v{},", x.id).unwrap();
+            let source = self.reference(x);
+            if native {
+                writeln!(
+                    self.out,
+                    " let arg_{i} = ::rcs::dsl::build::decode_advice({source});"
+                )
+                .unwrap();
+                write!(inputs, "arg_{i},").unwrap();
+            } else if frame_args && self.frame(x).is_some() {
+                // Handwritten slice adapters require an owned value across dispatch.
+                writeln!(
+                    self.out,
+                    " let arg_{i}: [u64; {}] = ({source}).try_into().unwrap();",
+                    limbs(x)
+                )
+                .unwrap();
+                write!(inputs, "&arg_{i},").unwrap();
+            } else {
+                write!(inputs, "{source},").unwrap();
+            }
+        }
+        if !native {
+            inputs = format!("[{inputs}],");
         }
         let mut outputs = String::new();
         if s.kind != SiteKind::Deferred {
@@ -130,7 +187,7 @@ impl<'a> Emitter<'a> {
         if s.kind == SiteKind::Deferred {
             writeln!(
                 self.out,
-                " ::{}::invoke{specialization}({state_arg}[{inputs}],destinations);",
+                " ::{}::{method}{specialization}({state_arg}{inputs}destinations);",
                 s.decl.path
             )
             .unwrap();
@@ -138,7 +195,7 @@ impl<'a> Emitter<'a> {
         }
         writeln!(
             self.out,
-            " ::{}::invoke{specialization}({state_arg}[{inputs}],[{outputs}]);",
+            " ::{}::{method}{specialization}({state_arg}{inputs}[{outputs}]);",
             s.decl.path
         )
         .unwrap();
@@ -155,8 +212,10 @@ impl<'a> Emitter<'a> {
         let native = match self.g.defs[app.definition].as_ref() {
             AffineDefinition::Binary(b) => b,
             AffineDefinition::FieldScale(k) => {
-                let x = app.arguments[0].id;
-                writeln!(self.out, " let a{id}_0 = {{ use ::zoltraak_witness_runtime::E; let p = E::new(v{x}[0],v{x}[1]) * E::new({},{}); [p.c0,p.c1] }};", k.c0,k.c1).unwrap();
+                let x = app.arguments[0];
+                let lo = self.word(x, 0);
+                let hi = self.word(x, 1);
+                writeln!(self.out, " let a{id}_0 = {{ use ::zoltraak_witness_runtime::E; let p = E::new({lo},{hi}) * E::new({},{}); [p.c0,p.c1] }};", k.c0,k.c1).unwrap();
                 return;
             }
         };
@@ -168,7 +227,7 @@ impl<'a> Emitter<'a> {
         let args = app
             .arguments
             .iter()
-            .map(|x| format!("v{}", x.id))
+            .map(|&x| format!("({}).try_into().unwrap()", self.reference(x)))
             .collect::<Vec<_>>()
             .join(", ");
         let results = (0..native.output_bits.len())
@@ -220,14 +279,20 @@ impl<'a> Emitter<'a> {
                     operands: [a, b],
                     ..
                 } = self.g.products[i];
-                let (a, b) = (a.id, b.id);
+
                 if field {
+                    let (a0, a1, b0, b1) = (
+                        self.word(a, 0),
+                        self.word(a, 1),
+                        self.word(b, 0),
+                        self.word(b, 1),
+                    );
                     format!(
-                        "{{ let p = ::zoltraak_witness_runtime::E::new(v{a}[0],v{a}[1])*::zoltraak_witness_runtime::E::new(v{b}[0],v{b}[1]); [p.c0,p.c1] }}"
+                        "{{ let p = ::zoltraak_witness_runtime::E::new({a0},{a1})*::zoltraak_witness_runtime::E::new({b0},{b1}); [p.c0,p.c1] }}"
                     )
                 } else {
                     let values = (0..limbs(x))
-                        .map(|i| format!("v{a}[{i}] & v{b}[{i}]"))
+                        .map(|i| format!("{} & {}", self.word(a, i), self.word(b, i)))
                         .collect::<Vec<_>>()
                         .join(", ");
                     format!("[{values}]")
@@ -255,7 +320,7 @@ impl<'a> Emitter<'a> {
                 }) => {
                     assert_ne!(wire, x, "missing witness producer");
                     assert!(self.defined.contains(&wire.id));
-                    format!("v{}", wire.id)
+                    format!("({})", self.reference(wire))
                 }
                 Source::Application(id, lane) => {
                     self.application(id);

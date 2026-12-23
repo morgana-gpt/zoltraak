@@ -24,6 +24,28 @@ impl<const C: usize> Default for Records<C> {
 }
 
 impl<const C: usize> Records<C> {
+    /// Reserve initial storage from estimated instances per root.
+    /// Hints never constrain record counts. Appending beyond capacity grows normally.
+    pub fn reserve_initial(
+        &mut self,
+        record_words: &[usize; C],
+        hints: &[(usize, usize)],
+        roots: usize,
+    ) {
+        for &(id, instances) in hints {
+            let words = instances
+                .checked_mul(roots)
+                .and_then(|n| n.checked_mul(record_words[id]))
+                .expect("WG1 allocation hint size overflow");
+            let stream = &mut self.streams[id];
+            if words > stream.words.capacity() {
+                stream
+                    .words
+                    .reserve(words.saturating_sub(stream.words.len()));
+            }
+        }
+    }
+
     pub fn clear(&mut self) {
         for stream in &mut self.streams {
             stream.words.clear();
@@ -123,4 +145,47 @@ pub fn write<const C: usize>(
         "incomplete WG2 schedule"
     );
     (components, buffers)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn initial_hints_allow_underestimates_and_missing_components() {
+        let mut records = Records::<3>::default();
+        records.reserve_initial(&[3, 1, 0], &[(0, 1), (2, 100)], 2);
+        assert!(records.streams[0].words.capacity() >= 6);
+        assert_eq!(records.streams[0].count, 0);
+        assert_eq!(records.streams[1].words.capacity(), 0);
+        assert_eq!(records.streams[2].words.capacity(), 0);
+        for i in 0..20 {
+            records.record(0, &[i, i + 1], &[i + 2]);
+            records.record(1, &[i], &[]);
+            records.record(2, &[], &[]);
+        }
+        for (i, (inputs, advice)) in records.streams[0].rows().enumerate() {
+            assert_eq!(inputs, &[i as u64, i as u64 + 1]);
+            assert_eq!(advice, &[i as u64 + 2]);
+        }
+        assert_eq!(records.streams[1].rows().count(), 20);
+        assert_eq!(records.streams[2].rows().count(), 20);
+        let capacity = records.streams[0].words.capacity();
+        records.reserve_initial(&[3, 1, 0], &[(0, 100)], 1);
+        assert!(records.streams[0].words.capacity() >= 300);
+        assert!(records.streams[0].words.capacity() >= capacity);
+        assert_eq!(records.streams[0].count, 20);
+    }
+    #[test]
+    fn overestimated_hint_allocates_once_without_creating_records() {
+        let mut records = Records::<1>::default();
+        records.reserve_initial(&[3], &[(0, 100)], 1);
+        let capacity = records.streams[0].words.capacity();
+        assert_eq!(records.streams[0].rows().count(), 0);
+        for i in 0..10 {
+            records.record(0, &[i], &[i + 1, i + 2]);
+        }
+        assert_eq!(records.streams[0].words.capacity(), capacity);
+        assert_eq!(records.streams[0].rows().count(), 10);
+    }
 }

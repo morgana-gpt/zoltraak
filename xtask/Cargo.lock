@@ -10,6 +10,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "delegated_exchange-program"
+version = "0.1.0"
+dependencies = [
+ "rcs",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -253,6 +260,7 @@ name = "zoltraak-xtask"
 version = "0.1.0"
 dependencies = [
  "arithmetic-program",
+ "delegated_exchange-program",
  "left_shift-program",
  "ping_pong-program",
  "ram-program",

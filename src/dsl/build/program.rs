@@ -120,6 +120,12 @@ pub trait Program {
     ) {
     }
 
+    /// Expected component instances per root, used only to reserve WG1 storage.
+    /// Missing or underestimated counts grow normally during execution.
+    fn allocation_hints() -> &'static [(usize, usize)] {
+        &[]
+    }
+
     /// Construct the component relations during code generation.
     fn build() -> BuiltProgram;
     /// Supply the entry inputs for a fresh WG1 execution.

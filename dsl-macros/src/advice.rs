@@ -131,11 +131,14 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     let mut checks = Vec::new();
     let mut inputs = Vec::new();
     let mut calls = Vec::new();
+    let mut decoded_calls = Vec::new();
     let state_arg = state.as_ref().map(|id| quote!(__state:&mut #id,));
     if stateful {
         calls.push(quote!(__state));
+        decoded_calls.push(quote!(__state));
     }
     let mut destinations = Vec::new();
+    let mut native_inputs = Vec::new();
     for arg in args {
         let i = inputs.len();
         let FnArg::Typed(x) = arg else {
@@ -145,6 +148,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
             let index = destinations.len();
             destinations.push(lane_width(&mut widths, inner, None)?);
             calls.push(quote!(__destinations[#index].typed()));
+            decoded_calls.push(quote!(__destinations[#index].typed()));
             continue;
         }
         let mut annotations = x.attrs.iter().filter(|attr| attr.path().is_ident("width"));
@@ -169,6 +173,9 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
         };
         inputs.push(lane_width(&mut widths, ty, Some(parse_quote!(args[#i])))?);
         calls.push(quote!(#borrow #dsl::decode_advice::<#ty>(__inputs[#i])));
+        let local = quote::format_ident!("__arg_{i}");
+        native_inputs.push(quote!(#local: #ty));
+        decoded_calls.push(quote!(#borrow #local));
     }
     let count = inputs.len();
     let deferred = !destinations.is_empty();
@@ -269,6 +276,14 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     } else {
         quote!(__outputs:[&mut [u64];#len])
     };
+    let native_adapter = stateful.then(|| quote! {
+        #[doc(hidden)]
+        pub fn invoke_native #generics (#state_arg #(#native_inputs,)* #output_arg) #where_clause {
+            let __result = #name #native (#(#decoded_calls),*);
+            #write
+        }
+    });
+    let mark_native = stateful.then(|| quote!(builder.native_arguments();));
     Ok(quote!{
         #f
         #[allow(non_camel_case_types)]
@@ -283,9 +298,11 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
                     path:concat!(module_path!(),"::",stringify!(#name)),
                     stateful:#stateful, widths:vec![#(#params,)* #(#extra,)*],
                 },args,[#(#inputs),*],#outputs);
+                #mark_native
                 #mark
                 wires
             }
+            #native_adapter
             // Keep codecs at the definition site so private and aliased types
             // never have to be named by a generated witness crate.
             #[doc(hidden)]

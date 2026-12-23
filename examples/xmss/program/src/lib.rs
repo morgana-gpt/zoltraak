@@ -12,6 +12,7 @@ use signature::{chain_value, index_and_randomizer, sibling};
 
 pub struct Xmss;
 impl Config for Xmss {
+    const WORD_BITS: usize = 64;
     type Metadata = ();
     const COMPONENT_ID_BITS: usize = 64;
     const FIELD_BITS: usize = 128;
@@ -49,6 +50,23 @@ impl Program for Target {
     fn build() -> BuiltProgram {
         COMPONENTS.target(verify::ID).build(&Xmss).unwrap()
     }
+    // Initial capacities per signature. The four digit counts vary with the
+    // message, so use their average and let the streams grow when needed.
+    fn allocation_hints() -> &'static [(usize, usize)] {
+        &[
+            (literal_id!(COMPONENTS; chain_0), 16),
+            (literal_id!(COMPONENTS; chain_1), 16),
+            (literal_id!(COMPONENTS; chain_2), 16),
+            (literal_id!(COMPONENTS; chain_3), 16),
+            (literal_id!(COMPONENTS; verify), 1),
+            (literal_id!(COMPONENTS; chains), 8),
+            (literal_id!(COMPONENTS; path), 32 / PATH_CHUNK - 1),
+            (literal_id!(COMPONENTS; check_root), 1),
+            (literal_id!(COMPONENTS; short_hash), 60),
+            (literal_id!(COMPONENTS; keccak), 100),
+        ]
+    }
+
     fn inputs() -> Self::Inputs {
         [0; 8]
     }

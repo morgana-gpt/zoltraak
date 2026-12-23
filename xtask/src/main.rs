@@ -72,9 +72,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     match (args.next().as_deref(), args.next()) {
         (Some("codegen"), selection) if args.next().is_none() => {
-            let programs: [(&str, fn() -> BuiltProgram); 7] = [
+            let programs: [(&str, fn() -> BuiltProgram); 8] = [
                 ("wg1", program::Target::build),
                 ("ping_pong", ping_pong_program::Target::build),
+                ("delegated_exchange", delegated_exchange_program::Target::build),
                 ("ram", ram_program::Target::build),
                 ("left_shift", left_shift_program::Target::build),
                 ("arithmetic", arithmetic_program::Target::build),
@@ -94,10 +95,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         }
         (Some("--help" | "-h"), None) => {
-            println!("Usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|arithmetic|xmss|recursion]");
+            println!("Usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|delegated_exchange|arithmetic|xmss|recursion]");
             Ok(())
         }
-        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|arithmetic|xmss|recursion]".into()),
+        _ => Err("usage: cargo xtask codegen [wg1|ram|left_shift|ping_pong|delegated_exchange|arithmetic|xmss|recursion]".into()),
     }
 }
 
@@ -184,7 +185,11 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
 
     let wg2 = Staging(local.join(format!("{candidate}-wg2")));
     fs::create_dir_all(wg2.0.join("src"))?;
-    fs::write(wg2.0.join("src/lib.rs"), built.emit_wg2())?;
+    let writer = match name {
+        "ping_pong" => built.emit_wg2_component_blocks(),
+        _ => built.emit_wg2(),
+    };
+    fs::write(wg2.0.join("src/lib.rs"), writer)?;
     // Both generators call the same program and helper crates, independently.
     let manifest = witness_manifest.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
     fs::write(

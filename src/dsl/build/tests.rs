@@ -313,6 +313,7 @@ fn invalid() {
                     4 => {
                         struct BadField;
                         impl Config for BadField {
+                            const WORD_BITS: usize = 64;
                             type Metadata = ();
                             const COMPONENT_ID_BITS: usize = 64;
                             const FIELD_BITS: usize = 7;
@@ -463,6 +464,7 @@ fn forward_id<C: Config>(b: &mut Builder<C>) {
 fn component_inputs_and_registry_constants_follow_the_config() {
     struct Width<const N: usize>;
     impl<const N: usize> Config for Width<N> {
+        const WORD_BITS: usize = 64;
         type Metadata = ();
         const COMPONENT_ID_BITS: usize = N;
         const FIELD_BITS: usize = 128;
@@ -516,6 +518,7 @@ struct MemoryProgram {
     widths: Vec<usize>,
 }
 impl Config for MemoryProgram {
+    const WORD_BITS: usize = 64;
     type Metadata = ();
     const COMPONENT_ID_BITS: usize = 16;
     const FIELD_BITS: usize = 128;
@@ -834,11 +837,67 @@ fn phases_share_record_offsets_but_select_independent_roots() {
     assert!(discovery.contains("::discover::invoke"));
     assert!(!discovery.contains("::write_only::invoke"));
     assert!(discovery.contains("::effect::invoke"));
-    assert!(discovery.contains("Lane{bits:8,offset:3,"));
+    assert!(discovery.contains("store_advice::<6,1>"));
+    assert!(!discovery.contains("Lane::new("));
     assert!(!writer.contains("::effect::invoke"));
     assert!(!writer.contains("::discover::invoke"));
     assert!(writer.contains("::write_only::invoke"));
     assert!(writer.contains("advice[3..4]"));
     assert!(writer.contains("inputs[2..3]"));
     assert!(!writer.contains("advice[0..3]"));
+}
+
+#[test]
+fn deferred_completion_survives_publication_compaction() {
+    let mut b = Builder::new(&(), &[]);
+    for path in ["before", "pending", "after"] {
+        b.advise(
+            Advice {
+                path,
+                stateful: true,
+                widths: vec![],
+            },
+            [],
+            [],
+            [64],
+        );
+        if path == "pending" {
+            b.deferred_site();
+        }
+    }
+    let code = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]).emit_wg1();
+    assert_eq!(code.matches("Lane::new(").count(), 1);
+    assert!(code.contains("Lane::new(0,1,64,"));
+    assert!(code.contains("dispatcher.port_static(id,&PLANS[0].recorded[0])"));
+    assert!(code.contains("store_advice::<0,1>"));
+    assert!(code.contains("store_advice::<2,1>"));
+}
+
+#[test]
+fn permutation_declarations_do_not_change_discovery() {
+    let build = |constrain: bool| {
+        let mut b = Builder::new(&(), &[64]);
+        let x = b.to_wtns(b.unconstr_input(0));
+        let [r] = b.advise(
+            Advice {
+                path: "effect",
+                stateful: true,
+                widths: vec![],
+            },
+            [x.into()],
+            [64],
+            [64],
+        );
+        let y = b.to_wtns(r);
+        if constrain {
+            let header = b.constant(64, &[123]);
+            b.left(&[header, x, y]);
+            b.right(&[header, y, x]);
+        }
+        BuiltProgram::link(0, 1, 0, vec![("root", b.finish())])
+    };
+    let plain = build(false);
+    let constrained = build(true);
+    assert_eq!(plain.emit_wg1(), constrained.emit_wg1());
+    assert_ne!(plain.emit_wg2(), constrained.emit_wg2());
 }

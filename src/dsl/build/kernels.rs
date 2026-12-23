@@ -46,7 +46,7 @@ impl BuiltProgram {
                 .input_bits
                 .iter()
                 .enumerate()
-                .map(|(i, bits)| format!("v{i}:[u64;{}]", bits.div_ceil(64)))
+                .map(|(i, bits)| format!("v{i}:&[u64;{}]", bits.div_ceil(64)))
                 .collect::<Vec<_>>()
                 .join(",");
             let results = d
@@ -138,8 +138,8 @@ fn input(shape: &Shape, lane: &mut usize) -> String {
         _ => *lane += 1,
     }
     match shape {
-        UInt(n) => format!("::rcs::dsl::build::U::<{n}>::from_words(v{i})"),
-        Bytes(n) => format!("&::rcs::dsl::build::uint::to_bytes::<{}>(&v{i})", *n / 8),
+        UInt(n) => format!("::rcs::dsl::build::U::<{n}>::from_words(*v{i})"),
+        Bytes(n) => format!("&::rcs::dsl::build::uint::to_bytes::<{}>(v{i})", *n / 8),
         Scalar { ty, bits } => match bits {
             1 => format!("v{i}[0]!=0"),
             128 => format!("((v{i}[0] as u128)|((v{i}[1] as u128)<<64)) as {ty}"),

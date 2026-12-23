@@ -8,22 +8,17 @@ publish = false
 name = "ping_pong-example"
 path = "main.rs"
 
-[features]
-no-alloc = []
-
 [dependencies]
+rcs = { path = "../..", default-features = false }
+program = { package = "ping_pong-program", path = "program" }
 witness = { package = "zoltraak-wg1-witness", path = "../../.local/ping_pong-wg1-witness" }
 writer = { package = "zoltraak-wg2-witness", path = "../../.local/ping_pong-wg2-witness" }
 
+[features]
+no-alloc = []
+
 [dev-dependencies]
 affine-kernels = { path = "../../.local/ping_pong-affine-kernels", features = ["extract"] }
-program = { package = "ping_pong-program", path = "program" }
-rcs = { path = "../..", default-features = false }
-
-[[bench]]
-name = "overhead"
-path = "baseline.rs"
-harness = false
 
 [[test]]
 name = "vspark"

@@ -33,6 +33,8 @@ macro_rules! id {
 "#,
         );
         writeln!(out, "pub const ID_BITS: usize = <Target as Program>::Config::COMPONENT_ID_BITS;\nconst _: () = assert!(ID_BITS == {}, \"regenerate WG1 after changing the component ID width\");", self.component_id_bits).unwrap();
+        let word_bits = self.components[self.root].word_bits;
+        writeln!(out, "pub const WORD_BITS: usize = <Target as Program>::Config::WORD_BITS;\nconst _: () = assert!(WORD_BITS == {word_bits}, \"regenerate WG1 after changing the word width\");").unwrap();
         out.push_str(
             r#"
 /// Convert a resolved registry index to the program's native ID lane.
@@ -107,14 +109,8 @@ type Scheduler<'a> = RuntimeScheduler<'a,Metadata>;
                     functions,
                     "#[inline(always)]
 fn entry_{i}(inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]) {{
-    let mut outputs = [0; {m}];
     {setup}
-    let mut offset = 0;
-    pure_{i}(inputs, |_, value| {{
-        outputs[offset..offset+value.len()].copy_from_slice(value);
-        offset += value.len();
-    }});
-    assert_eq!(offset, outputs.len());
+    let outputs = pure_{i}(inputs);
     (vec![{record}], outputs)
 }}"
                 )
@@ -176,7 +172,7 @@ type Preimage = BTreeSet<usize>;
 struct Group {
     inputs: Vec<(Val, usize)>,
     loads: BTreeMap<usize, (AffineUN, usize)>,
-    effects: Vec<(usize, usize)>,
+    effects: Vec<usize>,
     outputs: Vec<(usize, AffineUN)>,
 }
 struct Groups<'a> {
@@ -184,12 +180,6 @@ struct Groups<'a> {
     groups: BTreeMap<Preimage, Group>,
     slots: Vec<usize>,
     execution: &'a ExecutionPlan,
-}
-
-fn union(args: &[AffineUN], keys: &[Preimage]) -> Preimage {
-    args.iter()
-        .flat_map(|x| keys[x.id].iter().copied())
-        .collect()
 }
 
 impl<'a> Groups<'a> {
@@ -202,46 +192,71 @@ impl<'a> Groups<'a> {
             execution: ir.execution(),
         };
         let args = &plan.execution.dependencies;
-        // All call inputs are ready at entry. Only stateful results can
-        // introduce new dependencies, including siblings of the same site.
-        let mut keys = Vec::new();
-        for (i, xs) in args.iter().enumerate() {
-            let key = match plan.execution.producers[i] {
-                Producer::Stateful(slot) => Preimage::from([slot]),
-                _ => union(xs, &keys),
+        // All dependencies precede their results in the finalized IR. Resolve
+        // preimages once in that order, without recursive traversal.
+        let sites: BTreeMap<_, _> = ir
+            .advice
+            .iter()
+            .filter(|site| site.decl.stateful)
+            .flat_map(|site| site.results.iter().map(move |x| (x.expression.id, site)))
+            .collect();
+        let mut keys: Vec<Preimage> = Vec::with_capacity(ir.exprs.len());
+        for (i, producer) in plan.execution.producers.iter().enumerate() {
+            let dependencies = match producer {
+                Producer::Input(..) => &[][..],
+                Producer::Stateful(lane) => {
+                    let site = sites[&i];
+                    if site.kind == SiteKind::Deferred {
+                        keys.push(Preimage::from([*lane]));
+                        continue;
+                    }
+                    site.args.as_slice()
+                }
+                _ => args[i].as_slice(),
             };
+            let key = dependencies
+                .iter()
+                .flat_map(|x| {
+                    assert!(x.id < i, "non-topological advice dependency");
+                    keys[x.id].iter().copied()
+                })
+                .collect();
             keys.push(key);
         }
         let mut uses = vec![BTreeSet::new(); ir.exprs.len()];
-        let mut previous = None;
+        let mut immediate = BTreeMap::new();
         for (i, site) in ir
             .advice
             .iter()
             .enumerate()
             .filter(|(_, s)| s.decl.stateful)
         {
-            let mut key = union(&site.args, &keys);
-            // An effect must follow the previous invocation. Waiting for all
-            // its eventual results here would deadlock a two-way exchange.
-            key.extend(previous);
-            let done = plan.slot(1);
-            previous = Some(done);
+            let key: Preimage = site
+                .args
+                .iter()
+                .flat_map(|x| keys[x.id].iter().copied())
+                .collect();
+            // Group by data dependencies alone. Independent effects remain
+            // runnable even when an earlier source instruction awaits a reply.
             for &x in &site.args {
                 uses[x.id].insert(key.clone());
             }
-            plan.groups.entry(key).or_default().effects.push((i, done));
+            for result in &site.results {
+                let lane = plan.execution.lane(result.expression);
+                if site.kind != SiteKind::Deferred {
+                    immediate.insert(lane, key.clone());
+                }
+            }
+            plan.groups.entry(key).or_default().effects.push(i);
         }
         for (i, &x) in ir.outputs.iter().enumerate() {
-            let key = &keys[x.id];
+            let key = keys[x.id].clone();
             uses[x.id].insert(key.clone());
-            plan.groups
-                .entry(key.clone())
-                .or_default()
-                .outputs
-                .push((i, x));
+            plan.groups.entry(key).or_default().outputs.push((i, x));
         }
-        // A tasklet reads only stable inputs and recorded advice. Propagate
-        // each consumer's preimage through pure expressions independently.
+        // Capture inputs and recorded results from other groups. Immediate
+        // results from this group stay local. Propagate pure prerequisites
+        // independently for each consumer preimage.
         for i in (0..args.len()).rev() {
             for key in std::mem::take(&mut uses[i]) {
                 if let Producer::Input(input, offset) = plan.execution.producers[i] {
@@ -251,6 +266,10 @@ impl<'a> Groups<'a> {
                         .inputs
                         .push((input, offset));
                 } else if let Producer::Stateful(slot) = plan.execution.producers[i] {
+                    if immediate.get(&slot) == Some(&key) {
+                        // Its producer is emitted earlier in this tasklet.
+                        continue;
+                    }
                     let x = plan.execution.lanes[slot].0;
                     plan.groups
                         .get_mut(&key)
@@ -274,11 +293,6 @@ impl<'a> Groups<'a> {
     }
     fn is_pure(&self) -> bool {
         !self.ir.advice.iter().any(|site| site.decl.stateful)
-    }
-    fn slot(&mut self, n: usize) -> usize {
-        let index = self.slots.len();
-        self.slots.push(n);
-        index
     }
     fn emit(
         &self,
@@ -313,26 +327,13 @@ impl<'a> Groups<'a> {
             "None".into()
         };
         let outputs = g.outputs.iter().map(|x| x.bits).collect::<Vec<_>>();
-        // Invert dependencies once. Effect order is a control edge and
-        // therefore gets neither a value register nor a publication.
+        // Invert actual value dependencies once.
         let mut reverse = vec![vec![]; self.slots.len()];
         let mut joins = Vec::new();
         let lanes = &self.execution.lanes;
         let advice_words = self.execution.advice_words;
-        let synchronous: BTreeMap<_, _> = g
-            .advice
-            .iter()
-            .enumerate()
-            .filter(|(_, site)| site.decl.stateful && site.kind != SiteKind::Deferred)
-            .flat_map(|(i, site)| {
-                site.results
-                    .iter()
-                    .map(move |x| (self.execution.lane(x.expression), i))
-            })
-            .collect();
-
-        // Check the preconditions of the generated static loads. Each effect
-        // has its own predecessor token, in declaration order.
+        // Cross-group reads wait for their recorded producers. No source-order
+        // predecessor may block an otherwise independent group.
         let mut emitted_outputs = BTreeSet::new();
         for (index, (key, group)) in self.groups.iter().enumerate() {
             for &(i, _) in &group.outputs {
@@ -340,20 +341,6 @@ impl<'a> Groups<'a> {
             }
             let mut deps = key.clone();
             deps.extend(group.loads.values().map(|&(_, slot)| slot));
-            // A later effect is already ordered after every earlier synchronous
-            // result. It must still wait for deferred replies.
-            if let Some(&(site, done)) = group.effects.first() {
-                assert_eq!(group.effects.len(), 1);
-                // build() allocates consecutive effect tokens after the recorded lanes.
-                assert!(done == lanes.len() || key.contains(&(done - 1)));
-                deps.retain(|slot| match synchronous.get(slot) {
-                    Some(&producer) => {
-                        assert!(producer < site, "static read before synchronous producer");
-                        false
-                    }
-                    None => true,
-                });
-            }
             assert_eq!(
                 deps.is_empty(),
                 index == 0,
@@ -375,58 +362,81 @@ impl<'a> Groups<'a> {
                 .collect::<String>()
         };
         writeln!(out,"Plan{{input_words:{input_words},normalize:{normalize},outputs:&{outputs:?},advice_words:{advice_words},joins:&{joins:?},groups:{},recorded:&[",self.groups.len()).unwrap();
-        for (k, &(_, offset)) in lanes.iter().enumerate() {
+        // Physical offsets include all results. Only deferred writes and
+        // cross-tasklet dependencies need scheduler publication slots.
+        let deferred = g
+            .advice
+            .iter()
+            .filter(|s| s.kind == SiteKind::Deferred)
+            .flat_map(|s| &s.results)
+            .map(|x| self.execution.lane(x.expression))
+            .collect::<BTreeSet<_>>();
+        let mut tracked = vec![None; lanes.len()];
+        let mut count = 0;
+        let mut end = 0;
+        for (k, &(x, offset)) in lanes.iter().enumerate() {
+            assert_eq!(end, offset);
+            end += codegen::limbs(x);
+            if reverse[k].is_empty() && !deferred.contains(&k) {
+                continue;
+            }
+            tracked[k] = Some(count);
+            count += 1;
             writeln!(
                 out,
-                " Lane{{bits:{},offset:{offset},wake:&[{}]}},",
+                " Lane::new({},{},{},&[{}]),",
+                tracked[k].unwrap(),
+                input_words + offset,
                 self.slots[k],
                 edges(k)
             )
             .unwrap();
         }
+        assert_eq!(end, advice_words);
         if self.is_pure() {
             let group = &self.groups[&Preimage::new()];
             assert_eq!(self.groups.len(), 1);
+            let output_words = self.execution.output_words;
             writeln!(
                 functions,
                 "#[allow(unused_variables, unused_mut)]
 #[inline(always)]
-fn pure_{id}(inputs:&[u64], mut publish: impl FnMut(usize, &[u64])) {{"
+fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
             )
             .unwrap();
             let mut e = Emitter::new(g, functions, kernels);
             for &(x, offset) in &group.inputs {
-                e.load(x, "inputs", offset);
+                e.load_borrowed(x.expression, "inputs", offset);
             }
-            for &(i, x) in &group.outputs {
+            let mut result = String::new();
+            for &(_, x) in &group.outputs {
                 e.require(x);
-                writeln!(e.out, " publish({i}, &v{});", x.id).unwrap();
+                for word in 0..codegen::limbs(x) {
+                    write!(result, "({})[{word}],", e.reference(x)).unwrap();
+                }
             }
-            let offsets = &self.execution.output_offsets;
-            writeln!(
-                functions,
-                "}}
-fn visit_{id}(_state:&mut Execution<'_,State,Scheduler>,_group:usize,_id:usize){{
-    let inputs: [u64; {input_words}] = _state.dispatcher.inputs(_id).try_into().unwrap();
-    pure_{id}(&inputs, |i, value| unsafe {{ _state.dispatcher.output_static(_id,i,i,{offsets:?}[i],value); }});
-}}"
-            )
-            .unwrap();
+            writeln!(e.out, " [{result}]\n}}\nfn visit_{id}(state:&mut Execution<'_,State,Scheduler>,_group:usize,id:usize){{\n let outputs = pure_{id}(state.dispatcher.inputs(id));").unwrap();
+            for &(i, x) in &group.outputs {
+                let offset = self.execution.output_offsets[i];
+                let end = offset + codegen::limbs(x);
+                writeln!(e.out, " unsafe {{ state.dispatcher.output_static(id,{i},{i},{offset},&outputs[{offset}..{end}]); }}").unwrap();
+            }
+            writeln!(e.out, "}}\n").unwrap();
             out.push_str("]},\n");
             return;
         }
-        writeln!(functions,"#[allow(unused_variables,unused_mut,unused_labels)]\nfn visit_{id}(state:&mut Execution<'_,State,Scheduler>,mut group:usize,id:usize){{'resume: loop {{match group{{").unwrap();
+        writeln!(functions,"#[allow(unused_variables,unused_mut,unused_labels)]\nfn visit_{id}(state:&mut Execution<'_,State,Scheduler>,group:usize,id:usize){{match group{{").unwrap();
         for (index, (key, group)) in self.groups.iter().enumerate() {
             writeln!(functions, " {index}=>{{ // preimage {key:?}").unwrap();
             let mut e = Emitter::new(g, functions, kernels);
             for &(x, offset) in &group.inputs {
-                e.load(x, "state.dispatcher.inputs(id)", offset);
+                e.load_frame(x.expression, offset);
             }
             for &(x, k) in group.loads.values() {
                 assert_eq!(x.bits, self.slots[k]);
-                e.load_advice(x, k, input_words + lanes[k].1);
+                e.load_frame(x, input_words + lanes[k].1);
             }
-            for &(i, done) in &group.effects {
+            for &i in &group.effects {
                 let site = &g.advice[i];
                 if site.kind == SiteKind::Deferred {
                     let ports = site
@@ -434,8 +444,8 @@ fn visit_{id}(_state:&mut Execution<'_,State,Scheduler>,_group:usize,_id:usize){
                         .iter()
                         .map(|x| {
                             format!(
-                                "state.dispatcher.port(id,{}),",
-                                self.execution.lane(x.expression)
+                                "state.dispatcher.port_static(id,&PLANS[{id}].recorded[{}]),",
+                                tracked[self.execution.lane(x.expression)].unwrap()
                             )
                         })
                         .collect::<String>();
@@ -448,49 +458,131 @@ fn visit_{id}(_state:&mut Execution<'_,State,Scheduler>,_group:usize,_id:usize){
                 if site.kind != SiteKind::Deferred {
                     for x in &site.results {
                         let k = self.execution.lane(x.expression);
-                        writeln!(
-                            e.out,
-                            " unsafe {{ state.dispatcher.record_static(id,{k},{},&v{},&[{}]); }}",
-                            input_words + lanes[k].1,
-                            x.expression.id,
-                            edges(k)
-                        )
-                        .unwrap();
+                        let start = input_words + lanes[k].1;
+                        if let Some(index) = tracked[k] {
+                            writeln!(e.out, " unsafe {{ state.dispatcher.record_static(id,{index},{start},&v{},&[{}]); }}", x.expression.id, edges(k)).unwrap();
+                        } else {
+                            writeln!(
+                                e.out,
+                                " state.dispatcher.store_advice::<{start},{}>(id,&v{});",
+                                codegen::limbs(x.expression),
+                                x.expression.id
+                            )
+                            .unwrap();
+                        }
                     }
-                }
-                if let [(next, counter)] = reverse[done].as_slice() {
-                    if let Some(counter) = counter {
-                        writeln!(
-                            e.out,
-                            " if unsafe {{ state.dispatcher.enable_static(id,{counter}) }} {{"
-                        )
-                        .unwrap();
-                    } else {
-                        e.out.push_str(" {\n");
-                    }
-                    // Finishing the current group must also publish any outputs.
-                    if group.outputs.is_empty() {
-                        writeln!(e.out," if state.dispatcher.continue_here() {{ group={next}; continue 'resume; }}").unwrap();
-                    }
-                    writeln!(e.out, " state.dispatcher.queue(id,{next}); }}").unwrap();
-                } else {
-                    assert!(reverse[done].is_empty());
                 }
             }
             for &(i, x) in &group.outputs {
                 e.require(x);
                 let offset = self.execution.output_offsets[i];
-                writeln!(
-                    e.out,
-                    " unsafe {{ state.dispatcher.output_static(id,{i},{},{offset},&v{}); }}",
-                    lanes.len() + i,
-                    x.id
-                )
-                .unwrap();
+                let bit = count + i;
+                if let Some(start) = e.frame(x) {
+                    writeln!(
+                        e.out,
+                        " state.dispatcher.output_from_frame::<{start},{}>(id,{i},{bit},{offset});",
+                        codegen::limbs(x)
+                    )
+                    .unwrap();
+                } else {
+                    writeln!(
+                        e.out,
+                        " unsafe {{ state.dispatcher.output_static(id,{i},{bit},{offset},&v{}); }}",
+                        x.id
+                    )
+                    .unwrap();
+                }
             }
             functions.push_str(" },\n");
         }
-        functions.push_str("_=>unreachable!(),} break; }}\n");
+        functions.push_str("_=>unreachable!(),}}\n");
         out.push_str("]},\n");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn advice<const N: usize>(b: &mut Builder<()>, args: [Val; N], deferred: bool) -> Val {
+        let widths = args.map(|x| x.bits());
+        let [result] = b.advise(
+            Advice {
+                path: "test_advice",
+                stateful: true,
+                widths: vec![],
+            },
+            args,
+            widths,
+            [64],
+        );
+        if deferred {
+            b.deferred_site();
+        }
+        result
+    }
+
+    #[test]
+    fn immediate_chain_and_outputs_share_the_entry_tasklet() {
+        let mut b = Builder::new(&(), &[64]);
+        let x = b.unconstr_input(0);
+        let a = advice(&mut b, [x], false);
+        let result = advice(&mut b, [a], false);
+        b.unconstr_return([result]);
+        let c = b.finish();
+        let groups = Groups::build(&c);
+        assert_eq!(groups.groups.len(), 1);
+        let entry = &groups.groups[&Preimage::new()];
+        assert_eq!(entry.effects, [0, 1]);
+        assert!(entry.loads.is_empty());
+        assert_eq!(entry.outputs.len(), 1);
+    }
+
+    #[test]
+    fn early_deferred_advice_does_not_block_later_independent_work() {
+        let mut b = Builder::new(&(), &[64]);
+        let x = b.unconstr_input(0);
+        let pending = advice(&mut b, [], true);
+        let dependent = advice(&mut b, [pending], false);
+        let independent = advice(&mut b, [x], false);
+        b.unconstr_return([dependent, independent]);
+        let c = b.finish();
+        let groups = Groups::build(&c);
+        assert_eq!(groups.groups.len(), 2);
+        let entry = &groups.groups[&Preimage::new()];
+        assert_eq!(entry.effects, [0, 2]);
+        assert!(entry.loads.is_empty());
+        assert_eq!(entry.outputs.iter().map(|x| x.0).collect::<Vec<_>>(), [1]);
+        let resumed = &groups.groups[&Preimage::from([0])];
+        assert_eq!(resumed.effects, [1]);
+        assert_eq!(resumed.loads.values().map(|x| x.1).collect::<Vec<_>>(), [0]);
+        assert_eq!(resumed.outputs.iter().map(|x| x.0).collect::<Vec<_>>(), [0]);
+    }
+
+    #[test]
+    fn distinct_preimages_wait_for_cross_group_immediate_producers() {
+        let mut b = Builder::new(&(), &[]);
+        let a = advice(&mut b, [], true);
+        let z = advice(&mut b, [], true);
+        let a = advice(&mut b, [a], false);
+        let z = advice(&mut b, [z], false);
+        let result = advice(&mut b, [a, z], false);
+        b.unconstr_return([result]);
+        let c = b.finish();
+        let groups = Groups::build(&c);
+        assert_eq!(groups.groups.len(), 4);
+        assert_eq!(groups.groups[&Preimage::from([0])].effects, [2]);
+        assert_eq!(groups.groups[&Preimage::from([1])].effects, [3]);
+        let joined = &groups.groups[&Preimage::from([0, 1])];
+        assert_eq!(joined.effects, [4]);
+        assert_eq!(
+            joined.loads.values().map(|x| x.1).collect::<Vec<_>>(),
+            [2, 3]
+        );
+        let (mut description, mut functions) = (String::new(), String::new());
+        groups.emit(&mut description, &mut functions, 0, &[]);
+        // Both deferred events and both immediate producers must publish
+        // before this group can perform its static loads.
+        assert!(description.contains("joins:&[4]"));
     }
 }

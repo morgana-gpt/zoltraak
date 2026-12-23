@@ -45,6 +45,7 @@ fn custom_values_preserve_ownership_and_encoding() {
 
 struct TestConfig<const N: usize>;
 impl<const N: usize> Config for TestConfig<N> {
+    const WORD_BITS: usize = 64;
     type Metadata = ();
     const COMPONENT_ID_BITS: usize = N;
     const FIELD_BITS: usize = 128;
@@ -216,22 +217,22 @@ fn reject_unsupported_id_lanes_before_wg1() {
 
 trait RamConfig: Config {
     const ADDRESS_BITS: usize;
-    const WORD_BITS: usize;
+    const CELL_BITS: usize;
 }
 impl RamConfig for TestConfig<16> {
     const ADDRESS_BITS: usize = 8;
-    const WORD_BITS: usize = 64;
+    const CELL_BITS: usize = 64;
 }
 
 #[advice(pure, config = Memory: RamConfig)]
 fn read_half<const A: usize, const V: usize>(
     #[width(Memory::ADDRESS_BITS)] _: U<A>,
-    #[width(<Memory as RamConfig>::WORD_BITS / 2)] value: U<V>,
+    #[width(<Memory as RamConfig>::CELL_BITS / 2)] value: U<V>,
 ) -> U<V> {
     value
 }
 
-#[component(unconstr_inputs = [C::ADDRESS_BITS, C::WORD_BITS / 2])]
+#[component(unconstr_inputs = [C::ADDRESS_BITS, C::CELL_BITS / 2])]
 fn ram_read<C: RamConfig>(b: &mut Builder<C>) {
     let args = [b.unconstr_input(0), b.unconstr_input(1)];
     let [value] = read_half::apply(b, args);
@@ -305,18 +306,7 @@ fn program_can_translate_a_target_or_answer_without_dispatch() {
             input_words: 0,
             normalize: None,
             outputs: &[],
-            recorded: &[
-                Lane {
-                    bits: 64,
-                    offset: 0,
-                    wake: &[],
-                },
-                Lane {
-                    bits: 64,
-                    offset: 1,
-                    wake: &[],
-                },
-            ],
+            recorded: &[Lane::new(0, 0, 64, &[]), Lane::new(1, 1, 64, &[])],
             advice_words: 2,
             joins: &[],
             groups: 1,

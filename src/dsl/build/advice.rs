@@ -28,6 +28,7 @@ pub(super) enum SiteKind {
 
 #[derive(Debug)]
 pub(super) struct Site {
+    pub native_args: bool,
     pub decl: Advice,
     pub args: Vec<AffineUN>,
     pub results: Vec<Val>,
@@ -61,12 +62,18 @@ impl<C: super::Config> Builder<'_, C> {
             args: args.to_vec(),
             results: results.to_vec(),
             kind: SiteKind::Immediate,
+            native_args: false,
         });
         results
     }
 }
 
 impl<C: super::Config> Builder<'_, C> {
+    #[doc(hidden)]
+    pub fn native_arguments(&mut self) {
+        self.data.ir.advice.last_mut().unwrap().native_args = true;
+    }
+
     #[doc(hidden)]
     pub fn deferred_site(&mut self) {
         let site = self.data.ir.advice.last_mut().unwrap();
