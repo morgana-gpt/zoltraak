@@ -135,6 +135,29 @@ fn field_scaling_preserves_bias_and_shares_blocks_across_components() {
 }
 
 #[test]
+fn distinct_field_constants_share_partial_sums() {
+    let mut b = Builder::new(&(), &[128]);
+    let x = b.to_wtns(b.unconstr_input(0));
+    // Share low powers across distinct constants, including the short top
+    // window. The single-use windows must still evaluate after inlining.
+    let values = [0x3f01, 0x3f02, 0x3f04, 0xf000_0000_0000_3f08]
+        .map(|mask| b.field_scale(x, E::new(mask, 0)));
+    b.left(&values);
+    let built = BuiltProgram::link(0, 1, 0, vec![("scales", b.finish())]);
+    let flat = built.lower_vspark_flat();
+    let recursive = built.lower_vspark();
+    assert!(recursive.stats().placements < flat.stats().placements);
+    for i in 0..128 {
+        let mut input = [0; 2];
+        input[i / 64] = 1 << (i % 64);
+        assert_eq!(
+            recursive.evaluate(0, Image::Left, &input),
+            flat.evaluate(0, Image::Left, &input)
+        );
+    }
+}
+
+#[test]
 fn constant_only_images_need_no_witness_columns() {
     let mut b = Builder::new(&(), &[]);
     let x = b.constant(21, &[0x1fffff]);

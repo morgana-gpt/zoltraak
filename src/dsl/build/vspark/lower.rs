@@ -163,7 +163,7 @@ impl Transform {
             let (source, target) = (c * 64, r * 64);
             let height = (rows - target).min(64);
             let width = (cols - source).min(64);
-            let matrix = leaf(dict, height, &block[..width]);
+            let matrix = leaf(dict, mode, height, &block[..width]);
             terms.push(Term {
                 source,
                 target,
@@ -182,7 +182,12 @@ pub(super) fn sum(dict: &mut Dictionary, rows: usize, cols: usize, terms: Vec<Te
     }
 }
 
-pub(super) fn leaf(dict: &mut Dictionary, rows: usize, columns: &[u64]) -> MatrixId {
+pub(super) fn leaf(
+    dict: &mut Dictionary,
+    mode: &mut super::Mode,
+    rows: usize,
+    columns: &[u64],
+) -> MatrixId {
     // The image of 1 fixes the candidate. Verify all basis vectors before
     // representing this block by multiplication in K.
     if rows == 64
@@ -193,25 +198,7 @@ pub(super) fn leaf(dict: &mut Dictionary, rows: usize, columns: &[u64]) -> Matri
             .enumerate()
             .all(|(i, &v)| v == (K(columns[0]) * K(1 << i)).0)
     {
-        let mut mask = columns[0];
-        let mut terms = Vec::new();
-        while mask != 0 {
-            let matrix = dict.intern(Matrix::MulPower(mask.trailing_zeros()));
-            terms.push(Term {
-                source: 0,
-                target: 0,
-                matrix,
-            });
-            mask &= mask - 1;
-        }
-        if terms.len() == 1 {
-            return terms[0].matrix;
-        }
-        return dict.intern(Matrix::Sum {
-            rows,
-            cols: 64,
-            terms,
-        });
+        return mode.multiplier(dict, columns[0]);
     }
     // Traverse source columns and enumerate their set bits low to high.
     let mut entries = Vec::new();
