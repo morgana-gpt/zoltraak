@@ -8,6 +8,14 @@ use rcs::{Statement, Verifier, dsl::build::Program, verifier::Profile};
 
 pub mod fixture;
 
+const _: () = {
+    use rcs::programs::ranges::{PERM, SHORT_HASH, XMSS_COMPONENTS, XMSS_ENTRY};
+    assert!(wg1::COMPONENT_IDS.len() == XMSS_COMPONENTS);
+    assert!(wg1::id!(program::verify) == XMSS_ENTRY as usize);
+    assert!(wg1::id!(program::short_hash) == SHORT_HASH);
+    assert!(wg1::id!(rcs::dsl::build::custom::keccak) == PERM);
+};
+
 pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
     let built = Target::build();
     built
@@ -16,7 +24,7 @@ pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
     Verifier::vspark(&built, profile)
 }
 
-/// Reuse discovery storage and the nine images across independent proofs.
+/// Reuse discovery storage and image buffers across independent proofs.
 #[derive(Default)]
 pub struct WitnessGenerator {
     groups: Vec<wg2::Records>,
@@ -71,6 +79,34 @@ pub fn images(w: &wg2::Witness) -> rcs::verifier::Wg2<'_> {
         components: &w.components,
         images: &w.images,
         tuple_bits: &wg2::TUPLE_BITS,
+    }
+}
+
+#[test]
+fn path_passes_the_context_once_per_chunk() {
+    let (claim, sig) = fixture::known_answer();
+    let words = claim.words();
+    let mut state = signature(&sig);
+    let index = state.index;
+    let (records, []) = wg1::wg1(&mut state, &words);
+    let path = wg1::id!(program::path);
+    let last = wg1::id!(program::check_root);
+    let chunks = records
+        .iter()
+        .filter(|r| r.component == path || r.component == last)
+        .collect::<Vec<_>>();
+    assert_eq!(chunks.len() * program::PATH_CHUNK, 32);
+    for (i, record) in chunks.iter().enumerate() {
+        let height = i * program::PATH_CHUNK;
+        assert_eq!(
+            record.component,
+            if i + 1 == chunks.len() { last } else { path }
+        );
+        let args = record.inputs();
+        assert_eq!(&args[..2], &words[..2]); // public root
+        assert_eq!(&args[4..6], &words[2..4]); // public parameter
+        assert_eq!(args[6], u64::from(index >> height));
+        assert_eq!(args[7], height as u64);
     }
 }
 

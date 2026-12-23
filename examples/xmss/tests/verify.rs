@@ -11,7 +11,15 @@ fn known_answer() {
     let key = verifier(Default::default()).unwrap();
     let w = witness(std::slice::from_ref(&input), 2);
     let counts = w.components.map(|c| c.count as u32);
-    assert_eq!(counts.last(), Some(&100));
+    assert_eq!(counts[wg1::id!(rcs::dsl::build::custom::keccak)], 100);
+    assert_eq!(counts[wg1::id!(program::verify)], 1);
+    assert_eq!(counts[wg1::id!(program::chains)], 8);
+    assert_eq!(counts[wg1::id!(program::short_hash)], 60);
+    assert_eq!(
+        counts[wg1::id!(program::path)] as usize + 1,
+        32 / program::PATH_CHUNK
+    );
+    assert_eq!(counts[wg1::id!(program::check_root)], 1);
     let mut st = statement([input.0], counts.to_vec());
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
     let naive = Verifier::naive(key.program().clone()).unwrap();

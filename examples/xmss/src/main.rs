@@ -65,7 +65,10 @@ fn run(case: &mut Case, inputs: &[Input], threads: usize, trial: usize) -> Resul
     let generated = Instant::now();
     let (h, words) = pack_wg2(p, &w.components, &w.images.witness)?;
     let packed = Instant::now();
-    assert_eq!(*st.counts.last().unwrap() as usize, 100 * inputs.len());
+    assert_eq!(
+        st.counts[rcs::programs::ranges::PERM] as usize,
+        100 * inputs.len()
+    );
     let len = words.len();
     let proof = if p.profile.boolean == BooleanBackend::Rs64Component {
         key.prove_wg2(&st, &h, words, xmss::images(w))?

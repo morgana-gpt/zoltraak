@@ -3,7 +3,7 @@
 use rcs::dsl::build::{
     custom::keccak,
     helpers::{checked_add, conditional_swap},
-    primitives::{join, split, zero_ext_high},
+    primitives::{join, not, split, zero_ext_high},
     *,
 };
 
@@ -38,7 +38,7 @@ type Wire = AffineUN;
 // one of these four positions. No independent advice selects the branch.
 component_registry!(pub COMPONENTS: [
     chain_0 = 0, chain_1 = 1, chain_2 = 2, chain_3 = 3,
-    verify, chains, parent, short_hash, keccak,
+    verify, chains, path, short_hash, keccak, check_root,
 ]);
 
 pub struct Target;
@@ -71,25 +71,34 @@ pub fn verify(b: &mut Builder<Xmss>) {
 
     let mut checksum = b.constant(8, &[0]);
     let mut endpoints = Vec::with_capacity(128);
-    let digits = b.apply(digit_blocks, digest);
-    for (i, group) in digits.into_iter().enumerate() {
-        let block = b.constant(3, &[i as u64]);
-        let [values, sum] = b.call_sync(id!(chains), &[pp, index, block, group], [1024, 8]);
-        checksum = checked_add(b, checksum, sum);
+    // Keep all eight groups local: a split after four would carry both
+    // the Keccak state and the remaining WOTS digits across a call.
+    for (i, group) in b.apply(digit_blocks, digest).into_iter().enumerate() {
+        let (values, total) = chain_group(b, pp, index, i, group, checksum);
+        checksum = total;
         endpoints.extend(b.apply(words, values));
     }
     let expected = b.constant(8, &[133]);
     b.assert_and(checksum, checksum, expected);
 
-    let mut node = leaf(b, pp, index, &endpoints);
-    let mut position = index;
-    for level in 1..=32 {
-        let height = b.constant(6, &[level]);
-        [node] = b.call_sync(id!(parent), &[pp, position, height, node], [128]);
-        position = b.apply(primitives::shift_down, (position, 1));
-    }
-    b.assert_and(node, node, root);
+    let node = leaf(b, pp, index, &endpoints);
+    let height = b.constant(6, &[0]);
+    b.call_sync(id!(path), &[root, node, pp, index, height], []);
     b.wtns_return([]);
+}
+
+#[scoped]
+fn chain_group(
+    b: &mut Builder<Xmss>,
+    pp: Wire,
+    index: Wire,
+    block: usize,
+    digits: Wire,
+    checksum: Wire,
+) -> (Wire, Wire) {
+    let block = b.constant(3, &[block as u64]);
+    let [values, sum] = b.call_sync(id!(chains), &[pp, index, block, digits], [1024, 8]);
+    (values, checked_add(b, checksum, sum))
 }
 
 #[component(wtns_inputs = [128, 32, 3, 16])]
@@ -138,26 +147,75 @@ fn chain(b: &mut B, start: usize) {
     b.wtns_return([node]);
 }
 
-#[component(wtns_inputs = [128, 32, 6, 128])]
-pub fn parent(b: &mut Builder<Xmss>) {
-    let [pp, position, height, node] = std::array::from_fn(|i| b.wtns_input(i));
+// Each Merkle level needs 1,861 new witness bits: a sibling, a swap,
+// a Keccak output and five carry bits. Two levels cover the 422-bit
+// context just over eight times. Each step has its own V-SPARK scope.
+const PATH_CONTEXT: [usize; 5] = [128, 128, 128, 32, 6];
+pub const PATH_CHUNK: usize = 2;
+const _: () = assert!(PATH_CHUNK > 0 && PATH_CHUNK < 32 && 32 % PATH_CHUNK == 0);
+
+#[component(wtns_inputs = PATH_CONTEXT)]
+pub fn path(b: &mut Builder<Xmss>) {
+    let next = path_chunk(b);
+    // Both branches take the exact same context. Only the component ID
+    // changes when the next chunk will reach the top of the tree.
+    let [_, _, _, _, height] = next;
+    let step = b.constant(6, &[PATH_CHUNK as u64]);
+    let end = checked_add(b, height, step);
+    let (_, last) = b.apply(split, (end, 5));
+    let again = b.apply(not, last);
+    b.finish_loop(again, &next, (id!(check_root), &next));
+}
+
+fn path_chunk(b: &mut B) -> [Wire; 5] {
+    let [root, mut node, pp, mut position, mut height] = std::array::from_fn(|i| b.wtns_input(i));
+    for _ in 0..PATH_CHUNK {
+        (node, position, height) = ascend(b, node, pp, position, height);
+    }
+    [root, node, pp, position, height]
+}
+
+#[scoped]
+fn ascend(
+    b: &mut Builder<Xmss>,
+    node: Wire,
+    pp: Wire,
+    position: Wire,
+    height: Wire,
+) -> (Wire, Wire, Wire) {
+    let one = b.constant(6, &[1]);
+    let height = checked_add(b, height, one);
     let [other] = sibling::apply(b, [height]);
     let other = b.to_wtns(other);
     let (right_child, parent_index) = b.apply(split, (position, 1));
     let (left, right) = conditional_swap(b, right_child, node, other);
     let addr = b.apply(parent_address, (parent_index, height));
     let payload = b.apply(node_payload, (left, right));
-    let result = b.call_sync(id!(short_hash), &[pp, addr, payload], [128]);
-    b.wtns_return(result);
+    let parent = hash(b, pp, addr, payload);
+    let position = b.apply(zero_ext_high, (parent_index, 32));
+    (parent, position, height)
+}
+
+#[component(wtns_inputs = PATH_CONTEXT)]
+pub fn check_root(b: &mut Builder<Xmss>) {
+    let [root, node, _, _, height] = path_chunk(b);
+    let top = b.constant(6, &[32]);
+    b.assert_and(height, height, top);
+    b.assert_and(node, node, root);
+    b.wtns_return([]);
 }
 
 #[component(wtns_inputs = [128, 64, 448])]
 pub fn short_hash(b: &mut Builder<Xmss>) {
     let [pp, addr, payload] = std::array::from_fn(|i| b.wtns_input(i));
+    let digest = hash(b, pp, addr, payload);
+    b.wtns_return([digest]);
+}
+
+fn hash(b: &mut B, pp: Wire, addr: Wire, payload: Wire) -> Wire {
     let input = b.apply(short_state, (pp, addr, payload));
     let output = b.keccak_f(id!(keccak), input);
-    let (digest, _) = b.apply(split, (output, 128));
-    b.wtns_return([digest]);
+    b.apply(split, (output, 128)).0
 }
 
 fn leaf(b: &mut B, pp: Wire, index: Wire, endpoints: &[Wire]) -> Wire {
@@ -179,10 +237,15 @@ fn leaf(b: &mut B, pp: Wire, index: Wire, endpoints: &[Wire]) -> Wire {
         "expected eight full Keccak blocks"
     );
     for rate in rates {
-        let input = b.apply(absorb, (state, *rate));
-        state = b.keccak_f(id!(keccak), input);
+        state = absorb_block(b, state, *rate);
     }
     b.apply(split, (state, 128)).0
+}
+
+#[scoped]
+fn absorb_block(b: &mut Builder<Xmss>, state: Wire, rate: [Wire; 17]) -> Wire {
+    let input = b.apply(absorb, (state, rate));
+    b.keccak_f(id!(keccak), input)
 }
 
 pub mod encoding;

@@ -153,6 +153,21 @@ impl Shared {
         (p[3..6].to_vec(), p[6].clone())
     }
 }
+#[test]
+fn gate_accepts_fewer_native_rows_than_keccak_rounds() {
+    // A four-group XMSS split fits ten row coordinates. Building the
+    // equality checks asserts that the two evaluation points agree in length.
+    let _ = gate(Layout {
+        components: 11,
+        a: 10,
+        x: 14,
+        z: 4,
+        slots: 4,
+        word_bits: 6,
+        gamma: 52,
+    });
+}
+
 fn gate(l: Layout) -> Definition {
     let pack = rs64::MESSAGE;
     let max = Y + l.z + l.slots - 1;
@@ -248,11 +263,13 @@ fn gate(l: Layout) -> Definition {
             zero.clone()
         }
     };
+    // Keccak always draws 11 local challenges. A smaller program finishes
+    // its native gate rows earlier and only uses the prefix of those draws.
     for j in 0..11 {
         let (m, r) = shared.round(
             &mut b,
             [
-                one.clone(),
+                if j < l.a { one.clone() } else { zero.clone() },
                 boolean_row(j),
                 active(j),
                 zero.clone(),
@@ -262,7 +279,9 @@ fn gate(l: Layout) -> Definition {
         );
         tape.extend(m);
         tape.push(r.clone());
-        rows.push(r);
+        if j < l.a {
+            rows.push(r);
+        }
     }
     tape.extend((0..3).map(|_| shared.cur.read(&mut b)));
     tape.push(shared.cur.sample(&mut b, 0));

@@ -9,12 +9,10 @@
 const DIRECT: bool = true;
 pub const FAN_IN: usize = 16;
 pub const CHILD_LOG_INV_RATE: usize = 1;
-use super::node::public_input;
 pub use super::node::{Claim, NodeProof};
+use super::{node::public_input, ranges::XMSS_ENTRY as ENTRY};
 #[cfg(feature = "prover")]
 use field::permutation_frame;
-/// The standalone registry starts with the four WOTS chain entries.
-const ENTRY: u32 = 4;
 mod child;
 #[path = "../aggregate/closing.rs"]
 mod closing;
@@ -93,8 +91,8 @@ impl XmssRoot {
         let program = verifier.program();
         let shape = fold::Layout::from(program);
         if program.profile != profile
-            || shape.components != 9
-            || !program.components[8].keccak
+            || shape.components != super::ranges::XMSS_COMPONENTS
+            || !program.components[super::ranges::PERM].keccak
             || shape.gamma != 52
             || shape.x < 13
             || shape.a < 6
