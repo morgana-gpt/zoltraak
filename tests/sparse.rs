@@ -280,3 +280,38 @@ fn key_producer_controls_every_tensor_operation() {
         ["forward", "forward", "backward", "point"]
     );
 }
+
+#[cfg(feature = "prover")]
+#[component(unconstr_inputs = [128])]
+fn dense_scales(b: &mut Builder) {
+    let x = b.to_wtns(b.unconstr_input(0));
+    let scaled = b.field_scale(x, E::new(u64::MAX - 1, 0x9ab3_7fc2_d701_8e6b));
+    let v = b.field_mul(x, scaled);
+    let prefix = b.constant(13, &[39]);
+    b.left(&[prefix, scaled]);
+    b.left(&[scaled, v]);
+    b.right(&[v, x]);
+}
+
+#[cfg(feature = "prover")]
+#[test]
+fn projected_dense_scales_match_sparse_in_both_directions() {
+    use rcs::{Verifier, verifier::F128};
+    let built = component_registry!(dense_scales)
+        .target(dense_scales::ID)
+        .build(&())
+        .unwrap();
+    let dag = Verifier::vspark(&built, Profile::default()).unwrap();
+    let direct = Verifier::naive(dag.program().clone()).unwrap();
+    let (a, b) = (dag.matrix(), direct.matrix());
+    assert_eq!(a.support(), b.support());
+    let vector = |axis: &[u128]| {
+        axis.iter()
+            .enumerate()
+            .map(|(i, &v)| F128::new((v as u64).wrapping_mul(113), 17 + i as u64))
+            .collect::<Vec<_>>()
+    };
+    let (rows, cols) = a.support();
+    assert!(a.forward(&vector(cols)) == b.forward(&vector(cols)));
+    assert!(a.backward(&vector(rows)) == b.backward(&vector(rows)));
+}

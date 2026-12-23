@@ -35,12 +35,12 @@ fn basis(bit: usize) -> F128 {
 struct Span {
     row: u128,
     column: u128,
-    first: usize,
+    weight: u128,
     len: usize,
 }
 
 fn spans(p: &Program, d: &Dictionary, windows: &[Window<'_>]) -> Vec<Span> {
-    let mut out = Vec::new();
+    let mut out: Vec<Span> = Vec::new();
     for image in windows.chunk_by(|a, b| a.component == b.component && a.channel == b.channel) {
         let map = image[0].map;
         let component = (image[0].component as u128) << (1 + p.input_bits);
@@ -52,12 +52,27 @@ fn spans(p: &Program, d: &Dictionary, windows: &[Window<'_>]) -> Vec<Span> {
                 let bit = w.target + (pos - w.range.start);
                 let first = bit & (width - 1);
                 let n = (width - first).min(end - pos);
-                out.push(Span {
-                    row: (((bit >> w.basis) << 3) | w.channel) as u128,
-                    column: component | (column + 2 * (pos - target) as u128),
-                    first,
-                    len: n,
-                });
+                let row = (((bit >> w.basis) << 3) | w.channel) as u128;
+                let column = component | (column + 2 * (pos - target) as u128);
+                let weight = 1u128 << first;
+                // A field scale can map one source bit to dozens of bits
+                // in the same packed row. Fold its adjacent contributions
+                // before the global sort. Identity spans stay packed.
+                if n == 1
+                    && let Some(prev) = out.last_mut()
+                    && prev.len == 1
+                    && prev.row == row
+                    && prev.column == column
+                {
+                    prev.weight ^= weight;
+                } else {
+                    out.push(Span {
+                        row,
+                        column,
+                        weight,
+                        len: n,
+                    });
+                }
                 pos += n;
             }
         };
@@ -68,29 +83,52 @@ fn spans(p: &Program, d: &Dictionary, windows: &[Window<'_>]) -> Vec<Span> {
         }
         // Walk the graph once per image. Windows are ordered, disjoint
         // physical intervals. Only a leaf spanning a boundary is split.
-        d.leaves(map.matrix(), |source, target, leaf| {
-            let end = target + leaf.dimensions().0;
-            let start = image.partition_point(|w| w.range.end <= target);
-            for w in image[start..].iter().take_while(|w| w.range.start < end) {
-                let mut entry = |column, row| {
-                    emit(w, target + row, 2 * (source + column) as u128, 1);
-                };
-                match leaf {
-                    Block::Binary { entries, .. } => {
-                        for &e in entries {
-                            entry((e >> 6) as usize, (e & 63) as usize);
-                        }
+        // A general base-field scale is represented by the sum of the
+        // powers in its multiplier, all at the same placement. Combine
+        // these powers before expanding the 64 source columns.
+        let mut project =
+            |source: usize, target: usize, height: usize, scale: u64, binary: &[u16]| {
+                let end = target + height;
+                let start = image.partition_point(|w| w.range.end <= target);
+                for w in image[start..].iter().take_while(|w| w.range.start < end) {
+                    if scale == 1 {
+                        emit(w, target, 2 * source as u128, 64);
+                        continue;
                     }
-                    Block::MulPower(0) => emit(w, target, 2 * source as u128, 64),
-                    Block::MulPower(k) => {
+                    let mut entry = |column, row| {
+                        emit(w, target + row, 2 * (source + column) as u128, 1);
+                    };
+                    for &e in binary {
+                        entry((e >> 6) as usize, (e & 63) as usize);
+                    }
+                    if scale != 0 {
                         for j in 0..64 {
-                            bits((K(1 << k) * K(1 << j)).0, |i| entry(j, i));
+                            bits((K(scale) * K(1 << j)).0, |i| entry(j, i));
                         }
                     }
-                    Block::Sum { .. } => unreachable!(),
                 }
+            };
+        let mut pending: Option<(usize, usize, u64)> = None;
+        d.leaves(map.matrix(), |source, target, leaf| {
+            if let Some((s, t, k)) = pending.as_mut() {
+                if (*s, *t) == (source, target)
+                    && let Block::MulPower(bit) = leaf
+                {
+                    *k ^= 1 << bit;
+                    return;
+                }
+                project(*s, *t, 64, *k, &[]);
+                pending = None;
+            }
+            match leaf {
+                Block::Binary { entries, rows, .. } => project(source, target, *rows, 0, entries),
+                Block::MulPower(bit) => pending = Some((source, target, 1 << bit)),
+                Block::Sum { .. } => unreachable!(),
             }
         });
+        if let Some((s, t, k)) = pending {
+            project(s, t, 64, k, &[]);
+        }
     }
     out
 }
@@ -128,14 +166,14 @@ impl Products {
                     if result.columns[col] != span.column + 2 * i as u128 {
                         col += 1;
                     }
-                    terms.push((col, span.first + i));
+                    terms.push((col, span.weight << i));
                     col += 1;
                 }
             }
             terms.sort_unstable();
             entries.clear();
             for group in terms.chunk_by(|a, b| a.0 == b.0) {
-                let weight = group.iter().map(|x| basis(x.1)).sum::<F128>();
+                let weight = F128::from(group.iter().fold(0u128, |v, x| v ^ x.1));
                 if weight != F128::ZERO {
                     entries.push((group[0].0, weight));
                 }
