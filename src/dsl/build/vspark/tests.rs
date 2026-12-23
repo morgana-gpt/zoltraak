@@ -142,3 +142,44 @@ fn constant_only_images_need_no_witness_columns() {
     let p = check(&b.finish(), &[]);
     assert_eq!(p.evaluate(0, Image::Left, &[]), [0x1fffff]);
 }
+
+#[test]
+fn construction_checks_constants_and_every_column_after_inlining() {
+    use crate::vspark::Term;
+    let mut b = Builder::new(&(), &[128]);
+    let x = b.to_wtns(b.unconstr_input(0));
+    b.left(&[x]);
+    let built = BuiltProgram::link(0, 1, 0, vec![("copy", b.finish())]);
+    let mut maps = built.lower_vspark();
+    let check = |maps: &ProgramMatrices| built.sparse_images(Some(maps), |_, _, _, _| {});
+    let copy = maps.components[0].left.matrix();
+    maps.components[0].left = maps.dictionary.affine(copy, vec![0, 1 << 63]);
+    assert!(check(&maps).is_err());
+
+    // The two coefficients straddle both a source and a target word.
+    // One placement corrupts the copy. Two placements cancel exactly.
+    let extra = maps.dictionary.intern(Matrix::Binary {
+        rows: 2,
+        cols: 2,
+        entries: Box::new([0, 65]),
+    });
+    let mut terms = vec![Term {
+        source: 0,
+        target: 0,
+        matrix: copy,
+    }];
+    for copies in 1..=2 {
+        terms.push(Term {
+            source: 63,
+            target: 63,
+            matrix: extra,
+        });
+        let m = maps.dictionary.intern(Matrix::Sum {
+            rows: 128,
+            cols: 128,
+            terms: terms.clone(),
+        });
+        maps.components[0].left = maps.dictionary.affine(m, vec![0; 2]);
+        assert_eq!(check(&maps).is_ok(), copies == 2);
+    }
+}

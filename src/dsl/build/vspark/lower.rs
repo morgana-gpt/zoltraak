@@ -101,6 +101,36 @@ impl Transform {
         });
     }
 
+    /// Cancel the final graph against the sparse columns used for naive
+    /// lowering. Work on one image at a time, including unaligned submatrices.
+    pub(super) fn matches(
+        mut self,
+        dict: &Dictionary,
+        map: &AffineMap,
+        size: (usize, usize),
+    ) -> bool {
+        if self.constant != map.constant() || dict.get(map.matrix()).dimensions() != size {
+            return false;
+        }
+        dict.column_blocks(map.matrix(), |col, row, columns| {
+            wiring::chunks(0, col, columns.len(), |src, dst, mask| {
+                let columns = &columns[src..src + mask.count_ones() as usize];
+                let shift = row % 64;
+                let block = self.block(row / 64, dst / 64);
+                for (v, &bits) in block[dst % 64..].iter_mut().zip(columns) {
+                    *v ^= bits << shift;
+                }
+                if shift != 0 && columns.iter().any(|bits| bits >> (64 - shift) != 0) {
+                    let next = self.block(row / 64 + 1, dst / 64);
+                    for (v, &bits) in next[dst % 64..].iter_mut().zip(columns) {
+                        *v ^= bits >> (64 - shift);
+                    }
+                }
+            });
+        });
+        self.blocks.values().all(|b| b.iter().all(|&v| v == 0))
+    }
+
     fn finish(
         self,
         rows: usize,

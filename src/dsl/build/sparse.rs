@@ -80,6 +80,20 @@ impl BuiltProgram {
     /// Call after installing affine extraction. Registry order fixes component
     /// IDs. The execution root and WG1 outputs do not create public tuples.
     pub fn lower_sparse(&self, profile: Profile) -> Result<Program> {
+        let mut program = self.sparse_layout(profile)?;
+        self.sparse_images(None, tensor_writer(&mut program))?;
+        program.validate()?;
+        Ok(program)
+    }
+
+    pub(crate) fn lower_key(&self, profile: Profile) -> Result<(Program, vspark::ProgramMatrices)> {
+        let mut program = self.sparse_layout(profile)?;
+        let maps = self.checked_recursive(tensor_writer(&mut program))?;
+        program.validate()?;
+        Ok((program, maps))
+    }
+
+    fn sparse_layout(&self, profile: Profile) -> Result<Program> {
         if let Some(d) = self
             .binary_definitions()
             .iter()
@@ -90,33 +104,34 @@ impl BuiltProgram {
                 d.native.path
             )));
         }
-        let mut program = self.layout(profile)?;
-        let word_bits = axis_bits(program.tuple_words as usize);
-        for (id, c) in self.components.iter().enumerate() {
-            if c.custom.is_some() {
-                continue;
-            }
-            let component = index(id)?;
-            vspark::map_images(c, |image, map| {
-                let channel = match image {
-                    Image::Boolean(i) => [Channel::BitA, Channel::BitB, Channel::BitC][i],
-                    Image::Field(i) => [Channel::A, Channel::B, Channel::C][i],
-                    Image::Left => Channel::Left,
-                    Image::Right => Channel::Right,
-                };
-                emit_image(c, image, &map, word_bits, |row, column, coefficient| {
-                    program.tensor.push(Entry {
-                        channel,
-                        row: row as u32,
-                        column: column.map(|i| i as u32),
-                        component,
-                        coefficient,
-                    });
-                });
-            });
+        index(self.components.len())?;
+        self.layout(profile)
+    }
+}
+
+fn tensor_writer(
+    program: &mut Program,
+) -> impl FnMut(usize, &BuiltComponent, Image, &vspark::Transform) {
+    let word_bits = axis_bits(program.tuple_words as usize);
+    move |id, c, image, map| {
+        if c.custom.is_some() {
+            return;
         }
-        program.validate()?;
-        Ok(program)
+        let channel = match image {
+            Image::Boolean(i) => [Channel::BitA, Channel::BitB, Channel::BitC][i],
+            Image::Field(i) => [Channel::A, Channel::B, Channel::C][i],
+            Image::Left => Channel::Left,
+            Image::Right => Channel::Right,
+        };
+        emit_image(c, image, map, word_bits, |row, column, coefficient| {
+            program.tensor.push(Entry {
+                channel,
+                row: row as u32,
+                column: column.map(|i| i as u32),
+                component: id as u32,
+                coefficient,
+            });
+        });
     }
 }
 

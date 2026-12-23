@@ -84,8 +84,7 @@ fn windows<'a>(built: &BuiltProgram, p: &Program, maps: &'a ProgramMatrices) -> 
 impl VsparkMatrix {
     /// Choose 1..=16 equality bits per table independently of the proof profile.
     pub fn new(built: &BuiltProgram, profile: Profile, chunk: usize) -> Result<Self> {
-        let program = built.lower_sparse(profile)?;
-        let mut maps = built.lower_vspark();
+        let (program, mut maps) = built.lower_key(profile)?;
         if let Some(i) = program.components.iter().position(|c| c.keccak) {
             maps.components[i].right = keccak_port(&mut maps.dictionary, i);
         }

@@ -88,26 +88,38 @@ impl Dictionary {
         out
     }
 
+    /// Visit the placed blocks as at most 64 packed columns. Overlaps XOR.
+    pub(crate) fn column_blocks(
+        &self,
+        matrix: MatrixId,
+        mut visit: impl FnMut(usize, usize, &[u64]),
+    ) {
+        static POWERS: std::sync::LazyLock<[[u64; 64]; 64]> = std::sync::LazyLock::new(|| {
+            std::array::from_fn(|k| std::array::from_fn(|j| (K(1 << k) * K(1 << j)).0))
+        });
+        self.leaves(matrix, |source, target, leaf| match leaf {
+            Matrix::Binary { cols, entries, .. } => {
+                let mut columns = [0; 64];
+                for &e in entries {
+                    let (col, row) = coordinates(e);
+                    columns[col] |= 1u64 << row;
+                }
+                visit(source, target, &columns[..*cols]);
+            }
+            Matrix::MulPower(k) => visit(source, target, &POWERS[*k as usize]),
+            Matrix::Sum { .. } => unreachable!(),
+        });
+    }
+
     /// Expand into explicit packed columns for small tests and debugging.
     /// Column j is M applied to the j-th input basis vector.
     pub fn expand(&self, matrix: MatrixId) -> Vec<Vec<u64>> {
         let (rows, cols) = self.get(matrix).dimensions();
         let mut out = vec![vec![0; rows.div_ceil(64)]; cols];
-        self.leaves(matrix, |source, target, leaf| match leaf {
-            Matrix::Binary { entries, .. } => {
-                for &entry in entries {
-                    let (col, row) = coordinates(entry);
-                    let bit = target + row;
-                    out[source + col][bit / 64] ^= 1 << (bit % 64);
-                }
+        self.column_blocks(matrix, |col, row, columns| {
+            for (dst, &bits) in out[col..].iter_mut().zip(columns) {
+                xor_into(dst, row, (rows - row).min(64), bits);
             }
-            Matrix::MulPower(k) => {
-                for j in 0..64 {
-                    let column = (K(1 << k) * K(1 << j)).0;
-                    xor_into(&mut out[source + j], target, 64, column);
-                }
-            }
-            Matrix::Sum { .. } => unreachable!(),
         });
         out
     }
