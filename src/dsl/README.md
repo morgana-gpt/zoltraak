@@ -52,15 +52,14 @@ python3 examples/ping_pong/sweep.py execution-only
 ```
 
 See its [README](../../examples/ping_pong/README.txt) for N/M specialization
-and exact record/image validation. The previous A/B/C fixture is preserved
-separately as `delegated_exchange`.
+and exact record/image validation.
 
 ### Measuring witness generation overhead
 
 After codegen, run the single-threaded comparison against handwritten Rust.
 
 ```sh
-for example in left_shift ram wg1 delegated_exchange arithmetic; do
+for example in left_shift ram wg1 arithmetic; do
     cargo bench --locked --manifest-path "examples/$example/Cargo.toml" --bench overhead
 done
 ```
@@ -85,7 +84,6 @@ instrumentation stays out of the timed loops.
 
 - Native, native with records, WG1 and end-to-end release each trace
   immediately. The native paths skip scheduling.
-  In delegated_exchange the two XORs cancel, so optimized native outputs are constants.
 - Allocation includes planning and buffer preparation. Both writers use
   batches of 64 prepared destinations. The handwritten writer overwrites
   initialized slices. WG2 consumes its plan, dispatches batches and returns
@@ -100,8 +98,6 @@ instrumentation stays out of the timed loops.
 - [Ping-pong](../../examples/ping_pong/program/src/lib.rs) alternates N
   requests and replies between two workers, with M words per packet.
   Each message depends on the preceding received packet.
-- [Delegated exchange](../../examples/delegated_exchange/program/src/lib.rs) shows how B can
-  delegate a reply to C while A waits on the original channel.
 - [RAM](../../examples/ram/program/src/lib.rs) updates address 1 from 20 to
   30 to 40. The entry component fixes both memory boundaries. Stateful
   advice records the previous timestamp and gap for each access. The
@@ -646,44 +642,8 @@ selected registry, or configuration values. Generated files stay untracked.
 
 ### Calls and deferred messages in WG1
 
-The [delegated-exchange components](../../examples/delegated_exchange/program/src/lib.rs) use
-a [program-defined communication library](../../examples/delegated_exchange/program/src/communication.rs).
-A allocates three channels for each instance of B and passes their IDs as
-ordinary arguments.
-
-```rust
-let [cx, cy, reply] = std::array::from_fn(|_| b.new_channel());
-b.call([id!(component_b), input, cx.id(), cy.id(), reply.id()]);
-```
-
-`Channel` wraps a 64-bit `AffineUN`. Use `channel.id()` to forward an ID
-and `Channel::from_id(wire)` to use a received ID. B passes the reply ID on
-to C, which sends its result directly to A.
-
-```rust
-let [input, cx, cy, reply] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
-b.accept([id!(component_b), input, cx, cy, reply]);
-let x = b.apply(shift_up, (input, 1));
-b.send(Slot::Remote(component_a::ID, "x"), Channel::from_id(cx), x);
-let y = b.receive(Slot::Remote(component_a::ID, "y"), Channel::from_id(cy));
-b.call([id!(component_c), x, y, reply]);
-```
-
-The first element of each `call` or `accept` array is an affine logical
-address. Any number of 64-bit arguments may follow, including zero.
-The call uses a const-generic static advice adapter. Acceptance only emits the right tuple.
-The program's `Spawn` implementation maps addresses to registry indices.
-Each call has one left tuple and each acceptance has one right tuple.
-Reading component inputs and declaring communication slots add no tuples.
-
-A names its endpoints locally. B and C refer to A's names even when
-another component forwards the channel ID.
-
-```rust
-let x = b.receive(Slot::Local("x"), cx);
-b.send(Slot::Local("y"), cy, y);
-let z = b.receive(Slot::Local("reply"), reply);
-```
+A program can name communication slots with `Slot::Local("name")` and
+refer to them from another component with `Slot::Remote(owner::ID, "name")`.
 
 Inside the communication implementation, `b.slot(slot, Direction::Send, &[64])`
 describes a send with one 64-bit payload. It returns the owning component's
@@ -697,14 +657,6 @@ zero, then rebuilds programs that use named slots with resolved values.
 Keep slot declarations independent of these placeholders. A changed
 declaration sequence fails the build. `b.slot_bits()` is the minimum
 number of bits needed for the largest local ID across the program.
-For A's three names it is two.
-
-The program chooses the tuple encoding. Here the high bit of a header
-marks messages, followed in the low bits by the owning component index
-shifted left by `b.slot_bits()` and the slot ID. Calls use the word count
-including the address as their header. The length distinguishes calls
-that differ only by trailing zero arguments. WG2 writes these tuples
-without transcript challenges.
 
 WGC treats all inputs as available at entry. Calls wait for the target
 and all arguments to resolve. A receive yields an `AffineUN` at build
@@ -805,7 +757,7 @@ creates affine expressions during build and requires no additional witness.
 ### Per-component metadata
 
 Set `Config::Metadata` to `()` when the program has no resource counts.
-Delegated exchange defines its own type in [program/src/lib.rs](../../examples/delegated_exchange/program/src/lib.rs).
+A program that reserves channels can track their count during build.
 
 ```rust
 #[derive(Default, Metadata)]
@@ -827,20 +779,6 @@ WG1 calls `Program::init_root` with the entry's metadata. For children,
 `dispatcher.metadata(component)` after routing the address. Both paths
 reserve space in the same program-owned vector. Channel IDs follow the
 order in which allocation advice runs, even when tasklets from different instances interleave.
-
-Both B instances start before A sends either second message. With fresh
-program state, the example produces the following trace values.
-
-| Input | Channels (x, y, reply) | B sends x | A sends y | C replies z | A returns |
-| --- | --- | --- | --- | --- | --- |
-| 5 | 1, 2, 3 | 10 | 9 | 3 | 6 |
-| 7 | 4, 5, 6 | 14 | 11 | 5 | 10 |
-
-**Constraint limitation.** WG1 assigns sequential IDs from program state.
-The permutation tuples bind the IDs to the calls and messages, but the
-circuit does not prove that separately allocated IDs are distinct.
-A malicious witness could alias channels. This example demonstrates
-runtime routing and does not establish isolation against such a witness.
 
 ### Tasklets and frame lifetime
 

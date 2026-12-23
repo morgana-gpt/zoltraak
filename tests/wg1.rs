@@ -41,14 +41,11 @@ fn discovery() {
     assert!(generated.contains("dispatcher.for_advice()"));
     assert!(!generated.contains("dispatcher.advice("));
     assert!(!generated.contains("frame.slots"));
-    let exchange =
-        fs::read_to_string(repo.join(".local/delegated_exchange-wg1-witness/src/lib.rs")).unwrap();
-    assert!(!exchange.contains("continue_here()"));
-    assert!(!exchange.contains("scratch"));
-    assert!(exchange.contains("dispatcher.port_base(id)"));
-    assert!(!exchange.contains("publish(&[1])"));
     let ping_pong =
         fs::read_to_string(repo.join(".local/ping_pong-wg1-witness/src/lib.rs")).unwrap();
+    assert!(!ping_pong.contains("continue_here()"));
+    assert!(!ping_pong.contains("scratch"));
+    assert!(!ping_pong.contains("publish(&[1])"));
     let plans: Vec<_> = ping_pong
         .lines()
         .filter(|line| line.starts_with("Plan{"))
@@ -134,14 +131,7 @@ fn discovery() {
     assert_eq!(kernels.matches("::wg1::reorder::native(").count(), 1);
     assert_eq!(kernels.matches("::split::native::<128,64,64>").count(), 1);
     assert!(kernels.contains("::shift_down::native::<128>"));
-    for name in [
-        "wg1",
-        "ram",
-        "left_shift",
-        "ping_pong",
-        "delegated_exchange",
-        "arithmetic",
-    ] {
+    for name in ["wg1", "ram", "left_shift", "ping_pong", "arithmetic"] {
         run(&[
             "test",
             "--locked",

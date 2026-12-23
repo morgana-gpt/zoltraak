@@ -54,5 +54,3 @@ on CPU 2. It checks 2N+4 tasklets and the WG1 record sizes.
 It restores default generated crates. Data and binaries live under
 .local/ping-pong/execution-only/. Previous frame-backed measurements describe
 an earlier record layout and should not be compared as identical workloads.
-
-The older A -> B -> C regression remains in examples/delegated_exchange.

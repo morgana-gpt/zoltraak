@@ -25,7 +25,7 @@ fn alternating_exchange_matches_every_native_record_and_permutation_tuple() {
         harness::validate(Target::inputs(), native, generated, threads);
     }
     let (records, outputs) = generated(Target::inputs());
-    assert_eq!(records.len(), 3); // Launcher, A, B; no delegated C.
+    assert_eq!(records.len(), 3); // Launcher, A, B.
     assert_eq!(records[1].component, witness::id!(program::worker_a));
     assert_eq!(records[2].component, witness::id!(program::worker_b));
     for r in &records[1..] {
