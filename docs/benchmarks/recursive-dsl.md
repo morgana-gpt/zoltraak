@@ -181,8 +181,8 @@ A local experiment replaced the per-bit field products in
 [src/programs/aggregate/common.rs:90-109](https://github.com/morgana-gpt/zoltraak/blob/ecb5e01d44afbb9529569e5bae1dedd040248724/src/programs/aggregate/common.rs#L90-L109)
 with two unsigned Boolean multipliers, one for each permutation side.
 Both versions below used this experimental arithmetic. The prototype
-is unpublished. The [checkpoint](recursion-components.md) still uses
-the original degree calculation.
+is unpublished. The [current count check](recursion-components.md#changes-to-the-recursive-programs)
+keeps per-bit field products and uses narrower results.
 
 The prototype adapted the equal-width multiplier in
 [src/dsl/build/helpers/multiply.rs:28-47](https://github.com/morgana-gpt/zoltraak/blob/ecb5e01d44afbb9529569e5bae1dedd040248724/src/dsl/build/helpers/multiply.rs#L28-L47)
@@ -267,10 +267,11 @@ and has the same projected fold work. Both scopes remain in place.
    construction still emit the original decomposition. Six gave the
    smallest dictionary in a pilot sweep of widths three through eight.
 
-The [component report](recursion-components.md) shows the remaining costs.
-The largest self-recursive component is now the wide base batch of WHIR
-with 14,961 operations. Several WHIR components share definitions, so
-summing those component counts would overstate their cost to the key.
+In that build the largest self-recursive component was the wide base
+batch of WHIR with 14,961 operations. The [current component report](recursion-components.md#changes-to-the-recursive-programs)
+shows how normalizing each query coordinate reduced that count. Several
+WHIR components share definitions, so summing their operation counts
+would overstate their cost to the key.
 
 ### Effect on folding and proof time
 
