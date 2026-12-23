@@ -1171,6 +1171,13 @@ even across components. Only repetitions aligned to the chosen subdivision
 are discovered. The final pass folds single-use automatic sums into their
 parents while retaining scope boundaries, image roots and field multipliers.
 
+For a 64-bit field multiplier, the recursive builder groups basis powers
+into six-bit windows. Once two constants share a window at the same
+position, its partial sum can be stored once. A window used only once
+is inlined. The flat and scoped builders keep each multiplier as one sum.
+See [src/dsl/build/vspark/subdivide.rs:7-40](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/dsl/build/vspark/subdivide.rs#L7-L40)
+and the [measurements](../../docs/benchmarks/recursive-dsl.md#v-spark-description-size).
+
 After affine extraction, compare three descriptions of the same physical
 layout with `built.lower_vspark_flat()`, `built.lower_vspark_scoped()` and
 `built.lower_vspark()`. The first places leaves directly, the second follows

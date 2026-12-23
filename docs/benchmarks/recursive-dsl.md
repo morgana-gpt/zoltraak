@@ -1,5 +1,136 @@
 # Fixed and self-recursive XMSS roots on the affine DSL
 
+## V-SPARK description size
+
+The self-recursive key uses **91,713 V-SPARK operations**, down 65.8%
+from 268,337. The fixed root went from 153,992 to 75,058. A smaller
+description had little effect on the fold prover.
+
+### Why scopes increased the XMSS count
+
+The comparison varies the scopes on WOTS groups and absorption blocks.
+The two-level Merkle loop stays scoped. Each WOTS group call occupies 1,339 bits
+including its tag, arguments and results. Consecutive calls therefore start
+at different bit offsets within a 64-bit word. A scope groups witness
+allocations and also splits the output at the exact tuple boundary.
+The resulting submatrices need matching dimensions and relative offsets
+to share a definition. Repetition in the source alone cannot guarantee that.
+
+| Additional scopes | Binary coordinates | Placements | Total operations | Point products |
+|:--|--:|--:|--:|--:|
+| None | 2,900 | 934 | 3,835 | 5,314 |
+| WOTS | 3,141 | 1,119 | 4,261 | 5,380 |
+| Absorption | 2,940 | 1,064 | 4,005 | 5,276 |
+| Both | 3,165 | 1,038 | 4,204 | 4,962 |
+
+Each dictionary also contains one basis multiplier. Point products
+exclude equality table construction. With both scopes the entry
+component’s outgoing call map grew from 1,917 to 2,342 operations.
+Inlining single-use scope nodes in a diagnostic build saved only 73 of
+the 369 extra operations.
+The scoped program needs fewer products in the prepared point evaluator
+and has the same projected fold work. Both scopes remain in place.
+
+### What reduced the recursive programs
+
+1. Split equality tables from the most significant coordinate down,
+   emitting each pair of children in increasing index order. A whole
+   interval below a prefix sums to the parent. The 94 count flags in
+   the self-recursive child header previously used 4,900 affine terms
+   in total, up to 64 for one flag. Now they use 365, at most seven
+   per flag. Applying a flag to several constant tuple fields amplified
+   the earlier cost. The header fell from 111,549 to 8,737 operations.
+2. For each comparison n > 2ⁱ, share the ORs of the lower and higher bits.
+   Any higher bit suffices. If bit i is set, at least one lower bit must
+   also be set to make the comparison strict. De Morgan's law keeps each
+   OR affine in one AND result. The self-recursive program now uses
+   1,951 fewer Boolean targets and 1,845 fewer witness bits in the sum
+   of static component sizes.
+3. Group powers in field multiplications into six-bit windows. Different
+   constants can reuse the same partial sum. The recursive builder inlines
+   single-use partial sums and keeps complete multipliers. Flat and scoped
+   construction still emit the original decomposition. Six gave the
+   smallest dictionary in a pilot sweep of widths three through eight.
+
+The [component report](recursion-components.md) shows the remaining costs.
+The largest self-recursive component is now the wide base batch of WHIR
+with 14,961 operations. Several WHIR components share definitions, so
+summing those component counts would overstate their cost to the key.
+
+### Effect on folding and proof time
+
+At key construction the prover compiles the graph into forward and
+transpose products for folding. Many different descriptions give the same packed
+word operations. The comparison below counts the shared definitions
+once in the dictionary and the live entries separately in the product
+plan. The size estimate uses in-memory static declarations on this
+64-bit target. Proof lengths and the key hash input have different layouts.
+
+| Self-recursion | Previous | Combined |
+|:--|--:|--:|
+| Binary coordinates | 195,557 | 37,664 |
+| Basis multipliers | 64 | 64 |
+| Placements | 72,716 | 53,985 |
+| Estimated static dictionary bytes | 2,600,258 | 1,839,648 |
+| Point evaluator products excluding tables | 163,271 | 142,954 |
+| Fresh evaluator products excluding tables | 181,351 | 161,460 |
+| Live rows | 81,530 | 80,075 |
+| Live columns | 2,829,675 | 2,827,830 |
+| Unit copies | 406,790 | 332,197 |
+| Weighted entries | 3,335,232 | 3,317,565 |
+| Packed spans | 40,198 | 40,293 |
+
+The selector changes reduce the number of distinct coefficients and the
+work of the point evaluator. Sharing partial multipliers further shrinks
+the dictionary. The fold still processes almost all the same columns
+and weighted entries. The isolated measurements reflect this.
+
+| Root | Program | V-SPARK ops | Leaf ms | Root ms | Paired ms | Paired A / B ms | Fold A / B ms | Root verify ms |
+|:--|:--|--:|--:|--:|--:|--:|--:|--:|
+| Self | Previous | 268,337 | 390.8 | 642.2 | 1,032.8 | 1,036.2 / 1,030.1 | 82.06 / 83.35 | 55.5 |
+| Self | Selectors only | 110,559 | 394.5 | 632.4 | 1,026.9 | 1,035.0 / 1,023.0 | 82.58 / 82.48 | 50.6 |
+| Self | Selectors and sharing | 91,713 | 391.6 | 633.0 | 1,025.5 | 1,025.2 / 1,026.4 | 82.10 / 81.67 | 50.5 |
+| Fixed | Previous | 153,992 | 389.1 | 496.8 | 883.7 | 888.1 / 880.5 | 5.92 / 5.89 | 42.9 |
+| Fixed | Selectors and sharing | 75,058 | 379.9 | 487.5 | 867.8 | 865.9 / 868.6 | 5.91 / 5.89 | 41.8 |
+
+The self-recursive paired median improved by 0.7%. The two blocks show
+little evidence for a separate timing benefit from sharing multipliers.
+Fixed-root timings also include a faster leaf in this sample, even though
+the standalone XMSS description and proof were unchanged. Treat the
+timings as observations on this server.
+
+The key digest binds the dictionary and changed with these graphs.
+The new self-recursive leaf and root proofs were 215,145 and 270,817 bytes,
+respectively, compared with 214,281 and 270,977 bytes before. For the
+fixed topology the leaf stayed at 210,233 bytes and the root grew from
+307,057 to 308,049. The fixed root and all leaves stayed at log 24.
+The self-recursive root stayed at log 25.
+
+Use the [benchmark setup](#reproduction) with 24 workers, five trials
+per process and `RECURSION_STATS=1`. Block A ran the three self-recursion
+versions first, then both fixed versions, in table order. Block B reversed
+all five runs. Each paired time is the median of ten individual sums.
+Each fold number is the median of nine replays on the verified warmup
+children. Verification and replays are outside the paired timer.
+All 50 measured pairs verified on the same ordered 20,800 signatures.
+The leaf and root rates were 1/4 and 1/2, respectively.
+
+To repeat the timing comparison, build the revisions linked for the
+previous program in [src/programs/aggregate/field.rs:376-394](https://github.com/morgana-gpt/zoltraak/blob/883cd7aa83a04e5e716a5e0bca815299434d117e/src/programs/aggregate/field.rs#L376-L394),
+selectors alone in [src/programs/aggregate/field.rs:376-422](https://github.com/morgana-gpt/zoltraak/blob/5dc1dcc2d92c5101dd20428c0276eb1dfa3363b4/src/programs/aggregate/field.rs#L376-L422),
+and both changes in [src/dsl/build/vspark/subdivide.rs:7-40](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/dsl/build/vspark/subdivide.rs#L7-L40).
+The count flags are used in [src/programs/aggregate/header.rs:169-182](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/programs/aggregate/header.rs#L169-L182).
+The fold uses the products compiled in [src/verifier/vspark/products.rs:146-237](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/verifier/vspark/products.rs#L146-L237).
+
+To reproduce the XMSS scope comparison, vary the scope attributes on
+[examples/xmss/program/src/lib.rs:90-102](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/examples/xmss/program/src/lib.rs#L90-L102)
+and [examples/xmss/program/src/lib.rs:245-249](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/examples/xmss/program/src/lib.rs#L245-L249).
+Regenerate the XMSS witness crates for each combination.
+The split is visible in [src/dsl/build/vspark/hierarchy.rs:118-141](https://github.com/morgana-gpt/zoltraak/blob/0f48c38da0aec69c5f3cf71ead87305557106c7c/src/dsl/build/vspark/hierarchy.rs#L118-L141).
+The pilot switches and detailed product counters were local diagnostics.
+The published benchmark runners report program sizes, proof times and
+the isolated fold.
+
 ## XMSS loop unrolling
 
 Use **two Merkle levels per call**. The 32-level path now takes 15 calls
@@ -60,12 +191,12 @@ check while retaining every Keccak challenge.
 | V-SPARK operations per program | 5,297 | 4,204 | 4,487 |
 
 The per-signature rows weight component sizes by the first leaf's
-execution counts and divide by 1,300. See the [full component reports](recursion-components.md).
+execution counts and divide by 1,300. See the [XMSS component report](recursion-components.md#xmss).
 The two-level program cuts witness bits by 4.0% and I/O by 7.8%.
 The Boolean target count increases by 7.3% because the loop now has
 to check the height and dispatch.
 
-The extra scopes deserve a separate check. A two-level pilot with scopes
+The [scope comparison](#why-scopes-increased-the-xmss-count) isolates the extra operations. A two-level pilot with scopes
 only on Merkle steps needed 3,835 V-SPARK operations. Giving each WOTS
 group and absorption block a scope raised that to 4,204, with identical
 witness, I/O and target counts. Those scopes make the iteration boundaries
