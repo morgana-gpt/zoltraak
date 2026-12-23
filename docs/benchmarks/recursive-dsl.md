@@ -175,6 +175,46 @@ for the score and [examples/common/fold.rs:5-31](https://github.com/morgana-gpt/
 Tests check both directions against explicit sparse multiplication in
 [tests/sparse.rs:412-459](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/tests/sparse.rs#L412-L459) and byte-for-byte fold proof identity in [tests/sparse.rs:354-364](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/tests/sparse.rs#L354-L364).
 
+## Scoping the Boolean multiplier in the count component
+
+A local experiment replaced the per-bit field products in
+[src/programs/aggregate/common.rs:90-109](https://github.com/morgana-gpt/zoltraak/blob/ecb5e01d44afbb9529569e5bae1dedd040248724/src/programs/aggregate/common.rs#L90-L109)
+with two unsigned Boolean multipliers, one for each permutation side.
+Both versions below used this experimental arithmetic. The prototype
+is unpublished. The [checkpoint](recursion-components.md) still uses
+the original degree calculation.
+
+The prototype adapted the equal-width multiplier in
+[src/dsl/build/helpers/multiply.rs:28-47](https://github.com/morgana-gpt/zoltraak/blob/ecb5e01d44afbb9529569e5bae1dedd040248724/src/dsl/build/helpers/multiply.rs#L28-L47)
+to a 25-bit count and a 10-bit (self) or 6-bit (fixed) slot count.
+The scoped version put the product, partial rows, intermediate states
+and carry checks in one scope per multiplication. The addition into
+each running total stayed outside. See
+[dsl-macros/src/lib.rs:81-101](https://github.com/morgana-gpt/zoltraak/blob/ecb5e01d44afbb9529569e5bae1dedd040248724/dsl-macros/src/lib.rs#L81-L101)
+for how a helper invocation groups allocations.
+
+| Topology | Multiplier | Count V-SPARK ops | Program V-SPARK ops | Root ms | Paired ms |
+|:--|:--|--:|--:|--:|--:|
+| Self | Unscoped | 3,915 | 94,767 | 589.5 | 980.0 |
+| Self | Scoped | 3,568 | 94,418 | 587.4 | 982.3 |
+| Fixed | Unscoped | 2,407 | 76,709 | 490.4 | 875.1 |
+| Fixed | Scoped | 2,267 | 76,568 | 490.0 | 869.2 |
+
+The count component shrank by 8.9% and 5.8% respectively in V-SPARK
+operations. The full descriptions shrank by 0.37% and 0.18%. All
+component witness widths, I/O widths and target counts stayed the same.
+The self-recursive count component used 1,732 witness bits and 1,549
+Boolean targets. Fixed used 1,268 bits and 1,141 Boolean targets. Both
+used zero field targets.
+
+All 30 timed pairs verified on the [matched workload](#reproduction).
+Each process used 24 workers, one warmup and five measured pairs. Self
+ran unscoped, scoped, scoped, unscoped. Fixed ran scoped, then unscoped.
+The paired column takes the median of individual leaf and root sums.
+There was no clear timing gain. The self-recursive verifying key changed
+with the layout. The resulting Merkle paths required 21 more hashes
+in the scoped run, even with the same signed messages.
+
 ## V-SPARK description size
 
 The self-recursive key uses **91,713 V-SPARK operations**, down 65.8%
