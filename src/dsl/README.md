@@ -217,7 +217,7 @@ target and appears in the constrained tuple. WG1 checks lane widths
 against the selected component. Each target must have one agreed tuple
 encoding across the program.
 
-Using `call_sync` or `invoke_sync` selects direct Rust calls for the
+Using `call_sync`, `invoke_sync` or `finish_loop` selects direct Rust calls for the
 whole program. Each child records its inputs and stateful advice before
 its parent completes. Stateful advice takes `&mut State`. Keep nesting
 bounded by the Rust stack and parallelize independent roots in the
@@ -255,6 +255,55 @@ retains record capacity and passing `Some(previous_witness)` to
 `write_groups` reuses each image whose word count still matches.
 Every call runs again and every output word is overwritten.
 
+### Post-test loops
+
+A loop is a component. Its authenticated arguments hold the context for
+one iteration. End the body with `finish_loop(again, next, (target, args))`
+in place of `wtns_return([])`. The body runs once before testing `again`.
+
+- If `again` is one, execute the same component with `next`. Its lane count and
+  widths must match the context exactly.
+- If `again` is zero, call `target` once with `args`. This call can have a different
+  arity and different widths. Both paths pass values forward as arguments
+  and have no return lanes.
+
+For example, start the following component with a 16-bit word and a
+five-bit count of zero. It counts trailing ones and passes the count to
+`done`. Even an all-ones input reaches a zero low bit after 16 shifts.
+
+```rust,ignore
+use rcs::dsl::build::{helpers::checked_add, primitives::{shift_down, split}, *};
+
+#[component(wtns_inputs = [16, 5])]
+fn step(b: &mut Builder) {
+    let x = b.wtns_input(0);
+    let count = b.wtns_input(1);
+    let (again, _) = b.apply(split, (x, 1));
+    let shifted = b.apply(shift_down, (x, 1));
+    let one = b.constant(5, &[1]);
+    let next = checked_add(b, count, one);
+    b.finish_loop(again, &[shifted, next], (id!(done), &[count]));
+}
+
+#[component(wtns_inputs = [5])]
+fn done(b: &mut Builder) {
+    b.wtns_return([]);
+}
+```
+
+WG1 records each step and reuses the same stack frame for the next iteration.
+The exit goes through the ordinary dispatcher with its native argument widths.
+Choose a condition that eventually clears. WG1 imposes no iteration limit.
+
+The circuit encodes each complete call according to `CallConvention`, extends
+the shorter tuple with high zeros, and selects one outgoing tuple. This
+preserves the position of a tag even when it follows a variable-length
+payload. A custom convention must distinguish valid calls after padding.
+The loop uses one component instance per step. Its context includes any
+captured values that the next step needs.
+
+See [src/dsl/build/sequential.rs:56-89](https://github.com/morgana-gpt/zoltraak/blob/2a58da187c9c4b87fb83b7ecaecf54234e8fbad0/src/dsl/build/sequential.rs#L56-L89) and the generated witness test in [tests/wg1/check_loops.rs:13-53](https://github.com/morgana-gpt/zoltraak/blob/2a58da187c9c4b87fb83b7ecaecf54234e8fbad0/tests/wg1/check_loops.rs#L13-L53).
+
 ## Custom components
 
 Register [`custom::keccak`](build/custom.rs) and call
@@ -273,6 +322,17 @@ the only supported kind.
 The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
 affine extraction, call `Verifier::vspark`, pack WG2 frames with `pack_wg2`
 and pass all nine buffers to `Verifier::prove_wg2` for RS64.
+
+## Bit selection
+
+Use `helpers::select(b, flag, yes, no)` for two equal-width values and a
+one-bit affine flag. It returns `yes` for one and `no` for zero. Identical
+handles, constant flags and pairs of literal values need no product row.
+Other selections use one Boolean product per bit.
+
+Use `helpers::conditional_swap(b, flag, x, y)` when both outputs are needed.
+A single masked difference updates both words. This keeps the product
+cost of a swap between two variable words equal to one selection. See [src/dsl/build/helpers/select.rs:23-74](https://github.com/morgana-gpt/zoltraak/blob/2a58da187c9c4b87fb83b7ecaecf54234e8fbad0/src/dsl/build/helpers/select.rs#L23-L74).
 
 ## Unsigned arithmetic
 
