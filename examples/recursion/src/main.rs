@@ -90,7 +90,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             return Err("not enough signer records".into());
         }
         rows.truncate(count);
-        // Match the canonical within-leaf order of the historical driver.
+        // Use the same within-leaf ordering as the fixed root.
         for leaf in rows.chunks_mut(size) {
             leaf.sort_by_key(|(c, _)| {
                 (

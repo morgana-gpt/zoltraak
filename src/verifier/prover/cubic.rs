@@ -9,32 +9,29 @@ pub(super) struct Row {
     pub index: usize,
     pub values: Vec<Abc>,
 }
-pub(super) struct Weight {
-    pub scale: F128,
-    pub axes: [Vec<F128>; 4],
-}
+/// Instance, component and local row axes, in sumcheck order.
 pub(super) struct Cubic {
-    widths: [usize; 4],
+    widths: [usize; 3],
     axis: usize,
-    pub rows: Vec<Row>,
-    weights: Vec<Weight>,
-    kappa: F128,
+    rows: Vec<Row>,
+    weights: [Vec<F128>; 3],
+    scale: F128,
 }
 impl Cubic {
-    pub fn new(widths: [usize; 4], rows: Vec<Row>, weights: Vec<Weight>, kappa: F128) -> Self {
+    pub fn new(widths: [usize; 3], rows: Vec<Row>, weights: [Vec<F128>; 3]) -> Self {
         Self {
             widths,
             axis: 0,
             rows,
             weights,
-            kappa,
+            scale: F128::ONE,
         }
     }
-    fn tail(&self, w: &Weight, mut index: usize) -> F128 {
-        let mut v = w.scale;
-        for d in self.axis + 1..4 {
+    fn tail(&self, mut index: usize) -> F128 {
+        let mut v = self.scale;
+        for d in self.axis + 1..self.widths.len() {
             let len = 1 << self.widths[d];
-            v *= w.axes[d][index & (len - 1)];
+            v *= self.weights[d][index & (len - 1)];
             index >>= self.widths[d];
         }
         v
@@ -59,12 +56,9 @@ impl Cubic {
             || [F128::ZERO; 4],
             |(), out, i| {
                 let (index, start, values) = jobs[i];
-                for w in &self.weights {
-                    let scale = self.tail(w, index);
-                    if scale == F128::ZERO {
-                        continue;
-                    }
-                    let msg = weighted_round_part(values, &w.axes[self.axis][start..], self.kappa);
+                let scale = self.tail(index);
+                if scale != F128::ZERO {
+                    let msg = weighted_round_part(values, &self.weights[self.axis][start..]);
                     for j in 0..4 {
                         out[j] += scale * msg[j];
                     }
@@ -90,18 +84,11 @@ impl Cubic {
                 row.values.truncate(n);
             }
         });
-        for w in &mut self.weights {
-            poly::fold(&mut w.axes[self.axis], r);
-        }
+        poly::fold(&mut self.weights[self.axis], r);
     }
     pub fn next(&mut self) {
-        for w in &mut self.weights {
-            w.scale *= w.axes[self.axis][0];
-        }
+        self.scale *= self.weights[self.axis][0];
         self.axis += 1;
-        if self.axis == 4 {
-            return;
-        }
         let b = self.widths[self.axis];
         let mut groups = BTreeMap::<usize, Vec<Abc>>::new();
         for row in self.rows.drain(..) {
@@ -122,10 +109,9 @@ impl Cubic {
     }
 }
 
-/// Sum w(X) (A(X) B(X) + kappa C(X)) over pairs, with zero extension.
-fn weighted_round_part(values: &[Abc], weights: &[F128], kappa: F128) -> [F128; 4] {
+/// Sum w(X) (A(X) B(X) + C(X)) over pairs, with zero extension.
+fn weighted_round_part(values: &[Abc], weights: &[F128]) -> [F128; 4] {
     let mut h = [F128::ZERO; 4];
-    let plain = kappa == F128::ONE;
     let zero = F128::ZERO;
     for j in 0..values.len().min(weights.len()).div_ceil(2) {
         let lo = values[2 * j];
@@ -133,7 +119,6 @@ fn weighted_round_part(values: &[Abc], weights: &[F128], kappa: F128) -> [F128; 
         let w0 = weights[2 * j];
         let w = (w0, w0 + weights.get(2 * j + 1).copied().unwrap_or(zero));
         let [a, b, c] = std::array::from_fn(|k| (lo[k], lo[k] + hi[k]));
-        let c = if plain { c } else { (kappa * c.0, kappa * c.1) };
         let (low, high) = (a.0 * b.0, a.1 * b.1);
         let p = [
             low + c.0,

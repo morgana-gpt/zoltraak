@@ -28,16 +28,7 @@ pub trait Vector: Copy {
     /// # Safety
     /// `p` is valid for reading `2 * N` words.
     unsafe fn load(p: *const u64) -> Self;
-    /// # Safety
-    /// `p` is valid for writing `2 * N` words.
-    unsafe fn store(p: *mut u64, v: Self);
-    /// `2 * N` packs, a word each.
-    ///
-    /// # Safety
-    /// `p` is valid for reading `2 * N` packs.
-    unsafe fn load_packs(p: *const u32) -> Self;
     fn zero() -> Self;
-    fn splat(x: u64) -> Self;
     fn xor(self, other: Self) -> Self;
     /// In each lane, the product of the words `IMM` picks, as `_mm_clmulepi64_si128` does.
     fn clmul<const IMM: i32>(self, other: Self) -> Self;
@@ -56,20 +47,8 @@ impl Vector for __m128i {
         unsafe { _mm_loadu_si128(p.cast()) }
     }
     #[inline(always)]
-    unsafe fn store(p: *mut u64, v: Self) {
-        unsafe { _mm_storeu_si128(p.cast(), v) }
-    }
-    #[inline(always)]
-    unsafe fn load_packs(p: *const u32) -> Self {
-        unsafe { _mm_cvtepu32_epi64(_mm_loadl_epi64(p.cast())) }
-    }
-    #[inline(always)]
     fn zero() -> Self {
         unsafe { _mm_setzero_si128() }
-    }
-    #[inline(always)]
-    fn splat(x: u64) -> Self {
-        unsafe { _mm_set1_epi64x(x as i64) }
     }
     #[inline(always)]
     fn xor(self, other: Self) -> Self {
@@ -102,20 +81,8 @@ impl Vector for __m256i {
         unsafe { _mm256_loadu_si256(p.cast()) }
     }
     #[inline(always)]
-    unsafe fn store(p: *mut u64, v: Self) {
-        unsafe { _mm256_storeu_si256(p.cast(), v) }
-    }
-    #[inline(always)]
-    unsafe fn load_packs(p: *const u32) -> Self {
-        unsafe { _mm256_cvtepu32_epi64(_mm_loadu_si128(p.cast())) }
-    }
-    #[inline(always)]
     fn zero() -> Self {
         unsafe { _mm256_setzero_si256() }
-    }
-    #[inline(always)]
-    fn splat(x: u64) -> Self {
-        unsafe { _mm256_set1_epi64x(x as i64) }
     }
     #[inline(always)]
     fn xor(self, other: Self) -> Self {
@@ -147,20 +114,8 @@ impl Vector for __m512i {
         unsafe { _mm512_loadu_si512(p.cast()) }
     }
     #[inline(always)]
-    unsafe fn store(p: *mut u64, v: Self) {
-        unsafe { _mm512_storeu_si512(p.cast(), v) }
-    }
-    #[inline(always)]
-    unsafe fn load_packs(p: *const u32) -> Self {
-        unsafe { _mm512_cvtepu32_epi64(_mm256_loadu_si256(p.cast())) }
-    }
-    #[inline(always)]
     fn zero() -> Self {
         unsafe { _mm512_setzero_si512() }
-    }
-    #[inline(always)]
-    fn splat(x: u64) -> Self {
-        unsafe { _mm512_set1_epi64(x as i64) }
     }
     #[inline(always)]
     fn xor(self, other: Self) -> Self {

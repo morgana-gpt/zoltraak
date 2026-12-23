@@ -5,13 +5,14 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
+/// The serialized program profile and verifying key both identify the
+/// Boolean encoding. The packed prover and verifier have one schedule.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[repr(u8)]
 pub enum BooleanBackend {
-    Ordinary,
-    Rmfe16,
     /// Reed–Solomon packing across adjacent Boolean rows of each instance.
     /// Keccak retains its own RMFE projection and round schedule.
-    Rs64Component,
+    Rs64Component = 2,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Profile {
@@ -127,7 +128,7 @@ impl Program {
                 && p.chunk_bits > 0
                 && self.input_bits <= p.x_max
                 && self.output_bits <= p.x_max
-                && (p.boolean != BooleanBackend::Rs64Component || self.output_bits >= 6)
+                && self.output_bits >= super::rs64::LOW as u8
                 && self.z() <= usize::from(p.z_max),
             "tiled profile widths",
         )?;
@@ -262,8 +263,7 @@ impl<'a> Shape<'a> {
         let stack = usize::from(h.word_bits).max(leanvm_verifier::MIN_STACKED_LOG);
         leanvm_verifier::derive_config(stack, st.log_inv_rate as usize)?;
         ensure(
-            h.instance_bits <= program.profile.y_max
-                && (program.profile.boolean != BooleanBackend::Rmfe16 || y >= 4),
+            h.instance_bits <= program.profile.y_max,
             "tiled instance width",
         )?;
         ensure(

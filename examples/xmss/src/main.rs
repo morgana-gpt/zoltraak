@@ -1,65 +1,22 @@
-//! Produce comparable per-trial timings. A row is printed only after the fresh
-//! proof verifies. Trial zero warms the process and is excluded from medians.
+//! Reuse witness buffers and report each RS64 proof after verification.
+//! Trial zero warms the process.
 use rcs::{
     Result, Verifier,
-    verifier::{BooleanBackend, Profile, pack_wg2},
+    verifier::{Profile, pack_wg2},
 };
 use std::time::Instant;
-use xmss::{Input, WitnessGenerator, fixture, statement, verifier, witness};
+use xmss::{Input, WitnessGenerator, fixture, statement, verifier};
 
-struct Case {
-    key: Verifier,
-    mode: Mode,
-}
-
-enum Mode {
-    Fresh,
-    Reuse(Box<WitnessGenerator>),
-}
-
-impl Mode {
-    fn name(&self) -> &'static str {
-        match self {
-            Self::Fresh => "xmss",
-            Self::Reuse(_) => "xmss-reuse",
-        }
-    }
-}
-
-fn cases() -> Result<Vec<Case>> {
-    use BooleanBackend::*;
-    let mut cases = Vec::new();
-    for boolean in [Rs64Component, Rmfe16] {
-        let profile = Profile {
-            boolean,
-            ..Profile::default()
-        };
-        cases.push(Case {
-            key: verifier(profile)?,
-            mode: Mode::Fresh,
-        });
-        if boolean == Rs64Component && std::env::var("XMSS_REUSE").as_deref() == Ok("1") {
-            cases.push(Case {
-                key: verifier(profile)?,
-                mode: Mode::Reuse(Box::default()),
-            });
-        }
-    }
-    Ok(cases)
-}
-
-fn run(case: &mut Case, inputs: &[Input], threads: usize, trial: usize) -> Result<()> {
+fn run(
+    key: &Verifier,
+    generator: &mut WitnessGenerator,
+    inputs: &[Input],
+    threads: usize,
+    trial: usize,
+) -> Result<()> {
     let start = Instant::now();
-    let key = &case.key;
     let p = key.program();
-    let fresh;
-    let w = match &mut case.mode {
-        Mode::Reuse(g) => g.generate(inputs, threads),
-        Mode::Fresh => {
-            fresh = witness(inputs, threads);
-            &fresh
-        }
-    };
+    let w = generator.generate(inputs, threads);
     let counts = w.components.map(|c| u32::try_from(c.count).unwrap());
     let st = statement(inputs.iter().map(|(c, _)| c.clone()), counts.to_vec());
     let generated = Instant::now();
@@ -70,11 +27,7 @@ fn run(case: &mut Case, inputs: &[Input], threads: usize, trial: usize) -> Resul
         100 * inputs.len()
     );
     let len = words.len();
-    let proof = if p.profile.boolean == BooleanBackend::Rs64Component {
-        key.prove_wg2(&st, &h, words, xmss::images(w))?
-    } else {
-        key.prove_owned(&st, &h, words)?
-    };
+    let proof = key.prove_wg2(&st, &h, words, xmss::images(w))?;
     let proved = Instant::now();
     let tensor = key.verify_core(&st, &h, &proof)?;
     let reduced = Instant::now();
@@ -82,8 +35,7 @@ fn run(case: &mut Case, inputs: &[Input], threads: usize, trial: usize) -> Resul
     let verified = Instant::now();
     let ms = |end: Instant, begin| end.duration_since(begin).as_secs_f64() * 1000.;
     println!(
-        "{},{:?},{},{},{},{},{},{},{},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}",
-        case.mode.name(),
+        "xmss,{:?},{},{},{},{},{},{},{},{},{:.3},{:.3},{:.3},{:.3},{:.3},{:.3}",
         p.profile.boolean,
         inputs.len(),
         threads,
@@ -131,7 +83,8 @@ fn main() -> Result<()> {
         );
     }
     parallel::set_num_threads(threads);
-    let mut cases = cases()?;
+    let key = verifier(Profile::default())?;
+    let mut generator = WitnessGenerator::default();
     println!(
         "dsl,backend,signatures,threads,trial,words,tiles,entries,instances,proof_bytes,witness_ms,pack_ms,prove_ms,total_ms,verify_ms,tensor_ms"
     );
@@ -145,10 +98,7 @@ fn main() -> Result<()> {
             fixture = fixture::batch_from(1 + trial * n, n);
             &fixture[..]
         };
-        for case in &mut cases {
-            run(case, inputs, threads, trial)?;
-        }
-        cases.rotate_left(1);
+        run(&key, &mut generator, inputs, threads, trial)?;
     }
     Ok(())
 }

@@ -18,7 +18,6 @@ The following sources are under crates/experimental_prover/keccak_gkr/src
 in LeanVM unless another crate is identified.
 
   packed/clmul.rs              clmul.rs, vector-width carry-less products
-  packed/products.rs           kernels.rs, the Boolean A*B + embed(1)*C variant
   packed/products_gfni.rs      products_gfni.rs, the five-lane Keccak chi product
   packed/table_maps.rs         table_maps.rs, field-row lookups
   packed/groups.rs             prover.rs, grouped product sums and quad messages

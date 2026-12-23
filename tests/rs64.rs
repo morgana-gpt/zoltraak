@@ -1,5 +1,5 @@
 #![cfg(feature = "prover")]
-//! Check component packs on the same logical frames as the historical prover.
+//! Check component packing and the six low row coordinates required by RS64.
 #[path = "../examples/support/boolean.rs"]
 mod boolean;
 use rcs::{

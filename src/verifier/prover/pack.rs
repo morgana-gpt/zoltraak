@@ -285,9 +285,6 @@ fn pack(
             pack_bits(&mut dst[..live * n], n, |i, j| rows[y + i][lane + j]);
         }
     });
-    if program.profile.boolean == BooleanBackend::Rmfe16 {
-        ymax = ymax.max(4);
-    }
     Ok((
         Header {
             word_bits: word_bits as u8,

@@ -18,11 +18,7 @@ impl Program {
         let mut components = Vec::new();
         let mut tensor = Vec::new();
         let mut max_input = 0;
-        let mut max_output = if profile.boolean == BooleanBackend::Rs64Component {
-            64
-        } else {
-            0
-        };
+        let mut max_output = 1usize << rs64::LOW;
         for (id, c) in rcs.components.iter().enumerate() {
             let slots = [c.left.len() as u32, c.right.len() as u32];
             let keccak = c.is_keccak();

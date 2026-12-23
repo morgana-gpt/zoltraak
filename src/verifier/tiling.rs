@@ -1,5 +1,5 @@
 //! Admissible interval selectors and the compact-word to component copy matrix.
-use super::shape::{BooleanBackend, Program, Shape, Tile, offset};
+use super::shape::{Program, Shape, Tile, offset};
 use crate::{
     E,
     transcript::{ONE, eq_index, prefix_weight},
@@ -81,9 +81,7 @@ impl Program {
     /// instances, and a subword tile has no complete lane to preserve.
     pub(super) fn whole_word(&self, t: &Tile) -> bool {
         let component = &self.components[t.component as usize];
-        self.profile.boolean == BooleanBackend::Rs64Component
-            && !component.keccak
-            && t.local.free_bits >= 6
+        !component.keccak && t.local.free_bits >= 6
     }
 }
 

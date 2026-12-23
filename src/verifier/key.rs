@@ -1,6 +1,6 @@
 //! Keccak-256 over little-endian words, with a separate domain for each
 //! matrix encoding. The outer digest is shared by execution and folding.
-use super::{BooleanBackend, ProgramMatrix};
+use super::ProgramMatrix;
 use crate::Digest;
 
 pub(super) struct KeyHash(keccak256::Hasher);
@@ -32,11 +32,7 @@ pub(super) fn identity(matrix: &dyn ProgramMatrix) -> Digest {
         profile.y_max.into(),
         profile.z_max.into(),
         profile.chunk_bits.into(),
-        match profile.boolean {
-            BooleanBackend::Ordinary => 0,
-            BooleanBackend::Rmfe16 => 1,
-            BooleanBackend::Rs64Component => 2,
-        },
+        profile.boolean as u64,
         p.input_bits.into(),
         p.output_bits.into(),
         p.tuple_words.into(),

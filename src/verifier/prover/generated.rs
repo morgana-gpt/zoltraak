@@ -36,8 +36,7 @@ impl<'a> Wg2<'a> {
     fn append(self, s: &Shape, out: &mut Vec<Generated<'a>>) -> Result<()> {
         let program = s.program;
         shape::ensure(
-            program.profile.boolean == BooleanBackend::Rs64Component
-                && self.components.len() <= program.components.len() - out.len()
+            self.components.len() <= program.components.len() - out.len()
                 && self.tuple_bits.len() == self.components.len(),
             "WG2 requires a matching component-packed program",
         )?;

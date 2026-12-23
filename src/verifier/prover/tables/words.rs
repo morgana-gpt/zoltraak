@@ -58,10 +58,7 @@ pub(super) fn compile(program: &Program) -> Vec<Option<Plans>> {
     let mut groups: Vec<_> = program
         .components
         .iter()
-        .map(|c| {
-            let plain = program.profile.boolean == BooleanBackend::Rs64Component && !c.keccak;
-            plain.then(|| BTreeMap::<(usize, usize), Vec<_>>::new())
-        })
+        .map(|c| (!c.keccak).then(BTreeMap::<(usize, usize), Vec<_>>::new))
         .collect();
     for e in &program.tensor {
         let group = &mut groups[e.component as usize];
