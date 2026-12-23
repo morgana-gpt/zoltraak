@@ -23,13 +23,13 @@ pub(super) fn build(source: &mut Assembly, public: &[u64]) -> Partition {
     b.left
         .push(port(CURSOR, &[&w[..1], &[C(0), C(0)], &total, &w[1..5]]));
     b.left.push(port(OUTPUT, &[&total, &w[1..]]));
-    let root = source.add(b.finish(Some(ROOT), vec![]));
+    let root = source.add("partition.root", b.finish(Some(ROOT), vec![]));
 
     let mut b = Builder::new(4, 0);
     let neutral = public[5..].iter().copied().map(C).collect::<Vec<_>>();
     b.right
         .push(port(OUTPUT, &[&[C(0)], &wires(0, 4), &neutral]));
-    let base = source.add(b.finish(None, vec![]));
+    let base = source.add("partition.base", b.finish(None, vec![]));
     #[cfg(not(feature = "prover"))]
     let _ = (root, base);
     Partition {

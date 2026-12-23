@@ -458,10 +458,10 @@ impl Gate {
     pub fn build(p: &mut Assembly, l: Layout) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let root = p.add(gate(l));
-        let axis = p.add(axis());
-        let support = p.add(support(l));
-        let coord = p.add(coordinate());
+        let root = p.add("gate.root", gate(l));
+        let axis = p.add("gate.axis", axis());
+        let support = p.add("gate.support", support(l));
+        let coord = p.add("gate.coordinate", coordinate());
         #[cfg(not(feature = "prover"))]
         let _ = (root, axis, support, coord);
         Self {

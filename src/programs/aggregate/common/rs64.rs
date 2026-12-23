@@ -55,7 +55,7 @@ fn recursive_interpolation_matches_native_at_nodes_and_off_domain() {
     let (mut mu, bit) = interpolate(&mut b, &args[0], &args[1..]);
     mu.push(bit);
     let result = packed(&mut b, &mu);
-    let kernel = super::Assembly::default().add(b.finish(None, result));
+    let kernel = super::Assembly::default().add("test", b.finish(None, result));
     let values = std::array::from_fn::<_, MESSAGE, _>(|i| E::new(i as u64 + 3, 2 * i as u64 + 1));
     let challenges = bytes()[..2 * MESSAGE]
         .iter()
@@ -90,7 +90,7 @@ fn interpolation_rejects_a_consistent_claim_for_the_wrong_message() {
     let (_, claim) = interpolate(&mut b, &args[0], &args[1..=MESSAGE]);
     b.zero(claim.add(&args[MESSAGE + 1]));
     let mut assembly = super::Assembly::default();
-    let kernel = assembly.add(b.finish(None, vec![]));
+    let kernel = assembly.add("test", b.finish(None, vec![]));
     let program = assembly.finish();
     let component = &program.components[1];
     let z = E::new(17, 32); // Outside both domains, so every message weight is nonzero.

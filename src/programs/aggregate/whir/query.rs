@@ -252,7 +252,7 @@ mod tests {
                 power *= scalar(5);
             }
             for count in [1, GROUP] {
-                let kernel = Assembly::default().add(worker(kind, count));
+                let kernel = Assembly::default().add("test", worker(kind, count));
                 let mut state = vec![0, 1, 0, 0, 0, 0, 0];
                 for group in rows.chunks_exact(count) {
                     let (_, next) = kernel

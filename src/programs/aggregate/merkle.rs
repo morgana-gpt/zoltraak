@@ -173,9 +173,19 @@ pub(super) struct Rows {
 impl Rows {
     pub fn build(p: &mut Assembly) -> Self {
         assert_eq!(p.len(), BASE);
-        let rows = [true, false].map(|first| p.add(query(first)));
-        let branches = [1, 2, 3].map(|mask| p.add(branch(mask)));
-        let fork = p.add(fork());
+        let rows = [true, false].map(|first| {
+            p.add(
+                if first {
+                    "merkle.base"
+                } else {
+                    "merkle.extension"
+                },
+                query(first),
+            )
+        });
+        let branches = [("merkle.left", 1), ("merkle.right", 2), ("merkle.both", 3)]
+            .map(|(name, mask)| p.add(name, branch(mask)));
+        let fork = p.add("merkle.fork", fork());
         #[cfg(not(feature = "prover"))]
         let _ = (rows, branches, fork);
         Self {
@@ -247,7 +257,7 @@ mod tests {
     #[test]
     fn repeated_row_authentication_strictly_increases_rank_even_at_the_word_boundary() {
         let mut assembly = Assembly::default();
-        let kernel = assembly.add(fork());
+        let kernel = assembly.add("merkle.fork", fork());
         let program = assembly.finish();
         let declaration = program.components[1].declaration();
         for stamp in [0, 1, 31, u64::MAX / 2, 1 << 63, u64::MAX] {

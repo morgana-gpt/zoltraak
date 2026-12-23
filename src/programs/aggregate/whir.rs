@@ -370,22 +370,26 @@ impl Opening {
     pub fn build(p: &mut Assembly, rate: usize) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let plans: Vec<_> = [
-            root(),
-            level(false, rate),
-            level(true, rate),
-            samples(),
-            packet(rate),
-            batch(),
-        ]
-        .into_iter()
-        .chain(
-            query::Kind::ALL
-                .into_iter()
-                .flat_map(|kind| [1, query::GROUP].map(|n| query::worker(kind, n))),
-        )
-        .map(|d| p.add(d))
-        .collect();
+        let mut plans = vec![
+            p.add("whir.root", root()),
+            p.add("whir.base_level", level(false, rate)),
+            p.add("whir.extension_level", level(true, rate)),
+            p.add("whir.samples", samples()),
+            p.add("whir.packet", packet(rate)),
+            p.add("whir.batch", batch()),
+        ];
+        for kind in query::Kind::ALL {
+            let names = match kind {
+                query::Kind::Base => ["whir.base", "whir.base_batch"],
+                query::Kind::WideBase => ["whir.wide_base", "whir.wide_base_batch"],
+                query::Kind::Extension => ["whir.extension", "whir.extension_batch"],
+                query::Kind::WideExtension => ["whir.wide_extension", "whir.wide_extension_batch"],
+                query::Kind::Final => ["whir.final", "whir.final_batch"],
+            };
+            for (name, n) in names.into_iter().zip([1, query::GROUP]) {
+                plans.push(p.add(name, query::worker(kind, n)));
+            }
+        }
         #[cfg(not(feature = "prover"))]
         let _ = plans;
         Self {

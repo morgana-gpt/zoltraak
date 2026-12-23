@@ -24,6 +24,7 @@ mod products;
 pub struct VsparkMatrix {
     program: Program,
     digest: Digest,
+    sizes: super::ProgramStats,
     point: MatrixOpening,
     fresh: MatrixOpening,
     #[cfg(feature = "prover")]
@@ -69,10 +70,7 @@ fn windows<'a>(built: &BuiltProgram, p: &Program, maps: &'a ProgramMatrices) -> 
             if basis == 6 && !p.components[component].keccak {
                 // Physical tuple images are bit-tight. Each tensor slot
                 // starts on a separate power-of-two word boundary.
-                let side = &src.permutation[usize::from(image == Image::Right)];
-                for (slot, tuple) in side.tuples.iter().enumerate() {
-                    let start = side.layout.offset(tuple[0].location);
-                    let n: usize = tuple.iter().map(|t| t.location.bits).sum();
+                for (slot, (start, n)) in src.tuple_ranges(image).enumerate() {
                     add(start..start + n, slot << (p.words() + 6));
                 }
             } else {
@@ -86,7 +84,7 @@ fn windows<'a>(built: &BuiltProgram, p: &Program, maps: &'a ProgramMatrices) -> 
 impl VsparkMatrix {
     /// Choose 1..=16 equality bits per table independently of the proof profile.
     pub fn new(built: &BuiltProgram, profile: Profile, chunk: usize) -> Result<Self> {
-        let (program, mut maps) = built.lower_key(profile)?;
+        let (program, mut maps, sizes) = built.lower_key(profile)?;
         if let Some(i) = program.components.iter().position(|c| c.keccak) {
             maps.components[i].right = keccak_port(&mut maps.dictionary, i);
         }
@@ -94,6 +92,7 @@ impl VsparkMatrix {
         let d = &maps.dictionary;
         Ok(Self {
             digest: identity::digest(d, &w),
+            sizes: super::ProgramStats::new(sizes, &maps),
             point: expression(&program, d, &w, chunk, false)?,
             fresh: expression(&program, d, &w, chunk, true)?,
             #[cfg(feature = "prover")]
@@ -109,6 +108,9 @@ impl VsparkMatrix {
 impl ProgramMatrix for VsparkMatrix {
     fn program(&self) -> &Program {
         &self.program
+    }
+    fn program_stats(&self) -> Option<&super::ProgramStats> {
+        Some(&self.sizes)
     }
     fn matrix_digest(&self) -> Digest {
         self.digest

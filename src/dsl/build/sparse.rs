@@ -1,6 +1,6 @@
 //! Lower finalized affine maps to the verifier's sparse tensor.
 use super::{BuiltComponent, BuiltProgram, CustomComponent, Image, TargetUN, vspark};
-use crate::verifier::{Channel, Component, Entry, Profile, Program};
+use crate::verifier::{Channel, Component, ComponentStats, Entry, Profile, Program};
 use crate::{Error, Result};
 use std::collections::BTreeMap;
 
@@ -86,17 +86,59 @@ impl BuiltProgram {
         Ok(program)
     }
 
-    pub(crate) fn lower_key(&self, profile: Profile) -> Result<(Program, vspark::ProgramMatrices)> {
+    pub(crate) fn lower_key(
+        &self,
+        profile: Profile,
+    ) -> Result<(Program, vspark::ProgramMatrices, Vec<ComponentStats>)> {
         let mut program = self.sparse_layout(profile)?;
-        // Only the prover can request image reconstruction without WG2.
-        // Both builds check every sparse image against the completed graph.
-        let maps = if cfg!(feature = "prover") {
-            self.checked_recursive(tensor_writer(&mut program))?
-        } else {
-            self.checked_recursive(|_, _, _, _| {})?
+        let mut sizes: Vec<_> = self
+            .components
+            .iter()
+            .zip(&self.symbols)
+            .map(|(c, &name)| {
+                // Witness slots are independent variables, including a slot
+                // unused by all gates. Only the final allocation tail is padding.
+                let witness_bits = c
+                    .witnesses()
+                    .flat_map(|w| c.witness.parts(w.location))
+                    .map(|p| p.offset + p.bits)
+                    .max()
+                    .unwrap_or(0);
+                ComponentStats {
+                    name,
+                    witness_bits,
+                    ..Default::default()
+                }
+            })
+            .collect();
+        let maps = {
+            let mut emit = tensor_writer(&mut program);
+            self.checked_recursive(|id, c, image, map| {
+                let row = &mut sizes[id];
+                match image {
+                    Image::Boolean(_) => {
+                        row.boolean_targets = row
+                            .boolean_targets
+                            .max(map.live_bits(0, c.boolean.layout.bits))
+                    }
+                    Image::Field(_) => {
+                        row.field_targets = row
+                            .field_targets
+                            .max(map.live_bits(0, c.field.layout.bits).div_ceil(128))
+                    }
+                    Image::Left | Image::Right => {
+                        for (start, bits) in c.tuple_ranges(image) {
+                            row.io_bits += map.live_bits(start, bits);
+                        }
+                    }
+                }
+                if cfg!(feature = "prover") {
+                    emit(id, c, image, map);
+                }
+            })?
         };
         program.validate()?;
-        Ok((program, maps))
+        Ok((program, maps, sizes))
     }
 
     fn sparse_layout(&self, profile: Profile) -> Result<Program> {
@@ -141,6 +183,17 @@ fn tensor_writer(
     }
 }
 
+impl BuiltComponent {
+    // WG2 concatenates tuples bit-tight. Each verifier slot independently
+    // zero-extends the high end, including the last partial word.
+    pub(crate) fn tuple_ranges(&self, image: Image) -> impl Iterator<Item = (usize, usize)> + '_ {
+        let side = &self.permutation[usize::from(image == Image::Right)];
+        side.tuples
+            .iter()
+            .map(|tuple| (side.layout.offset(tuple[0].location), tuple_bits(tuple)))
+    }
+}
+
 fn emit_image(
     c: &BuiltComponent,
     image: Image,
@@ -174,12 +227,7 @@ fn emit_image(
             }
         }
         Image::Left | Image::Right => {
-            let side = &c.permutation[usize::from(image == Image::Right)];
-            for (slot, tuple) in side.tuples.iter().enumerate() {
-                // WG2 concatenates tuples bit-tight. Each verifier slot starts
-                // at a fresh word and implicitly zero-extends its last limb.
-                let start = side.layout.offset(tuple[0].location);
-                let bits = tuple_bits(tuple);
+            for (slot, (start, bits)) in c.tuple_ranges(image).enumerate() {
                 for i in 0..bits.div_ceil(64) {
                     row(
                         (slot << word_bits) + i,

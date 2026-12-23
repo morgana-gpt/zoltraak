@@ -216,21 +216,20 @@ impl Tiles {
     pub fn build(p: &mut Assembly, l: Layout) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let cs = [
-            root(),
-            query(l),
-            chunk(),
-            tree::node(Some(0)),
-            tree::node(Some(1)),
-            tree::node(Some(2)),
-            tree::node(Some(3)),
-            tree::node(None),
-            matches(Y, 4),
-            matches(l.x, 5),
-            tile::definition(l, tile::Kind::Bit),
-            tile::definition(l, tile::Kind::Keccak),
+        let kernels = vec![
+            p.add("tiling.root", root()),
+            p.add("tiling.query", query(l)),
+            p.add("tiling.chunk", chunk()),
+            p.add("tiling.tree0", tree::node(Some(0))),
+            p.add("tiling.tree1", tree::node(Some(1))),
+            p.add("tiling.tree2", tree::node(Some(2))),
+            p.add("tiling.tree3", tree::node(Some(3))),
+            p.add("tiling.tree", tree::node(None)),
+            p.add("tiling.match_y", matches(Y, 4)),
+            p.add("tiling.match_x", matches(l.x, 5)),
+            p.add("tiling.bit", tile::definition(l, tile::Kind::Bit)),
+            p.add("tiling.keccak", tile::definition(l, tile::Kind::Keccak)),
         ];
-        let kernels: Vec<_> = cs.into_iter().map(|d| p.add(d)).collect();
         #[cfg(not(feature = "prover"))]
         let _ = kernels;
         Self {

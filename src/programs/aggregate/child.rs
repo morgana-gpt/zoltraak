@@ -69,7 +69,7 @@ impl Intake {
     pub fn build(p: &mut Assembly, l: fold::Layout) -> Self {
         assert_eq!(p.len(), START);
 
-        let start = p.add(start(l));
+        let start = p.add("child.start", start(l));
 
         #[cfg(not(feature = "prover"))]
         let _ = start;

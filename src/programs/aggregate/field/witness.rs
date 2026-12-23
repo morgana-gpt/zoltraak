@@ -19,18 +19,21 @@ impl Assembly {
     pub fn idle(&mut self, tag: u64) {
         let mut b = super::Builder::new(1, 0);
         b.right.push(vec![super::C(tag)]);
-        self.add(b.finish(None, vec![]));
+        self.add("header.idle", b.finish(None, vec![]));
     }
-    pub fn from_program(program: BuiltProgram) -> Self {
+    pub fn from_program(mut program: BuiltProgram) -> Self {
+        // A new layout pass keeps only the linked DSL prefix.
+        program.symbols.truncate(program.components.len());
         Self { program }
     }
     pub fn len(&self) -> usize {
         self.program.components.len()
     }
-    pub fn add(&mut self, definition: Definition) -> Kernel {
+    pub fn add(&mut self, name: &'static str, definition: Definition) -> Kernel {
         if let Some(id) = definition.id {
             assert_eq!(self.len(), id);
         }
+        self.program.symbols.push(name);
         self.program.components.push(definition.component);
         Kernel(Arc::new(definition.plan))
     }
@@ -40,9 +43,6 @@ impl Assembly {
         } else {
             super::super::ENTRY as usize
         };
-        self.program
-            .symbols
-            .resize(self.program.components.len(), "recursive");
         self.program
     }
 }

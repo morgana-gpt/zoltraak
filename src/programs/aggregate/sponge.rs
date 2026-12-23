@@ -317,9 +317,12 @@ impl Prefix {
     pub fn build(p: &mut Assembly, max_y: usize) -> Self {
         assert_eq!(p.len(), OPEN);
 
-        let open = p.add(open(max_y));
-        let layer = p.add(layer(max_y));
-        let identity = p.add(Builder::new(25, 25).finish(Some(IDENTITY), wires(0, 25)));
+        let open = p.add("sponge.open", open(max_y));
+        let layer = p.add("sponge.layer", layer(max_y));
+        let identity = p.add(
+            "sponge.identity",
+            Builder::new(25, 25).finish(Some(IDENTITY), wires(0, 25)),
+        );
         #[cfg(not(feature = "prover"))]
         let _ = (open, layer, identity);
         Self {

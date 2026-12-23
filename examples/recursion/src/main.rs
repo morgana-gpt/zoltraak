@@ -7,35 +7,6 @@ use std::{error::Error, time::Instant};
 #[global_allocator]
 static ALLOCATOR: allocator::Jemalloc = allocator::Jemalloc;
 
-fn component_stats(
-    app: &AggregateProgram,
-    w: &recursion::Witness,
-    st: &rcs::Statement,
-    h: &rcs::verifier::Header,
-) {
-    let rate = st.log_inv_rate;
-    eprintln!("log_inv_rate id calls frame_words tiled_words left_slots right_slots");
-    for (i, c) in app.verifier.program().components.iter().enumerate() {
-        let slots = c.slots;
-        let count = st.counts[i];
-        if count == 0 {
-            continue;
-        }
-        let frame = w.prepared.execution_frames[i].first();
-        let width = frame.map_or_else(|| w.affine.components[i].stride.witness, Vec::len);
-        let used = h
-            .tiles
-            .iter()
-            .filter(|t| t.component as usize == i)
-            .map(|t| 1usize << (t.instance_bits + t.local.free_bits - 6))
-            .sum::<usize>();
-        eprintln!(
-            "{rate} {i} {count} {width} {used} {} {}",
-            slots[0], slots[1]
-        );
-    }
-}
-
 #[path = "../../common/fold.rs"]
 mod fold;
 
@@ -52,9 +23,6 @@ fn measure(
     let generated = Instant::now();
     let (st, mut h, words) = app.pack_prepared(claims, &w.prepared, w.images(), rate)?;
     h.word_bits = h.word_bits.max(minimum);
-    if trial == Some(0) && std::env::var_os("RECURSION_STATS").is_some() {
-        component_stats(app, &w, &st, &h);
-    }
     let packed = Instant::now();
     let len = words.len();
     let node = app.prove_packed(st, h, words, &w.prepared, w.images())?;
@@ -66,6 +34,12 @@ fn measure(
     let total = ms(start, proved);
     if let Some(t) = trial {
         let kind = if rate == 2 { "leaf" } else { "root" };
+        if t == 0 && std::env::var_os("RECURSION_STATS").is_some() {
+            eprint!(
+                "Self-recursion {kind} calls\n{}",
+                app.verifier.execution_stats(&node.statement.counts)?
+            );
+        }
         println!(
             "{t},{kind},{},{},{len},{},{},{},{:.3},{:.3},{:.3},{total:.3},{:.3}",
             claims.len(),
@@ -140,6 +114,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         p.input_bits,
         p.output_bits
     );
+    if std::env::var_os("RECURSION_STATS").is_some() {
+        eprint!("Self-recursion program\n{}", app.verifier.program_stats()?);
+    }
     for i in 1..fanout {
         let r = i * size..(i + 1) * size;
         staged.push(measure(&app, &claims[r.clone()], &signatures[r], 2, minimum, None)?.0);

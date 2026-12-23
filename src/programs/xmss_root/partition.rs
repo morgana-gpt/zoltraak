@@ -74,8 +74,17 @@ impl PublicRows {
     pub fn build(p: &mut Assembly) -> Self {
         assert_eq!(p.len(), ROW);
         Self {
-            row: p.add(row()),
-            blocks: [false, true].map(|last| p.add(block(last))),
+            row: p.add("partition.row", row()),
+            blocks: [false, true].map(|last| {
+                p.add(
+                    if last {
+                        "partition.last_block"
+                    } else {
+                        "partition.block"
+                    },
+                    block(last),
+                )
+            }),
         }
     }
     #[cfg(feature = "prover")]

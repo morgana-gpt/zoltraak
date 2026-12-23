@@ -35,5 +35,5 @@ pub(super) fn build(p: &mut Assembly, neutral: &MatrixPair) -> Kernel {
         b.left
             .push(port(fold::RECORD, &[&w[..1], &[C(kind as u64)], &digest]));
     }
-    p.add(b.finish(None, vec![]))
+    p.add("child.start", b.finish(None, vec![]))
 }

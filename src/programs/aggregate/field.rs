@@ -418,7 +418,7 @@ mod tests {
             assert!(flags.iter().all(|flag| b.bit(flag)));
             let outputs = flags.into_iter().map(|flag| b.base(flag)).collect();
             let mut assembly = Assembly::default();
-            let kernel = assembly.add(b.finish(None, outputs));
+            let kernel = assembly.add("test", b.finish(None, outputs));
             let program = assembly.finish();
             let component = &program.components[1];
             // One input word and at most one witness bit per selector.
@@ -450,7 +450,7 @@ mod tests {
         let terms = b.eq_table(&[bit, field]);
         let mut assembly = Assembly::default();
         let outputs = packed(&mut b, &terms);
-        let kernel = assembly.add(b.finish(None, outputs));
+        let kernel = assembly.add("test", b.finish(None, outputs));
         for i in [0, 1] {
             let (_, limbs) = kernel.run(&[i, 7, 11], &[], |_, _| unreachable!()).unwrap();
             let mut expected = [0; 8];
@@ -495,7 +495,7 @@ mod tests {
         let x = b.base(mask);
         b.right.push(port(11, &[&w]));
         b.left.push(port(13, &[&result, &[x]]));
-        let kernel = assembly.add(b.finish(None, vec![]));
+        let kernel = assembly.add("test", b.finish(None, vec![]));
         let program = assembly.finish();
         let plan = FrameImages::new(&program.components);
         let mut frames = vec![vec![vec![0; 50]], vec![]];

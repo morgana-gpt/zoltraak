@@ -37,6 +37,10 @@ pub trait ProgramMatrix: Matrix {
     /// Domain-separated commitment to the actual matrix description. The
     /// verifier binds the profile, dimensions and component layout separately.
     fn matrix_digest(&self) -> Digest;
+    /// Metadata retained by keys built from the component DSL.
+    fn program_stats(&self) -> Option<&super::ProgramStats> {
+        None
+    }
     /// Evaluate the channel and component weights of an unfolded proof.
     fn eval_fresh(&self, claim: &TemplateClaim) -> Result<E>;
 }

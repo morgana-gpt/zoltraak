@@ -293,17 +293,16 @@ impl Fold {
     pub fn build(p: &mut Assembly, layout: Layout) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let components = [
-            root(layout),
-            child(layout),
-            step(layout),
-            record(layout, 0),
-            record(layout, 1),
-            record(layout, 2),
-            record(layout, 3),
-            round(),
+        let kernels = vec![
+            p.add("fold.root", root(layout)),
+            p.add("fold.child", child(layout)),
+            p.add("fold.step", step(layout)),
+            p.add("fold.inherited_tensor", record(layout, 0)),
+            p.add("fold.fresh_tensor", record(layout, 1)),
+            p.add("fold.inherited_keccak", record(layout, 2)),
+            p.add("fold.fresh_keccak", record(layout, 3)),
+            p.add("fold.round", round()),
         ];
-        let kernels: Vec<_> = components.into_iter().map(|d| p.add(d)).collect();
         #[cfg(not(feature = "prover"))]
         let _ = kernels;
         Self {

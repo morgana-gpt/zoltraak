@@ -366,13 +366,22 @@ impl Heading {
     pub fn build(p: &mut Assembly, l: Layout, min_y: usize, rate: usize) -> crate::Result<Self> {
         assert_eq!(p.len(), ROOT);
 
-        let root = p.add(root(l, min_y, rate));
+        let root = p.add("header.root", root(l, min_y, rate));
 
-        let descriptors = [1, descriptor::BATCH].map(|n| p.add(descriptor::component(n)));
+        let descriptors = [1, descriptor::BATCH].map(|n| {
+            p.add(
+                if n == 1 {
+                    "header.descriptor"
+                } else {
+                    "header.descriptor_batch"
+                },
+                descriptor::component(n),
+            )
+        });
         // Only disabled optional root emissions send IDLE. Its sink can consume
         // any number of these and cannot match a real byte or word.
         p.idle(IDLE);
-        let pack = p.add(pack());
+        let pack = p.add("header.pack", pack());
 
         #[cfg(feature = "prover")]
         let (root, pack) = (

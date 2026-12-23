@@ -235,9 +235,9 @@ impl Closing {
     pub fn build(p: &mut Assembly, l: Layout) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let root = p.add(close(l));
-        let psi = p.add(psi());
-        let map = p.add(map());
+        let root = p.add("closing.root", close(l));
+        let psi = p.add("closing.psi", psi());
+        let map = p.add("closing.map", map());
         #[cfg(not(feature = "prover"))]
         let _ = (root, psi, map);
         Self {

@@ -161,8 +161,8 @@ impl Bounds {
     pub fn build(p: &mut Assembly, layout: Layout, meta: &[Metadata]) -> Self {
         assert_eq!(p.len(), POP);
 
-        let population = p.add(population(meta));
-        let tile = p.add(tile(layout));
+        let population = p.add("shape.population", population(meta));
+        let tile = p.add("shape.tile", tile(layout));
         #[cfg(not(feature = "prover"))]
         let _ = (population, tile);
         Self {

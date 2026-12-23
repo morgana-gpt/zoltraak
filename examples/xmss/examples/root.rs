@@ -125,6 +125,13 @@ fn main() -> Result<()> {
         }
         if sample == 0 {
             if std::env::var_os("RECURSION_STATS").is_some() {
+                for (label, verifier, counts) in [
+                    ("XMSS leaf", key, &leaves[0].statement.counts),
+                    ("Fixed root", app.root_key(), &proof.counts),
+                ] {
+                    eprint!("{label} program\n{}", verifier.program_stats()?);
+                    eprint!("{label} calls\n{}", verifier.execution_stats(counts)?);
+                }
                 fold::measure(key, leaves.iter(), &proof.inner)?;
             }
             // Every root source tile addresses bits, including field limbs.

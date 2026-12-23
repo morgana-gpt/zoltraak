@@ -76,6 +76,23 @@ impl Transform {
         out
     }
 
+    /// Last live bit within one target or tuple, after XOR cancellation.
+    /// Inspect the affine constant as well as the columns of each output word.
+    pub(in crate::dsl::build) fn live_bits(&self, start: usize, bits: usize) -> usize {
+        let end = start + bits;
+        for row in (start / 64..end.div_ceil(64)).rev() {
+            let mut mask = self.constant[row];
+            for (_, columns) in self.blocks.range((row, 0)..=(row, usize::MAX)) {
+                mask |= columns.iter().fold(0, |acc, &v| acc | v);
+            }
+            mask &= u64::MAX >> (64 - (end - row * 64).min(64));
+            if mask != 0 {
+                return (64 * (row + 1) - mask.leading_zeros() as usize).saturating_sub(start);
+            }
+        }
+        0
+    }
+
     /// Read a bit range as little-endian words. Contributions to the same
     /// word and source bit XOR together when a range starts mid-word.
     pub(in crate::dsl::build) fn visit_words(

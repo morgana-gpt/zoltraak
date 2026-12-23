@@ -339,8 +339,8 @@ impl Layers {
     pub fn build(p: &mut Assembly, max_y: usize) -> Self {
         assert_eq!(p.len(), ROUND);
 
-        let round = p.add(round(max_y));
-        let base = p.add(base(max_y));
+        let round = p.add("keccak.round", round(max_y));
+        let base = p.add("keccak.base", base(max_y));
         #[cfg(not(feature = "prover"))]
         let _ = (round, base);
         Self {

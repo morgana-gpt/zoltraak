@@ -13,7 +13,12 @@ use WordSource::Constant as C;
 
 const BLOCK: usize = merkle::END;
 // The frequent no-grind blocks can fix both the event schedule and their Keccak rate words.
-const FIXED_BLOCKS: [(u64, bool); 4] = [(0, true), (2, true), (4, true), (4, false)];
+const FIXED_BLOCKS: [(&str, (u64, bool)); 4] = [
+    ("transcript.draw", (0, true)),
+    ("transcript.observe2_draw", (2, true)),
+    ("transcript.observe4_draw", (4, true)),
+    ("transcript.observe4", (4, false)),
+];
 const START: usize = BLOCK + 1 + FIXED_BLOCKS.len();
 pub(super) const END: usize = START + 1;
 const STATE: u64 = u64::from_le_bytes(*b"RCSfspos");
@@ -194,11 +199,11 @@ impl Schedule {
     pub fn build(p: &mut Assembly) -> Self {
         assert_eq!(p.len(), BLOCK);
 
-        let blocks: Vec<_> = std::iter::once(None)
-            .chain(FIXED_BLOCKS.map(Some))
-            .map(|kind| p.add(block(kind)))
-            .collect();
-        let start = p.add(start());
+        let mut blocks = vec![p.add("transcript.block", block(None))];
+        for (name, kind) in FIXED_BLOCKS {
+            blocks.push(p.add(name, block(Some(kind))));
+        }
+        let start = p.add("transcript.start", start());
         #[cfg(not(feature = "prover"))]
         let _ = (blocks, start);
         Self {
@@ -312,7 +317,7 @@ mod witness {
                 let kind = if a[14] == 0 {
                     FIXED_BLOCKS
                         .iter()
-                        .position(|s| *s == shape)
+                        .position(|(_, s)| *s == shape)
                         .map_or(0, |i| i + 1)
                 } else {
                     0

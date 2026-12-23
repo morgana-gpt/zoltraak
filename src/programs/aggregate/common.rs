@@ -337,19 +337,16 @@ impl Phases {
     pub fn build(p: &mut Assembly, l: Layout) -> Self {
         assert_eq!(p.len(), INIT);
 
-        let plans: Vec<_> = [
-            init(l),
-            count(l),
-            rows(1),
-            rows(BATCH),
-            layer(l, 1),
-            layer(l, 2),
-            prod_round(true),
-            prod_round(false),
-        ]
-        .into_iter()
-        .map(|d| p.add(d))
-        .collect();
+        let plans = vec![
+            p.add("common.init", init(l)),
+            p.add("common.count", count(l)),
+            p.add("common.row", rows(1)),
+            p.add("common.rows", rows(BATCH)),
+            p.add("common.layer1", layer(l, 1)),
+            p.add("common.layer2", layer(l, 2)),
+            p.add("common.product_active", prod_round(true)),
+            p.add("common.product_inactive", prod_round(false)),
+        ];
         #[cfg(not(feature = "prover"))]
         let _ = plans;
         Self {

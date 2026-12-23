@@ -31,6 +31,8 @@ pub(crate) mod round_matrix;
 pub(crate) mod rs64;
 pub use round_matrix::{KeccakMatrix, RoundMatrixClaim};
 pub(crate) mod shape;
+mod stats;
+pub use stats::{ComponentStats, ExecutionStats, ProgramStats};
 mod sumcheck;
 mod tensor;
 mod tiling;
