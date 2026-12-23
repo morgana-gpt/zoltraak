@@ -22,8 +22,8 @@ pub use prover::{Wg2, pack_frames, pack_wg2};
 pub(crate) mod product;
 mod quadratic;
 mod rmfe;
-pub(crate) mod rs64;
 pub(crate) mod round_matrix;
+pub(crate) mod rs64;
 pub use round_matrix::RoundMatrixClaim;
 pub(crate) mod shape;
 mod sumcheck;
@@ -32,6 +32,8 @@ mod tiling;
 pub(crate) use tiling::basis_power;
 #[cfg(feature = "prover")]
 pub(crate) use tiling::word_basis as tiling_basis;
+mod vspark;
+pub use vspark::VsparkVerifier;
 #[cfg(feature = "prover")]
 pub(crate) mod whir_trace;
 

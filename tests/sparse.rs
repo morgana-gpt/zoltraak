@@ -159,3 +159,41 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
     let proof = key.prove_wg2(&st, &h, words, inconsistent).unwrap();
     assert!(key.verify(&st, &h, &proof).is_err());
 }
+
+#[test]
+fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
+    use rcs::verifier::{Accumulator, VsparkVerifier};
+    let built = component_registry!(mixed)
+        .target(mixed::ID)
+        .build(&())
+        .unwrap();
+    let profile = Profile::default();
+    let sparse = rcs::Verifier::new(built.lower_sparse(profile).unwrap()).unwrap();
+    let dim = sparse.program().tensor_dimension();
+    for chunk in [1, 3, 8, 16] {
+        let v = VsparkVerifier::new(&built, profile, chunk).unwrap();
+        for point in [
+            vec![E::ZERO; dim],
+            vec![E::ONE; dim],
+            (0..dim as u64)
+                .map(|i| E::new(i * 17 + 5, i * i + 2))
+                .collect(),
+        ] {
+            let mut q = Accumulator {
+                program_id: sparse.program_id(),
+                value: v.evaluate(&point).unwrap(),
+                point,
+            };
+            sparse.decide_accumulator(&q).unwrap();
+            v.decide_accumulator(&q).unwrap();
+            q.value += E::ONE;
+            assert!(v.decide_accumulator(&q).is_err());
+            q.value += E::ONE;
+            q.program_id.0[0] ^= 1;
+            assert!(v.decide_accumulator(&q).is_err());
+            q.program_id = sparse.program_id();
+            q.point.pop();
+            assert!(v.decide_accumulator(&q).is_err());
+        }
+    }
+}

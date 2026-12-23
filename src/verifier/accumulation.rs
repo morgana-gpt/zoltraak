@@ -83,6 +83,13 @@ impl FoldChild {
 }
 
 impl MatrixPair {
+    pub(super) fn decide_keccak(&self) -> Result<()> {
+        require(
+            round_matrix::evaluate(&self.keccak_point) == self.keccak_value,
+            "Keccak matrix opening",
+        )
+    }
+
     pub(crate) fn neutral(id: Digest, dimension: usize, output_bits: usize) -> Self {
         let mut point = vec![ZERO; dimension];
         let source = 3 + output_bits;
@@ -122,10 +129,7 @@ impl Verifier {
 
     pub fn decide_pair(&self, q: &MatrixPair) -> Result<()> {
         self.decide_accumulator(&q.tensor)?;
-        require(
-            round_matrix::evaluate(&q.keccak_point) == q.keccak_value,
-            "Keccak matrix opening",
-        )
+        q.decide_keccak()
     }
 
     pub(crate) fn node_fold_digest(&self, children: &[FoldChild]) -> Result<Digest> {

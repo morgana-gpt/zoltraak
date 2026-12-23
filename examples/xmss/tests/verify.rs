@@ -1,4 +1,8 @@
-use rcs::verifier::pack_wg2;
+use rcs::{
+    E,
+    dsl::build::Program,
+    verifier::{FoldChild, VsparkVerifier, pack_wg2},
+};
 use xmss::*;
 
 #[test]
@@ -18,6 +22,29 @@ fn known_answer() {
         "WG2 images must agree with the sparse maps"
     );
     key.verify(&st, &h, &proof).unwrap();
+    // Check a genuine folded point using both representations. This includes
+    // the fixed Keccak port in the tensor and leaves the round check intact.
+    let child = FoldChild {
+        inherited: key.empty_matrix_pair().unwrap(),
+        fresh: key.child_obligations(&st, &h, &proof).unwrap(),
+    };
+    let children = [child];
+    let fold = key.prove_child_fold(&children).unwrap();
+    let pair = key.fold_children(&children, &fold).unwrap();
+    key.decide_pair(&pair).unwrap();
+    let built = program::Target::build();
+    built
+        .install_extraction(&affine_kernels::extract().unwrap())
+        .unwrap();
+    let v = VsparkVerifier::new(&built, Default::default(), 3).unwrap();
+    v.decide_pair(&pair).unwrap();
+    let mut wrong = pair;
+    wrong.tensor.value += E::ONE;
+    assert!(v.decide_pair(&wrong).is_err());
+    wrong.tensor.value += E::ONE;
+    wrong.keccak_value += E::ONE;
+    assert!(v.decide_pair(&wrong).is_err());
+
     st.left[0][2] ^= 1;
     assert!(key.verify(&st, &h, &proof).is_err());
 }

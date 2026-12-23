@@ -16,7 +16,9 @@
 
 mod evaluate;
 mod matrix;
+pub(crate) mod opening;
 pub use matrix::{AffineMap, Dictionary, Matrix, MatrixId, Term};
+pub use opening::{MatrixOpening, OpeningStats};
 
 #[cfg(test)]
 mod tests;
