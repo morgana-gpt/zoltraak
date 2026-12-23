@@ -642,22 +642,6 @@ selected registry, or configuration values. Generated files stay untracked.
 
 ### Calls and deferred messages in WG1
 
-A program can name communication slots with `Slot::Local("name")` and
-refer to them from another component with `Slot::Remote(owner::ID, "name")`.
-
-Inside the communication implementation, `b.slot(slot, Direction::Send, &[64])`
-describes a send with one 64-bit payload. It returns the owning component's
-registry index and its local slot ID. A remote reference must match a local
-declaration with the opposite direction and identical payload widths.
-Names in a component get dense IDs in first-declaration order. Reusing
-a name in a loop reuses its ID. The runtime channel distinguishes exchanges.
-
-The registry first runs the builders with placeholder IDs and widths of
-zero, then rebuilds programs that use named slots with resolved values.
-Keep slot declarations independent of these placeholders. A changed
-declaration sequence fails the build. `b.slot_bits()` is the minimum
-number of bits needed for the largest local ID across the program.
-
 WGC treats all inputs as available at entry. Calls wait for the target
 and all arguments to resolve. A receive yields an `AffineUN` at build
 time. During WG1 its advice receives a `Destination<u64>` that identifies
@@ -767,9 +751,9 @@ pub struct ComponentMetadata {
 }
 ```
 
-Each component build starts with fresh metadata, including the second pass
-that links named slots. The program increments `b.metadata().channels` in
-`new_channel`. Forwarding or using a channel leaves that count unchanged.
+Each component starts with fresh metadata. The program increments
+`b.metadata().channels` in `new_channel`. Forwarding or using a channel
+leaves that count unchanged.
 WGC emits `witness::METADATA` in numeric component order. The derive supports
 named integer and boolean fields. For other types, implement
 `Metadata::initializer` to emit a static Rust expression.

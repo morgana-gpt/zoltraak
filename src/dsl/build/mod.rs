@@ -14,7 +14,6 @@ pub use program::{BuildPass, BuiltProgram, CallConvention, Program};
 mod export;
 pub mod matrices;
 mod matrix;
-pub(super) mod slots;
 mod sparse;
 pub mod vspark;
 pub use super::registry::BuildComponent;
@@ -23,7 +22,6 @@ pub use crate::{component_registry, id, literal_id};
 pub use layout::{Bag, Layout, Part, Scope, TargetLocation, Witness, WitnessLocation};
 use layout::{check, check_width};
 pub use matrix::*;
-pub use slots::{Direction, ResolvedSlot, Slot};
 use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
@@ -201,7 +199,6 @@ pub struct Builder<'cfg, C: Config> {
     metadata: C::Metadata,
     owner: usize,
     config: &'cfg C,
-    pub(super) slots: slots::Slots,
     field_bits: usize,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
@@ -233,7 +230,6 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             metadata: Default::default(),
             owner,
             config,
-            slots: Default::default(),
             field_bits,
             cache: AffineCache::default(),
             applications: HashMap::new(),

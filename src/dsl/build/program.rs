@@ -31,7 +31,6 @@ pub(super) type Receive<C> = fn(&mut Builder<C>, &[AffineUN], &[AffineUN]) -> Ve
 #[doc(hidden)]
 pub struct BuildPass<'a> {
     pub(in crate::dsl) cache: &'a mut AffineCache,
-    pub(in crate::dsl) slots: &'a mut slots::Slots,
 }
 impl BuildPass<'_> {
     pub fn run<C: Config>(
@@ -42,7 +41,6 @@ impl BuildPass<'_> {
         receive: Option<Receive<C>>,
     ) -> BuiltComponent {
         let mut b = Builder::new(config, &[]);
-        std::mem::swap(self.slots, &mut b.slots);
         let (wtns, unconstr) = inputs(&b);
         b.allocate_inputs(&wtns);
         b.allocate_inputs(&unconstr);
@@ -64,7 +62,6 @@ impl BuildPass<'_> {
             b.data.ir.outputs.splice(..0, results);
         }
         std::mem::swap(self.cache, b.affine_cache());
-        std::mem::swap(self.slots, &mut b.slots);
         b.finish()
     }
 }
@@ -135,8 +132,6 @@ pub trait Program {
 /// Linked component relations and layouts produced by a DSL build.
 pub struct BuiltProgram {
     pub root: usize,
-    /// Bits needed for the largest local slot ID across all components.
-    pub slot_bits: usize,
     pub(super) component_id_bits: usize,
     pub components: Vec<BuiltComponent>,
     /// Canonical Rust component identities in the dispatcher's numeric order.
@@ -146,13 +141,11 @@ impl BuiltProgram {
     pub(crate) fn link(
         root: usize,
         component_id_bits: usize,
-        slot_bits: usize,
         entries: Vec<(&'static str, BuiltComponent)>,
     ) -> Self {
         let (symbols, components) = entries.into_iter().unzip();
         Self {
             root,
-            slot_bits,
             component_id_bits,
             components,
             symbols,

@@ -593,74 +593,6 @@ fn shared_emitter_reuses_loaded_and_computed_values() {
     assert_eq!(out.matches(&format!("let v{}:", product.id)).count(), 1);
 }
 
-#[component(unconstr_inputs = [64])]
-fn endpoint(b: &mut Builder) {
-    for name in ["x", "y", "z", "x"] {
-        b.slot(Slot::Local(name), Direction::Receive, &[64]);
-    }
-}
-
-#[component]
-fn forward_slot(b: &mut Builder) {
-    let slot = b.slot(Slot::Remote(endpoint::ID, "z"), Direction::Send, &[64]);
-    let address = (slot.component << b.slot_bits()) | slot.id;
-    let header = b.constant(64, &[address as u64]);
-    b.left(&[header]);
-}
-
-#[test]
-fn slots_are_local_metadata_and_resolve_forward_references() {
-    let registry = component_registry!(forward_slot = 0, endpoint = 1);
-    let program = registry.target(forward_slot::ID).build(&()).unwrap();
-    assert_eq!(program.slot_bits, 2);
-    assert_eq!(
-        program.components[0]
-            .declaration()
-            .evaluate(Image::Left, &[]),
-        [6]
-    );
-    let receiver = &program.components[1];
-    assert_eq!(receiver.witness.bits, 0);
-    assert!(receiver.permutation.iter().all(|s| s.tuples.is_empty()));
-}
-
-#[component]
-fn bad_slot(b: &mut Builder) {
-    b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Receive, &[64]);
-}
-#[component]
-fn bad_payload(b: &mut Builder) {
-    b.slot(Slot::Remote(endpoint::ID, "x"), Direction::Send, &[32]);
-}
-#[component]
-fn conflicting(b: &mut Builder) {
-    b.slot(Slot::Local("x"), Direction::Send, &[32]);
-    b.slot(Slot::Local("x"), Direction::Send, &[64]);
-}
-#[component]
-fn unstable_slots(b: &mut Builder) {
-    b.slot(Slot::Local("x"), Direction::Send, &[64]);
-    if b.slot_bits() == 0 {
-        b.slot(Slot::Local("y"), Direction::Send, &[64]);
-    }
-}
-
-#[test]
-fn reject_invalid_slot_interfaces() {
-    macro_rules! reject {
-        ($name:ident, $message:literal $(, $other:ident)*) => {{
-            let registry = component_registry!($name, $($other,)*);
-            let result = registry.target($name::ID).build(&());
-            assert!(matches!(result, Err(crate::Error::Description(s)) if s.contains($message)));
-        }};
-    }
-    reject!(forward_slot, "unknown slot");
-    reject!(bad_slot, "incompatible", endpoint);
-    reject!(bad_payload, "incompatible", endpoint);
-    reject!(conflicting, "conflicting");
-    reject!(unstable_slots, "changed between passes");
-}
-
 #[test]
 fn nested_bags_preserve_children_without_group_padding() {
     let mut b = Builder::new(&(), &[64, 16, 16, 8, 64, 16]);
@@ -788,7 +720,7 @@ fn emit_deep_shared_chain_in_both_phases() {
     // Both roots share the same producer, which should only be emitted once.
     b.unconstr_return([x, x]);
     b.left(&[x, x]);
-    let p = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]);
+    let p = BuiltProgram::link(0, 1, vec![("root", b.finish())]);
     for emit in [BuiltProgram::emit_wg1, BuiltProgram::emit_wg2] {
         assert_eq!(
             emit(&p).matches("::affine_kernels::kernel_0(").count(),
@@ -826,7 +758,7 @@ fn phases_share_record_offsets_but_select_independent_roots() {
     let [_] = b.advise(advice("dead", false), [unused], [129], [8]);
     b.unconstr_return([discover]);
     b.to_wtns(write);
-    let program = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]);
+    let program = BuiltProgram::link(0, 1, vec![("root", b.finish())]);
     // Generate in reverse order to exercise WG2 without any WG1 initialization.
     let writer = program.emit_wg2();
     let discovery = program.emit_wg1();
@@ -865,7 +797,7 @@ fn deferred_completion_survives_publication_compaction() {
             b.deferred_site();
         }
     }
-    let code = BuiltProgram::link(0, 1, 0, vec![("root", b.finish())]).emit_wg1();
+    let code = BuiltProgram::link(0, 1, vec![("root", b.finish())]).emit_wg1();
     assert_eq!(code.matches("Lane::new(").count(), 1);
     assert!(code.contains("Lane::new(0,1,64,"));
     assert!(code.contains("ports.port(&PLANS[0].recorded[0])"));
@@ -894,7 +826,7 @@ fn permutation_declarations_do_not_change_discovery() {
             b.left(&[header, x, y]);
             b.right(&[header, y, x]);
         }
-        BuiltProgram::link(0, 1, 0, vec![("root", b.finish())])
+        BuiltProgram::link(0, 1, vec![("root", b.finish())])
     };
     let plain = build(false);
     let constrained = build(true);

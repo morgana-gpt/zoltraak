@@ -393,35 +393,15 @@ impl<R: Copy> Target<'_, R> {
         }
         let mut cache = super::build::AffineCache::default();
         let definitions = self.specialize(config);
-        let mut construct = |build: &ComponentDefinition<C>, bits, ids| {
-            let mut slots = super::build::slots::Slots { linked: true, bits, ids, requests: Vec::new() };
-            let component = build(config, super::build::BuildPass { cache: &mut cache, slots: &mut slots });
-            (component, slots.requests)
-        };
-        // Discover all endpoints before resolving forward references. Reuse
-        // the first build directly for programs without named communication.
         let mut components = Vec::with_capacity(definitions.len());
-        let mut declarations = Vec::with_capacity(definitions.len());
-        for (entry, definition) in &definitions {
-            let (component, requests) = construct(definition, 0, Vec::new());
-            declarations.push((entry.id.0, requests));
+        for (entry, build) in definitions {
+            let component = build(config, super::build::BuildPass { cache: &mut cache });
             components.push((entry.id.0, component));
-        }
-        let (bits, resolved) = super::build::slots::resolve(&declarations)?;
-        if declarations.iter().any(|(_, requests)| !requests.is_empty()) {
-            components.clear();
-            for (((entry, definition), (_, expected)), ids) in definitions.iter().zip(declarations).zip(resolved) {
-                let (component, requests) = construct(definition, bits, ids);
-                if requests != expected {
-                    return Err(Error::Description(format!("slot declarations changed between passes in {}", entry.symbol)));
-                }
-                components.push((entry.id.0, component));
-            }
         }
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
             return Err(Error::Description(format!("unregistered component {symbol}")));
         }
-        Ok(super::build::BuiltProgram::link(root as usize, n, bits, components))
+        Ok(super::build::BuiltProgram::link(root as usize, n, components))
     }
 }
 
