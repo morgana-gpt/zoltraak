@@ -117,6 +117,15 @@ The [runner](../../examples/wg1/main.rs) passes `witness::generate` to the
 generated WG2 writer. It prints the witness length, discovery records and
 outputs. It has no dependency on the concrete program state.
 
+`cargo xtask --help` lists programs discovered under
+`examples/<name>/program/Cargo.toml`. Name the package `<name>-program`.
+With no name, `cargo xtask codegen` processes all programs in sorted order.
+For a single program, `cargo xtask codegen <name>` builds the
+[shared driver](../../xtask/src/codegen.rs) against that program alone.
+The [launcher](../../xtask/src/main.rs) creates a Cargo manifest in
+`.local/<name>-wgc/` and aliases the dependency as `program`.
+Adding an example requires no changes to xtask.
+
 The [program crate](../../examples/wg1/program/src/lib.rs) is shared by
 `xtask` and WG1. It builds independently of generated code. Both use one
 entrypoint, `program::Target`. Export a type implementing the
@@ -148,7 +157,7 @@ impl Program for MyProgram {
 }
 ```
 
-`xtask` calls `Target::build()` to get the linked relations and layouts.
+The driver calls `Target::build()` to get the linked relations and layouts.
 WG1 initializes `State` with `Default` and reads the root inputs through
 `AsRef<[u64]>`, so an array or a vector works. Advice and affine helpers
 called across crate boundaries must remain accessible at their definition
