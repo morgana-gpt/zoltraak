@@ -18,9 +18,9 @@ WG2 resolves the same keys and independently applies the affine step.
 
 The workers separately declare left and right permutation tuples. WG2
 computes the prefix, domain, channel ID and payload from the declared
-expressions. It owns per-component blocks with static tuple boundaries.
+expressions. Each side has one flat buffer. Read a worker's instance with
 
-    result.images.permutation[side][component].tuple(instance, slot)
+    result.permutation_instance(component, instance, side)
 
 The example checks record and image consistency. It does not constrain
 channel ID uniqueness, so it does not establish authenticated routing.

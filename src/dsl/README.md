@@ -739,9 +739,10 @@ independently from the resolved packet. Both paths use `step_word`.
 The last two statements declare constraints. They do not schedule callbacks
 or add words to the WG1 frame. WG2 allocates the output buffers and computes
 each tuple from the same affine expressions used for the matrix definitions.
-For word-aligned tuples, `emit_wg2_component_blocks()` gives each component
-its own block per side. Read it with
-`result.images.permutation[side][component].tuple(instance, slot)`.
+WG2 stores each permutation side in one flat buffer. Read one instance with
+`result.permutation_instance(component, instance, side)`. The tuple widths
+in `TUPLE_BITS[component][side]` are in bits. Only the end of the instance
+is padded to a word boundary.
 
 This example tests execution and image generation. The program allocates
 distinct channel IDs during execution, but its constraints do not prove

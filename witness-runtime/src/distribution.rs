@@ -238,15 +238,7 @@ impl<R: ?Sized + Sync + 'static> Workers<R> {
         records: &'a R,
         write: impl for<'b> Fn(&R, Batch<'b>),
     ) {
-        self.run_batches(plan.batches(buffers), records, write)
-    }
-
-    pub fn run_batches<'a>(
-        self,
-        batches: impl Iterator<Item = Batch<'a>>,
-        records: &'a R,
-        write: impl for<'b> Fn(&R, Batch<'b>),
-    ) {
+        let batches = plan.batches(buffers);
         let Self {
             assignments,
             mut workers,

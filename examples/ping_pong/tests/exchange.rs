@@ -50,7 +50,7 @@ fn packets(payloads: &[u64], domain: u64, first_channel: usize) -> Vec<u64> {
 }
 
 #[test]
-fn wg2_owns_addressable_component_blocks_after_wg1_frames_are_dropped() {
+fn wg2_owns_permutation_images_after_wg1_frames_are_dropped() {
     let (records, _) = generated(Target::inputs());
     let a = witness::id!(program::worker_a);
     let width = M + 3;
@@ -67,32 +67,18 @@ fn wg2_owns_addressable_component_blocks_after_wg1_frames_are_dropped() {
         4,
         &writer::BalancedStaticScheduler,
     ));
-    for slot in 0..N {
-        let range = slot * width..(slot + 1) * width;
-        assert_eq!(
-            result.permutation_tuple(a, 0, 0, slot),
-            &expected_left[range.clone()]
-        );
-        // Call acceptance is the final right tuple, after the replies.
-        assert_eq!(
-            result.permutation_tuple(a, 0, 1, slot),
-            &expected_right[range]
-        );
-    }
     drop(records);
-    assert_eq!(result.images.permutation[0][a].instances, 1);
+    assert_eq!(result.components[a].count, 1);
+    assert_eq!(result.permutation_instance(a, 0, 0), expected_left);
+    // Call acceptance follows the N replies on the right.
     assert_eq!(
-        result.images.permutation[0][a].tuple(0, 0)[0],
-        program::Configuration::COMMUNICATION_PREFIX
-    );
-    assert_eq!(
-        result.images.permutation[0][a].tuple(0, 0).as_ptr(),
-        result.images.permutation[0][a].words.as_ptr()
+        &result.permutation_instance(a, 0, 1)[..N * width],
+        expected_right
     );
 }
 
 #[test]
-fn component_blocks_keep_ten_instances_distinct_across_workers() {
+fn flat_images_keep_ten_instances_distinct_across_workers() {
     let mut records = Vec::new();
     let mut state = program::State::default();
     let mut expected = Vec::new();
@@ -121,10 +107,9 @@ fn component_blocks_keep_ten_instances_distinct_across_workers() {
             threads,
             &writer::BalancedStaticScheduler,
         ));
-        let component = &result.images.permutation[0][a];
-        assert_eq!(component.instances, 10);
+        assert_eq!(result.components[a].count, 10);
         for (instance, expected) in expected.iter().enumerate() {
-            assert_eq!(component.instance(instance), expected);
+            assert_eq!(result.permutation_instance(a, instance, 0), expected);
         }
     }
 }
@@ -156,7 +141,7 @@ fn wg2_computes_both_images_from_witness_even_for_inconsistent_advice() {
     let a = witness::id!(program::worker_a);
     let b = witness::id!(program::worker_b);
     assert_ne!(
-        result.permutation_tuple(a, 0, 1, 0),
-        result.permutation_tuple(b, 0, 0, 0)
+        &result.permutation_instance(a, 0, 1)[..M + 3],
+        &result.permutation_instance(b, 0, 0)[..M + 3]
     );
 }

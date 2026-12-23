@@ -189,11 +189,7 @@ fn codegen(name: &str, built: BuiltProgram) -> Result<(), Box<dyn std::error::Er
 
     let wg2 = Staging(local.join(format!("{candidate}-wg2")));
     fs::create_dir_all(wg2.0.join("src"))?;
-    let writer = match name {
-        "ping_pong" => built.emit_wg2_component_blocks(),
-        _ => built.emit_wg2(),
-    };
-    fs::write(wg2.0.join("src/lib.rs"), writer)?;
+    fs::write(wg2.0.join("src/lib.rs"), built.emit_wg2())?;
     // Both generators call the same program and helper crates, independently.
     let manifest = witness_manifest.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
     fs::write(
