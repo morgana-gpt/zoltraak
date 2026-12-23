@@ -204,12 +204,18 @@ impl Kernel {
                     }
                     words.extend(v);
                 }
-                Step::Mul(a, b, bit) => {
+                Step::And(a, b) => {
+                    // Builder::bit ensures unit coefficients on single bits.
+                    let bit = |e: &super::Expr| {
+                        e.0.terms
+                            .iter()
+                            .fold(e.0.constant[0], |v, &(i, _)| v ^ words[i as usize])
+                    };
+                    words.push(bit(a) & bit(b));
+                }
+                Step::Mul(a, b) => {
                     let product = eval(a, &words) * eval(b, &words);
-                    words.push(product.c0);
-                    if !bit {
-                        words.push(product.c1);
-                    }
+                    words.extend(product.to_limbs());
                 }
                 Step::Inverse(a) => {
                     let v = eval(a, &words);

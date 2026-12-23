@@ -36,7 +36,8 @@ enum Step {
     Advice(usize),
     Event(WordSource, WordSource, bool, WordSource),
     Call(WordSource, Vec<WordSource>, usize),
-    Mul(Expr, Expr, bool),
+    And(Expr, Expr),
+    Mul(Expr, Expr),
     Inverse(Expr),
     Field(Expr, bool),
     Slice(WordSource, usize, usize),
@@ -149,14 +150,15 @@ impl Builder {
         }
         let bits = self.bit(&a) && self.bit(&c);
         let (x, y) = (self.expr(&a), self.expr(&c));
-        self.steps.push(Step::Mul(a, c, bits));
         self.allocations.push(self.words.len());
         if bits {
+            self.steps.push(Step::And(a, c));
             let x = self.b.wire_sum(1, vec![], [(x, 0, 0, 1)]);
             let y = self.b.wire_sum(1, vec![], [(y, 0, 0, 1)]);
             let z = self.b.and(x, y);
             Expr::word(&self.push(z))
         } else {
+            self.steps.push(Step::Mul(a, c));
             let z = self.b.field_mul(x, y);
             Expr::pair(&self.halves(z))
         }
@@ -356,7 +358,13 @@ impl Builder {
                 let hi = self.mul(t[i].clone(), x.clone());
                 t.push(hi.clone());
                 let lo = t[i].clone().add(&hi);
-                t[i] = Expr::pair(&self.field(lo));
+                // For Boolean coordinates the low branch is just XOR. Keep
+                // it affine so later splits and consumers still use AND.
+                t[i] = if self.bit(&lo) {
+                    lo
+                } else {
+                    Expr::pair(&self.field(lo))
+                };
             }
         }
         t
@@ -385,10 +393,8 @@ pub(super) fn encode(x: &[Expr], f: impl Fn(usize) -> u64) -> Expr {
     })
 }
 pub(super) fn table(b: &mut Builder, x: &WordSource, n: usize) -> Vec<Expr> {
-    {
-        let bits = b.bits(x, n);
-        b.eq_table(&bits)
-    }
+    let bits = b.bits(x, n);
+    b.eq_table(&bits)
 }
 pub(super) fn packed(b: &mut Builder, v: &[Expr]) -> Vec<WordSource> {
     v.iter().cloned().flat_map(|e| b.field(e)).collect()
@@ -402,6 +408,59 @@ pub(super) fn fields(words: &[WordSource]) -> Vec<Expr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn boolean_tables_stay_packed_and_select_one_entry() {
+        for n in [1, 5, 6, 8] {
+            let len = 1usize << n;
+            let mut b = Builder::new(1, len);
+            let flags = table(&mut b, &W(0), n);
+            assert!(flags.iter().all(|flag| b.bit(flag)));
+            let outputs = flags.into_iter().map(|flag| b.base(flag)).collect();
+            let mut assembly = Assembly::new();
+            let kernel = assembly.add(b.finish(None, outputs));
+            let program = assembly.finish();
+            let component = &program.components[1];
+            // One input word and at most one witness bit per selector.
+            assert!(component.frame_words() <= 1 + len.div_ceil(64));
+            for i in 0..len {
+                let input = [i as u64];
+                let (frame, values) = kernel.run(&input, &[], |_, _| unreachable!()).unwrap();
+                assert!(
+                    values
+                        .iter()
+                        .enumerate()
+                        .all(|(j, &v)| v == u64::from(j == i))
+                );
+                let mut rows = [vec![]];
+                frame.emit(0, &mut rows);
+                assert_eq!(rows[0][0], component.reference(&[&input]));
+                assert!(component.satisfies(&rows[0][0]));
+            }
+            assert!(!component.satisfies(&component.reference(&[&[len as u64]])));
+        }
+    }
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn boolean_prefix_preserves_field_coordinates() {
+        let mut b = Builder::new(3, 8);
+        let bit = Expr::word(&b.slice(&W(0), 0, 1));
+        let field = Expr::pair(&[W(1), W(2)]);
+        let terms = b.eq_table(&[bit, field]);
+        let mut assembly = Assembly::new();
+        let outputs = packed(&mut b, &terms);
+        let kernel = assembly.add(b.finish(None, outputs));
+        for i in [0, 1] {
+            let (_, limbs) = kernel.run(&[i, 7, 11], &[], |_, _| unreachable!()).unwrap();
+            let mut expected = [0; 8];
+            let j = 2 * i as usize;
+            expected[j..j + 2].copy_from_slice(&[7 ^ 1, 11]);
+            expected[j + 4..j + 6].copy_from_slice(&[7, 11]);
+            assert_eq!(limbs, expected);
+        }
+    }
 
     #[test]
     fn bounded_addition_rejects_wraparound_and_incorrect_carry() {
