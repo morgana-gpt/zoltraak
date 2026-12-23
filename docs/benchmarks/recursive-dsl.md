@@ -153,6 +153,7 @@ for workers in 24 10; do
 done
 ```
 
-For the isolated fold, rerun the binaries with `RECURSION_STATS=1` and one
-measured trial. The diagnostic runs after the warmup. The self-recursive
-benchmark also prints component widths and packed word counts.
+To measure the isolated fold and print [component reports](recursion-components.md),
+rerun each binary with `RECURSION_STATS=1` and one measured trial.
+Each runner reports static sizes once per key and call counts for the
+verified warmup leaf and root. The fold replay runs outside the timer.
