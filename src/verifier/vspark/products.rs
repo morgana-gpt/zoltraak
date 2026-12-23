@@ -1,15 +1,13 @@
 //! Compile projected products from the dictionary, once at key construction.
 //! A copied sequence of input bits in a packed port is one dot product.
 //! The transpose reuses the same sequence and scatters the weighted row.
-use super::{Block, Dictionary, F128, Program, Window};
+use super::{BLOCK, Block, Dictionary, F128, Program, Window};
 use crate::K;
 use primitives::field::{F64, F128Unreduced};
 use std::ops::Range;
 
 // A transpose job owns one contiguous range of the live column vector.
 // Both directions share these local indices and the same packed row lists.
-const BLOCK: usize = 4096;
-
 struct Pack {
     rows: Range<usize>,
     columns: Range<usize>,
@@ -86,8 +84,8 @@ fn spans(p: &Program, d: &Dictionary, windows: &[Window<'_>]) -> Vec<Span> {
             }
         };
         for w in image {
-            for i in w.range.start / 64..w.range.end.div_ceil(64) {
-                bits(map.constant()[i], |bit| emit(w, i * 64 + bit, 1, 1));
+            for pos in w.constant_bits() {
+                emit(w, pos, 1, 1);
             }
         }
         // Walk the graph once per image. Windows are ordered, disjoint

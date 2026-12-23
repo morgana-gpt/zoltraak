@@ -9,15 +9,21 @@ use crate::{
     transcript::{ZERO, eq_index},
     vspark::{
         AffineMap, Dictionary, Matrix as Block, MatrixOpening, OpeningStats, Term,
-        opening::{Builder, RowInputs, Wire},
+        opening::{Builder, RowInputs},
     },
 };
 #[cfg(feature = "prover")]
 use primitives::field::F128;
 use std::ops::Range;
+#[cfg(feature = "prover")]
+mod dag;
 mod identity;
 #[cfg(feature = "prover")]
 mod products;
+
+// Give each worker exclusive ownership of a block of live output coordinates.
+#[cfg(feature = "prover")]
+const BLOCK: usize = 4096;
 
 /// The key digest, both opening evaluators and the prover products all
 /// consume the same dictionary and tensor windows.
@@ -29,6 +35,10 @@ pub struct VsparkMatrix {
     fresh: MatrixOpening,
     #[cfg(feature = "prover")]
     products: products::Products,
+    #[cfg(feature = "prover")]
+    forward: dag::Images,
+    #[cfg(feature = "prover")]
+    transpose: dag::Images,
 }
 
 /// One interval in a physical image and its position in the logical tensor.
@@ -40,6 +50,25 @@ struct Window<'a> {
     map: &'a AffineMap,
     range: Range<usize>,
     target: usize,
+}
+
+impl Window<'_> {
+    /// Physical positions of the nonzero affine bits in this slice.
+    fn constant_bits(&self) -> impl Iterator<Item = usize> + '_ {
+        (self.range.start / 64..self.range.end.div_ceil(64))
+            .flat_map(|i| {
+                let mut bits = self.map.constant()[i];
+                std::iter::from_fn(move || {
+                    if bits == 0 {
+                        return None;
+                    }
+                    let pos = i * 64 + bits.trailing_zeros() as usize;
+                    bits &= bits - 1;
+                    Some(pos)
+                })
+            })
+            .filter(|pos| self.range.contains(pos))
+    }
 }
 
 fn windows<'a>(built: &BuiltProgram, p: &Program, maps: &'a ProgramMatrices) -> Vec<Window<'a>> {
@@ -82,7 +111,8 @@ fn windows<'a>(built: &BuiltProgram, p: &Program, maps: &'a ProgramMatrices) -> 
 }
 
 impl VsparkMatrix {
-    /// Choose 1..=16 equality bits per table independently of the proof profile.
+    /// Choose 1..=16 bits per scalar opening table. The fold prover
+    /// plans its own equality tables independently for each direction.
     pub fn new(built: &BuiltProgram, profile: Profile, chunk: usize) -> Result<Self> {
         let (program, mut maps, sizes) = built.lower_key(profile)?;
         if let Some(i) = program.components.iter().position(|c| c.keccak) {
@@ -90,19 +120,31 @@ impl VsparkMatrix {
         }
         let w = windows(built, &program, &maps);
         let d = &maps.dictionary;
+        #[cfg(feature = "prover")]
+        let products = products::Products::new(&program, d, &w);
         Ok(Self {
             digest: identity::digest(d, &w),
             sizes: super::ProgramStats::new(sizes, &maps),
             point: expression(&program, d, &w, chunk, false)?,
             fresh: expression(&program, d, &w, chunk, true)?,
             #[cfg(feature = "prover")]
-            products: products::Products::new(&program, d, &w),
+            forward: dag::Images::build(&program, d, &w, &products.rows, false),
+            #[cfg(feature = "prover")]
+            transpose: dag::Images::build(&program, d, &w, &products.columns, true),
+            #[cfg(feature = "prover")]
+            products,
             program,
         })
     }
 
     pub fn stats(&self) -> OpeningStats {
         self.point.stats()
+    }
+
+    /// Equality table widths chosen for the forward and transposed fold products.
+    #[cfg(feature = "prover")]
+    pub fn product_chunk_bits(&self) -> (usize, usize) {
+        (self.forward.chunk_bits(), self.transpose.chunk_bits())
     }
 }
 impl ProgramMatrix for VsparkMatrix {
@@ -154,6 +196,14 @@ impl Matrix for VsparkMatrix {
     fn backward(&self, rows: &[F128]) -> Vec<F128> {
         self.products.backward(rows)
     }
+    #[cfg(feature = "prover")]
+    fn forward_eq(&self, point: &[F128], suffix: &[F128]) -> Vec<F128> {
+        self.forward.eval(point, suffix)
+    }
+    #[cfg(feature = "prover")]
+    fn backward_eq(&self, point: &[F128]) -> Vec<F128> {
+        self.transpose.eval(point, &[])
+    }
 }
 
 // A point uses the protocol coordinates directly. A fresh functional supplies
@@ -192,7 +242,11 @@ fn expression(
             let mut parts = Vec::new();
             for w in channel {
                 let value = b.matrix(w.map.matrix(), w.range.clone(), w.target, w.basis);
-                let bias = constant_rows(&mut b, w.map, w.range.clone(), w.target, w.basis);
+                let terms = w
+                    .constant_bits()
+                    .map(|pos| b.bias(w.basis, w.target + (pos - w.range.start)))
+                    .collect();
+                let bias = b.sum(terms);
                 parts.push(b.mul(linear, value));
                 parts.push(b.mul(constant, bias));
             }
@@ -221,27 +275,6 @@ fn expression(
         p.tensor_dimension()
     };
     Ok(b.finish(dim, result))
-}
-
-fn constant_rows(
-    b: &mut Builder<'_>,
-    map: &AffineMap,
-    range: Range<usize>,
-    target: usize,
-    basis: usize,
-) -> Wire {
-    let mut terms = Vec::new();
-    for i in range.start / 64..range.end.div_ceil(64) {
-        let mut bits = map.constant()[i];
-        while bits != 0 {
-            let pos = i * 64 + bits.trailing_zeros() as usize;
-            bits &= bits - 1;
-            if range.contains(&pos) {
-                terms.push(b.bias(basis, target + (pos - range.start)));
-            }
-        }
-    }
-    b.sum(terms)
 }
 
 // The custom Keccak component contributes a single right tuple. Its 50

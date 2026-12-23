@@ -27,9 +27,7 @@ impl<'a> MatrixProduct<'a> {
         // Forward products are independent until the first sumcheck
         // challenge. Preserve transcript order when collecting their rows.
         let products = parallel::map_collect(claims.len(), |i| {
-            matrix
-                .op
-                .forward(&matrix.columns.restrict(&claims[i].column))
+            matrix.op.forward_eq(&claims[i].point, &claims[i].suffix)
         });
         let (vectors, columns) = claims
             .into_iter()
@@ -40,7 +38,7 @@ impl<'a> MatrixProduct<'a> {
                         values,
                         weights: f.rows,
                     },
-                    f.column,
+                    weights::column_weight(matrix.columns, &f.point, &f.suffix),
                 )
             })
             .unzip();
@@ -78,9 +76,7 @@ impl<'a> MatrixProduct<'a> {
             for (w, row) in weights.iter_mut().zip(&self.product.vectors) {
                 w.scale *= row.weight();
             }
-            let rows = self.matrix.rows;
-            let common = rows.restrict(&rows.equality(&self.product.point));
-            let values = self.matrix.op.backward(&common);
+            let values = self.matrix.op.backward_eq(&self.product.point);
             self.product = Product::new(
                 self.matrix.columns,
                 vec![WeightedVector { values, weights }],
@@ -139,7 +135,7 @@ impl Verifier {
                 keccak.push(Functional::point(k, &old.keccak_point, WIRE_BITS, w[2]));
             }
             for (q, &weight) in child.fresh.keccak.iter().zip(&w[3..]) {
-                keccak.push(Functional::round(k, q, weight));
+                keccak.push(Functional::round(q, weight));
             }
         }
         tensor.push(Functional::inherited(t, p, &first.tensor, shared[0]));

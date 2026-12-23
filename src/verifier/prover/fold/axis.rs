@@ -87,17 +87,6 @@ impl Axis {
             tables,
         }
     }
-    /// Evaluate only on the live matrix indices. The high weight is shared
-    /// by the entire group.
-    pub fn restrict(&self, weight: &Weight) -> Vec<F128> {
-        let block = &self.blocks[0];
-        let mut values = Vec::with_capacity(block.low.len());
-        for (high, range) in block.groups() {
-            let w = weight.suffix(1, high);
-            values.extend(block.low[range].iter().map(|&i| w * weight.tables[0][i]));
-        }
-        values
-    }
 }
 
 pub(super) struct Weight {

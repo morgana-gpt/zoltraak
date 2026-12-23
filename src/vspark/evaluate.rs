@@ -22,6 +22,28 @@ fn xor_into(words: &mut [u64], bit: usize, width: usize, value: u64) {
     }
 }
 
+impl Matrix {
+    /// Packed columns of a single leaf, shared by dictionary evaluation,
+    /// scalar openings and equality-weighted products.
+    pub(crate) fn with_columns(&self, visit: impl FnOnce(&[u64])) {
+        static POWERS: std::sync::LazyLock<[[u64; 64]; 64]> = std::sync::LazyLock::new(|| {
+            std::array::from_fn(|k| std::array::from_fn(|j| (K(1 << k) * K(1 << j)).0))
+        });
+        match self {
+            Matrix::Binary { cols, entries, .. } => {
+                let mut columns = [0; 64];
+                for &e in entries {
+                    let (col, row) = coordinates(e);
+                    columns[col] |= 1u64 << row;
+                }
+                visit(&columns[..*cols]);
+            }
+            Matrix::MulPower(k) => visit(&POWERS[*k as usize]),
+            Matrix::Sum { .. } => unreachable!(),
+        }
+    }
+}
+
 impl Dictionary {
     /// Translate relative placements without recursing on the Rust stack.
     pub(crate) fn leaves(&self, matrix: MatrixId, mut visit: impl FnMut(usize, usize, &Matrix)) {
@@ -94,20 +116,8 @@ impl Dictionary {
         matrix: MatrixId,
         mut visit: impl FnMut(usize, usize, &[u64]),
     ) {
-        static POWERS: std::sync::LazyLock<[[u64; 64]; 64]> = std::sync::LazyLock::new(|| {
-            std::array::from_fn(|k| std::array::from_fn(|j| (K(1 << k) * K(1 << j)).0))
-        });
-        self.leaves(matrix, |source, target, leaf| match leaf {
-            Matrix::Binary { cols, entries, .. } => {
-                let mut columns = [0; 64];
-                for &e in entries {
-                    let (col, row) = coordinates(e);
-                    columns[col] |= 1u64 << row;
-                }
-                visit(source, target, &columns[..*cols]);
-            }
-            Matrix::MulPower(k) => visit(source, target, &POWERS[*k as usize]),
-            Matrix::Sum { .. } => unreachable!(),
+        self.leaves(matrix, |source, target, leaf| {
+            leaf.with_columns(|columns| visit(source, target, columns))
         });
     }
 

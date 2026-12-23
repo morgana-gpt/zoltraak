@@ -2,8 +2,8 @@
 //! coordinates of each axis. Evaluate a child on its varying low coordinates
 //! once, and multiply by the fixed equality factors at each incoming edge.
 //! No division by an equality weight, including at Boolean challenges.
-use super::{Dictionary, Matrix, MatrixId, matrix::coordinates};
-use crate::{E, Error, K, Result, transcript::eq_kernel};
+use super::{Dictionary, Matrix, MatrixId, Term};
+use crate::{E, Error, Result, transcript::eq_kernel};
 use std::{collections::HashMap, ops::Range};
 
 pub(crate) type Wire = usize;
@@ -85,25 +85,54 @@ impl MatrixOpening {
 // A clipped row interval of a placement. Source always spans the full width.
 // Clipping is needed when one bit-packed output straddles two verifier slots.
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]
-struct Block {
-    matrix: MatrixId,
-    source: usize,
-    target: usize,
-    skip: usize,
-    rows: usize,
-    basis: usize,
+pub(crate) struct Block {
+    pub matrix: MatrixId,
+    pub source: usize,
+    pub target: usize,
+    pub skip: usize,
+    pub rows: usize,
+    pub basis: usize,
+}
+
+impl Block {
+    pub(crate) fn new(matrix: MatrixId, window: Range<usize>, target: usize, basis: usize) -> Self {
+        Self {
+            matrix,
+            source: 0,
+            target,
+            skip: window.start,
+            rows: window.len(),
+            basis,
+        }
+    }
+
+    /// Clip a placement to the physical output window before translating
+    /// it into logical row coordinates.
+    pub(crate) fn child(self, d: &Dictionary, t: &Term) -> Option<Self> {
+        let h = d.get(t.matrix).dimensions().0;
+        let first = self.skip.max(t.target);
+        let last = (self.skip + self.rows).min(t.target + h);
+        (first < last).then(|| Self {
+            matrix: t.matrix,
+            source: self.source + t.source,
+            target: self.target + (first - self.skip),
+            skip: first - t.target,
+            rows: last - first,
+            basis: self.basis,
+        })
+    }
 }
 
 /// A contiguous interval may cross a carry boundary. Only the bits above
 /// the highest difference between its endpoints are fixed.
-fn varying(start: usize, len: usize) -> usize {
+pub(crate) fn varying(start: usize, len: usize) -> usize {
     if len == 0 {
         return 0;
     }
     (usize::BITS - (start ^ (start + (len - 1))).leading_zeros()) as usize
 }
 
-fn mask(bits: usize) -> usize {
+pub(crate) fn mask(bits: usize) -> usize {
     if bits == usize::BITS as usize {
         usize::MAX
     } else {
@@ -307,14 +336,7 @@ impl<'a> Builder<'a> {
         target: usize,
         basis: usize,
     ) -> Wire {
-        let block = Block {
-            matrix: id,
-            source: 0,
-            target,
-            skip: window.start,
-            rows: window.len(),
-            basis,
-        };
+        let block = Block::new(id, window, target, basis);
         self.place(block, self.rows.len() + basis, self.cols.len())
     }
     pub(crate) fn bias(&mut self, basis: usize, row: usize) -> Wire {
@@ -384,21 +406,9 @@ impl<'a> Builder<'a> {
                     scale,
                 });
                 for t in terms.iter().rev() {
-                    let h = self.dict.get(t.matrix).dimensions().0;
-                    let first = b.skip.max(t.target);
-                    let last = (b.skip + b.rows).min(t.target + h);
-                    if first >= last {
-                        continue;
+                    if let Some(child) = b.child(self.dict, t) {
+                        stack.push(Work::Visit(child, y, x));
                     }
-                    let child = Block {
-                        matrix: t.matrix,
-                        source: b.source + t.source,
-                        target: b.target + (first - b.skip),
-                        skip: first - t.target,
-                        rows: last - first,
-                        basis: b.basis,
-                    };
-                    stack.push(Work::Visit(child, y, x));
                 }
             } else {
                 let inner = self.leaf(m, b, y, x);
@@ -430,20 +440,13 @@ impl<'a> Builder<'a> {
                 terms.push(self.mul(out, input));
             }
         };
-        match m {
-            Matrix::Binary { entries, .. } => {
-                for run in entries.chunk_by(|a, b| a >> 6 == b >> 6) {
-                    let (j, _) = coordinates(run[0]);
-                    column(j, run.iter().fold(0, |v, &e| v | (1 << coordinates(e).1)));
+        m.with_columns(|cols| {
+            for (j, &bits) in cols.iter().enumerate() {
+                if bits != 0 {
+                    column(j, bits);
                 }
             }
-            Matrix::MulPower(k) => {
-                for j in 0..64 {
-                    column(j, (K(1 << k) * K(1 << j)).0);
-                }
-            }
-            Matrix::Sum { .. } => unreachable!(),
-        }
+        });
         self.sum(terms)
     }
 }

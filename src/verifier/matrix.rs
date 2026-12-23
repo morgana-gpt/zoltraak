@@ -28,6 +28,46 @@ pub trait Matrix: Send + Sync {
     /// T transposed times a vector on the live rows.
     #[cfg(feature = "prover")]
     fn backward(&self, rows: &[F128]) -> Vec<F128>;
+
+    /// T eq(point), optionally weighted by a second equality polynomial
+    /// on the high component coordinates of a fresh program claim. The
+    /// default applies explicit weights on the live columns. A structured
+    /// matrix can evaluate directly on the point without expanding them.
+    #[cfg(feature = "prover")]
+    fn forward_eq(&self, point: &[F128], suffix: &[F128]) -> Vec<F128> {
+        self.forward(&restrict(self.support().1, point, suffix))
+    }
+
+    /// Tᵀ eq(point) at the common row challenge.
+    #[cfg(feature = "prover")]
+    fn backward_eq(&self, point: &[F128]) -> Vec<F128> {
+        self.backward(&restrict(self.support().0, point, &[]))
+    }
+}
+
+#[cfg(feature = "prover")]
+fn restrict(indices: &[u128], point: &[F128], suffix: &[F128]) -> Vec<F128> {
+    use primitives::multilinear::eq_table_serial;
+    // Keccak's 11 wire coordinates fit in one table. Keep large sparse
+    // axes bounded even when the tensor index is wider than a machine word.
+    const BITS: usize = 11;
+    let mut tables = Vec::new();
+    for coordinates in [point, suffix] {
+        let shift = point.len() - coordinates.len();
+        for (i, chunk) in coordinates.chunks(BITS).enumerate() {
+            tables.push((shift + BITS * i, eq_table_serial(chunk)));
+        }
+    }
+    indices
+        .iter()
+        .map(|&index| {
+            tables
+                .iter()
+                .map(|(offset, t)| t[(index >> offset) as usize & (t.len() - 1)])
+                .reduce(|x, y| x * y)
+                .unwrap_or(F128::ONE)
+        })
+        .collect()
 }
 
 /// The program tensor also supports the weighted opening of a fresh proof.

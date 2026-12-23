@@ -356,6 +356,10 @@ fn key_producer_controls_every_tensor_operation() {
         fresh: key.child_obligations(&st, &header, &proof).unwrap(),
     }];
     let folded = key.prove_child_fold(&children).unwrap();
+    // The traced wrapper uses explicit weights. The same key evaluated
+    // through the DAG must produce the identical transcript.
+    let dag = Verifier::vspark(&built, Profile::default()).unwrap();
+    assert_eq!(dag.prove_child_fold(&children).unwrap(), folded);
     let pair = key.fold_children(&children, &folded).unwrap();
     key.decide_pair(&pair).unwrap();
     assert_eq!(
@@ -403,4 +407,53 @@ fn projected_dense_scales_match_sparse_in_both_directions() {
     let (rows, cols) = a.support();
     assert!(a.forward(&vector(cols)) == b.forward(&vector(cols)));
     assert!(a.backward(&vector(rows)) == b.backward(&vector(rows)));
+}
+
+#[cfg(feature = "prover")]
+#[test]
+fn dag_products_match_explicit_equality_weights() {
+    use rcs::{Verifier, verifier::F128};
+    // Include affine selectors, packed field operations, bit rows, tuple
+    // boundaries, repeated placements and more than one component.
+    let built = component_registry!(dense_scales, mixed)
+        .target(dense_scales::ID)
+        .build(&())
+        .unwrap();
+    let key = Verifier::vspark(&built, Profile::default()).unwrap();
+    let p = key.program();
+    let sparse = Verifier::naive(p.clone()).unwrap();
+    let (m, reference) = (key.matrix(), sparse.matrix());
+    assert_eq!(m.support(), reference.support());
+    let (rows, cols) = m.support();
+    let eq = |point: &[F128], index: u128| {
+        point.iter().enumerate().fold(F128::ONE, |v, (i, &r)| {
+            v * if (index >> i) & 1 == 0 {
+                F128::ONE + r
+            } else {
+                r
+            }
+        })
+    };
+    let dim = p.tensor_dimension();
+    let row_bits = 3 + p.output_bits as usize;
+    let z = dim - row_bits - 1 - p.input_bits as usize;
+    assert_eq!(z, 1);
+    for point in [
+        vec![F128::ZERO; dim],
+        vec![F128::ONE; dim],
+        (0..dim as u64)
+            .map(|i| F128::new(37 * i + 17, 11 + i * i))
+            .collect(),
+    ] {
+        let (r, c) = point.split_at(row_bits);
+        let row = rows.iter().map(|&i| eq(r, i)).collect::<Vec<_>>();
+        assert_eq!(m.backward_eq(r), reference.backward(&row));
+        for suffix in [&[][..], &[F128::new(3, 9)][..]] {
+            let weights = cols
+                .iter()
+                .map(|&i| eq(c, i) * eq(suffix, i >> (c.len() - suffix.len())))
+                .collect::<Vec<_>>();
+            assert_eq!(m.forward_eq(c, suffix), reference.forward(&weights));
+        }
+    }
 }
