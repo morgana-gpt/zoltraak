@@ -360,6 +360,7 @@ fn key_producer_controls_every_tensor_operation() {
     // through the DAG must produce the identical transcript.
     let dag = Verifier::vspark(&built, Profile::default()).unwrap();
     assert_eq!(dag.prove_child_fold(&children).unwrap(), folded);
+    assert_eq!(dag.profile_child_fold(&children).unwrap().0, folded);
     let pair = key.fold_children(&children, &folded).unwrap();
     key.decide_pair(&pair).unwrap();
     assert_eq!(

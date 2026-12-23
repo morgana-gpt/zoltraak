@@ -3,10 +3,12 @@
 //! A^T eq_r against the sum of the updated column weights L_i(r) R_i.
 mod axis;
 mod matrix;
+mod profile;
 mod weights;
 use self::{
     axis::{Product, Weight, WeightedVector},
     matrix::FoldMap,
+    profile::measure,
     weights::Functional,
 };
 use super::*;
@@ -15,19 +17,24 @@ use crate::verifier::{
     round_matrix::{MATRIX_BITS, WIRE_BITS},
 };
 pub(in crate::verifier) use matrix::FoldAxes;
+pub use profile::{FoldProfile, MatrixProfile};
+use std::time::Duration;
 
-struct MatrixProduct<'a> {
+struct MatrixProduct<'a, const PROFILE: bool> {
+    times: &'a mut MatrixProfile,
     matrix: FoldMap<'a>,
     product: Product<'a>,
     columns: Option<Vec<Weight>>,
     padding: F128,
 }
-impl<'a> MatrixProduct<'a> {
-    fn new(matrix: FoldMap<'a>, claims: Vec<Functional>) -> Self {
+impl<'a, const PROFILE: bool> MatrixProduct<'a, PROFILE> {
+    fn new(matrix: FoldMap<'a>, claims: Vec<Functional>, times: &'a mut MatrixProfile) -> Self {
         // Forward products are independent until the first sumcheck
         // challenge. Preserve transcript order when collecting their rows.
-        let products = parallel::map_collect(claims.len(), |i| {
-            matrix.op.forward_eq(&claims[i].point, &claims[i].suffix)
+        let products = measure::<PROFILE, _>(&mut times.forward, || {
+            parallel::map_collect(claims.len(), |i| {
+                matrix.op.forward_eq(&claims[i].point, &claims[i].suffix)
+            })
         });
         let (vectors, columns) = claims
             .into_iter()
@@ -42,9 +49,12 @@ impl<'a> MatrixProduct<'a> {
                 )
             })
             .unzip();
+        let product =
+            measure::<PROFILE, _>(&mut times.row_setup, || Product::new(matrix.rows, vectors));
         Self {
             matrix,
-            product: Product::new(matrix.rows, vectors),
+            times,
+            product,
             columns: Some(columns),
             padding: F128::ONE,
         }
@@ -52,7 +62,16 @@ impl<'a> MatrixProduct<'a> {
     fn value(&self) -> F128 {
         self.product.vectors[0].value()
     }
-    fn message(&self) -> [F128; 3] {
+    // A column weight vector is pending until the last row challenge.
+    fn rounds(&mut self) -> (&mut Duration, &mut Product<'a>) {
+        let elapsed = if self.columns.is_some() {
+            &mut self.times.row_rounds
+        } else {
+            &mut self.times.column_rounds
+        };
+        (elapsed, &mut self.product)
+    }
+    fn message(&mut self) -> [F128; 3] {
         if self.product.done() {
             let v = &self.product.vectors[0];
             [
@@ -61,7 +80,8 @@ impl<'a> MatrixProduct<'a> {
                 F128::ZERO,
             ]
         } else {
-            self.product.message()
+            let (elapsed, product) = self.rounds();
+            measure::<PROFILE, _>(elapsed, || product.message())
         }
     }
     fn bind(&mut self, r: F128) {
@@ -69,31 +89,43 @@ impl<'a> MatrixProduct<'a> {
             self.padding *= F128::ONE + r;
             return;
         }
-        self.product.bind(r);
+        let (elapsed, product) = self.rounds();
+        measure::<PROFILE, _>(elapsed, || product.bind(r));
         if self.product.done()
             && let Some(mut weights) = self.columns.take()
         {
             for (w, row) in weights.iter_mut().zip(&self.product.vectors) {
                 w.scale *= row.weight();
             }
-            let values = self.matrix.op.backward_eq(&self.product.point);
-            self.product = Product::new(
-                self.matrix.columns,
-                vec![WeightedVector { values, weights }],
-            );
+            let values = measure::<PROFILE, _>(&mut self.times.transpose, || {
+                self.matrix.op.backward_eq(&self.product.point)
+            });
+            measure::<PROFILE, _>(&mut self.times.column_setup, || {
+                self.product = Product::new(
+                    self.matrix.columns,
+                    vec![WeightedVector { values, weights }],
+                );
+            });
         }
     }
 }
-fn sumcheck(mut ps: ProverState, mut matrices: Vec<MatrixProduct<'_>>, rounds: usize) -> Proof {
+fn sumcheck<const PROFILE: bool>(
+    mut ps: ProverState,
+    mut matrices: [MatrixProduct<'_, PROFILE>; 2],
+    rounds: usize,
+    timing: &mut Duration,
+) -> Proof {
     for _ in 0..rounds {
         let mut poly = [F128::ZERO; 3];
-        for m in &matrices {
+        for m in &mut matrices {
             let p = m.message();
             poly[0] += p[0];
             poly[2] += p[2];
         }
-        ps.add_round_poly(&poly, false);
-        let r = ps.sample();
+        let r = measure::<PROFILE, _>(timing, || {
+            ps.add_round_poly(&poly, false);
+            ps.sample()
+        });
         for m in &mut matrices {
             m.bind(r);
         }
@@ -108,6 +140,22 @@ impl Verifier {
         self.fold_axes.get_or_init(|| FoldAxes::new(self))
     }
     pub fn prove_child_fold(&self, children: &[FoldChild]) -> Result<Proof> {
+        self.child_fold::<false>(children, &mut FoldProfile::default())
+    }
+
+    /// Run the same prover with wall clocks around the matrix operations
+    /// and sumcheck stages. Ordinary proofs compile out the clock reads.
+    pub fn profile_child_fold(&self, children: &[FoldChild]) -> Result<(Proof, FoldProfile)> {
+        let mut profile = FoldProfile::default();
+        let proof = self.child_fold::<true>(children, &mut profile)?;
+        Ok((proof, profile))
+    }
+
+    fn child_fold<const PROFILE: bool>(
+        &self,
+        children: &[FoldChild],
+        profile: &mut FoldProfile,
+    ) -> Result<Proof> {
         let mut ps = ProverState::new(self.id.words(), self.node_fold_digest(children)?.words());
         let p = self.program();
         let prepared = self.prepared_fold();
@@ -145,10 +193,14 @@ impl Verifier {
             WIRE_BITS,
             shared[1],
         ));
-        Ok(sumcheck(
+        Ok(sumcheck::<PROFILE>(
             ps,
-            vec![MatrixProduct::new(t, tensor), MatrixProduct::new(k, keccak)],
+            [
+                MatrixProduct::new(t, tensor, &mut profile.tensor),
+                MatrixProduct::new(k, keccak, &mut profile.keccak),
+            ],
             p.tensor_dimension().max(MATRIX_BITS),
+            &mut profile.transcript,
         ))
     }
 }

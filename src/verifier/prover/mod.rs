@@ -20,6 +20,7 @@ mod tiles;
 use super::{shape::Shape, *};
 use crate::transcript::grinding_bits;
 pub(super) use fold::FoldAxes;
+pub use fold::{FoldProfile, MatrixProfile};
 use primitives::{
     field::{F64, F128},
     multilinear::eq_table,
