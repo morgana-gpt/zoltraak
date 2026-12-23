@@ -6,15 +6,14 @@ const _: () = {
     assert!(wg1::id!(rcs::dsl::build::custom::keccak) == PERM);
 };
 
-mod key;
-mod recursive {
-    include!(concat!(env!("OUT_DIR"), "/recursive.rs"));
-}
-use rcs::programs::aggregate::AggregateProgram;
+use rcs::{dsl::build::Program, programs::aggregate::AggregateProgram};
+
 pub fn application() -> rcs::Result<AggregateProgram> {
-    key::build()?.with_recursive_witness(recursive::PROGRAM_ID, |id, host, args| {
-        recursive::run(id, host, args)
-    })
+    let built = program::Target::build();
+    built
+        .install_extraction(&affine_kernels::extract().expect("affine extraction"))
+        .expect("generated kernels match program");
+    AggregateProgram::new(built)
 }
 
 #[path = "../../xmss/src/input.rs"]
@@ -160,5 +159,5 @@ pub fn prove(
 ) -> Result<NodeProof> {
     let w = witness(app, pairs, parts)?;
     let (st, h, words) = app.pack_prepared(pairs, &w.prepared, w.images(), rate)?;
-    app.prove_packed(st, h, words, w.images())
+    app.prove_packed(st, h, words, &w.prepared, w.images())
 }

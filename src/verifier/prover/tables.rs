@@ -415,12 +415,12 @@ impl PreparedMaps {
 pub(super) fn scatter<'a>(
     s: &Shape<'a>,
     source: &[u64],
-    wg2: Option<Wg2<'a>>,
+    wg2: Option<&[generated::Generated<'a>]>,
 ) -> (Vec<Part<'a>>, &'a PreparedMaps) {
     // A complete WG2 batch supplies every ordinary gate and tuple.
     // Cache its Keccak-only plan separately so the same key can later
     // accept a compact witness without any generated images.
-    let full_wg2 = wg2.is_some_and(|w| w.components.len() == s.program.components.len());
+    let full_wg2 = wg2.is_some();
     let maps = s.key.maps[usize::from(full_wg2)].get_or_init(|| PreparedMaps::new(s.key, full_wg2));
     let mut width = vec![0; s.program.components.len()];
     let mut tiles = vec![vec![]; width.len()];
@@ -437,8 +437,8 @@ pub(super) fn scatter<'a>(
         .enumerate()
         .map(|(i, c)| {
             let n = s.statement.counts[i] as usize;
-            let packed = if let Some(w) = wg2.filter(|w| i < w.components.len() && !c.keccak) {
-                Some(Packed::Generated(w.component(i)))
+            let packed = if let Some(w) = wg2.filter(|_| !c.keccak) {
+                Some(Packed::Generated(w[i]))
             } else if let Some(plan) = &maps.plans[i]
                 && tiles[i].iter().all(|t| s.program.whole_word(t))
             {

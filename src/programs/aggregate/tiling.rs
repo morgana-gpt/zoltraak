@@ -5,11 +5,9 @@ pub(super) mod address;
 #[cfg(feature = "prover")]
 #[path = "tiling/lookup.rs"]
 mod lookup;
-word_tests! {
-    #[cfg(all(test, feature = "prover"))]
-    #[path = "tiling/tests.rs"]
-    mod tests;
-}
+#[cfg(all(test, feature = "prover"))]
+#[path = "tiling/tests.rs"]
+mod tests;
 #[path = "tiling/tile.rs"]
 mod tile;
 #[path = "tiling/tree.rs"]
@@ -66,11 +64,7 @@ fn root() -> Definition {
         .push(port(CURSOR, &[&[w[0].clone(), C(0)], &vec![C(0); 8]]));
     b.right.push(port(
         CURSOR,
-        &[
-            &[w[0].clone(), w[3].clone()],
-            &ends,
-            &[C(u64::from(!super::DIRECT)), C(1)],
-        ],
+        &[&[w[0].clone(), w[3].clone()], &ends, &[C(0), C(1)]],
     ));
     for q in 0..3 {
         b.call(
@@ -332,7 +326,7 @@ impl Tiles {
             f.emit(kind.id(), out);
             sums = next;
         }
-        if sums[6..] != [u64::from(!super::DIRECT), 1] {
+        if sums[6..] != [0, 1] {
             return Err(Error::Reduction(
                 "recursive tiling has unexpected tile views",
             ));

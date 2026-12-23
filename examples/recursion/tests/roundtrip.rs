@@ -6,7 +6,7 @@ use recursion::{Part, application, fixture, prove, witness};
 
 fn reject_repacked(app: &AggregateProgram, pairs: &[Claim], w: &recursion::Witness) -> Result<()> {
     let (st, h, words) = app.pack_prepared(pairs, &w.prepared, w.images(), 1)?;
-    let invalid = app.prove_packed(st, h, words, w.images())?;
+    let invalid = app.prove_packed(st, h, words, &w.prepared, w.images())?;
     assert!(app.verify(pairs, &invalid).is_err());
     Ok(())
 }
@@ -38,7 +38,7 @@ fn recursive_statement_and_witness() -> Result<()> {
             .is_err()
     );
     let reference = app.verifier.prove(&st, &h, &words)?;
-    let middle = app.prove_packed(st, h, words, mixed.images())?;
+    let middle = app.prove_packed(st, h, words, &mixed.prepared, mixed.images())?;
     assert!(
         middle.proof == reference,
         "generated and sparse images must agree"

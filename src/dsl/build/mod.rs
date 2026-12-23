@@ -4,9 +4,9 @@ pub mod affine;
 pub use zoltraak_witness_runtime::{U, uint};
 mod kernels;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
+pub mod custom;
 mod layout;
 mod program;
-pub mod custom;
 pub use custom::CustomComponent;
 pub use program::{BuildPass, BuiltProgram, CallConvention, Program};
 mod export;
@@ -35,13 +35,13 @@ mod codegen;
 mod evaluate;
 mod execution;
 pub mod helpers;
+#[cfg(all(any(feature = "recursion", feature = "xmss-root"), feature = "prover"))]
+pub(crate) mod images;
 pub mod primitives;
 mod sequential;
 mod wg1;
 mod wg2;
 mod wiring;
-#[cfg(all(feature="xmss-root",feature="prover"))]
-pub(crate) mod images;
 use std::sync::Arc;
 
 /// Emit an immutable WG1 initializer. The generated crate names this type Metadata.

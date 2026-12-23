@@ -14,10 +14,10 @@ pub(super) fn chunks(
     }
 }
 
-#[cfg(feature = "xmss-root")]
+#[cfg(any(feature = "recursion", feature = "xmss-root"))]
 use super::{AffineTerm, AffineUN, Builder, Config, Expression};
 
-#[cfg(feature = "xmss-root")]
+#[cfg(any(feature = "recursion", feature = "xmss-root"))]
 impl<C: Config> Builder<'_, C> {
     /// A new private input, allocated when an application supplies an
     /// interleaved stream of advice and child results.

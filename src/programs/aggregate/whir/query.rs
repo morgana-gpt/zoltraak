@@ -200,20 +200,17 @@ impl Opening {
     }
 }
 
-word_tests! {
 #[cfg(all(test, feature = "prover"))]
 mod tests {
     use super::*;
-    use crate::{K, dsl::Stage, transcript::ZERO};
+    use crate::{K, transcript::ZERO};
 
     #[test]
     fn query_groups_cover_the_pinned_ladder_and_match_native_weights() {
         for stack in MIN..=D {
-            let config = leanvm_verifier::derive_config(
-                stack,
-                crate::programs::aggregate::CHILD_LOG_INV_RATE,
-            )
-            .unwrap();
+            let config =
+                leanvm_verifier::derive_config(stack, super::super::super::CHILD_LOG_INV_RATE)
+                    .unwrap();
             let mut mu = stack;
             for (i, &folds) in config.folds.iter().enumerate() {
                 mu -= folds;
@@ -255,24 +252,17 @@ mod tests {
                 power *= scalar(5);
             }
             for count in [1, GROUP] {
-                let Definition { body, .. } = worker(kind, count);
-                let plan = body.compile(0, &[]).unwrap();
+                let kernel = Assembly::new().add(worker(kind, count));
                 let mut state = vec![0, 1, 0, 0, 0, 0, 0];
                 for group in rows.chunks_exact(count) {
-                    let mut stage = plan
-                        .kernel
-                        .start(&[ctx.as_slice(), &state].concat())
+                    let (_, next) = kernel
+                        .run(
+                            &[ctx.as_slice(), &state].concat(),
+                            group.as_flattened(),
+                            |_, _| unreachable!(),
+                        )
                         .unwrap();
-                    for row in group {
-                        let Stage::Waiting(_, next) = stage else {
-                            panic!("missing query row")
-                        };
-                        stage = next.resume(row).unwrap();
-                    }
-                    let Stage::Finished(done) = stage else {
-                        panic!("extra query row")
-                    };
-                    state = done.outputs;
+                    state = next;
                 }
                 assert_eq!(
                     state,
@@ -289,6 +279,4 @@ mod tests {
             }
         }
     }
-}
-
 }

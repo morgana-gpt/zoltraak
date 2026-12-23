@@ -1,9 +1,7 @@
 //! Runtime WG2 image writer for a program whose advice is produced by the
 //! recursive verifier. Compile each affine slice once, before any instances
 //! are known. In particular, a field scale remains one field operation.
-use super::{
-    AffineDefinition, AffineUN, BuiltComponent, BuiltProgram, Image, Source, layout, wiring,
-};
+use super::{AffineDefinition, AffineUN, BuiltComponent, Image, Source, layout, wiring};
 use crate::{E, verifier::Wg2};
 use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Layout};
 
@@ -131,8 +129,8 @@ impl Writer {
 
 pub(crate) struct FrameImages(Vec<Writer>);
 impl FrameImages {
-    pub(crate) fn new(b: &BuiltProgram) -> Self {
-        Self(b.components.iter().map(Writer::new).collect())
+    pub(crate) fn new(components: &[BuiltComponent]) -> Self {
+        Self(components.iter().map(Writer::new).collect())
     }
     pub(crate) fn generate(&self, frames: &[Vec<Vec<u64>>]) -> Generated {
         assert_eq!(self.0.len(), frames.len());

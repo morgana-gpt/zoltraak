@@ -1,9 +1,9 @@
 use super::{BuiltComponent, Definition, Step, Tuple};
-use crate::dsl::build::{BuiltProgram, component_registry, custom::keccak};
+use crate::dsl::build::BuiltProgram;
 use std::sync::Arc;
 
 pub(in super::super) struct Assembly {
-    components: Vec<BuiltComponent>,
+    program: BuiltProgram,
 }
 impl Assembly {
     pub fn idle(&mut self, tag: u64) {
@@ -11,35 +11,31 @@ impl Assembly {
         b.right.push(vec![super::C(tag)]);
         self.add(b.finish(None, vec![]));
     }
+    #[cfg(any(test, feature = "xmss-root"))]
     pub fn new() -> Self {
+        use crate::dsl::build::{component_registry, custom::keccak};
         let program = component_registry!(keccak)
             .target(keccak::ID)
             .build(&())
             .unwrap();
-        Self {
-            components: program.components,
-        }
+        Self::from_program(program)
+    }
+    pub fn from_program(program: BuiltProgram) -> Self {
+        Self { program }
     }
     pub fn len(&self) -> usize {
-        self.components.len()
+        self.program.components.len()
     }
     pub fn add(&mut self, definition: Definition) -> Kernel {
         if let Some(id) = definition.id {
             assert_eq!(self.len(), id);
         }
-        self.components.push(definition.component);
+        self.program.components.push(definition.component);
         Kernel(Arc::new(definition.plan))
     }
-    pub fn finish(self) -> BuiltProgram {
-        BuiltProgram::link(
-            super::super::fold::ROOT,
-            64,
-            0,
-            self.components
-                .into_iter()
-                .map(|c| ("xmss_root", c))
-                .collect(),
-        )
+    pub fn finish(mut self) -> BuiltProgram {
+        self.program.root = super::super::fold::ROOT;
+        self.program
     }
 }
 #[cfg_attr(not(feature = "prover"), allow(dead_code))]

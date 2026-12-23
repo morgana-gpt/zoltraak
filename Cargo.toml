@@ -15,7 +15,7 @@ rs64-gfni = ["prover"]
 prover = ["dep:primitives", "dep:pcs", "dep:parallel", "dep:donor", "dep:tracing"]
 profile-verifier = ["dep:tracing"]
 legacy-dsl = ["zoltraak-dsl-macros/legacy-dsl", "zoltraak-witness-runtime/legacy-dsl"]
-recursion = ["legacy-dsl"]
+recursion = []
 xmss-root = []
 
 [dependencies]

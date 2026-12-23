@@ -53,22 +53,18 @@ impl Verifier {
         words: Vec<u64>,
         wg2: Wg2<'_>,
     ) -> Result<Proof> {
-        shape::ensure(
-            wg2.components.len() == self.program().components.len(),
-            "WG2 component count",
-        )?;
-        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(wg2))
+        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(&[wg2]))
     }
 
     #[cfg(feature = "recursion")]
-    pub(crate) fn prove_with_prefix(
+    pub(crate) fn prove_wg2_parts(
         &self,
         st: &Statement,
         header: &Header,
         words: Vec<u64>,
-        wg2: Wg2<'_>,
+        batches: &[Wg2<'_>],
     ) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(wg2))
+        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(batches))
     }
 
     fn prove_words(
@@ -76,17 +72,15 @@ impl Verifier {
         st: &Statement,
         header: &Header,
         words: std::borrow::Cow<'_, [u64]>,
-        wg2: Option<Wg2<'_>>,
+        wg2: Option<&[Wg2<'_>]>,
     ) -> Result<Proof> {
         let s = Shape::new(self, st, header)?;
-        if let Some(w) = wg2 {
-            w.validate(&s)?;
-        }
+        let generated = wg2.map(|batches| Wg2::collect(batches, &s)).transpose()?;
         let n = 1 << header.word_bits;
         let live = words.len();
         shape::ensure(live <= n, "tiled witness exceeds word table")?;
         let (parts, maps) = tracing::info_span!("Tiled scatter and linear maps")
-            .in_scope(|| tables::scatter(&s, &words, wg2));
+            .in_scope(|| tables::scatter(&s, &words, generated.as_deref()));
         let rate = st.log_inv_rate as usize;
         // WHIR commits whole lanes. Every subsequent lane is implicitly zero.
         let written = stack_words(live, s.stack);

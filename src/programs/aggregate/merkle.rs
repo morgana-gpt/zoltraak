@@ -119,7 +119,47 @@ fn query(first: bool) -> Definition {
     b.finish(None, vec![])
 }
 
-circuit_part!("branches");
+// A strictly increasing rank excludes disconnected authentication paths.
+fn ranks(
+    b: &mut Builder,
+    stamp: &crate::description::WordSource,
+) -> [crate::description::WordSource; 2] {
+    let rank = b.slice(stamp, 0, 63);
+    let next = b.shifted(&rank, 1, 1);
+    [rank, next]
+}
+
+fn branch(children: usize) -> Definition {
+    let mut b = Builder::new(10, 4);
+    let w = wires(0, 10);
+    let prefix = [
+        b.slice(&w[0], 0, CHILD_BITS as usize),
+        b.slice(&w[0], CHILD_BITS as usize, LEVEL_BITS as usize),
+    ];
+    let parent = b.slice(&w[0], POSITION_SHIFT as usize, 64 - POSITION_SHIFT as usize);
+    let [rank, next] = ranks(&mut b, &w[1]);
+    let hash = b.hash(&w[2..]);
+    b.right
+        .push(port(AUTH, &[&prefix, &[parent.clone(), rank], &hash]));
+    for (j, digest) in w[2..].chunks_exact(4).enumerate() {
+        if children & (1 << j) != 0 {
+            let pos = b.shifted(&parent, 1, j as u64);
+            b.left
+                .push(port(AUTH, &[&prefix, &[pos, next.clone()], digest]));
+        }
+    }
+    b.finish(None, hash)
+}
+
+fn fork() -> Definition {
+    let mut b = Builder::new(8, 0);
+    let w = wires(0, 8);
+    let [rank, next] = ranks(&mut b, &w[3]);
+    b.right.push(port(AUTH, &[&w[..3], &[rank], &w[4..]]));
+    let child = port(AUTH, &[&w[..3], &[next], &w[4..]]);
+    b.left.extend([child.clone(), child]);
+    b.finish(None, vec![])
+}
 
 pub(super) struct Rows {
     #[cfg(feature = "prover")]
@@ -153,11 +193,10 @@ impl Rows {
 #[path = "merkle/witness.rs"]
 mod witness;
 
-word_tests! {
 #[cfg(all(test, feature = "prover"))]
 mod tests {
     use super::*;
-    use crate::dsl::Stage;
+    use crate::dsl::build::Image;
 
     #[test]
     fn compact_hash_blocks_follow_public_counts_and_preserve_whole_calls() {
@@ -181,6 +220,9 @@ mod tests {
         rows[5][25 + 11] = 1;
         assert!(group_hash_inputs(&mut frames).is_err());
 
+        if super::super::DIRECT {
+            return;
+        }
         // XMSS additionally uses lanes 9 and 10. In a mixed node those
         // words must survive grouping, including in calls moved into a block.
         frames[LEFT].truncate(2);
@@ -204,28 +246,25 @@ mod tests {
 
     #[test]
     fn repeated_row_authentication_strictly_increases_rank_even_at_the_word_boundary() {
-        let Definition { body, .. } = fork();
-        let c = body.compile(0, &[]).unwrap();
+        let mut assembly = Assembly::new();
+        let kernel = assembly.add(fork());
+        let program = assembly.finish();
+        let declaration = program.components[1].declaration();
         for stamp in [0, 1, 31, u64::MAX / 2, 1 << 63, u64::MAX] {
-            let Stage::Finished(run) = c.kernel.start(&[7, 3, 9, stamp, 1, 2, 3, 4]).unwrap()
-            else {
-                unreachable!()
-            };
-            let frame = &run.frames[0].1;
-            let eval = |t: &crate::description::Tuple| {
-                t.iter().map(|w| w.evaluate(frame)).collect::<Vec<_>>()
-            };
-            let from = eval(&c.component.right[0]);
+            let (frame, _) = kernel
+                .run(&[7, 3, 9, stamp, 1, 2, 3, 4], &[], |_, _| unreachable!())
+                .unwrap();
+            let mut rows = [vec![]];
+            frame.emit(0, &mut rows);
+            let from = declaration.evaluate(Image::Right, &rows[0][0]);
             assert_eq!(from, [AUTH, 7, 3, 9, stamp & (u64::MAX >> 1), 1, 2, 3, 4]);
             let mut expected = from.clone();
             expected[4] = 2 * from[4] + 1;
             assert!(expected[4] > from[4]);
             assert_eq!(
-                c.component.left.iter().map(eval).collect::<Vec<_>>(),
-                [expected.clone(), expected]
+                declaration.evaluate(Image::Left, &rows[0][0]),
+                expected.repeat(2)
             );
         }
     }
-}
-
 }

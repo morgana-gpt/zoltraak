@@ -19,8 +19,3 @@ lean_xmss = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313
 [profile.release]
 lto = "thin"
 codegen-units = 1
-
-[build-dependencies]
-rcs = { path = "../..", default-features = false, features = ["recursion"] }
-program = { package = "recursion-program", path = "program" }
-affine-kernels = { path = "../../.local/recursion-affine-kernels", features = ["extract"] }

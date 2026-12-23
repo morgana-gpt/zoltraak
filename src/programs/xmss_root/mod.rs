@@ -6,22 +6,6 @@
 //! to one XMSS tensor opening and one Keccak opening. A parent can carry
 //! the pair returned by [XmssRoot::verify_deferred]. The last receiver
 //! checks both openings with [XmssRoot::verify].
-// Resolve the few backend-specific components at compile time. The gate,
-// transcript, folding and WHIR equations are shared by the two topologies.
-macro_rules! circuit_part {
-    ($part:literal) => {
-        include!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/src/programs/xmss_root/components/",
-            $part,
-            ".rs"
-        ));
-    };
-}
-
-macro_rules! word_tests {
-    ($($test:item)*) => {};
-}
 const DIRECT: bool = true;
 pub const FAN_IN: usize = 16;
 pub const CHILD_LOG_INV_RATE: usize = 1;
@@ -33,6 +17,7 @@ mod child;
 mod closing;
 #[path = "../aggregate/common.rs"]
 mod common;
+#[path = "../aggregate/field.rs"]
 mod field;
 #[path = "../aggregate/fold.rs"]
 mod fold;
@@ -174,7 +159,7 @@ impl XmssRoot {
 
         let built = source.finish();
         #[cfg(feature = "prover")]
-        let images = crate::dsl::build::images::FrameImages::new(&built);
+        let images = crate::dsl::build::images::FrameImages::new(&built.components);
         let outer = Verifier::vspark(&built, profile)?;
         Ok(Self {
             #[cfg(feature = "prover")]

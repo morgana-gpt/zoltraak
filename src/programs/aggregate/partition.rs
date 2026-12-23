@@ -23,10 +23,7 @@ pub(super) fn build(source: &mut Assembly, public: &[u64]) -> Partition {
     b.left
         .push(port(CURSOR, &[&w[..1], &[C(0), C(0)], &total, &w[1..5]]));
     b.left.push(port(OUTPUT, &[&total, &w[1..]]));
-    // Every child has both native words and Boolean tiles, even on a direct leaf.
-    let mut entry = b.finish(Some(ROOT), vec![]);
-    entry.body = entry.body.word_frame();
-    let root = source.add(entry);
+    let root = source.add(b.finish(Some(ROOT), vec![]));
 
     let mut b = Builder::new(4, 0);
     let neutral = public[5..].iter().copied().map(C).collect::<Vec<_>>();

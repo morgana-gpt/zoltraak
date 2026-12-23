@@ -21,9 +21,7 @@ fn component_stats(
         if count == 0 {
             continue;
         }
-        let frame = w.prepared.execution_frames[i]
-            .first()
-            .or_else(|| w.prepared.fold_frames[i].first());
+        let frame = w.prepared.execution_frames[i].first();
         let width = frame.map_or_else(|| w.affine.components[i].stride.witness, Vec::len);
         let used = h
             .tiles
@@ -96,7 +94,7 @@ fn measure(
     }
     let packed = Instant::now();
     let len = words.len();
-    let node = app.prove_packed(st, h, words, w.images())?;
+    let node = app.prove_packed(st, h, words, &w.prepared, w.images())?;
     drop(w);
     let proved = Instant::now();
     app.verify(claims, &node)?;

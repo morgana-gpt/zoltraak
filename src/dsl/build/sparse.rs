@@ -17,19 +17,9 @@ fn index(n: usize) -> Result<u32> {
 }
 
 impl BuiltProgram {
-    /// Call after installing affine extraction. Registry order fixes component
-    /// IDs. The execution root and WG1 outputs do not create public tuples.
-    pub fn lower_sparse(&self, profile: Profile) -> Result<Program> {
-        if let Some(d) = self
-            .binary_definitions()
-            .iter()
-            .find(|d| d.extracted.get().is_none())
-        {
-            return Err(Error::Description(format!(
-                "missing affine extraction for {}",
-                d.native.path
-            )));
-        }
+    /// Only the physical dimensions and component metadata enter a recursive
+    /// key's fixed point. Materialize the linear map once, after convergence.
+    pub(crate) fn layout(&self, profile: Profile) -> Result<Program> {
         let tuple_words = self
             .components
             .iter()
@@ -91,6 +81,24 @@ impl BuiltProgram {
         }
         // Validate the axis bounds before narrowing any row or column to u32.
         program.validate()?;
+        Ok(program)
+    }
+
+    /// Call after installing affine extraction. Registry order fixes component
+    /// IDs. The execution root and WG1 outputs do not create public tuples.
+    pub fn lower_sparse(&self, profile: Profile) -> Result<Program> {
+        if let Some(d) = self
+            .binary_definitions()
+            .iter()
+            .find(|d| d.extracted.get().is_none())
+        {
+            return Err(Error::Description(format!(
+                "missing affine extraction for {}",
+                d.native.path
+            )));
+        }
+        let mut program = self.layout(profile)?;
+        let word_bits = axis_bits(program.tuple_words as usize);
         for (id, c) in self.components.iter().enumerate() {
             if c.custom.is_some() {
                 continue;

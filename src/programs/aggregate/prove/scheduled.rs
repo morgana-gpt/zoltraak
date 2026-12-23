@@ -70,11 +70,11 @@ pub(super) fn prepare(
             replay::append(&mut execution_frames, piece);
         }
     }
+    replay::append(&mut execution_frames, fold_frames);
     Ok(PreparedChildren {
         ranges,
         headers: replays.into_iter().map(|r| r.headers).collect(),
         output,
-        fold_frames,
         execution_frames,
     })
 }

@@ -19,24 +19,36 @@ pub(super) struct Generated<'a> {
 }
 
 impl<'a> Wg2<'a> {
-    pub(super) fn component(self, i: usize) -> Generated<'a> {
-        Generated {
-            range: self.components[i],
-            images: self.images,
-            tuples: self.tuple_bits[i],
+    /// All ordinary components must have images. Consecutive producers
+    /// can borrow separate allocations without copying their image buffers.
+    pub(super) fn collect(batches: &[Self], s: &Shape) -> Result<Vec<Generated<'a>>> {
+        let mut out = Vec::with_capacity(s.program.components.len());
+        for batch in batches {
+            batch.append(s, &mut out)?;
         }
+        shape::ensure(
+            out.len() == s.program.components.len(),
+            "WG2 component count",
+        )?;
+        Ok(out)
     }
 
-    pub(super) fn validate(self, s: &Shape) -> Result<()> {
+    fn append(self, s: &Shape, out: &mut Vec<Generated<'a>>) -> Result<()> {
         let program = s.program;
         shape::ensure(
             program.profile.boolean == BooleanBackend::Rs64Component
-                && self.components.len() <= program.components.len()
+                && self.components.len() <= program.components.len() - out.len()
                 && self.tuple_bits.len() == self.components.len(),
             "WG2 requires a matching component-packed program",
         )?;
-        for (i, &range) in self.components.iter().enumerate() {
+        for (&range, &tuples) in self.components.iter().zip(self.tuple_bits) {
+            let i = out.len();
             let spec = program.components[i];
+            out.push(Generated {
+                range,
+                images: self.images,
+                tuples,
+            });
             let (base, stride) = (range.base, range.stride);
             let fits = |offset: usize, step: usize, len: usize| {
                 step.checked_mul(range.count)
@@ -78,7 +90,7 @@ impl<'a> Wg2<'a> {
                 "WG2 gate layout",
             )?;
             for side in 0..2 {
-                let widths = self.tuple_bits[i][side];
+                let widths = tuples[side];
                 let total = widths
                     .iter()
                     .try_fold(0usize, |n, &bits| n.checked_add(bits));
