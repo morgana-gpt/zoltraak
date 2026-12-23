@@ -373,25 +373,54 @@ impl Builder {
         assert_eq!(p.len(), q.len());
         self.product(p.iter().zip(q).map(|(a, b)| a.clone().plus_one().add(b)))
     }
+    /// Split high bits first so consecutive indices share a prefix. A sum
+    /// over any suffix of a Boolean table then cancels whole subtrees and
+    /// needs at most one affine term per bit, even for a wide selector.
     pub fn eq_table(&mut self, p: &[Expr]) -> Vec<Expr> {
-        let mut t = vec![Expr::lit(ONE)];
-        for x in p {
-            let n = t.len();
-            for i in 0..n {
-                let hi = self.mul(t[i].clone(), x.clone());
-                t.push(hi.clone());
-                let lo = t[i].clone().add(&hi);
-                // For Boolean coordinates the low branch is just XOR. Keep
-                // it affine so later splits and consumers still use AND.
-                t[i] = if self.bit(&lo) {
+        let mut table = vec![Expr::lit(ONE)];
+        for x in p.iter().rev() {
+            let mut next = Vec::with_capacity(2 * table.len());
+            for parent in table {
+                let hi = self.mul(parent.clone(), x.clone());
+                let lo = parent.add(&hi);
+                // Keep Boolean branches as bits so later products use AND.
+                let lo = if self.bit(&lo) {
                     lo
                 } else {
                     Expr::pair(&self.field(lo))
                 };
+                next.extend([lo, hi]);
             }
+            table = next;
         }
-        t
+        table
     }
+
+    // De Morgan keeps the output affine in a single AND result. Expanding
+    // a + b + ab at every level would retain every previous input.
+    fn or(&mut self, a: Expr, b: Expr) -> Expr {
+        self.mul(a.plus_one(), b.plus_one()).plus_one()
+    }
+
+    /// For a little-endian count, return count > 2^i for each bit below
+    /// the top bit. Equality is excluded, including at exact powers of two.
+    pub fn above_powers_of_two(&mut self, bits: &[Expr]) -> Vec<Expr> {
+        let mut flags = vec![Expr::default(); bits.len().saturating_sub(1)];
+        // Bit i matches the threshold, and a lower bit makes it strict.
+        let mut lower = Expr::default();
+        for i in 1..flags.len() {
+            lower = self.or(lower, bits[i - 1].clone());
+            flags[i] = self.mul(lower.clone(), bits[i].clone());
+        }
+        // Any higher bit suffices, independently of bit i.
+        let mut higher = Expr::default();
+        for i in (0..flags.len()).rev() {
+            higher = self.or(higher, bits[i + 1].clone());
+            flags[i] = self.or(higher.clone(), flags[i].clone());
+        }
+        flags
+    }
+
     pub fn dot(&mut self, a: &[Expr], b: &[Expr]) -> Expr {
         assert_eq!(a.len(), b.len());
         a.iter().zip(b).fold(Expr::default(), |v, (a, b)| {
@@ -440,6 +469,10 @@ mod tests {
             let mut b = Builder::new(1, len);
             let flags = table(&mut b, &W(0), n);
             assert!(flags.iter().all(|flag| b.bit(flag)));
+            for i in 0..len {
+                // The header uses this suffix for the predicate used > i.
+                assert!(sum(&flags[i + 1..]).0.terms.len() <= n);
+            }
             let outputs = flags.into_iter().map(|flag| b.base(flag)).collect();
             let mut assembly = Assembly::default();
             let kernel = assembly.add("test", b.finish(None, outputs));
@@ -462,6 +495,33 @@ mod tests {
                 assert!(component.satisfies(&rows[0][0]));
             }
             assert!(!component.satisfies(&component.reference(&[&[len as u64]])));
+        }
+    }
+
+    #[cfg(feature = "prover")]
+    #[test]
+    fn power_flags_are_strict_at_every_boundary() {
+        const N: usize = 24;
+        let mut b = Builder::new(1, N);
+        let bits = b.bits(&W(0), N + 1);
+        let flags = b.above_powers_of_two(&bits);
+        assert_eq!(flags.len(), N);
+        assert!(flags.iter().all(|x| b.bit(x) && x.0.terms.len() <= 1));
+        let outputs = flags.into_iter().map(|x| b.base(x)).collect();
+        let mut assembly = Assembly::default();
+        let kernel = assembly.add("test", b.finish(None, outputs));
+        let program = assembly.finish();
+        for count in (0..=N).flat_map(|i| {
+            let n = 1u64 << i;
+            [n - 1, n, n + 1]
+        }) {
+            let (frame, values) = kernel.run(&[count], &[], |_, _| unreachable!()).unwrap();
+            for (i, value) in values.into_iter().enumerate() {
+                assert_eq!(value, u64::from(count > 1 << i), "{count} > 2^{i}");
+            }
+            let mut rows = [vec![]];
+            frame.emit(0, &mut rows);
+            assert!(program.components[1].satisfies(&rows[0][0]));
         }
     }
 

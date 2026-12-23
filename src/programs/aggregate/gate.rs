@@ -177,6 +177,7 @@ fn gate(l: Layout) -> Definition {
     let id = &w[0];
     let yy = table(&mut b, &w[2], 5);
     let nb = b.bits(&w[3], Y + 1);
+    let keccak_live = b.above_powers_of_two(&nb);
     let dim = b.base(encode(&yy, |i| (i + l.z + l.slots - 1) as u64));
     b.right
         .push(port(common::TREE, &[&[id.clone(), C(0), dim], &w[4..]]));
@@ -228,7 +229,7 @@ fn gate(l: Layout) -> Definition {
     tape.extend([m[0].clone(), m[1].clone(), r]);
     let mut rows = vec![];
     for j in BEFORE_KECCAK..Y {
-        let chi = keccak::larger_than_pow2(&mut b, &nb, j);
+        let chi = keccak_live[j].clone();
         let on = sum(&yy[j + 1..]);
         let (m, r) = shared.round(
             &mut b,
@@ -290,7 +291,7 @@ fn gate(l: Layout) -> Definition {
     let mut endpoint = vec![];
     for j in 0..15 {
         let on = if j < 4 {
-            keccak::larger_than_pow2(&mut b, &nb, j)
+            keccak_live[j].clone()
         } else {
             one.clone()
         };

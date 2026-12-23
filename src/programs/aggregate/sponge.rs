@@ -66,9 +66,7 @@ fn power_flags(b: &mut Builder, n: &WordSource, max: usize) -> Vec<Expr> {
         let e = b.mul(bs[max].clone(), v.clone());
         b.zero(e);
     }
-    (0..max)
-        .map(|i| keccak::larger_than_pow2(b, &bs, i))
-        .collect()
+    b.above_powers_of_two(&bs)
 }
 fn open(max_y: usize) -> Definition {
     // ordinal, self key, Keccak count, stacked log, header digest
