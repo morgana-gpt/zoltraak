@@ -37,12 +37,6 @@ cargo test --locked --all-features --all-targets
 The default `prover` feature enables proof construction. The standalone
 witness generators work independently of that feature.
 
-## EVM context manager
-
-The [context manager guide](component-libraries/evm/README.md) covers frame
-handoff, stack and memory access, immutable code and rollback. The example
-proves a two-transaction sequence without implementing opcodes.
-
 ## XMSS
 
 The XMSS program verifies a height-32 signature with synchronous calls and a

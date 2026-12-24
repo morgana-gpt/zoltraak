@@ -428,12 +428,7 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                     write!(result, "({})[{word}],", e.reference(x)).unwrap();
                 }
             }
-            let binding = if group.outputs.is_empty() {
-                "_"
-            } else {
-                "outputs"
-            };
-            writeln!(e.out, " [{result}]\n}}\n#[inline(never)]\nfn tasklet_{entry}(state:&mut Execution<'_,State,Scheduler>,id:usize){{\n let {binding} = pure_{id}(state.dispatcher.inputs(id));").unwrap();
+            writeln!(e.out, " [{result}]\n}}\n#[inline(never)]\nfn tasklet_{entry}(state:&mut Execution<'_,State,Scheduler>,id:usize){{\n let outputs = pure_{id}(state.dispatcher.inputs(id));").unwrap();
             for &(i, x) in &group.outputs {
                 let offset = self.execution.output_offsets[i];
                 let end = offset + codegen::limbs(x);

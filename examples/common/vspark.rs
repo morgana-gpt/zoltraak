@@ -80,8 +80,8 @@ fn all_images_match_sparse_and_generated_writers() {
         assert_eq!(flat.components[id].witness_bits, c.witness.bits);
         for image in IMAGES {
             let (base, stride) = match image {
-                Image::Boolean(_) => (range.base.boolean, range.stride.boolean),
-                Image::Field(_) => (range.base.field, range.stride.field),
+                Image::Boolean(i) => (range.base.boolean, range.stride.boolean),
+                Image::Field(i) => (range.base.field, range.stride.field),
                 Image::Left | Image::Right => {
                     let side = usize::from(image == Image::Right);
                     (range.base.permutation[side], range.stride.permutation[side])

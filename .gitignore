@@ -1,7 +1,6 @@
 *.md
 !/README.md
 !/src/dsl/README.md
-!/component-libraries/evm/README.md
 !/docs/benchmarks/recursion-components.md
 !/docs/review/*.md
 /leanVM/
