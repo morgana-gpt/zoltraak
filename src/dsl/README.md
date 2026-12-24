@@ -794,9 +794,13 @@ Tasklet IDs are internal to this build and independent of component IDs.
 
 Each tasklet runs to completion, sharing input captures, synchronous results
 and pure prerequisites in stack locals. Effects within a group run once in
-declaration order. Different groups are ordered by data availability, so source
-order across those groups is not a sequencing guarantee. To order effects across
-groups, express the dependency in their inputs.
+declaration order. Across groups, ordinary stateful effects run when their
+inputs are ready. Use `#[advice(ordered)]` for synchronous mutations that
+must run in source order within one component instance. All ordered sites in
+that instance share one sequence, including sites with no outputs. A change
+in prerequisites creates a tasklet completion edge without adding witness
+words. Independent requests can still deliver replies while a mutation waits.
+Keep deferred requests separate from the ordered mutations using their results.
 
 The [WG1 driver](../../witness-runtime/src/discovery.rs) uses one job stack.
 A tasklet can enqueue children or consumers while continuing its own work.

@@ -81,6 +81,7 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
         let index = component_index(id);
         records.iter().filter(|r| r.component == index).count()
     };
+    assert_eq!(count(witness::id!(program::echo)), 2);
     assert_eq!(count(witness::id!(workers::restore_slot)), 5);
     assert_eq!(count(witness::id!(workers::release_slot)), 3);
     assert_eq!(count(witness::id!(workers::close_scratch)), 5);
@@ -95,7 +96,7 @@ fn shared_continuation_accepts_exactly_its_ids_and_receipts_preserve_them() {
     let built = build();
     let (mut records, []) = witness::generate();
     let index = component_index(witness::id!(program::resume));
-    assert_eq!(built.components.len(), 6);
+    assert_eq!(built.components.len(), 7);
     assert_eq!(built.component_ids(index).primary(), 8);
     assert_ne!(index, 8);
     let pos = records.iter().position(|r| r.component == index).unwrap();
@@ -132,7 +133,8 @@ fn passive_checks_can_be_replayed_in_reverse_order() {
     let (mut records, []) = witness::generate();
     let root = component_index(witness::id!(program::root));
     let resume = component_index(witness::id!(program::resume));
-    let passive = |index| index != root && index != resume;
+    let echo = component_index(witness::id!(program::echo));
+    let passive = |index| index != root && index != resume && index != echo;
     let positions: Vec<_> = records
         .iter()
         .enumerate()

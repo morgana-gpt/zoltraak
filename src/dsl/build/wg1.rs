@@ -184,6 +184,8 @@ pub fn wg1(state: &mut State, inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]
 type Preimage = BTreeSet<usize>;
 #[derive(Default)]
 struct Group {
+    // A control edge, even when the preceding mutation returns no value.
+    after: Option<Preimage>,
     inputs: Vec<(Val, usize)>,
     loads: BTreeMap<usize, (AffineUN, usize)>,
     effects: Vec<usize>,
@@ -206,37 +208,24 @@ impl<'a> Groups<'a> {
             execution: ir.execution(),
         };
         let args = &plan.execution.dependencies;
-        // All dependencies precede their results in the finalized IR. Resolve
-        // preimages once in that order, without recursive traversal.
-        let sites: BTreeMap<_, _> = ir
-            .advice
-            .iter()
-            .filter(|site| site.decl.stateful)
-            .flat_map(|site| site.results.iter().map(move |x| (x.expression.id, site)))
-            .collect();
-        let mut keys: Vec<Preimage> = Vec::with_capacity(ir.exprs.len());
-        for (i, producer) in plan.execution.producers.iter().enumerate() {
-            let dependencies = match producer {
-                Producer::Input(..) => &[][..],
-                Producer::Stateful(lane) => {
-                    let site = sites[&i];
-                    if site.kind == SiteKind::Deferred {
-                        keys.push(Preimage::from([*lane]));
-                        continue;
-                    }
-                    site.args.as_slice()
+        // Process effects in source order, including sites without results.
+        // Resolve the intervening pure expressions once in topological order.
+        // A stateful result inherits its actual tasklet's prerequisites.
+        let mut keys = vec![Preimage::new(); args.len()];
+        let mut cursor = 0;
+        let mut resolve = |keys: &mut [Preimage], x: AffineUN| {
+            while cursor <= x.id {
+                if !args[cursor].is_empty() {
+                    keys[cursor] = args[cursor]
+                        .iter()
+                        .flat_map(|a| keys[a.id].iter().copied())
+                        .collect();
                 }
-                _ => args[i].as_slice(),
-            };
-            let key = dependencies
-                .iter()
-                .flat_map(|x| {
-                    assert!(x.id < i, "non-topological advice dependency");
-                    keys[x.id].iter().copied()
-                })
-                .collect();
-            keys.push(key);
-        }
+                cursor += 1;
+            }
+            keys[x.id].clone()
+        };
+        let mut ordered = Preimage::new();
         let mut uses = vec![BTreeSet::new(); ir.exprs.len()];
         let mut immediate = BTreeMap::new();
         for (i, site) in ir
@@ -245,26 +234,38 @@ impl<'a> Groups<'a> {
             .enumerate()
             .filter(|(_, s)| s.decl.stateful)
         {
-            let key: Preimage = site
+            let mut key: Preimage = site
                 .args
                 .iter()
-                .flat_map(|x| keys[x.id].iter().copied())
+                .flat_map(|&x| resolve(&mut keys, x))
                 .collect();
-            // Group by data dependencies alone. Independent effects remain
-            // runnable even when an earlier source instruction awaits a reply.
+            if site.kind == SiteKind::Ordered {
+                key.extend(&ordered);
+                if key != ordered {
+                    // Entry runs to completion before any continuation. Other
+                    // phases need an explicit edge even if both replies are ready.
+                    if !ordered.is_empty() {
+                        plan.groups.entry(key.clone()).or_default().after = Some(ordered);
+                    }
+                    ordered = key.clone();
+                }
+            }
             for &x in &site.args {
                 uses[x.id].insert(key.clone());
             }
             for result in &site.results {
                 let lane = plan.execution.lane(result.expression);
-                if site.kind != SiteKind::Deferred {
+                keys[result.expression.id] = if site.kind == SiteKind::Deferred {
+                    Preimage::from([lane])
+                } else {
                     immediate.insert(lane, key.clone());
-                }
+                    key.clone()
+                };
             }
             plan.groups.entry(key).or_default().effects.push(i);
         }
         for (i, &x) in ir.outputs.iter().enumerate() {
-            let key = keys[x.id].clone();
+            let key = resolve(&mut keys, x);
             uses[x.id].insert(key.clone());
             plan.groups.entry(key).or_default().outputs.push((i, x));
         }
@@ -352,8 +353,9 @@ impl<'a> Groups<'a> {
         let mut joins = Vec::new();
         let lanes = &self.execution.lanes;
         let advice_words = self.execution.advice_words;
-        // Cross-group reads wait for their recorded producers. No source-order
-        // predecessor may block an otherwise independent group.
+        // Independent effects have only data edges. Ordered groups additionally
+        // publish completion directly to their successor, without a record lane.
+        let mut successors = BTreeMap::new();
         let mut emitted_outputs = BTreeSet::new();
         for (index, (key, group)) in self.groups.iter().enumerate() {
             for &(i, _) in &group.outputs {
@@ -361,15 +363,22 @@ impl<'a> Groups<'a> {
             }
             let mut deps = key.clone();
             deps.extend(group.loads.values().map(|&(_, slot)| slot));
+            if let Some(prior) = &group.after {
+                deps.retain(|lane| !prior.contains(lane));
+            }
+            let count = deps.len() + usize::from(group.after.is_some());
             assert_eq!(
-                deps.is_empty(),
+                count == 0,
                 index == 0,
                 "only the entry tasklet can run without dependencies"
             );
-            let counter = (deps.len() > 1).then(|| {
-                joins.push(deps.len());
+            let counter = (count > 1).then(|| {
+                joins.push(count);
                 joins.len() - 1
             });
+            if let Some(prior) = &group.after {
+                assert!(successors.insert(prior, (entry + index, counter)).is_none());
+            }
             for slot in deps {
                 reverse[slot].push((entry + index, counter));
             }
@@ -559,6 +568,9 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                 start_reads = e.out.len();
             }
             e.finish_reads(start_reads);
+            if let Some((next, counter)) = successors.get(key) {
+                writeln!(e.out, " if state.dispatcher.enable(id,{counter:?}) {{ state.dispatcher.queue(id,{next}); }}").unwrap();
+            }
             functions.push_str("}\n");
         }
         out.push_str("]},\n");
@@ -622,6 +634,42 @@ mod tests {
         assert_eq!(resumed.effects, [1]);
         assert_eq!(resumed.loads.values().map(|x| x.1).collect::<Vec<_>>(), [0]);
         assert_eq!(resumed.outputs.iter().map(|x| x.0).collect::<Vec<_>>(), [0]);
+    }
+
+    #[test]
+    fn ordered_mutations_wait_for_each_other_even_without_result_lanes() {
+        let mut b = Builder::new(&(), &[]);
+        let early = advice(&mut b, [], true);
+        let late = advice(&mut b, [], true);
+        let [] = b.advise(
+            Advice {
+                path: "write",
+                stateful: true,
+                widths: vec![],
+            },
+            [late],
+            [64],
+            [],
+        );
+        b.ordered_site();
+        let read = advice(&mut b, [], false);
+        b.ordered_site();
+        let _ = advice(&mut b, [early], false);
+        b.ordered_site();
+        let independent = advice(&mut b, [], false);
+        b.unconstr_return([read, independent]);
+        let c = b.finish();
+        let plan = Groups::build(&c);
+        let first = Preimage::from([1]);
+        let second = Preimage::from([0, 1]);
+        assert_eq!(plan.groups[&Preimage::new()].effects, [0, 1, 5]);
+        assert_eq!(plan.groups[&first].effects, [2, 3]);
+        assert_eq!(plan.groups[&first].outputs[0].0, 0);
+        assert_eq!(plan.groups[&second].after.as_ref(), Some(&first));
+        let (mut description, mut functions) = (String::new(), String::new());
+        plan.emit(&mut description, &mut functions, 0, 0, &[], false);
+        assert!(description.contains("joins:&[2]"));
+        assert!(functions.contains("state.dispatcher.enable(id,Some(0))"));
     }
 
     #[test]

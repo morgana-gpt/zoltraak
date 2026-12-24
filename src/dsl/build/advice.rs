@@ -26,6 +26,8 @@ pub struct Advice {
 pub(super) enum SiteKind {
     Resolve,
     Immediate,
+    /// Immediate mutation, sequenced with the other ordered sites in this frame.
+    Ordered,
     Deferred,
     Call,
 }
@@ -83,6 +85,13 @@ impl<C: super::Config> Builder<'_, C> {
         let site = self.data.ir.advice.last_mut().unwrap();
         assert!(site.decl.stateful);
         site.kind = SiteKind::Deferred;
+    }
+
+    #[doc(hidden)]
+    pub fn ordered_site(&mut self) {
+        let site = self.data.ir.advice.last_mut().unwrap();
+        assert!(site.decl.stateful && site.kind == SiteKind::Immediate);
+        site.kind = SiteKind::Ordered;
     }
 }
 

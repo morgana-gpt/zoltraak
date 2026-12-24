@@ -10,7 +10,7 @@ use rcs::dsl::build::{SpawnExt, U, advice};
 const TICK_LIMIT: u64 = 1 << 40;
 const LOCAL_MASK: u64 = TICK_LIMIT - 1;
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn dispatch<S: SpawnExt<64>>(
     s: &mut S,
     target: U<64>,
@@ -26,7 +26,7 @@ pub fn dispatch<S: SpawnExt<64>>(
     );
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn read_scratch<S: EvmState>(
     s: &mut S,
     addr: u32,
@@ -43,7 +43,7 @@ pub fn read_scratch<S: EvmState>(
     (U::from_words([old.time]), U::from_words(old.word))
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn write_scratch<S: EvmState>(
     s: &mut S,
     addr: u32,
@@ -55,21 +55,21 @@ pub fn write_scratch<S: EvmState>(
 }
 
 // Complete a read-modify-write in the same logical access.
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn patch_scratch<S: EvmState>(s: &mut S, addr: u32, step: U<40>, word: U<256>) {
     let cell = s.evm().scratch(addr);
     assert_eq!(cell.time, step.words()[0]);
     cell.word = word.words();
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn code_word<S: EvmState>(s: &mut S, code: u32, index: u32, time: u64) -> (u64, U<256>) {
     let cell = &mut s.evm().code[code as usize][index as usize];
     let old = cell.replace(time, cell.word);
     (old.time, U::from_words(old.word))
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn read_slot<S: EvmState>(
     s: &mut S,
     domain: U<25>,
@@ -82,7 +82,7 @@ pub fn read_slot<S: EvmState>(
     (old.time, U::from_words(old.word))
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn write_slot<S: EvmState>(
     s: &mut S,
     domain: U<25>,
@@ -121,7 +121,7 @@ fn issue<const N: usize>(s: &mut impl SpawnExt<64>, target: U<64>, fields: &[&[u
 
 // A worker is passive. Apply the state change here before returning to
 // the next tasklet, then hand off the immutable inputs for checking.
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn rewind<S: EvmState + SpawnExt<64>>(
     s: &mut S,
     target: U<64>,
@@ -161,7 +161,7 @@ pub fn rewind<S: EvmState + SpawnExt<64>>(
     )
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn release<S: EvmState + SpawnExt<64>>(s: &mut S, target: U<64>, end: U<40>) -> (U<40>, U<40>) {
     let prior = s.evm().journal.advance(end.words()[0]);
     while let Some(Write { at, key, old }) = s.evm().journal.writes.pop() {
@@ -181,12 +181,12 @@ pub fn release<S: EvmState + SpawnExt<64>>(s: &mut S, target: U<64>, end: U<40>)
     prior
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn begin<S: EvmState>(s: &mut S, tx: U<24>) {
     s.evm().begin(tx.words()[0] as u32);
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn open_frame<S: EvmState>(
     s: &mut S,
     born: u64,
@@ -211,7 +211,7 @@ pub fn open_frame<S: EvmState>(
     });
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn frame_info<S: EvmState>(
     s: &mut S,
     born: u64,
@@ -238,19 +238,19 @@ pub fn frame_info<S: EvmState>(
     )
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn returned<S: EvmState>(s: &mut S, child_memory: U<61>) {
     s.evm().frames.last_mut().unwrap().child_memory = child_memory;
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn suspend<S: EvmState>(s: &mut S, birth: u64, location: u64, counters: u64, identity: U<59>) {
     s.evm()
         .parents
         .push([birth, location, counters, identity.words()[0]]);
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn resume<S: EvmState>(s: &mut S, birth: u64) -> (u64, u64, U<59>) {
     let [at, location, counters, identity] =
         s.evm().parents.pop().expect("cannot resume outside a call");
@@ -258,7 +258,7 @@ pub fn resume<S: EvmState>(s: &mut S, birth: u64) -> (u64, u64, U<59>) {
     (location, counters, U::from_words([identity]))
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn publish<S: EvmState>(s: &mut S, image: u32, index: u32, word: U<256>) {
     let code = &mut s.evm().code;
     if code.is_empty() {
@@ -280,13 +280,13 @@ pub fn publish<S: EvmState>(s: &mut S, image: u32, index: u32, word: U<256>) {
     });
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn close_code<S: EvmState>(s: &mut S, image: u32, index: u32) -> (u64, U<256>) {
     let cell = s.evm().code[image as usize][index as usize];
     (cell.time, U::from_words(cell.word))
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn open_slot<S: EvmState>(
     s: &mut S,
     domain: U<25>,
@@ -311,7 +311,7 @@ pub fn open_slot<S: EvmState>(
     );
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn close_slot<S: EvmState>(
     s: &mut S,
     domain: U<25>,
@@ -322,7 +322,7 @@ pub fn close_slot<S: EvmState>(
     (cell.time, U::from_words(cell.word))
 }
 
-#[advice(stateful)]
+#[advice(ordered)]
 pub fn close_local<S: EvmState + SpawnExt<64>>(
     s: &mut S,
     end: u64,

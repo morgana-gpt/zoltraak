@@ -227,7 +227,7 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
             e.require(x);
         }
         match site.kind {
-            SiteKind::Immediate => e.invoke(site, Some("state")),
+            SiteKind::Immediate | SiteKind::Ordered => e.invoke(site, Some("state")),
             SiteKind::Call => {
                 emit_call(e, &site.args, &site.results);
             }

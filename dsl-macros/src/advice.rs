@@ -64,13 +64,14 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     } = options;
     config.bounds.push(parse_quote!(::rcs::dsl::build::Config));
     let cfg = &config.ident;
+    let ordered = variant == "ordered";
     let stateful = match variant.to_string().as_str() {
         "pure" => false,
-        "stateful" => true,
+        "stateful" | "ordered" => true,
         _ => {
             return Err(syn::Error::new_spanned(
                 variant,
-                "expected pure or stateful",
+                "expected pure, stateful or ordered",
             ));
         }
     };
@@ -271,7 +272,17 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     } else {
         quote!(impl Into<#dsl::Val>)
     };
-    let mark = deferred.then(|| quote!(builder.deferred_site();));
+    let mark = match (ordered, deferred) {
+        (true, true) => {
+            return Err(syn::Error::new_spanned(
+                name,
+                "ordered advice must complete its mutation immediately, use a separate deferred request",
+            ));
+        }
+        (true, false) => Some(quote!(builder.ordered_site();)),
+        (false, true) => Some(quote!(builder.deferred_site();)),
+        (false, false) => None,
+    };
     let output_arg = if deferred {
         quote!(__destinations:[#dsl::Port;#len])
     } else {

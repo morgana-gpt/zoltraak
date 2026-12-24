@@ -63,6 +63,29 @@ fn fixture(b: &mut B) -> Fixture {
     }
 }
 
+#[component(wtns_inputs = [256])]
+pub fn echo(b: &mut Builder<Evm>) {
+    b.wtns_return([b.wtns_input(0)]);
+}
+
+#[advice(stateful)]
+pub fn request_word<S: SpawnExt<64>>(
+    s: &mut S,
+    target: U<64>,
+    word: U<256>,
+    out: Destination<U<256>>,
+) {
+    s.spawn(target, &word.words(), &[out.into()]);
+}
+
+fn deferred_word(b: &mut B, input: W) -> W {
+    let target = id!(echo);
+    let [response] = request_word::apply(b, [target, input]);
+    let result = b.to_wtns(response);
+    b.constrain_call(target, &[input], &[result]);
+    result
+}
+
 #[component(wtns_inputs = [32,21,1])]
 pub fn root(b: &mut Builder<Evm>) {
     let f = fixture(b);
@@ -86,7 +109,18 @@ pub fn root(b: &mut Builder<Evm>) {
     let mut ctx = Context::begin(b, tx, f.first, gas, caller);
     let fetched = ctx.fetch(f.index);
     expect(ctx.b, fetched, 0x42);
-    ctx.push(fetched);
+    // Use replies in reverse order. Each pop needs only the cursor as data,
+    // but must observe the preceding push, even when both replies are ready.
+    let other = word(ctx.b, 0x24);
+    let early = deferred_word(ctx.b, other);
+    let result = deferred_word(ctx.b, fetched);
+    ctx.push(result);
+    let recovered = ctx.pop();
+    expect(ctx.b, recovered, 0x42);
+    ctx.push(early);
+    let second = ctx.pop();
+    expect(ctx.b, second, 0x24);
+    ctx.push(recovered);
     let index = ctx.b.constant(21, &[0]);
     ctx.grow_memory(extent);
     ctx.store(index, fetched);
@@ -204,7 +238,7 @@ pub fn resume(b: &mut Builder<Evm>) {
 // Synthetic IDs exercise a shared continuation without implementing opcodes.
 // The caller uses 63, while id!(resume) denotes the primary ID 8.
 component_registry!(pub COMPONENTS: [
-    root = 256, resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
+    root = 256, echo = 257, resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
 ]);
 
 pub struct Target;
