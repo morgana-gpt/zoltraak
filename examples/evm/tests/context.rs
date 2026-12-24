@@ -117,7 +117,37 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
     assert_eq!(count(witness::id!(workers::close_transient)), 2);
     let result = write(&records, 1);
     assert_eq!(result.images, write(&records, 4).images);
-    assert!(valid(&build(), &result, program::Target::inputs()));
+    assert!(valid(&build(), &result, program::PUBLIC_INPUTS));
+}
+
+#[test]
+fn catalog_constraints_require_consecutive_images_and_words() {
+    let built = build();
+    let (mut records, []) = witness::generate();
+    let root = component_index(witness::id!(program::root));
+    let pos = records.iter().position(|r| r.component == root).unwrap();
+    let (a, b, c) = (1_u64 << 32, 2_u64 << 32, 3_u64 << 32);
+    // Bypass native checks and inspect the root alone. This isolates the
+    // catalogue constraints from the fixed code reads and closures.
+    for (keys, expected) in [
+        ([a, a + 1, b], true),
+        ([a, b, c], true),
+        ([a, a + 1, a + 2], true),
+        ([0, a, b], false),
+        ([b, b + 1, c], false),
+        ([a + 1, a + 2, b], false),
+        ([a, a, b], false),
+        ([a, a + 2, b], false),
+        ([a, a + 1, c], false),
+        ([a, b + 1, c], false),
+        ([a, b, a + 1], false),
+    ] {
+        records[pos].inputs_mut()[3..].copy_from_slice(&keys);
+        let result = write(&records, 1);
+        let range = &result.components[root];
+        let row = &result.images.witness[range.base.witness..][..range.stride.witness];
+        assert_eq!(built.components[root].satisfies(row), expected, "{keys:?}");
+    }
 }
 
 #[test]
@@ -152,10 +182,7 @@ fn shared_continuation_accepts_exactly_its_ids_and_receipts_preserve_them() {
                 .unwrap();
             assert_eq!(right.layout.read(data, receipt[1].location), [opcode]);
             // Only the original instance matches the actual caller's transfer.
-            assert_eq!(
-                valid(&built, &result, program::Target::inputs()),
-                opcode == 63
-            );
+            assert_eq!(valid(&built, &result, program::PUBLIC_INPUTS), opcode == 63);
         }
     }
 }
@@ -177,11 +204,7 @@ fn passive_checks_can_be_replayed_in_reverse_order() {
     for i in 0..positions.len() / 2 {
         records.swap(positions[i], positions[positions.len() - 1 - i]);
     }
-    assert!(valid(
-        &build(),
-        &write(&records, 4),
-        program::Target::inputs()
-    ));
+    assert!(valid(&build(), &write(&records, 4), program::PUBLIC_INPUTS));
 }
 
 #[test]
@@ -204,21 +227,20 @@ fn a_false_undo_or_a_missing_boundary_cannot_balance() {
             .unwrap();
         records[n].inputs_mut()[index] ^= 1;
         assert!(
-            !valid(&built, &write(&records, 1), program::Target::inputs()),
+            !valid(&built, &write(&records, 1), program::PUBLIC_INPUTS),
             "component {id}, word {index}"
         );
         records[n].inputs_mut()[index] ^= 1;
     }
     records.pop();
-    assert!(!valid(
-        &built,
-        &write(&records, 1),
-        program::Target::inputs()
-    ));
+    assert!(!valid(&built, &write(&records, 1), program::PUBLIC_INPUTS));
 }
 
 fn run(inputs: [u64; 3]) -> writer::Witness {
-    let (records, []) = witness::wg1(&mut Coordinator::default(), &inputs);
+    let (records, []) = witness::wg1(
+        &mut Coordinator::default(),
+        &program::Target::with_catalog(inputs),
+    );
     write(&records, 1)
 }
 
@@ -237,7 +259,7 @@ fn gas_extent_and_permission_constraints() {
     assert!(accepts(limit));
     let result = run(limit);
     assert!(valid(&built, &result, limit));
-    assert!(!valid(&built, &result, program::Target::inputs()));
+    assert!(!valid(&built, &result, program::PUBLIC_INPUTS));
     assert!(!accepts([limit[0], limit[1] + 1, 0]));
     assert!(!accepts([limit[0], (1 << 21) - 1, 0]));
     assert!(!accepts([3_474, 0, 0])); // no paid word for the store
@@ -254,7 +276,7 @@ fn verify_with_v_spark() {
     };
     let built = build();
     let key = Verifier::vspark(&built, Profile::default()).unwrap();
-    for args in [program::Target::inputs(), [u32::MAX.into(), 1_482_142, 0]] {
+    for args in [program::PUBLIC_INPUTS, [u32::MAX.into(), 1_482_142, 0]] {
         let result = run(args);
         let mut st = statement(&result, args);
         assert!(valid(&built, &result, args));

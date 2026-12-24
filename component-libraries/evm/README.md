@@ -18,6 +18,8 @@ constructing channel tuples or picking a numeric channel tag.
    compatible call tags, `EvmState` and 64-bit spawn support.
 2. Use a single `Catalog` per block. Publish immutable code in order, with
    consecutive image IDs starting at 1 and word indices starting at 0.
+   Both the circuit and WG1 enforce this convention. Once the next image
+   starts, the previous image is complete.
    Open persistent keys once in (table, account, index) order, storage first
    and account fields second. Bind code and initial values to block inputs.
 3. Call `Context::begin` with a unique increasing nonzero transaction ordinal,
@@ -102,7 +104,10 @@ cargo test --locked --manifest-path component-libraries/evm/Cargo.toml
 cargo test --locked --release --manifest-path examples/evm/Cargo.toml --features proof
 ```
 
-The example exercises a successful grandchild inside a reverted call,
-a sibling reusing its depth, and a fault in the next transaction. The tests
+The example consumes two deferred replies in reverse order, uses a Keccak
+permutation result on the stack, and exercises a successful grandchild inside
+a reverted call, a sibling reusing its depth, and a fault in the next
+transaction. The tests change private code keys after WG1 to check the
+catalogue constraints independently of native storage checks. They also
 compare serial and parallel witness images and verify both ordinary and
 maximum-gas inputs. Omit `--features proof` to run the witness checks alone.

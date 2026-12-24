@@ -266,7 +266,14 @@ pub fn publish<S: EvmState>(s: &mut S, image: u32, index: u32, word: U<256>) {
     }
     assert_ne!(image, 0, "code ID zero is reserved");
     if image as usize == code.len() {
+        assert_eq!(index, 0, "start each image at word zero");
         code.push(vec![]);
+    } else {
+        assert_eq!(
+            image as usize,
+            code.len() - 1,
+            "publish consecutive images in order"
+        );
     }
     let words = &mut code[image as usize];
     assert_eq!(

@@ -2,24 +2,49 @@
 //! by the surrounding program. Each persistent key has a matching closure.
 //! Scratch and transient boundaries are generated from the touched set.
 use crate::{Context, Slot, Wire, channels::*, hints, workers};
-use rcs::dsl::build::{Builder, Config, id};
+use rcs::dsl::build::{
+    Builder, Config,
+    helpers::{checked_add, checked_sub, select},
+    id,
+    primitives::{not, split, zero_ext_high},
+    scoped,
+};
 
 #[derive(Default)]
 pub struct Catalog {
-    last_code: Option<Wire>,
+    last_code: Option<(Wire, Wire)>,
     last_slot: Option<Wire>,
 }
 
+#[scoped]
+fn consecutive_code(b: &mut Builder, prev_image: Wire, prev_index: Wire, image: Wire, index: Wire) {
+    // The image stays the same or increases by exactly one, without wrap.
+    let delta = checked_sub(b, image, prev_image);
+    let (new_image, high) = b.apply(split, (delta, 1));
+    let clear = zero(b, 31);
+    equal(b, high, clear);
+
+    // Reset on a new image, otherwise advance the word index without wrap.
+    let first = zero(b, 32);
+    let base = select(b, new_image, first, prev_index);
+    let same = b.apply(not, new_image);
+    let step = b.apply(zero_ext_high, (same, 32));
+    let expected = checked_add(b, base, step);
+    equal(b, index, expected);
+}
+
 impl Catalog {
-    /// Publish words in increasing (image, index) order, once per image.
+    /// Publish consecutive images from 1, each with consecutive words from 0.
     /// The caller binds the word to deployment or an authenticated code hash.
     pub fn publish(&mut self, b: &mut Builder<impl Config>, image: Wire, index: Wire, word: Wire) {
-        let key = join_words(b, &[width(index, 32), width(image, 32)]);
-        if let Some(prev) = self.last_code.replace(key) {
-            before(b, prev, key);
+        let (image, index) = (width(image, 32), width(index, 32));
+        if let Some((prev_image, prev_index)) = self.last_code.replace((image, index)) {
+            consecutive_code(b, prev_image, prev_index, image, index);
         } else {
-            let empty = zero(b, 32);
-            before(b, empty, image);
+            let one = b.constant(32, &[1]);
+            let first = zero(b, 32);
+            equal(b, image, one);
+            equal(b, index, first);
         }
         hints::publish::apply(b, [image, index, word]);
         let start = zero(b, 64);

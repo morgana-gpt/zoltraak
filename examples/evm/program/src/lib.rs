@@ -86,14 +86,16 @@ fn deferred_word(b: &mut B, input: W) -> W {
     result
 }
 
-#[component(wtns_inputs = [32,21,1])]
+#[component(wtns_inputs = [32,21,1], unconstr_inputs = [64,64,64])]
 pub fn root(b: &mut Builder<Evm>) {
     let f = fixture(b);
     let mut catalog = Catalog::default();
-    let first_word = word(b, 0x42);
-    let second_word = word(b, 0x99);
-    catalog.publish(b, f.first, f.index, first_word);
-    catalog.publish(b, f.second, f.index, second_word);
+    for (i, value) in [0x42, 0x43, 0x99].into_iter().enumerate() {
+        let key = b.to_wtns(b.unconstr_input(i));
+        let (index, image) = b.apply(split, (key, 32));
+        let payload = word(b, value);
+        catalog.publish(b, image, index, payload);
+    }
     let initial = word(b, 7);
     let initial_code = word(b, 1);
     catalog.open(b, f.storage, initial);
@@ -236,6 +238,8 @@ pub fn resume(b: &mut Builder<Evm>) {
     expect(b, gas, 0);
 
     b.close_code(f.first, f.index);
+    let one = b.constant(32, &[1]);
+    b.close_code(f.first, one);
     b.close_code(f.second, f.index);
     let final_value = b.close_slot(f.storage);
     let final_code = b.close_slot(f.binding);
@@ -251,15 +255,24 @@ component_registry!(pub COMPONENTS: [
     resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
 ]);
 
+pub const PUBLIC_INPUTS: [u64; 3] = [3_474, 1, 0];
+
 pub struct Target;
+impl Target {
+    /// Private (image, index) pairs exercise both kinds of catalogue step.
+    pub fn with_catalog([gas, extent, flag]: [u64; 3]) -> [u64; 6] {
+        [gas, extent, flag, 1 << 32, (1 << 32) | 1, 2 << 32]
+    }
+}
+
 impl Program for Target {
     type Config = Evm;
     type State = Coordinator;
-    type Inputs = [u64; 3];
+    type Inputs = [u64; 6];
     fn build() -> BuiltProgram {
         COMPONENTS.target(root::ID).build(&Evm).unwrap()
     }
     fn inputs() -> Self::Inputs {
-        [3_474, 1, 0]
+        Self::with_catalog(PUBLIC_INPUTS)
     }
 }

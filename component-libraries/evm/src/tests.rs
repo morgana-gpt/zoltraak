@@ -140,6 +140,27 @@ fn reusing_a_depth_zeroes_only_the_first_observation() {
 }
 
 #[test]
+#[should_panic(expected = "publish consecutive images in order")]
+fn cannot_return_to_an_earlier_image() {
+    let mut state = Coordinator::default();
+    publish(&mut state, 1, 0, word(1));
+    publish(&mut state, 2, 0, word(2));
+    publish(&mut state, 1, 1, word(3));
+}
+
+#[test]
+#[should_panic(expected = "publish consecutive images in order")]
+fn cannot_skip_an_image() {
+    publish(&mut Coordinator::default(), 2, 0, word(1));
+}
+
+#[test]
+#[should_panic(expected = "start each image at word zero")]
+fn cannot_skip_the_start_of_an_image() {
+    publish(&mut Coordinator::default(), 1, 1, word(1));
+}
+
+#[test]
 #[should_panic(expected = "publish consecutive words exactly once")]
 fn a_second_publication_cannot_replace_code() {
     let mut state = Coordinator::default();
