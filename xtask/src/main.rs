@@ -68,6 +68,58 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+// Advice adapters use module_path!(), so the generated crates need the
+// library target's real name even when the program uses a dependency alias.
+fn component_libraries(root: &Path, manifest: &Path) -> io::Result<String> {
+    #[derive(serde::Deserialize)]
+    struct Graph {
+        packages: Vec<Package>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Package {
+        manifest_path: std::path::PathBuf,
+        name: String,
+        targets: Vec<Target>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Target {
+        name: String,
+        kind: Vec<String>,
+    }
+    let metadata = Command::new(env!("CARGO"))
+        .current_dir(root)
+        .args(["metadata", "--format-version", "1", "--manifest-path"])
+        .arg(manifest)
+        .output()?;
+    if !metadata.status.success() {
+        return Err(io::Error::other(
+            String::from_utf8_lossy(&metadata.stderr).into_owned(),
+        ));
+    }
+    let graph: Graph = serde_json::from_slice(&metadata.stdout)?;
+    let mut libraries = String::new();
+    let base = root.join("component-libraries");
+    for package in graph.packages {
+        let Ok(relative) = package.manifest_path.strip_prefix(&base) else {
+            continue;
+        };
+        let Some(lib) = package
+            .targets
+            .iter()
+            .find(|t| t.kind.iter().any(|k| k == "lib" || k == "rlib"))
+        else {
+            continue;
+        };
+        let dir = relative.parent().unwrap();
+        let path = format!("../../component-libraries/{}", dir.display());
+        libraries.push_str(&format!(
+            "{} = {{ package = {:?}, path = {path:?}, default-features = false }}\n",
+            lib.name, package.name
+        ));
+    }
+    Ok(libraries)
+}
+
 fn run(root: &Path, name: &str) -> io::Result<()> {
     let runner = root.join(".local").join(format!("{name}-wgc"));
     fs::create_dir_all(&runner)?;
@@ -96,6 +148,7 @@ program = {{ package = "{name}-program", path = "../../examples/{name}/program" 
     if !lock.exists() {
         fs::copy(root.join("Cargo.lock"), lock)?;
     }
+    let libraries = component_libraries(root, &manifest)?;
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
         .args(["run", "--quiet", "--manifest-path"])
@@ -106,12 +159,50 @@ program = {{ package = "{name}-program", path = "../../examples/{name}/program" 
         )
         .arg("--")
         .arg(name)
+        .arg(libraries)
         .status()?;
     if !status.success() {
         return Err(io::Error::other(format!(
             "code generation failed for {name}"
         )));
     }
+    Ok(())
+}
+
+#[test]
+fn generated_libraries_follow_dependencies_and_crate_names() -> io::Result<()> {
+    let root = env::temp_dir().join(format!("zoltraak-libraries-{}", std::process::id()));
+    let program = root.join("examples/renamed/program");
+    let library = root.join("component-libraries/memory");
+    for dir in [&program, &library] {
+        fs::create_dir_all(dir.join("src"))?;
+        fs::write(dir.join("src/lib.rs"), "")?;
+    }
+    fs::write(
+        library.join("Cargo.toml"),
+        r#"[package]
+name = "vm-memory"
+version = "0.1.0"
+[lib]
+name = "cells"
+"#,
+    )?;
+    let manifest = program.join("Cargo.toml");
+    fs::write(
+        &manifest,
+        r#"[package]
+name = "renamed"
+version = "0.1.0"
+[dependencies]
+alias = { package = "vm-memory", path = "../../../component-libraries/memory" }
+"#,
+    )?;
+    let libraries = component_libraries(&root.canonicalize()?, &manifest);
+    fs::remove_dir_all(&root)?;
+    assert_eq!(
+        libraries?,
+        "cells = { package = \"vm-memory\", path = \"../../component-libraries/memory\", default-features = false }\n"
+    );
     Ok(())
 }
 

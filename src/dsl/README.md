@@ -1014,6 +1014,11 @@ component_registry!(pub CALLS: [branch, leaf]);
 The [program](../../examples/wg1/program/src/program.rs) combines the
 bundle with its own root and selects the registry directly.
 
+Declare component libraries in the program's Cargo dependencies. Codegen
+uses Cargo's dependency graph to link libraries under `component-libraries/`
+into the generated crates by their Rust library names. The example directory
+and the dependency alias can both differ from the library name.
+
 ```rust
 component_registry!(COMPONENTS: [root, ...wg1::CALLS, arithmetic, widths]);
 
