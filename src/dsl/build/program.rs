@@ -189,7 +189,7 @@ pub trait Program {
     ) {
     }
 
-    /// Expected component instances per root, used only to reserve WG1 storage.
+    /// Dispatch IDs and expected instances per root, used only to reserve WG1 storage.
     /// Missing or underestimated counts grow normally during execution.
     fn allocation_hints() -> &'static [(usize, usize)] {
         &[]
@@ -203,16 +203,35 @@ pub trait Program {
 
 /// Linked component relations and layouts produced by a DSL build.
 pub struct BuiltProgram {
+    /// Dense component index of the entry point.
     pub root: usize,
+    /// Normalized inclusive dispatch ranges, indexed by dense component index.
+    pub(crate) dispatch: Vec<Vec<(usize, usize)>>,
     pub components: Vec<BuiltComponent>,
-    /// Canonical Rust component identities in the dispatcher's numeric order.
+    /// Canonical Rust component identities in dense component order.
     pub(crate) symbols: Vec<&'static str>,
 }
 impl BuiltProgram {
+    /// All dispatch IDs associated with one dense component index.
+    pub fn component_ids(&self, index: usize) -> ComponentIds<'_> {
+        ComponentIds(&self.dispatch[index])
+    }
+
+    #[cfg(test)]
     pub(crate) fn link(root: usize, entries: Vec<(&'static str, BuiltComponent)>) -> Self {
+        let dispatch = (0..entries.len()).map(|id| vec![(id, id)]).collect();
+        Self::link_dispatch(root, entries, dispatch)
+    }
+
+    pub(crate) fn link_dispatch(
+        root: usize,
+        entries: Vec<(&'static str, BuiltComponent)>,
+        dispatch: Vec<Vec<(usize, usize)>>,
+    ) -> Self {
         let (symbols, components) = entries.into_iter().unzip();
         Self {
             root,
+            dispatch,
             components,
             symbols,
         }

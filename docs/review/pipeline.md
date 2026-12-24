@@ -22,14 +22,20 @@ DSL → Build → BuiltProgram → WGC → generated Rust
 
 | Input | Transformation | Result in the IR |
 |---|---|---|
-| Declared widths | [Allocate handles](../../src/dsl/build/program.rs#L121 "BuildPass::run+8"), materialize authenticated inputs and [bind registry IDs](../../src/dsl/registry.rs#L372 "bind_ids"). | inputs and exprs with one index per value. An executor-only input starts with no formula. |
+| Declared widths | [Allocate handles](../../src/dsl/build/program.rs#L121 "BuildPass::run+8"), materialize authenticated inputs and [bind registry IDs](../../src/dsl/registry.rs#L497 "bind_ids"). | inputs and exprs with one index per value. An executor-only input starts with no formula. |
 | Private value | [to_wtns](../../src/dsl/build/mod.rs#L279 "Builder::to_wtns") assigns a witness location if needed. | Same handle, an identity formula over W, and a witnesses entry. |
 | Affine helper and arguments | [Intern the signature and reuse identical applications](../../src/dsl/build/mod.rs#L380 "Builder::application"). | defs describes operations. applications binds arguments. An expression selects a result lane. |
 | Advice callback | [Check widths and allocate result handles](../../src/dsl/build/advice.rs#L44 "Builder::advise"). | A Site with arguments, results and calling convention. Stateful results are saved during WG1. |
 | Multiplication or assertion | [Choose the family and assign A, B, C](../../src/dsl/build/mod.rs#L424 "Builder::product"). | One row block. Only an inferred result also gets a Product and a new witness. |
 | Tuple or call | [Append ordered lanes](../../src/dsl/build/matrix.rs#L13 "Builder::port") and [encode authenticated results](../../src/dsl/build/program.rs#L45 "CallConvention::call_tuple"). | Left and right streams retain tuple boundaries. Authenticated results come before executor-only outputs. |
 | Helper scopes and unfinished allocations | [Group related allocations](../../src/dsl/build/layout.rs#L328 "Builder::allocation_group_with") and [finish layouts](../../src/dsl/build/mod.rs#L467 "Builder::finish"). | Stable locations resolve to physical bit offsets. Permutation lanes retain declaration order. |
-| Completed components | [Build once in ID order](../../src/dsl/registry.rs#L397 "Target::build+11") and link the symbols and bodies. | [BuiltProgram](../../src/dsl/build/program.rs#L205 "BuiltProgram") owns the final component list. Builder caches stay behind. |
+| Completed components | [Build once in canonical ID order](../../src/dsl/registry.rs#L517 "Target::build") and link the symbols and bodies. | [BuiltProgram](../../src/dsl/build/program.rs#L205 "BuiltProgram") owns the final component list. Builder caches stay behind. |
+
+## Dispatch IDs and acceptance
+
+The [registry](../../src/dsl/registry.rs#L436 "Target::resolve") merges all introductions of the same component into one set of ID ranges. In the [opcode example](../../tests/dispatch.rs#L13 "Opcodes::accept"), the IDs 8 through 11 share one component. Build calls `b.accept(args)` once. The convention uses the first authenticated argument as the ID and emits the Boolean constraint `opcode & !3 == 8`. The [body](../../tests/dispatch.rs#L27 "operation") returns that expression. The [receipt](../../src/dsl/build/program.rs#L93 "BuildPass::run_called") uses it as the target.
+
+With opcode 10, both sides encode `[10, 10, 10, 1]` as argument, result, ID and terminator. [WG1 dispatch](../../src/dsl/build/wg1.rs#L663 "BuiltProgram::emit_dispatch") maps 10 to dense index 1. One component record selects the same WG2 writer and matrices for all four opcodes.
 
 ## The exact boundary between Build and WGC
 

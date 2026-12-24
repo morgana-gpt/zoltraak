@@ -634,7 +634,7 @@ impl Spawn<ID_BITS> for ProgramState {
 }
 ```
 
-The example interprets a single limb as a registry index. A program can
+The example interprets a single limb as a dispatch ID. A program can
 supply its own mapping. Dispatch queues the child and returns immediately.
 All call inputs are concrete words at dispatch. Each lane uses one or more
 little-endian limbs. The runtime checks the full word count and output port widths before
@@ -882,7 +882,7 @@ generating code. Each site gets a direct call with concrete width arguments.
 Use `#[width(expression)]` to require a particular bit width at DSL build
 time. In the example, `visit::apply(b, [cid, x])` infers `C` from `Builder<C>`
 and checks `cid.bits() == C::COMPONENT_ID_BITS`. The dispatcher checks the numeric
-registry index when the ID becomes available.
+dispatch ID when it becomes available.
 
 WGC passes a one-word argument to `invoke_native` as a `u64` by value, even
 when the logical width is smaller. Wider arguments use fixed-size word
@@ -1014,19 +1014,45 @@ const FIRST_CALL: usize = rcs::literal_id!(COMPONENTS; wg1::branch);
 ```
 
 Write `component`, `component as symbol`, `component = 7`, or
-`component as symbol = 7`. The alias controls the display name. The number
-pins the ID in the dense table. Nested bundles flatten in place. Pin
-conflicts and duplicate components are checked across the whole registry.
+`component = 8..=11`. The first introduction sets the display name.
+Nested bundles flatten in place. Repeating a component merges its fixed
+IDs and inclusive ranges. Unpinned introductions share those assignments.
+A component with no pins gets the lowest free ID in first-introduction order.
+Different components cannot claim the same ID. Unassigned IDs fail dispatch.
+
+```rust
+component_registry!(OPS: [add, sub, illegal = 2..=255, illegal]);
+```
+
+This builds three bodies. The last body handles 254 opcodes. For components
+declaring `wtns_inputs`, the default `CallConvention::accept` requires one ID.
+For multiple IDs, implement `accept(b, ids, args)` on the configuration.
+Build supplies `ids` automatically. Extract the opcode from authenticated
+arguments and emit constraints proving that it belongs to the assigned set.
+Return that expression for the body and receipt. The [dispatch test](../../tests/dispatch.rs)
+shows a mask check for opcodes 8 through 11. The backend-owned Keccak port
+requires its dense component index as its sole ID.
+
+`ids.ranges()` exposes sorted, merged inclusive pairs. `ids.iter()` expands them
+lazily. `ids.primary()` returns the smallest ID. `ids.single()` returns an
+option. `ids.contains(id)` tests a Rust integer during Build. A symbolic
+opcode needs circuit constraints.
+
+Generated `target`, `wg1_at`, spawn dispatch, metadata lookup through
+`Dispatch` and allocation hints use dispatch IDs. Generated `component_index(id)`
+converts an ID to the dense index used by records, metadata arrays, matrices,
+WG2 layouts and `BuiltProgram.root`. Indices follow ascending canonical IDs.
+`BuiltProgram::component_ids(index)` gives the reverse mapping.
 
 Each `#[component]` supplies a `BuildComponent<C>` implementation conditional
 on its trait bounds. Rust checks those bounds when compiling the call to
 `build(&config)`. The same registry can build different relations for different
-configurations, with one relation per ID in each build. The component list,
+configurations, with one relation per distinct component in each build. The component list,
 aliases, and pins determine the numeric IDs. Changing only the configuration
 preserves them. WGC compiles the concrete WG1 calls to check state capabilities
 before publishing the generated crates.
 
-Use `id!(callee)` for a circuit value. For a numeric index use
+Use `id!(callee)` for the canonical ID as a circuit value. For its numeric ID use
 `literal_id!(COMPONENTS; callee)` in a constant or `literal_id!(linked callee)`
 during lowering. Import aliases work because lookup uses the canonical
 component identity.
@@ -1102,7 +1128,7 @@ reference expander derives binary rows from the images of the basis vectors.
 
 `cargo xtask codegen` writes static matrix definitions to
 `.local/wg1-witness/src/matrices.rs`. The example imports them as
-`witness::matrices::PROGRAM`. Component IDs index `PROGRAM.components`.
+`witness::matrices::PROGRAM`. Use `witness::component_index(id)` to index `PROGRAM.components` by dispatch ID.
 Each component has separate Boolean and field ABC blocks, plus both sides
 of one permutation.
 

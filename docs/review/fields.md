@@ -6,17 +6,18 @@ The [Expression alias](../../src/dsl/build/mod.rs#L142 "Expression") uses Affine
 
 ## BuiltProgram
 
-The complete output of Program::build. The registry links completed components in numeric ID order. [Declaration](../../src/dsl/build/program.rs#L205 "BuiltProgram") · [Build or planning](../../src/dsl/build/program.rs#L212 "BuiltProgram::link") · [Use](../../src/dsl/build/wg1.rs#L35 "BuiltProgram::emit_wg1+22")
+The complete output of Program::build. The registry links completed components in canonical ID order. [Declaration](../../src/dsl/build/program.rs#L205 "BuiltProgram") · [Build or planning](../../src/dsl/build/program.rs#L226 "BuiltProgram::link_dispatch") · [Use](../../src/dsl/build/wg1.rs#L35 "BuiltProgram::emit_wg1+22")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [root](../../src/dsl/build/program.rs#L206) | `usize` | Component ID for the default entry. WG1 uses this to choose the starting function and its input and output widths. |
-| [components](../../src/dsl/build/program.rs#L207) | `Vec<BuiltComponent>` | Ordered component bodies. components[i] is the body for dispatch ID i. Both generators traverse this array. |
-| [symbols](../../src/dsl/build/program.rs#L209) | `Vec<&'static str>` | Canonical Rust names parallel to components. Used for generated component IDs, diagnostics and matrix declarations. |
+| [root](../../src/dsl/build/program.rs#L207) | `usize` | Dense component index of the default entry. WG1 uses this to choose the starting function and its input and output widths. |
+| [dispatch](../../src/dsl/build/program.rs#L209) | `Vec<Vec<(usize, usize)>>` | Sorted inclusive ID ranges for each dense component index. The first lower bound is its canonical ID. |
+| [components](../../src/dsl/build/program.rs#L210) | `Vec<BuiltComponent>` | Ordered component bodies. components[i] is shared by every dispatch ID in dispatch[i]. Both generators traverse this array. |
+| [symbols](../../src/dsl/build/program.rs#L212) | `Vec<&'static str>` | Canonical Rust names parallel to components. Used for generated component IDs, diagnostics and matrix declarations. |
 
 ## BuiltComponent
 
-One component type, shared by all of its runtime instances. [Declaration](../../src/dsl/build/mod.rs#L185 "BuiltComponent") · [Build or planning](../../src/dsl/build/mod.rs#L467 "Builder::finish") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+One component type, shared by all of its runtime instances. [Declaration](../../src/dsl/build/mod.rs#L185 "BuiltComponent") · [Build or planning](../../src/dsl/build/mod.rs#L467 "Builder::finish") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -67,7 +68,7 @@ An execution value that can still be private. [Declaration](../../src/dsl/build/
 
 ## WitnessUN
 
-An allocated witness and its identity expression. [Declaration](../../src/dsl/build/mod.rs#L116 "WitnessUN") · [Build or planning](../../src/dsl/build/mod.rs#L324 "Builder::allocate_source") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+An allocated witness and its identity expression. [Declaration](../../src/dsl/build/mod.rs#L116 "WitnessUN") · [Build or planning](../../src/dsl/build/mod.rs#L324 "Builder::allocate_source") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -76,7 +77,7 @@ An allocated witness and its identity expression. [Declaration](../../src/dsl/bu
 
 ## TargetUN
 
-A target is a destination paired with the formula that supplies its bits. [Declaration](../../src/dsl/build/mod.rs#L130 "TargetUN") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+A target is a destination paired with the formula that supplies its bits. [Declaration](../../src/dsl/build/mod.rs#L130 "TargetUN") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -209,7 +210,7 @@ Static callback declaration. [Declaration](../../src/dsl/build/advice.rs#L18 "Ad
 
 ## SiteKind
 
-Effect classification is separate from whether the declaration is stateful. [Declaration](../../src/dsl/build/advice.rs#L26 "SiteKind") · [Build or planning](../../src/dsl/build/advice.rs#L64 "Builder::advise+20") · [Use](../../src/dsl/build/wg1.rs#L194 "Groups::build")
+Effect classification is separate from whether the declaration is stateful. [Declaration](../../src/dsl/build/advice.rs#L26 "SiteKind") · [Build or planning](../../src/dsl/build/advice.rs#L64 "Builder::advise+20") · [Use](../../src/dsl/build/wg1.rs#L200 "Groups::build")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -230,7 +231,7 @@ A loop carries its context in input lanes. The component has no direct return va
 
 ## Family
 
-One layout is used by all three channels in the family. [Declaration](../../src/dsl/build/mod.rs#L156 "Family") · [Build or planning](../../src/dsl/build/mod.rs#L424 "Builder::product") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+One layout is used by all three channels in the family. [Declaration](../../src/dsl/build/mod.rs#L156 "Family") · [Build or planning](../../src/dsl/build/mod.rs#L424 "Builder::product") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -248,7 +249,7 @@ One permutation image. The physical bitstream has no gaps between tuples. [Decla
 
 ## Image
 
-Selector for a physical target buffer. [Declaration](../../src/dsl/build/matrix.rs#L40 "Image") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+Selector for a physical target buffer. [Declaration](../../src/dsl/build/matrix.rs#L40 "Image") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -269,7 +270,7 @@ WitnessLocation uses the zero-sized Witness marker. TargetLocation uses Image. [
 
 ## Layout
 
-Physical placement for one instance. K distinguishes witness and image locations. [Declaration](../../src/dsl/build/layout.rs#L136 "Layout") · [Build or planning](../../src/dsl/build/layout.rs#L180 "Layout::finish") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+Physical placement for one instance. K distinguishes witness and image locations. [Declaration](../../src/dsl/build/layout.rs#L136 "Layout") · [Build or planning](../../src/dsl/build/layout.rs#L180 "Layout::finish") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -282,7 +283,7 @@ Physical placement for one instance. K distinguishes witness and image locations
 
 ## Part
 
-Mapping for a contiguous interval within a logical value. [Declaration](../../src/dsl/build/layout.rs#L33 "Part") · [Build or planning](../../src/dsl/build/layout.rs#L157 "Layout::allocate") · [Use](../../src/dsl/build/wg2.rs#L184 "Output::assign")
+Mapping for a contiguous interval within a logical value. [Declaration](../../src/dsl/build/layout.rs#L33 "Part") · [Build or planning](../../src/dsl/build/layout.rs#L157 "Layout::allocate") · [Use](../../src/dsl/build/wg2.rs#L187 "Output::assign")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -311,7 +312,7 @@ A helper invocation that groups allocations. [Declaration](../../src/dsl/build/l
 
 ## CustomComponent
 
-The backend owns the internal relation of a custom component. [Declaration](../../src/dsl/build/custom.rs#L7 "CustomComponent") · [Build or planning](../../src/dsl/build/custom.rs#L21 "CustomComponent::check") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+The backend owns the internal relation of a custom component. [Declaration](../../src/dsl/build/custom.rs#L7 "CustomComponent") · [Build or planning](../../src/dsl/build/custom.rs#L21 "CustomComponent::check") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -319,7 +320,7 @@ The backend owns the internal relation of a custom component. [Declaration](../.
 
 ## ExecutionPlan
 
-Derived on demand from the finalized ComponentIr. Offsets here are whole u64 words, even for a one-bit input. [Declaration](../../src/dsl/build/execution.rs#L15 "ExecutionPlan") · [Build or planning](../../src/dsl/build/execution.rs#L32 "ExecutionPlan::build") · [Use](../../src/dsl/build/wg1.rs#L194 "Groups::build")
+Derived on demand from the finalized ComponentIr. Offsets here are whole u64 words, even for a one-bit input. [Declaration](../../src/dsl/build/execution.rs#L15 "ExecutionPlan") · [Build or planning](../../src/dsl/build/execution.rs#L32 "ExecutionPlan::build") · [Use](../../src/dsl/build/wg1.rs#L200 "Groups::build")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -345,45 +346,45 @@ How an execution ID is obtained when needed. [Declaration](../../src/dsl/build/e
 
 ## Groups
 
-Temporary scheduled WG1 representation. The direct visitor route skips it. [Declaration](../../src/dsl/build/wg1.rs#L186 "Groups") · [Build or planning](../../src/dsl/build/wg1.rs#L194 "Groups::build") · [Use](../../src/dsl/build/wg1.rs#L309 "Groups::emit")
+Temporary scheduled WG1 representation. The direct visitor route skips it. [Declaration](../../src/dsl/build/wg1.rs#L192 "Groups") · [Build or planning](../../src/dsl/build/wg1.rs#L200 "Groups::build") · [Use](../../src/dsl/build/wg1.rs#L315 "Groups::emit")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [ir](../../src/dsl/build/wg1.rs#L187) | `&'a ComponentIr` | Borrow of this component’s graph. |
-| [groups](../../src/dsl/build/wg1.rs#L188) | `BTreeMap<Preimage, Group>` | Sorted map from prerequisite sets to tasklet bodies. A Preimage is a set of deferred lane indices. |
-| [slots](../../src/dsl/build/wg1.rs#L189) | `Vec<usize>` | Bit widths indexed by recorded lane. |
-| [execution](../../src/dsl/build/wg1.rs#L190) | `&'a ExecutionPlan` | Cached producer and offset information. |
+| [ir](../../src/dsl/build/wg1.rs#L193) | `&'a ComponentIr` | Borrow of this component’s graph. |
+| [groups](../../src/dsl/build/wg1.rs#L194) | `BTreeMap<Preimage, Group>` | Sorted map from prerequisite sets to tasklet bodies. A Preimage is a set of deferred lane indices. |
+| [slots](../../src/dsl/build/wg1.rs#L195) | `Vec<usize>` | Bit widths indexed by recorded lane. |
+| [execution](../../src/dsl/build/wg1.rs#L196) | `&'a ExecutionPlan` | Cached producer and offset information. |
 
 ## Group
 
-One tasklet before Rust emission. [Declaration](../../src/dsl/build/wg1.rs#L180 "Group") · [Build or planning](../../src/dsl/build/wg1.rs#L234 "Groups::build+40") · [Use](../../src/dsl/build/wg1.rs#L441 "Groups::emit+132")
+One tasklet before Rust emission. [Declaration](../../src/dsl/build/wg1.rs#L186 "Group") · [Build or planning](../../src/dsl/build/wg1.rs#L240 "Groups::build+40") · [Use](../../src/dsl/build/wg1.rs#L448 "Groups::emit+133")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [inputs](../../src/dsl/build/wg1.rs#L181) | `Vec<(Val, usize)>` | Input handles and word offsets this tasklet must capture. |
-| [loads](../../src/dsl/build/wg1.rs#L182) | `BTreeMap<usize, (AffineUN, usize)>` | Value ID to handle and recorded lane for cross-group reads. |
-| [effects](../../src/dsl/build/wg1.rs#L183) | `Vec<usize>` | Stateful site indices in execution order within this group. |
-| [outputs](../../src/dsl/build/wg1.rs#L184) | `Vec<(usize, AffineUN)>` | Return ordinal and value handle to publish. |
+| [inputs](../../src/dsl/build/wg1.rs#L187) | `Vec<(Val, usize)>` | Input handles and word offsets this tasklet must capture. |
+| [loads](../../src/dsl/build/wg1.rs#L188) | `BTreeMap<usize, (AffineUN, usize)>` | Value ID to handle and recorded lane for cross-group reads. |
+| [effects](../../src/dsl/build/wg1.rs#L189) | `Vec<usize>` | Stateful site indices in execution order within this group. |
+| [outputs](../../src/dsl/build/wg1.rs#L190) | `Vec<(usize, AffineUN)>` | Return ordinal and value handle to publish. |
 
 ## Output
 
-One physical destination. This local type is independent of the affine Output alias. [Declaration](../../src/dsl/build/wg2.rs#L169 "Output") · [Build or planning](../../src/dsl/build/wg2.rs#L176 "Output::new") · [Use](../../src/dsl/build/wg2.rs#L307 "emit_writer")
+One physical destination. This local type is independent of the affine Output alias. [Declaration](../../src/dsl/build/wg2.rs#L172 "Output") · [Build or planning](../../src/dsl/build/wg2.rs#L179 "Output::new") · [Use](../../src/dsl/build/wg2.rs#L310 "emit_writer")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [name](../../src/dsl/build/wg2.rs#L170) | `String` | Generated function parameter, such as w or b0. |
-| [path](../../src/dsl/build/wg2.rs#L171) | `String` | Destination field used by the dispatch arm. |
-| [bits](../../src/dsl/build/wg2.rs#L172) | `usize` | Physical span checked for complete coverage. |
-| [stores](../../src/dsl/build/wg2.rs#L173) | `Vec<Store>` | One store per destination word in physical order. |
+| [name](../../src/dsl/build/wg2.rs#L173) | `String` | Generated function parameter, such as w or b0. |
+| [path](../../src/dsl/build/wg2.rs#L174) | `String` | Destination field used by the dispatch arm. |
+| [bits](../../src/dsl/build/wg2.rs#L175) | `usize` | Physical span checked for complete coverage. |
+| [stores](../../src/dsl/build/wg2.rs#L176) | `Vec<Store>` | One store per destination word in physical order. |
 
 ## Store
 
-A single word before the writer emits its final write. [Declaration](../../src/dsl/build/wg2.rs#L162 "Store") · [Build or planning](../../src/dsl/build/wg2.rs#L184 "Output::assign") · [Use](../../src/dsl/build/wg2.rs#L325 "emit_writer+18")
+A single word before the writer emits its final write. [Declaration](../../src/dsl/build/wg2.rs#L165 "Store") · [Build or planning](../../src/dsl/build/wg2.rs#L187 "Output::assign") · [Use](../../src/dsl/build/wg2.rs#L328 "emit_writer+18")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [mask](../../src/dsl/build/wg2.rs#L163) | `u64` | Reservation mask including padded positions. Detects overlaps and gaps. |
-| [pieces](../../src/dsl/build/wg2.rs#L164) | `Vec<(AffineUN, String)>` | Source handles and Rust expressions for meaningful bits. The maximum ID determines store order. The pieces are joined by OR. |
+| [mask](../../src/dsl/build/wg2.rs#L166) | `u64` | Reservation mask including padded positions. Detects overlaps and gaps. |
+| [pieces](../../src/dsl/build/wg2.rs#L167) | `Vec<(AffineUN, String)>` | Source handles and Rust expressions for meaningful bits. The maximum ID determines store order. The pieces are joined by OR. |
 
 ## Emitter
 

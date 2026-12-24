@@ -62,7 +62,7 @@ pub trait Config {
     type Metadata: Metadata;
     /// Logical word width at the communication boundary, in bits.
     const WORD_BITS: usize;
-    /// Width of a registry index in bits.
+    /// Width of a program dispatch ID in bits.
     const COMPONENT_ID_BITS: usize;
     /// Width in bits of the backend field encoding.
     const FIELD_BITS: usize;

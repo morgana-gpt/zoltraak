@@ -231,7 +231,10 @@ fn acceptance_precedes_the_body_and_supplies_the_receipt() {
         b.wtns_return([b.component_id()]);
     }
     let config = Opcode(Cell::new(0));
-    let program = component_registry!(op).target(op::ID).build(&config).unwrap();
+    let program = component_registry!(op, op = 0, op = 0)
+        .target(op::ID)
+        .build(&config)
+        .unwrap();
     assert_eq!(config.0.get(), 2);
     let c = &program.components[0];
     assert!(c.satisfies(&[0]));

@@ -116,7 +116,7 @@ pub use zoltraak_witness_runtime::discovery::RecordSink;
 
 fn call(state: &mut State, records: &mut impl RecordSink, id: usize,
         inputs: &[u64], outputs: &mut [u64], signature: Option<(&[usize], &[usize])>) {
-    match id {
+    match component_index(id) {
 "#,
         );
         for (i, c) in self.components.iter().enumerate() {
@@ -139,12 +139,12 @@ fn call(state: &mut State, records: &mut impl RecordSink, id: usize,
         }
         out.push_str("_ => panic!(\"unknown component\"),\n}}\n");
         out.push_str(&functions);
-        let root = self.root;
-        let plan = self.components[root].ir.execution();
+        let root = self.component_ids(self.root).primary();
+        let plan = self.components[self.root].ir.execution();
         let (n, m) = (plan.input_words, plan.output_words);
         writeln!(out, r#"
 pub fn wg1_at_into<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut impl RecordSink) -> [u64;M] {{
-    Target::init_root(state,component,&METADATA[component]);
+    Target::init_root(state,component,&METADATA[component_index(component)]);
     let mut outputs = [0;M];
     call(state,records,component,inputs,&mut outputs,None);
     outputs

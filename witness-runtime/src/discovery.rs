@@ -575,17 +575,17 @@ pub struct Scheduler<'out, M: 'static = ()> {
 }
 // Advice may publish or dispatch, but cannot queue arbitrary generated
 // tasklets, manipulate join counters or retrieve unissued ports.
-struct AdviceDispatch<'a, 'out, M: 'static>(&'a mut Scheduler<'out, M>);
-impl<M> Dispatch for AdviceDispatch<'_, '_, M> {
+struct AdviceDispatch<'a, 'out, M: 'static, F>(&'a mut Scheduler<'out, M>, F);
+impl<M, F: Fn(usize) -> usize> Dispatch for AdviceDispatch<'_, '_, M, F> {
     fn write_value<T: AdviceValue>(&mut self, dst: &Destination<T>, value: T) {
         self.0.write_value(dst, value)
     }
     type Metadata = M;
     fn metadata(&self, component: usize) -> &'static M {
-        self.0.metadata(component)
+        self.0.metadata((self.1)(component))
     }
     fn dispatch(&mut self, component: usize, inputs: &[u64], outputs: &[Port]) {
-        self.0.dispatch(component, inputs, outputs)
+        self.0.dispatch((self.1)(component), inputs, outputs)
     }
     fn write(&mut self, dst: Port, fill: impl FnOnce(&mut [u64])) {
         self.0.write(dst, fill)
@@ -664,7 +664,17 @@ impl<'out, M> Scheduler<'out, M> {
     #[doc(hidden)]
     #[inline(always)]
     pub fn for_advice(&mut self) -> impl Dispatch<Metadata = M> + '_ {
-        AdviceDispatch(self)
+        self.for_advice_with(std::convert::identity)
+    }
+
+    /// Translate only program-facing IDs. The scheduler stores dense indices.
+    #[doc(hidden)]
+    #[inline(always)]
+    pub fn for_advice_with(
+        &mut self,
+        resolve: impl Fn(usize) -> usize + 'static,
+    ) -> impl Dispatch<Metadata = M> + '_ {
+        AdviceDispatch(self, resolve)
     }
 
     fn plan(&self, id: usize) -> &'static Plan {

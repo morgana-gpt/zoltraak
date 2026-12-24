@@ -22,7 +22,7 @@ A 64-bit addition has an outgoing carry at every bit position. [carries](../../s
 | Value IDs | Build operation | Meaning and consumer |
 |---|---|---|
 | v0, v1, v2 | Allocate x, y and cin. | Inputs to WG1 and WG2. The same IDs acquire witness formulas. |
-| v3…v18 | [Bind one constant per registry entry](../../src/dsl/registry.rs#L372 "bind_ids"). | The [arithmetic registry](../../examples/arithmetic/program/src/lib.rs#L130 "component_registry") has 16 entries. These constants are absent from the reachable addition graph below. |
+| v3…v18 | [Bind one constant per registry entry](../../src/dsl/registry.rs#L497 "bind_ids"). | The [arithmetic registry](../../examples/arithmetic/program/src/lib.rs#L130 "component_registry") has 16 entries. These constants are absent from the reachable addition graph below. |
 | v19 | Pure advice computes outgoing carries. | Both generators recompute it. WG2 also writes it into W. |
 | v20, v21, v22 | One three-result affine application. | v20 is the incoming carry word used by the gate. WG1 returns v21 as the sum and v22 as carry out. |
 | v23, v24, v25 | XOR x, y and outgoing respectively with v20. | WG2 writes these as A, B and C. A AND B = C checks all 64 carry positions together. |
@@ -59,8 +59,8 @@ Read the graph from the inputs down. The purple branch supplies the Boolean cons
 |---|---|---|
 | [BinaryDefinition](../../src/dsl/build/affine.rs#L143 "BinaryDefinition") for carry_terms | [Generate a typed wrapper](../../src/dsl/build/kernels.rs#L37 "BuiltProgram::emit_kernels"), compile, [probe](../../src/dsl/build/affine.rs#L242 "probe") and coalesce runs | One callable kernel plus three affine outputs containing 2, 4 and 1 terms. [Kernel passes](kernels.md) |
 | [ComponentIr](../../src/dsl/build/mod.rs#L162 "ComponentIr") with 26 value IDs | [Resolve producers and dependencies](../../src/dsl/build/execution.rs#L32 "ExecutionPlan::build") | ExecutionPlan with three input words, zero advice words and output offsets [0,1]. Pure advice is recomputed. |
-| [Outputs and effects](../../src/dsl/build/wg1.rs#L194 "Groups::build") | Select reachable nodes and [emit the pure function](../../src/dsl/build/wg1.rs#L417 "Groups::emit+108") | pure_0 needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
-| [Layouts and target handles](../../src/dsl/build/wg2.rs#L235 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L325 "emit_writer+18") | write_0 needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
+| [Outputs and effects](../../src/dsl/build/wg1.rs#L200 "Groups::build") | Select reachable nodes and [emit the pure function](../../src/dsl/build/wg1.rs#L424 "Groups::emit+109") | pure_0 needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
+| [Layouts and target handles](../../src/dsl/build/wg2.rs#L238 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L328 "emit_writer+18") | write_0 needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
 
 ## What extraction puts in the definition
 
@@ -100,7 +100,7 @@ The [native function](../../src/dsl/build/helpers/mod.rs#L50 "carry_terms") rece
 
 [The application set](../../src/dsl/build/codegen.rs#L249 "Emitter::application") suppresses a second call for a sibling output. The defined set suppresses a second computation of an existing value. Both functions destructure all three kernel results. Only the requested outputs get value locals. This describes generated Rust before any optimization by rustc.
 
-[Record loading](../../src/dsl/build/codegen.rs#L136 "Emitter::load_record") borrows whole words and masks partial final words in a local copy. [Expression emission](../../src/dsl/build/codegen.rs#L348 "Emitter::expression") splits terms [at either limb boundary](../../src/dsl/build/wiring.rs#L2 "chunks"), omits zero shifts and full masks, then XORs overlapping contributions. [Destination packing](../../src/dsl/build/wg2.rs#L184 "Output::assign") instead ORs disjoint pieces.
+[Record loading](../../src/dsl/build/codegen.rs#L136 "Emitter::load_record") borrows whole words and masks partial final words in a local copy. [Expression emission](../../src/dsl/build/codegen.rs#L348 "Emitter::expression") splits terms [at either limb boundary](../../src/dsl/build/wiring.rs#L2 "chunks"), omits zero shifts and full masks, then XORs overlapping contributions. [Destination packing](../../src/dsl/build/wg2.rs#L187 "Output::assign") instead ORs disjoint pieces.
 
 ## Check against an execution
 

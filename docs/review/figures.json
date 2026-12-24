@@ -11,8 +11,8 @@
     [["src/dsl/build/helpers/mod.rs#carries", 1, "advice[0]  ·  carries(x, y, cin)", "Pure result v19 becomes a witness word"]],
     [["src/dsl/build/helpers/mod.rs#carry_terms", 1, "application 0  ·  carry_terms(v0, v1, v2, v19)", "kernel_0 produces three lanes"]],
     [["src/dsl/build/helpers/mod.rs#carry_terms+6", 2, "v20 · incoming", "64 bits"], ["src/dsl/build/helpers/mod.rs#carry_terms+7", 3, "v21 · sum", "64 bits"], ["src/dsl/build/helpers/mod.rs#carry_terms+7", 3, "v22 · carry out", "1 bit"]],
-    [["src/dsl/build/helpers/mod.rs#assert_majority", 2, "applications 1, 2, 3  ·  kernel_1", "XOR v20 with v0, v1 and v19"], ["src/dsl/build/wg1.rs#Groups::emit+108", 3, "WG1  ·  pure_0", "Return [v21, v22]"]],
-    [["src/dsl/build/mod.rs#Builder::product", 2, "Boolean row  ·  A & B = C", "A = v23      B = v24      C = v25"], ["src/dsl/build/wg1.rs#BuiltProgram::emit_wg1+81", 3, "Instance record", "Inputs [v0, v1, v2]   ·   no advice"]],
+    [["src/dsl/build/helpers/mod.rs#assert_majority", 2, "applications 1, 2, 3  ·  kernel_1", "XOR v20 with v0, v1 and v19"], ["src/dsl/build/wg1.rs#Groups::emit+109", 3, "WG1  ·  pure_0", "Return [v21, v22]"]],
+    [["src/dsl/build/mod.rs#Builder::product", 2, "Boolean row  ·  A & B = C", "A = v23      B = v24      C = v25"], ["src/dsl/build/wg1.rs#BuiltProgram::emit_wg1+84", 3, "Instance record", "Inputs [v0, v1, v2]   ·   no advice"]],
     [["src/dsl/build/wg2.rs#emit_writer", 1, "WG2  ·  write_0", "Replay inputs to write W = [v0, v1, v19, v2] and images [v23, v24, v25]"]]
   ]},
   {"page": "lowering", "title": "Formal input slices and application arguments", "bands": [
@@ -85,15 +85,15 @@
     [["src/dsl/build/wg1.rs#tests+72", 1, "Tasklet 19  ·  key {0, 1}", "Wait for lanes 0–3    ·    load v2 and v3    ·    effect 4    ·    return output 0"]]
   ]},
   {"page": "wg1", "title": "Reverse edges  /  five advice words, four publications, one join", "links": "00-10 01-11 00-12 01-12 02-12 03-12 12-20", "rows": [
-    [["src/dsl/build/wg1.rs#Groups::emit+34", 0, "Lane 0", "Word 0"], ["src/dsl/build/wg1.rs#Groups::emit+34", 0, "Lane 1", "Word 1"], ["src/dsl/build/wg1.rs#Groups::emit+69", 2, "Lane 2", "Word 2"], ["src/dsl/build/wg1.rs#Groups::emit+69", 2, "Lane 3", "Word 3"]],
-    [["src/dsl/build/wg1.rs#Groups::emit+34", 0, "Direct wake", "Tasklet 18"], ["src/dsl/build/wg1.rs#Groups::emit+34", 0, "Direct wake", "Tasklet 20"], ["src/dsl/build/wg1.rs#tests+82", 3, "Counter 0  ·  4 arrivals", "Lanes 0, 1, 2 and 3"]],
+    [["src/dsl/build/wg1.rs#Groups::emit+35", 0, "Lane 0", "Word 0"], ["src/dsl/build/wg1.rs#Groups::emit+35", 0, "Lane 1", "Word 1"], ["src/dsl/build/wg1.rs#Groups::emit+70", 2, "Lane 2", "Word 2"], ["src/dsl/build/wg1.rs#Groups::emit+70", 2, "Lane 3", "Word 3"]],
+    [["src/dsl/build/wg1.rs#Groups::emit+35", 0, "Direct wake", "Tasklet 18"], ["src/dsl/build/wg1.rs#Groups::emit+35", 0, "Direct wake", "Tasklet 20"], ["src/dsl/build/wg1.rs#tests+82", 3, "Counter 0  ·  4 arrivals", "Lanes 0, 1, 2 and 3"]],
     [["src/dsl/build/wg1.rs#tests+84", 1, "Join  ·  tasklet 19", "Lane 4 stores word 4 without a publication slot"]]
   ]},
   {"page": "wg1", "title": "RAM tasklet  /  frame borrow ends before the callback", "links": "00-10 10-20 20-30 20-31", "rows": [
     [["src/dsl/build/codegen.rs#Emitter::finish_reads", 0, "frame_static::<6>(id)", "Four input words and two advice words"]],
     [["src/dsl/build/codegen.rs#Emitter::invoke", 1, "Copy scalar arguments before borrowing state", "arg_0 = frame.words::<0,1>()[0]    ·    repeat for words 1–3"]],
-    [["src/dsl/build/wg1.rs#Groups::emit+132", 2, "access callback", "Produces v6 and v7"]],
-    [["src/dsl/build/wg1.rs#Groups::emit+194", 3, "store_advice::<4,1>", "Word 4 receives v6"], ["src/dsl/build/wg1.rs#Groups::emit+194", 3, "store_advice::<5,1>", "Word 5 receives v7"]]
+    [["src/dsl/build/wg1.rs#Groups::emit+133", 2, "access callback", "Produces v6 and v7"]],
+    [["src/dsl/build/wg1.rs#Groups::emit+200", 3, "store_advice::<4,1>", "Word 4 receives v6"], ["src/dsl/build/wg1.rs#Groups::emit+200", 3, "store_advice::<5,1>", "Word 5 receives v7"]]
   ]},
   {"page": "wg1", "title": "Direct visitor  /  chain_0 unrolls three short_hash calls", "links": "00-10 10-20 20-30 30-40 30-41", "rows": [
     [["src/dsl/build/sequential.rs#emit_call", 0, "Pack args[0..10]", "pp 128 bits    ·    address 64 bits    ·    payload 448 bits"]],
@@ -124,8 +124,8 @@
     ["w[0] · bitwise OR", "src/dsl/build/wg2.rs#emit_writer+38", "x & 7", "(y & 7) << 4", "(carries & 3) << 8"]
   ]},
   {"page": "wg2", "title": "Static dispatch  /  checked_sum", "links": "00-10 01-10 10-20 20-30 20-31 20-32 20-33", "rows": [
-    [["src/dsl/build/wg2.rs#ENTRY+66", 0, "Flat batch", "Indices into records"], ["src/dsl/build/wg2.rs#ENTRY+51", 2, "Grouped stream", "Rows in producer order"]],
-    [["src/dsl/build/wg2.rs#ENTRY+74", 1, "write_rows", "Match component 3, then iterate over rows"]],
+    [["src/dsl/build/wg2.rs#ENTRY+68", 0, "Flat batch", "Indices into records"], ["src/dsl/build/wg2.rs#ENTRY+53", 2, "Grouped stream", "Rows in producer order"]],
+    [["src/dsl/build/wg2.rs#ENTRY+76", 1, "write_rows", "Match component 3, then iterate over rows"]],
     [["src/dsl/build/wg2.rs#emit_writer", 1, "write_3", "inputs[2]   ·   advice[0]"]],
     [["src/dsl/build/wg2.rs#emit_writer", 3, "w[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b0[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b1[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b2[1]", ""]]
   ]},
@@ -140,8 +140,8 @@
   {"page": "ir", "title": "Component construction and derived plans", "links": "00-10 00-11 10-20 11-20 20-30 30-40 30-41", "rows": [
     [["src/dsl/build/program.rs#BuildPass::run", 0, "BuiltComponent", "ComponentIr alongside witness, Boolean, field and permutation layouts"]],
     [["src/dsl/build/mod.rs#ComponentIr", 1, "Value and effect tables", "Expressions, applications, advice, products"], ["src/dsl/build/mod.rs#Source", 1, "Expression terms", "Witness or application, offsets and length"]],
-    [["src/dsl/registry.rs#Target::build+11", 2, "Collect completed components", "Run each constructor once in ID order with the shared affine cache"]],
-    [["src/dsl/build/program.rs#BuiltProgram", 0, "BuiltProgram", "Root, symbols and components in ID order"]],
+    [["src/dsl/registry.rs#Target::build", 2, "Collect completed components", "Run each constructor once in canonical ID order with the shared affine cache"]],
+    [["src/dsl/build/program.rs#BuiltProgram", 0, "BuiltProgram", "Root, dispatch ranges, symbols and component bodies"]],
     [["src/dsl/build/kernels.rs#BuiltProgram::install_extraction", 3, "Extract definitions", "Install terms, lower W-to-image maps"], ["src/dsl/build/execution.rs#ComponentIr::execution", 2, "Cache ExecutionPlan", "WG1 effects and outputs    ·    WG2 stores"]]
   ]},
   {"page": "ir", "title": "Producer classification  /  dependency list and replay source", "bands": [
