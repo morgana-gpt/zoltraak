@@ -22,6 +22,28 @@ fn keccak_after_an_entire_opcode_space_uses_its_dense_port() {
 }
 
 #[test]
+fn dynamic_keccak_id_is_constrained_separately_from_the_dense_port() {
+    #[component(wtns_inputs = [64, 1600])]
+    fn dynamic(b: &mut Builder) {
+        let result = b.keccak_f(b.wtns_input(0), b.wtns_input(1));
+        b.wtns_return([result]);
+    }
+    let built = component_registry!(dynamic, keccak = 258)
+        .target(dynamic::ID)
+        .build(&())
+        .unwrap();
+    let c = &built.components[built.root];
+    let target = c.witnesses().find(|x| x.expression.bits() == 64).unwrap();
+    let mut w = vec![0; c.witness.stride_words];
+    let offset = c.witness.offset(target.location) / 64;
+    w[offset] = 258;
+    assert!(c.satisfies(&w));
+    assert_eq!(&c.declaration().evaluate(Image::Left, &w)[..2], &[0, 1]);
+    w[offset] = 1;
+    assert!(!c.satisfies(&w));
+}
+
+#[test]
 fn custom_component_has_only_a_boundary_frame() {
     let built = component_registry!(apply, keccak)
         .target(apply::ID)
