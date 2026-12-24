@@ -1,6 +1,6 @@
 use evm::{Coordinator, Evm, workers};
 use rcs::dsl::build::{BuiltProgram, Program, U};
-use witness::Instance;
+use witness::{Instance, component_index};
 
 fn build() -> BuiltProgram {
     let built = program::Target::build();
@@ -77,7 +77,10 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
         coordinator.storage(U::from_words([12, 3, 1]), [0; 4]),
         Some([17, 0, 0, 0])
     );
-    let count = |id: usize| records.iter().filter(|r| r.component == id).count();
+    let count = |id: usize| {
+        let index = component_index(id);
+        records.iter().filter(|r| r.component == index).count()
+    };
     assert_eq!(count(witness::id!(workers::restore_slot)), 5);
     assert_eq!(count(witness::id!(workers::release_slot)), 3);
     assert_eq!(count(witness::id!(workers::close_scratch)), 5);
@@ -88,9 +91,48 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
 }
 
 #[test]
+fn shared_continuation_accepts_exactly_its_ids_and_receipts_preserve_them() {
+    let built = build();
+    let (mut records, []) = witness::generate();
+    let index = component_index(witness::id!(program::resume));
+    assert_eq!(built.components.len(), 6);
+    assert_eq!(built.component_ids(index).primary(), 8);
+    assert_ne!(index, 8);
+    let pos = records.iter().position(|r| r.component == index).unwrap();
+    let original = records[pos].inputs()[3];
+    assert_eq!((original >> 50) & 0xff, 63);
+    let component = &built.components[index];
+    let right = &component.permutation[1];
+    for opcode in 0..=255_u64 {
+        records[pos].inputs_mut()[3] = (original & !(0xff << 50)) | (opcode << 50);
+        let result = write(&records, 1);
+        let range = &result.components[index];
+        let row = &result.images.witness[range.base.witness..][..range.stride.witness];
+        let assigned = matches!(opcode, 8..=11 | 63 | 250..=255);
+        assert_eq!(component.satisfies(row), assigned, "opcode {opcode}");
+        if assigned {
+            assert_eq!(component_index(opcode as usize), index);
+            let data = result.permutation_instance(index, 0, 1);
+            let receipt = right
+                .tuples
+                .iter()
+                .find(|tuple| {
+                    right.layout.read(data, tuple[0].location) == [u64::from(Evm::CALL_TAG)]
+                })
+                .unwrap();
+            assert_eq!(right.layout.read(data, receipt[1].location), [opcode]);
+            // Only the original instance matches the actual caller's transfer.
+            assert_eq!(valid(&built, &result), opcode == 63);
+        }
+    }
+}
+
+#[test]
 fn passive_checks_can_be_replayed_in_reverse_order() {
     let (mut records, []) = witness::generate();
-    let passive = |id| id != witness::id!(program::root) && id != witness::id!(program::resume);
+    let root = component_index(witness::id!(program::root));
+    let resume = component_index(witness::id!(program::resume));
+    let passive = |index| index != root && index != resume;
     let positions: Vec<_> = records
         .iter()
         .enumerate()
@@ -116,7 +158,10 @@ fn a_false_undo_or_a_missing_boundary_cannot_balance() {
         (witness::id!(workers::close_scratch), 3),   // final timestamp
         (witness::id!(program::resume), 1),          // parent code location
     ] {
-        let n = records.iter().position(|r| r.component == id).unwrap();
+        let n = records
+            .iter()
+            .position(|r| r.component == component_index(id))
+            .unwrap();
         records[n].inputs_mut()[index] ^= 1;
         assert!(
             !valid(&built, &write(&records, 1)),
@@ -136,7 +181,7 @@ fn run(inputs: [u64; 3]) -> writer::Witness {
 #[test]
 fn gas_extent_and_permission_constraints() {
     let built = build();
-    let root = witness::id!(program::root);
+    let root = component_index(witness::id!(program::root));
     let accepts = |args| {
         let result = run(args);
         let range = &result.components[root];
@@ -186,7 +231,7 @@ fn verify_with_v_spark() {
 fn malformed_hot_counters_fail_inside_the_receiving_component() {
     let built = build();
     let (mut records, []) = witness::generate();
-    let id = witness::id!(program::resume);
+    let id = component_index(witness::id!(program::resume));
     let pos = records.iter().position(|r| r.component == id).unwrap();
     let original = records[pos].inputs().to_vec();
     assert_eq!(original.len(), 4);
@@ -209,7 +254,7 @@ fn malformed_hot_counters_fail_inside_the_receiving_component() {
 fn undo_cannot_cross_the_mark_or_restore_an_old_timestamp() {
     let built = build();
     let (mut records, []) = witness::generate();
-    let id = witness::id!(workers::restore_slot);
+    let id = component_index(witness::id!(workers::restore_slot));
     let pos = records.iter().position(|r| r.component == id).unwrap();
     let undo = records[pos].inputs().to_vec();
     for (field, replacement) in [(1, undo[2]), (3, undo[2]), (16, undo[0] + 1)] {

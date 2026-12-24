@@ -1,8 +1,43 @@
 use crate::{Wire, channels::*, hints};
-use rcs::dsl::build::{Builder, Config, helpers::checked_sub, primitives::*};
+use rcs::dsl::build::{
+    Builder, CallConvention, ComponentIds, Config,
+    helpers::{broadcast, checked_sub, select},
+    primitives::*,
+};
 
 /// time, code location, gas/height/extent and frame identity.
 pub const HOT_WIDTHS: [usize; 4] = [64, 64, 64, 59];
+
+/// A shared handler must authenticate the actual opcode in the hot context.
+/// The registry builds a constant membership table. Each opcode bit halves
+/// it at build time. Equal branches disappear in the DSL's select helper.
+pub(crate) fn accept_opcode(
+    b: &mut Builder<impl Config>,
+    ids: ComponentIds<'_>,
+    args: &[Wire],
+) -> Wire {
+    let lanes = args
+        .try_into()
+        .expect("shared EVM handlers require HOT_WIDTHS");
+    let opcode = Hot::unpack(b, lanes).opcode;
+    let mut allowed = [zero(b, 1); 256];
+    let one = b.constant(1, &[1]);
+    for id in ids.iter() {
+        assert!(
+            id < allowed.len(),
+            "shared EVM dispatch IDs must fit in one byte"
+        );
+        allowed[id] = one;
+    }
+    for bit in 0..8 {
+        let flag = b.apply(broadcast, (opcode, bit, 1));
+        for i in 0..(allowed.len() >> (bit + 1)) {
+            allowed[i] = select(b, flag, allowed[2 * i + 1], allowed[2 * i]);
+        }
+    }
+    require(b, allowed[0]);
+    b.apply(zero_ext_high, (opcode, 64))
+}
 
 /// The transaction prefix is fixed. Only the low 40 bits advance, with
 /// checked arithmetic even during rollback. Tick zero is the initial state.
@@ -149,22 +184,26 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         self.hot.clock.step = bump(self.b, self.hot.clock.step);
         self.hot.clock
     }
+}
 
-    /// Hand off to a component with four unconstrained inputs. The receiving
-    /// side authenticates the complete register tuple and its target.
+impl<'a, 'cfg, C: CallConvention> Context<'a, 'cfg, C> {
+    /// Hand off to an explicitly named continuation without waiting for results.
     pub fn dispatch(mut self, target: Wire) {
         self.tick();
-        let [time, location, counters, identity] = self.hot.pack(self.b);
-        let args = [target, time, location, counters, identity];
-        hints::dispatch::apply(self.b, args);
-        Channel::Continue.send(self.b, &args);
+        let lanes @ [time, location, counters, identity] = self.hot.pack(self.b);
+        hints::dispatch::apply(self.b, [target, time, location, counters, identity]);
+        self.b.constrain_call(target, &lanes, &[]);
     }
 
-    /// Use the current component's own registry ID as target.
-    pub fn receive(b: &'a mut Builder<'cfg, C>, target: Wire) -> Self {
-        let lanes = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
-        let [time, location, counters, identity] = lanes;
-        Channel::Continue.receive(b, &[width(target, 64), time, location, counters, identity]);
+    /// Route by the opcode itself, including non-primary IDs of shared handlers.
+    pub fn dispatch_opcode(self) {
+        let target = self.b.apply(zero_ext_high, (self.hot.opcode, 64));
+        self.dispatch(target);
+    }
+
+    /// The DSL has already accepted the dispatch ID and authenticated arguments.
+    pub fn receive(b: &'a mut Builder<'cfg, C>) -> Self {
+        let lanes = std::array::from_fn(|i| b.wtns_input(i));
         let hot = Hot::unpack(b, lanes);
         Self { b, hot }
     }

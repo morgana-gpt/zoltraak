@@ -121,18 +121,16 @@ pub fn root(b: &mut Builder<Evm>) {
     let value = ctx.get(f.storage);
     expect(ctx.b, value, 13);
     ctx.leave(Outcome::Revert);
-    ctx.dispatch(id!(resume));
+    ctx.dispatch_opcode();
     b.wtns_return([]);
 }
 
-#[component(unconstr_inputs = evm::HOT_WIDTHS)]
+#[component(wtns_inputs = evm::HOT_WIDTHS)]
 pub fn resume(b: &mut Builder<Evm>) {
     let f = fixture(b);
-    let mut ctx = Context::receive(b, id!(resume));
+    let mut ctx = Context::receive(b);
     let pc = ctx.hot().pc();
-    let opcode = ctx.hot().opcode();
     expect(ctx.b, pc, 78);
-    expect(ctx.b, opcode, 63);
     // The height in the incoming hot tuple is the live stack cursor.
     let top = ctx.b.constant(10, &[0]);
     let low = ctx.peek(top);
@@ -200,9 +198,14 @@ pub fn resume(b: &mut Builder<Evm>) {
     let final_code = b.close_slot(f.binding);
     expect(b, final_value, 17);
     expect(b, final_code, 1);
+    b.wtns_return([]);
 }
 
-component_registry!(pub COMPONENTS: [root,resume,...evm::RESOURCES]);
+// Synthetic IDs exercise a shared continuation without implementing opcodes.
+// The caller uses 63, while id!(resume) denotes the primary ID 8.
+component_registry!(pub COMPONENTS: [
+    root = 256, resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
+]);
 
 pub struct Target;
 impl Program for Target {

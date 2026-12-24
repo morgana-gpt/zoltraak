@@ -1,5 +1,31 @@
-use super::{backend::*, hints::*};
-use rcs::dsl::build::{Port, SpawnExt, U};
+use super::{Evm, HOT_WIDTHS, backend::*, hints::*};
+use rcs::dsl::build::{Builder, Port, SpawnExt, U, component, component_registry};
+
+#[test]
+#[should_panic(expected = "shared EVM dispatch IDs must fit in one byte")]
+fn shared_handler_rejects_unreachable_ids() {
+    #[component(wtns_inputs = HOT_WIDTHS)]
+    fn handler(b: &mut Builder<Evm>) {
+        b.wtns_return([]);
+    }
+    component_registry!(handler = 255..=256)
+        .target(handler::ID)
+        .build(&Evm)
+        .unwrap();
+}
+
+#[test]
+#[should_panic(expected = "shared EVM handlers require HOT_WIDTHS")]
+fn shared_handler_requires_an_authenticated_hot_context() {
+    #[component(wtns_inputs = [], unconstr_inputs = HOT_WIDTHS)]
+    fn handler(b: &mut Builder<Evm>) {
+        b.wtns_return([]);
+    }
+    component_registry!(handler = 0..=255)
+        .target(handler::ID)
+        .build(&Evm)
+        .unwrap();
+}
 
 #[derive(Default)]
 struct Recorder {

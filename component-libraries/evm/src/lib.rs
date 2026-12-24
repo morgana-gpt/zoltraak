@@ -21,10 +21,10 @@ pub use memory::{Ram, Rom, Stack};
 pub use storage::{Kv, Slot, Table};
 pub use workers::RESOURCES;
 
-use rcs::dsl::build::{AffineUN as Wire, Builder, CallConvention, Config};
+use rcs::dsl::build::{AffineUN as Wire, Builder, CallConvention, ComponentIds, Config};
 
 /// A program can also supply a custom configuration using the same channel
-/// convention. Worker dispatch uses the default 64-bit registry index width.
+/// convention. Worker dispatch uses 64-bit dispatch IDs.
 pub struct Evm;
 impl Evm {
     /// First byte of an external entry tuple. The following 64 bits are
@@ -38,6 +38,13 @@ impl Config for Evm {
     const FIELD_BITS: usize = 128;
 }
 impl CallConvention for Evm {
+    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[Wire]) -> Wire {
+        if let Some(id) = ids.single() {
+            return b.constant(Self::COMPONENT_ID_BITS, &[id as u64]);
+        }
+        hot::accept_opcode(b, ids, args)
+    }
+
     fn call_tuple(
         b: &mut Builder<Self>,
         target: Wire,

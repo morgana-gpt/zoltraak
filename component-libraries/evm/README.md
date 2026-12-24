@@ -24,10 +24,11 @@ constructing channel tuples or picking a numeric channel tag.
    an image ID, gas and `FrameInfo`. The caller constrains the ordinals.
    Use `hot()` to read registers. Call `charge` for ordinary costs and
    `set_instruction` to set the continuation before entering a child.
-4. To continue in another component, consume the cursor with `dispatch`.
-   Give the receiver `evm::HOT_WIDTHS` as its unconstrained input widths
-   and call `Context::receive` with its own registry ID. The permutation
-   binds the destination and all registers. Keep one live cursor per execution.
+4. Transfer control with `ctx.dispatch(id!(next))` for a fixed destination
+   or `ctx.dispatch_opcode()` for the current instruction byte. Declare the
+   receiver with `#[component(wtns_inputs = evm::HOT_WIDTHS)]`, recover the
+   cursor with `Context::receive(b)` and finish with `b.wtns_return([])`.
+   Keep one live cursor per execution.
 5. Use `leave` to resume the parent. Use `settle` at the root to close
    local histories and obtain the remaining gas. After the last transaction,
    use `Boundary` to close every published word and opened persistent key.
@@ -37,6 +38,23 @@ The surrounding program supplies the instruction and exit rules, code identity,
 byte slices for calldata and return data, and authenticated state boundaries.
 A RAM view grants read access to the paid words of the suspended parent or
 the last returned child. A fault clears the child view. A revert preserves it.
+
+## Shared handlers
+
+The DSL invokes `CallConvention::accept` once before building each component
+with witness arguments. A single dispatch ID becomes a constant. For a body
+registered under several IDs, the EVM convention extracts the opcode from
+the four hot words and constrains it to the registered set. The body can read
+the accepted ID with `b.component_id()`. Its receipt binds that ID and the
+full context. The passive resource workers keep their own history checks.
+
+The example registers one continuation for 8–11, 63 and 250–255. These
+synthetic IDs exercise gaps in the set. Dispatching 63 reaches that one
+body and produces a receipt for 63. The symbolic `id!(resume)` selects
+the primary ID 8. Use `witness::component_index(id)` when indexing dense
+WG1 records and WG2 layouts. A complete opcode registry should assign all
+256 byte values, including unsupported ones, before using automatic IDs
+for internal components.
 
 ## Execution and packing
 
