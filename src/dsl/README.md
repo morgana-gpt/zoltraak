@@ -959,7 +959,11 @@ The [program](../../examples/wg1/program/src/call.rs) implements `Call` for
 
 The program implements `call` by applying its stateful `visit` advice and
 calling `b.constrain_call(target, &[arg], &[result])` for the left tuple.
-The builder emits the matching right tuple when it finishes the callee.
+For each component declaring `wtns_inputs`, Build materializes those arguments
+and runs `CallConvention::accept` once before the component body. Its constraints
+become ordinary IR. The body reads the returned expression with
+`b.component_id()`. The builder uses that same expression for a loop repeat
+and for the matching right tuple after the body supplies its results.
 Both use `CallConvention::call_tuple`. The default order is all witness
 arguments, all witness results, the target ID, then the byte `1u8`. In WG1
 the first two lanes are whole words, followed by 16 target bits and 8

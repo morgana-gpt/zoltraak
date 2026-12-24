@@ -31,7 +31,10 @@ impl Drop for RegistryScope {
 /// Resolve a symbolic component ID to its constant affine handle.
 #[doc(hidden)]
 pub fn component_word(symbol: &'static str) -> super::build::AffineUN {
-    let id = linked_component_id(symbol);
+    bound_id(linked_component_id(symbol))
+}
+
+pub(super) fn bound_id(id: usize) -> super::build::AffineUN {
     LINK_CONTEXT.with(|ctx| ctx.borrow().as_ref().unwrap().handles[id])
 }
 
@@ -395,7 +398,9 @@ impl<R: Copy> Target<'_, R> {
         let definitions = self.specialize(config);
         let mut components = Vec::with_capacity(definitions.len());
         for (entry, build) in definitions {
-            let component = build(config, super::build::BuildPass { cache: &mut cache });
+            let id = self.registry.id(entry.id);
+            let ids = super::build::ComponentIds(&[(id, id)]);
+            let component = build(config, super::build::BuildPass { ids, cache: &mut cache });
             components.push((entry.id.0, component));
         }
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {

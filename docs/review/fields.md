@@ -6,17 +6,17 @@ The [Expression alias](../../src/dsl/build/mod.rs#L142 "Expression") uses Affine
 
 ## BuiltProgram
 
-The complete output of Program::build. The registry links completed components in numeric ID order. [Declaration](../../src/dsl/build/program.rs#L133 "BuiltProgram") · [Build or planning](../../src/dsl/build/program.rs#L140 "BuiltProgram::link") · [Use](../../src/dsl/build/wg1.rs#L35 "BuiltProgram::emit_wg1+22")
+The complete output of Program::build. The registry links completed components in numeric ID order. [Declaration](../../src/dsl/build/program.rs#L205 "BuiltProgram") · [Build or planning](../../src/dsl/build/program.rs#L212 "BuiltProgram::link") · [Use](../../src/dsl/build/wg1.rs#L35 "BuiltProgram::emit_wg1+22")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [root](../../src/dsl/build/program.rs#L134) | `usize` | Component ID for the default entry. WG1 uses this to choose the starting function and its input and output widths. |
-| [components](../../src/dsl/build/program.rs#L135) | `Vec<BuiltComponent>` | Ordered component bodies. components[i] is the body for dispatch ID i. Both generators traverse this array. |
-| [symbols](../../src/dsl/build/program.rs#L137) | `Vec<&'static str>` | Canonical Rust names parallel to components. Used for generated component IDs, diagnostics and matrix declarations. |
+| [root](../../src/dsl/build/program.rs#L206) | `usize` | Component ID for the default entry. WG1 uses this to choose the starting function and its input and output widths. |
+| [components](../../src/dsl/build/program.rs#L207) | `Vec<BuiltComponent>` | Ordered component bodies. components[i] is the body for dispatch ID i. Both generators traverse this array. |
+| [symbols](../../src/dsl/build/program.rs#L209) | `Vec<&'static str>` | Canonical Rust names parallel to components. Used for generated component IDs, diagnostics and matrix declarations. |
 
 ## BuiltComponent
 
-One component type, shared by all of its runtime instances. [Declaration](../../src/dsl/build/mod.rs#L185 "BuiltComponent") · [Build or planning](../../src/dsl/build/mod.rs#L465 "Builder::finish") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+One component type, shared by all of its runtime instances. [Declaration](../../src/dsl/build/mod.rs#L185 "BuiltComponent") · [Build or planning](../../src/dsl/build/mod.rs#L467 "Builder::finish") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -32,7 +32,7 @@ One component type, shared by all of its runtime instances. [Declaration](../../
 
 ## ComponentIr
 
-The shared value graph. A value ID indexes exprs. Application, product and advice indices belong to their own tables. [Declaration](../../src/dsl/build/mod.rs#L162 "ComponentIr") · [Build or planning](../../src/dsl/build/program.rs#L36 "BuildPass::run") · [Use](../../src/dsl/build/execution.rs#L32 "ExecutionPlan::build")
+The shared value graph. A value ID indexes exprs. Application, product and advice indices belong to their own tables. [Declaration](../../src/dsl/build/mod.rs#L162 "ComponentIr") · [Build or planning](../../src/dsl/build/program.rs#L113 "BuildPass::run") · [Use](../../src/dsl/build/execution.rs#L32 "ExecutionPlan::build")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -49,7 +49,7 @@ The shared value graph. A value ID indexes exprs. Application, product and advic
 
 ## AffineUN
 
-A reference to one component-local value. The handle contains no runtime value. [Declaration](../../src/dsl/build/mod.rs#L79 "AffineUN") · [Build or planning](../../src/dsl/build/mod.rs#L262 "Builder::private") · [Use](../../src/dsl/build/codegen.rs#L285 "Emitter::require")
+A reference to one component-local value. The handle contains no runtime value. [Declaration](../../src/dsl/build/mod.rs#L79 "AffineUN") · [Build or planning](../../src/dsl/build/mod.rs#L264 "Builder::private") · [Use](../../src/dsl/build/codegen.rs#L285 "Emitter::require")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -59,7 +59,7 @@ A reference to one component-local value. The handle contains no runtime value. 
 
 ## Val
 
-An execution value that can still be private. [Declaration](../../src/dsl/build/mod.rs#L100 "Val") · [Build or planning](../../src/dsl/build/program.rs#L78 "Builder::unconstr_input") · [Use](../../src/dsl/build/mod.rs#L277 "Builder::to_wtns")
+An execution value that can still be private. [Declaration](../../src/dsl/build/mod.rs#L100 "Val") · [Build or planning](../../src/dsl/build/program.rs#L150 "Builder::unconstr_input") · [Use](../../src/dsl/build/mod.rs#L279 "Builder::to_wtns")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -67,7 +67,7 @@ An execution value that can still be private. [Declaration](../../src/dsl/build/
 
 ## WitnessUN
 
-An allocated witness and its identity expression. [Declaration](../../src/dsl/build/mod.rs#L116 "WitnessUN") · [Build or planning](../../src/dsl/build/mod.rs#L322 "Builder::allocate_source") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+An allocated witness and its identity expression. [Declaration](../../src/dsl/build/mod.rs#L116 "WitnessUN") · [Build or planning](../../src/dsl/build/mod.rs#L324 "Builder::allocate_source") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -85,7 +85,7 @@ A target is a destination paired with the formula that supplies its bits. [Decla
 
 ## AffineExpr
 
-Expression is AffineExpr<Source>. Extracted helper Output is AffineExpr<usize>. [Declaration](../../src/dsl/build/affine.rs#L67 "AffineExpr") · [Build or planning](../../src/dsl/build/mod.rs#L302 "Builder::constant") · [Use](../../src/dsl/build/codegen.rs#L348 "Emitter::expression")
+Expression is AffineExpr<Source>. Extracted helper Output is AffineExpr<usize>. [Declaration](../../src/dsl/build/affine.rs#L67 "AffineExpr") · [Build or planning](../../src/dsl/build/mod.rs#L304 "Builder::constant") · [Use](../../src/dsl/build/codegen.rs#L348 "Emitter::expression")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -106,7 +106,7 @@ One contiguous XOR contribution. Offsets and lengths count bits, starting at bit
 
 ## Source
 
-The two possible origins of a component expression term. [Declaration](../../src/dsl/build/mod.rs#L138 "Source") · [Build or planning](../../src/dsl/build/mod.rs#L311 "Builder::source+1") · [Use](../../src/dsl/build/codegen.rs#L348 "Emitter::expression")
+The two possible origins of a component expression term. [Declaration](../../src/dsl/build/mod.rs#L138 "Source") · [Build or planning](../../src/dsl/build/mod.rs#L313 "Builder::source+1") · [Use](../../src/dsl/build/codegen.rs#L348 "Emitter::expression")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -115,7 +115,7 @@ The two possible origins of a component expression term. [Declaration](../../src
 
 ## AffineApplication
 
-A use of one definition. The same application can supply several output lanes. [Declaration](../../src/dsl/build/mod.rs#L144 "AffineApplication") · [Build or planning](../../src/dsl/build/mod.rs#L378 "Builder::application") · [Use](../../src/dsl/build/codegen.rs#L249 "Emitter::application")
+A use of one definition. The same application can supply several output lanes. [Declaration](../../src/dsl/build/mod.rs#L144 "AffineApplication") · [Build or planning](../../src/dsl/build/mod.rs#L380 "Builder::application") · [Use](../../src/dsl/build/codegen.rs#L249 "Emitter::application")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -177,7 +177,7 @@ The wrapper reconstructs these arguments before calling the helper. [Declaration
 
 ## Product
 
-A computation needed when the builder allocates a new multiplication result. [Declaration](../../src/dsl/build/mod.rs#L150 "Product") · [Build or planning](../../src/dsl/build/mod.rs#L422 "Builder::product") · [Use](../../src/dsl/build/codegen.rs#L305 "Emitter::define")
+A computation needed when the builder allocates a new multiplication result. [Declaration](../../src/dsl/build/mod.rs#L150 "Product") · [Build or planning](../../src/dsl/build/mod.rs#L424 "Builder::product") · [Use](../../src/dsl/build/codegen.rs#L305 "Emitter::define")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -230,7 +230,7 @@ A loop carries its context in input lanes. The component has no direct return va
 
 ## Family
 
-One layout is used by all three channels in the family. [Declaration](../../src/dsl/build/mod.rs#L156 "Family") · [Build or planning](../../src/dsl/build/mod.rs#L422 "Builder::product") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
+One layout is used by all three channels in the family. [Declaration](../../src/dsl/build/mod.rs#L156 "Family") · [Build or planning](../../src/dsl/build/mod.rs#L424 "Builder::product") · [Use](../../src/dsl/build/wg2.rs#L235 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -407,15 +407,16 @@ Per-function scratch state. This object stays in the compiler. [Declaration](../
 
 ## BuildPass
 
-Build-only context shared with one constructor. The shared cache stays in the registry during construction. [Declaration](../../src/dsl/build/program.rs#L32 "BuildPass") · [Build or planning](../../src/dsl/build/program.rs#L36 "BuildPass::run") · [Use](../../src/dsl/build/program.rs#L44 "BuildPass::run+8")
+Build-only context shared with one constructor. The shared cache stays in the registry during construction. [Declaration](../../src/dsl/build/program.rs#L79 "BuildPass") · [Build or planning](../../src/dsl/build/program.rs#L113 "BuildPass::run") · [Use](../../src/dsl/build/program.rs#L121 "BuildPass::run+8")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [cache](../../src/dsl/build/program.rs#L33) | `&'a mut AffineCache` | Shared affine definition interner, swapped into the component builder for the body. |
+| [ids](../../src/dsl/build/program.rs#L80) | `ComponentIds<'a>` | Inclusive dispatch ranges for this constructor. |
+| [cache](../../src/dsl/build/program.rs#L81) | `&'a mut AffineCache` | Shared affine definition interner, swapped into the component builder for the body. |
 
 ## Builder
 
-Mutable state for one constructor. finish returns data after completing its layouts. [Declaration](../../src/dsl/build/mod.rs#L196 "Builder") · [Build or planning](../../src/dsl/build/mod.rs#L214 "Builder::new") · [Use](../../src/dsl/build/mod.rs#L465 "Builder::finish")
+Mutable state for one constructor. finish returns data after completing its layouts. [Declaration](../../src/dsl/build/mod.rs#L196 "Builder") · [Build or planning](../../src/dsl/build/mod.rs#L215 "Builder::new") · [Use](../../src/dsl/build/mod.rs#L467 "Builder::finish")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -425,9 +426,10 @@ Mutable state for one constructor. finish returns data after completing its layo
 | [config](../../src/dsl/build/mod.rs#L200) | `&'cfg C` | Borrowed application configuration supplied to the constructor. |
 | [cache](../../src/dsl/build/mod.rs#L201) | `AffineCache` | Definition cache shared by constructors through BuildPass. |
 | [applications](../../src/dsl/build/mod.rs#L202) | `HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>` | Lookup by definition and argument list. Reuses result handles for identical calls. |
-| [incoming](../../src/dsl/build/mod.rs#L204) | `Option<(usize, program::Receive<C>)>` | Optional authenticated argument count and encoder for the receiving tuple. |
-| [wtns_results](../../src/dsl/build/mod.rs#L205) | `Option<Vec<AffineUN>>` | Pending authenticated returns. Build consumes them to form the right tuple and prepend outputs. |
-| [data](../../src/dsl/build/mod.rs#L206) | `BuiltComponent` | The component under construction, including the evolving IR and layouts. |
+| [ids](../../src/dsl/build/mod.rs#L203) | `Option<ComponentIds<'cfg>>` | Registry assignment consumed once by accept before the body. |
+| [incoming](../../src/dsl/build/mod.rs#L205) | `Option<(usize, AffineUN)>` | Authenticated argument count and accepted ID expression used by the body, loop and receipt. |
+| [wtns_results](../../src/dsl/build/mod.rs#L206) | `Option<Vec<AffineUN>>` | Pending authenticated returns. Build consumes them to form the right tuple and prepend outputs. |
+| [data](../../src/dsl/build/mod.rs#L207) | `BuiltComponent` | The component under construction, including the evolving IR and layouts. |
 
 ## AffineCache
 

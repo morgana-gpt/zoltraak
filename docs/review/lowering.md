@@ -22,7 +22,7 @@ A 64-bit addition has an outgoing carry at every bit position. [carries](../../s
 | Value IDs | Build operation | Meaning and consumer |
 |---|---|---|
 | v0, v1, v2 | Allocate x, y and cin. | Inputs to WG1 and WG2. The same IDs acquire witness formulas. |
-| v3…v18 | [Bind one constant per registry entry](../../src/dsl/registry.rs#L369 "bind_ids"). | The [arithmetic registry](../../examples/arithmetic/program/src/lib.rs#L130 "component_registry") has 16 entries. These constants are absent from the reachable addition graph below. |
+| v3…v18 | [Bind one constant per registry entry](../../src/dsl/registry.rs#L372 "bind_ids"). | The [arithmetic registry](../../examples/arithmetic/program/src/lib.rs#L130 "component_registry") has 16 entries. These constants are absent from the reachable addition graph below. |
 | v19 | Pure advice computes outgoing carries. | Both generators recompute it. WG2 also writes it into W. |
 | v20, v21, v22 | One three-result affine application. | v20 is the incoming carry word used by the gate. WG1 returns v21 as the sum and v22 as carry out. |
 | v23, v24, v25 | XOR x, y and outgoing respectively with v20. | WG2 writes these as A, B and C. A AND B = C checks all 64 carry positions together. |
@@ -78,7 +78,7 @@ The [native function](../../src/dsl/build/helpers/mod.rs#L50 "carry_terms") rece
                                         application 3  [19,20]
 ```
 
-[Definition reuse](../../src/dsl/build/mod.rs#L391 "Builder::application+13") shares one XOR implementation. The three argument lists still require three different calls. The [installed terms](../../src/dsl/build/kernels.rs#L21 "BuiltProgram::install_extraction") feed matrix lowering. Generated witness functions use the native wrapper.
+[Definition reuse](../../src/dsl/build/mod.rs#L393 "Builder::application+13") shares one XOR implementation. The three argument lists still require three different calls. The [installed terms](../../src/dsl/build/kernels.rs#L21 "BuiltProgram::install_extraction") feed matrix lowering. Generated witness functions use the native wrapper.
 
 ## What the shared emitter removes
 

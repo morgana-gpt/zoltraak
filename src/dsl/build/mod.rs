@@ -10,7 +10,7 @@ pub mod custom;
 mod layout;
 mod program;
 pub use custom::CustomComponent;
-pub use program::{BuildPass, BuiltProgram, CallConvention, Program};
+pub use program::{BuildPass, BuiltProgram, CallConvention, ComponentIds, Program};
 mod export;
 pub mod matrices;
 mod matrix;
@@ -200,8 +200,9 @@ pub struct Builder<'cfg, C: Config> {
     config: &'cfg C,
     cache: AffineCache,
     applications: HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>,
-    // The incoming call supplies both the context arity and its tuple encoder.
-    incoming: Option<(usize, program::Receive<C>)>,
+    ids: Option<ComponentIds<'cfg>>,
+    // Authenticated argument count and identity established before the body.
+    incoming: Option<(usize, AffineUN)>,
     wtns_results: Option<Vec<AffineUN>>,
     data: BuiltComponent,
 }
@@ -229,6 +230,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             config,
             cache: AffineCache::default(),
             applications: HashMap::new(),
+            ids: None,
             incoming: None,
             wtns_results: None,
             data: BuiltComponent {

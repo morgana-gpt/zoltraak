@@ -64,7 +64,7 @@ impl<C: CallConvention> Builder<'_, C> {
         next: &[AffineUN],
         (target, args): (AffineUN, &[AffineUN]),
     ) {
-        let (n, encode_self) = self.incoming.expect("loop requires wtns_inputs");
+        let (n, cid) = self.incoming.expect("loop requires wtns_inputs");
         assert_eq!(
             self.data.ir.inputs.len(),
             n,
@@ -78,7 +78,7 @@ impl<C: CallConvention> Builder<'_, C> {
         assert_eq!(again.bits(), 1, "loop condition must be one bit");
         let exit = self.direct_args(target, args.iter().copied());
         self.wtns_return([]);
-        let repeat = encode_self(self, next, &[]);
+        let repeat = C::call_tuple(self, cid, next, &[]);
         let leave = C::call_tuple(self, target, args, &[]);
         let tuple = helpers::select_tuple(self, again, repeat, leave);
         self.left(&tuple);
