@@ -204,3 +204,40 @@ fn loop_context_must_match_even_when_the_exit_is_different() {
         .build(&())
         .unwrap();
 }
+
+#[test]
+fn acceptance_precedes_the_body_and_supplies_the_receipt() {
+    use std::cell::Cell;
+    struct Opcode(Cell<usize>);
+    impl Config for Opcode {
+        type Metadata = ();
+        const WORD_BITS: usize = 64;
+        const COMPONENT_ID_BITS: usize = 64;
+        const FIELD_BITS: usize = 128;
+    }
+    impl CallConvention for Opcode {
+        fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[AffineUN]) -> AffineUN {
+            assert_eq!(b.config().0.replace(1), 0);
+            let [opcode] = args else { panic!("executor-only input leaked into accept") };
+            let expected = b.constant(64, &[ids.single().unwrap() as u64]);
+            b.assert_and(*opcode, *opcode, expected);
+            *opcode
+        }
+    }
+    #[component(wtns_inputs = [64], unconstr_inputs = [8])]
+    fn op(b: &mut Builder<Opcode>) {
+        assert_eq!(b.config().0.replace(2), 1);
+        assert_eq!(b.component_id(), b.wtns_input(0));
+        b.wtns_return([b.component_id()]);
+    }
+    let config = Opcode(Cell::new(0));
+    let program = component_registry!(op, op = 0, op = 0)
+        .target(op::ID)
+        .build(&config)
+        .unwrap();
+    assert_eq!(config.0.get(), 2);
+    let c = &program.components[0];
+    assert!(c.satisfies(&[0]));
+    assert!(!c.satisfies(&[1]));
+    assert_eq!(c.declaration().evaluate(Image::Right, &[1]), [1, 1, 1, 1]);
+}

@@ -58,6 +58,7 @@ pub fn write_groups(groups: &[Records], previous: Option<Witness>, schedule: imp
 }
 "#
         });
+        self.emit_dispatch(&mut out);
         out.push_str(ENTRY);
         let kernels = self.binary_definitions();
         let mut writers = String::new();
@@ -121,7 +122,9 @@ pub type Job<'a> = grouped::Job<'a, State>;
 
 /// Reserve estimated instances per root before discovery. Counts may grow freely.
 pub fn reserve_records(records: &mut Records, hints: &[(usize, usize)], roots: usize) {
-    records.reserve_initial(&RECORD_WORDS, hints, roots);
+    for &(id, count) in hints {
+        records.reserve_initial(&RECORD_WORDS, &[(component_index(id), count)], roots);
+    }
 }
 
 /// Reuse equally sized images from a previous proof. Each word is written anew.

@@ -1,8 +1,47 @@
 use super::*;
 
+/// Normalized, inclusive dispatch ID ranges for a single linked component.
+#[derive(Clone, Copy, Debug)]
+pub struct ComponentIds<'a>(pub(in crate::dsl) &'a [(usize, usize)]);
+
+impl<'a> ComponentIds<'a> {
+    pub fn ranges(self) -> &'a [(usize, usize)] {
+        self.0
+    }
+
+    pub fn iter(self) -> impl Iterator<Item = usize> + 'a {
+        self.0.iter().flat_map(|&(lo, hi)| lo..=hi)
+    }
+
+    pub fn primary(self) -> usize {
+        self.0[0].0
+    }
+
+    pub fn single(self) -> Option<usize> {
+        match self.0 {
+            &[(lo, hi)] if lo == hi => Some(lo),
+            _ => None,
+        }
+    }
+
+    pub fn contains(self, id: usize) -> bool {
+        self.0.iter().any(|&(lo, hi)| (lo..=hi).contains(&id))
+    }
+}
+
 /// Ordinary calls use one permutation tuple. Implement the trait with an
 /// empty body for the default encoding, or override both sides together.
 pub trait CallConvention: Config + Sized {
+    /// Run once before the body of each component declaring wtns_inputs.
+    /// Extract the target from authenticated arguments and constrain it to ids.
+    /// Every satisfying assignment must select this component.
+    fn accept(_b: &mut Builder<Self>, ids: ComponentIds<'_>, _args: &[AffineUN]) -> AffineUN {
+        let id = ids
+            .single()
+            .expect("multiple dispatch IDs require CallConvention::accept");
+        crate::dsl::registry::bound_id(id)
+    }
+
     fn call_tuple(
         b: &mut Builder<Self>,
         target: AffineUN,
@@ -23,50 +62,83 @@ impl<C: CallConvention> Builder<'_, C> {
         let tuple = C::call_tuple(self, target, args, results);
         self.left(&tuple);
     }
+
+    fn accept(&mut self, args: &[AffineUN]) -> AffineUN {
+        let ids = self.ids.take().expect("accept requires a linked component");
+        let cid = C::accept(self, ids, args);
+        self.validate(cid);
+        assert_eq!(cid.bits(), C::COMPONENT_ID_BITS, "accepted ID width");
+        cid
+    }
 }
 
-pub(super) type Receive<C> = fn(&mut Builder<C>, &[AffineUN], &[AffineUN]) -> Vec<AffineUN>;
+type Inputs<C> = fn(&Builder<C>) -> (Vec<usize>, Vec<usize>);
 
 /// Shared registry pass. Only affine constructors require a DSL Config.
 #[doc(hidden)]
 pub struct BuildPass<'a> {
+    pub(in crate::dsl) ids: ComponentIds<'a>,
     pub(in crate::dsl) cache: &'a mut AffineCache,
 }
 impl BuildPass<'_> {
-    pub fn run<C: Config>(
+    pub fn run_plain<C: Config>(
         self,
         config: &C,
-        inputs: fn(&Builder<C>) -> (Vec<usize>, Vec<usize>),
+        inputs: Inputs<C>,
         build: fn(&mut Builder<C>),
-        receive: Option<Receive<C>>,
+    ) -> BuiltComponent {
+        self.run(config, inputs, |b, _| build(b))
+    }
+
+    pub fn run_called<C: CallConvention>(
+        self,
+        config: &C,
+        inputs: Inputs<C>,
+        build: fn(&mut Builder<C>),
+    ) -> BuiltComponent {
+        self.run(config, inputs, |b, args| {
+            let cid = b.accept(args);
+            b.incoming = Some((args.len(), cid));
+            build(b);
+            let results = b
+                .wtns_results
+                .take()
+                .expect("wtns_inputs requires wtns_return (use [] for no results)");
+            let tuple = C::call_tuple(b, cid, args, &results);
+            b.right(&tuple);
+            b.data.ir.outputs.splice(..0, results);
+        })
+    }
+
+    fn run<C: Config>(
+        self,
+        config: &C,
+        inputs: Inputs<C>,
+        construct: impl FnOnce(&mut Builder<C>, &[AffineUN]),
     ) -> BuiltComponent {
         let mut b = Builder::new(config, &[]);
         let (wtns, unconstr) = inputs(&b);
         b.allocate_inputs(&wtns);
         b.allocate_inputs(&unconstr);
-        b.incoming = receive.map(|encode| (wtns.len(), encode));
+        b.ids = Some(self.ids);
         // Include unused arguments too, in signature order.
         let args: Vec<_> = (0..wtns.len())
             .map(|i| b.to_wtns(b.data.ir.inputs[i]))
             .collect();
         crate::dsl::registry::bind_ids(&mut b);
         std::mem::swap(self.cache, b.affine_cache());
-        build(&mut b);
-        if let Some(receive) = receive {
-            let results = b
-                .wtns_results
-                .take()
-                .expect("wtns_inputs requires wtns_return (use [] for no results)");
-            let tuple = receive(&mut b, &args, &results);
-            b.right(&tuple);
-            b.data.ir.outputs.splice(..0, results);
-        }
+        construct(&mut b, &args);
         std::mem::swap(self.cache, b.affine_cache());
         b.finish()
     }
 }
 
 impl<C: Config> Builder<'_, C> {
+    /// Identity established by the call convention for this component instance.
+    pub fn component_id(&self) -> AffineUN {
+        self.incoming.expect("component_id requires wtns_inputs").1
+    }
+
     /// Argument i of the incoming call, already materialized in W.
     pub fn wtns_input(&self, i: usize) -> AffineUN {
         let (n, _) = self.incoming.expect("wtns_input requires wtns_inputs");
@@ -117,7 +189,7 @@ pub trait Program {
     ) {
     }
 
-    /// Expected component instances per root, used only to reserve WG1 storage.
+    /// Dispatch IDs and expected instances per root, used only to reserve WG1 storage.
     /// Missing or underestimated counts grow normally during execution.
     fn allocation_hints() -> &'static [(usize, usize)] {
         &[]
@@ -131,19 +203,35 @@ pub trait Program {
 
 /// Linked component relations and layouts produced by a DSL build.
 pub struct BuiltProgram {
+    /// Dense component index of the entry point.
     pub root: usize,
+    /// Normalized inclusive dispatch ranges, indexed by dense component index.
+    pub(crate) dispatch: Vec<Vec<(usize, usize)>>,
     pub components: Vec<BuiltComponent>,
-    /// Canonical Rust component identities in the dispatcher's numeric order.
+    /// Canonical Rust component identities in dense component order.
     pub(crate) symbols: Vec<&'static str>,
 }
 impl BuiltProgram {
-    pub(crate) fn link(
+    /// All dispatch IDs associated with one dense component index.
+    pub fn component_ids(&self, index: usize) -> ComponentIds<'_> {
+        ComponentIds(&self.dispatch[index])
+    }
+
+    #[cfg(test)]
+    pub(crate) fn link(root: usize, entries: Vec<(&'static str, BuiltComponent)>) -> Self {
+        let dispatch = (0..entries.len()).map(|id| vec![(id, id)]).collect();
+        Self::link_dispatch(root, entries, dispatch)
+    }
+
+    pub(crate) fn link_dispatch(
         root: usize,
         entries: Vec<(&'static str, BuiltComponent)>,
+        dispatch: Vec<Vec<(usize, usize)>>,
     ) -> Self {
         let (symbols, components) = entries.into_iter().unzip();
         Self {
             root,
+            dispatch,
             components,
             symbols,
         }

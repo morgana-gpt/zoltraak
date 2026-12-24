@@ -122,16 +122,13 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         Ok(binding) => binding,
         Err(err) => return err.to_compile_error().into(),
     };
-    let receive = if options.wtns_inputs.is_some() {
+    let run = if options.wtns_inputs.is_some() {
         function.sig.generics.make_where_clause().predicates.push(syn::parse_quote!(
             #config_ty: ::rcs::dsl::build::CallConvention
         ));
-        quote!(Some(|b, args, results| {
-            let id = ::rcs::dsl::registry::component_word(Self::ID);
-            <#config_ty as ::rcs::dsl::build::CallConvention>::call_tuple(b, id, args, results)
-        }))
+        quote!(run_called)
     } else {
-        quote!(None)
+        quote!(run_plain)
     };
     let widths = |e: Option<Expr>| match e {
         Some(e) => quote!(::std::vec::Vec::<usize>::from(#e)),
@@ -153,7 +150,7 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
         impl #generics ::rcs::dsl::registry::BuildComponent<#config_ty> for #name #where_clause {
             #[allow(unused_variables)]
             fn definition(_: &#config_ty) -> ::rcs::dsl::registry::ComponentDefinition<#config_ty> {
-                |config, pass| pass.run(config, |#binding| (#wtns, #unconstr), #name, #receive)
+                |config, pass| pass.#run(config, |#binding| (#wtns, #unconstr), #name)
             }
         }
     }.into()

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 struct LinkContext {
     ids: BTreeMap<&'static str, usize>,
-    handles: Vec<super::build::AffineUN>,
+    handles: BTreeMap<usize, super::build::AffineUN>,
     missing: Option<&'static str>,
 }
 
@@ -18,7 +18,13 @@ struct RegistryScope(Option<LinkContext>);
 
 impl RegistryScope {
     fn enter(ids: BTreeMap<&'static str, usize>) -> Self {
-        Self(LINK_CONTEXT.with(|current| current.replace(Some(LinkContext { ids, handles: Vec::new(), missing: None }))))
+        Self(LINK_CONTEXT.with(|current| {
+            current.replace(Some(LinkContext {
+                ids,
+                handles: BTreeMap::new(),
+                missing: None,
+            }))
+        }))
     }
 }
 
@@ -31,21 +37,26 @@ impl Drop for RegistryScope {
 /// Resolve a symbolic component ID to its constant affine handle.
 #[doc(hidden)]
 pub fn component_word(symbol: &'static str) -> super::build::AffineUN {
-    let id = linked_component_id(symbol);
-    LINK_CONTEXT.with(|ctx| ctx.borrow().as_ref().unwrap().handles[id])
+    bound_id(linked_component_id(symbol))
+}
+
+pub(super) fn bound_id(id: usize) -> super::build::AffineUN {
+    LINK_CONTEXT.with(|ctx| ctx.borrow().as_ref().unwrap().handles[&id])
 }
 
 #[doc(hidden)]
 pub fn linked_component_id(symbol: &'static str) -> usize {
     LINK_CONTEXT.with(|context| {
         let mut context = context.borrow_mut();
-        let context = context.as_mut().expect("component ID lookup requires a linked registry");
+        let context = context
+            .as_mut()
+            .expect("component ID lookup requires a linked registry");
         if let Some(&id) = context.ids.get(symbol) {
             id
         } else {
             // Allow this constructor to finish so the linker can return a diagnostic.
             context.missing.get_or_insert(symbol);
-            0
+            *context.ids.values().next().unwrap()
         }
     })
 }
@@ -87,14 +98,19 @@ impl ComponentId {
 pub struct RegisteredComponent {
     id: ComponentId,
     symbol: &'static str,
-    pinned: Option<usize>,
+    pinned: Option<(usize, usize)>,
 }
 
 /// A component constructor specialized for the program configuration.
-pub type ComponentDefinition<C> = fn(&C, super::build::BuildPass<'_>) -> super::build::BuiltComponent;
+pub type ComponentDefinition<C> =
+    fn(&C, super::build::BuildPass<'_>) -> super::build::BuiltComponent;
 
 impl RegisteredComponent {
-    pub const fn new(id: ComponentId, symbol: &'static str, pinned: Option<usize>) -> Self {
+    pub const fn new(
+        id: ComponentId,
+        symbol: &'static str,
+        pinned: Option<(usize, usize)>,
+    ) -> Self {
         Self { id, symbol, pinned }
     }
 }
@@ -159,25 +175,41 @@ pub struct ComponentRegistry<'a, R> {
     pub constructors: R,
 }
 
+/// Allow both integer expressions and inclusive ranges in const registries.
+#[doc(hidden)]
+pub struct Pin<T>(pub T);
+impl Pin<usize> {
+    pub const fn bounds(self) -> (usize, usize) {
+        (self.0, self.0)
+    }
+}
+impl Pin<std::ops::RangeInclusive<usize>> {
+    pub const fn bounds(self) -> (usize, usize) {
+        (*self.0.start(), *self.0.end())
+    }
+}
+
 enum Conflict {
-    OutsideTable(ComponentId, usize),
-    DuplicateComponent(ComponentId),
-    DuplicatePin(ComponentId, ComponentId, usize),
+    Empty(ComponentId),
+    Overlap(ComponentId, ComponentId, usize),
 }
 
 impl<'a, R: Copy> ComponentRegistry<'a, R> {
     #[doc(hidden)]
     pub const fn metadata(self) -> ComponentRegistry<'a, MetadataOnly> {
-        ComponentRegistry { entries: self.entries, constructors: MetadataOnly }
+        ComponentRegistry {
+            entries: self.entries,
+            constructors: MetadataOnly,
+        }
     }
 
-    pub const fn len(self) -> usize {
+    const fn declarations(self) -> usize {
         let mut count = 0;
         let mut i = 0;
         while i < self.entries.len() {
             count += match self.entries[i] {
                 RegistryEntry::Component(_) => 1,
-                RegistryEntry::Registry(registry) => registry.len(),
+                RegistryEntry::Registry(registry) => registry.declarations(),
             };
             i += 1;
         }
@@ -199,7 +231,7 @@ impl<'a, R: Copy> ComponentRegistry<'a, R> {
                     index -= 1;
                 }
                 RegistryEntry::Registry(registry) => {
-                    let len = registry.len();
+                    let len = registry.declarations();
                     if index < len {
                         return registry.entry(index);
                     }
@@ -211,114 +243,181 @@ impl<'a, R: Copy> ComponentRegistry<'a, R> {
         panic!("component registry index");
     }
 
+    const fn first(self, i: usize) -> bool {
+        let id = self.entry(i).id;
+        let mut j = 0;
+        while j < i {
+            if self.entry(j).id.same(id) {
+                return false;
+            }
+            j += 1;
+        }
+        true
+    }
+
+    /// Number of distinct component bodies, regardless of dispatch aliases.
+    pub const fn len(self) -> usize {
+        let mut count = 0;
+        let mut i = 0;
+        let n = self.declarations();
+        while i < n {
+            if self.first(i) {
+                count += 1;
+            }
+            i += 1;
+        }
+        count
+    }
+
     pub const fn validate(self) {
         match self.conflict() {
             None => {}
-            Some(Conflict::OutsideTable(..)) => panic!("pinned component ID is outside the dense table"),
-            Some(Conflict::DuplicateComponent(..)) => panic!("duplicate component in registry"),
-            Some(Conflict::DuplicatePin(..)) => panic!("duplicate pinned component ID"),
+            Some(Conflict::Empty(_)) => panic!("empty component ID range"),
+            Some(Conflict::Overlap(..)) => panic!("overlapping component IDs"),
         }
     }
 
     const fn conflict(self) -> Option<Conflict> {
-        let len = self.len();
+        let len = self.declarations();
         let mut i = 0;
         while i < len {
             let entry = self.entry(i);
-            if let Some(id) = entry.pinned {
-                if id >= len {
-                    return Some(Conflict::OutsideTable(entry.id, id));
+            if let Some((lo, hi)) = entry.pinned {
+                if lo > hi {
+                    return Some(Conflict::Empty(entry.id));
                 }
-            }
-            let mut j = 0;
-            while j < i {
-                let previous = self.entry(j);
-                if previous.id.same(entry.id) {
-                    return Some(Conflict::DuplicateComponent(entry.id));
-                }
-                if let (Some(a), Some(b)) = (previous.pinned, entry.pinned) {
-                    if a == b {
-                        return Some(Conflict::DuplicatePin(previous.id, entry.id, a));
+                let mut j = 0;
+                while j < i {
+                    let other = self.entry(j);
+                    if let Some((a, b)) = other.pinned {
+                        if a <= hi && lo <= b && !other.id.same(entry.id) {
+                            return Some(Conflict::Overlap(
+                                other.id,
+                                entry.id,
+                                if a > lo { a } else { lo },
+                            ));
+                        }
                     }
+                    j += 1;
                 }
-                j += 1;
             }
             i += 1;
         }
         None
     }
 
-    const fn pinned(self, id: usize) -> bool {
+    const fn primary_pin(self, symbol: ComponentId) -> Option<usize> {
+        let mut result = None;
         let mut i = 0;
-        let len = self.len();
-        while i < len {
-            if let Some(pin) = self.entry(i).pinned {
-                if pin == id {
-                    return true;
+        let n = self.declarations();
+        while i < n {
+            let entry = self.entry(i);
+            if let Some((lo, _)) = entry.pinned {
+                if entry.id.same(symbol) {
+                    result = Some(match result {
+                        Some(old) if old < lo => old,
+                        _ => lo,
+                    });
                 }
             }
             i += 1;
         }
-        false
+        result
     }
 
-    /// Resolve a named component in the flattened registry.
+    // Skip entire pinned intervals, including overlapping or unsorted ranges.
+    const fn free(self, mut next: usize) -> Option<usize> {
+        let mut i = 0;
+        let n = self.declarations();
+        while i < n {
+            if let Some((lo, hi)) = self.entry(i).pinned {
+                if lo <= next && next <= hi {
+                    if hi == usize::MAX {
+                        return None;
+                    }
+                    next = hi + 1;
+                    i = 0;
+                    continue;
+                }
+            }
+            i += 1;
+        }
+        Some(next)
+    }
+
+    /// The smallest fixed ID wins. Only wholly unpinned components consume
+    /// automatic IDs, in order of first introduction across nested bundles.
     pub const fn id(self, symbol: ComponentId) -> usize {
-        self.find(symbol).expect("component is not in this registry")
+        self.find(symbol)
+            .expect("component is absent or no dispatch ID is available")
     }
 
     const fn find(self, symbol: ComponentId) -> Option<usize> {
-        let len = self.len();
+        if let Some(pin) = self.primary_pin(symbol) {
+            return Some(pin);
+        }
         let mut i = 0;
         let mut next = 0;
-        while i < len {
-            let entry = self.entry(i);
-            if let Some(pin) = entry.pinned {
-                if entry.id.same(symbol) {
-                    return Some(pin);
+        let n = self.declarations();
+        while i < n {
+            let id = self.entry(i).id;
+            if self.first(i) && self.primary_pin(id).is_none() {
+                let Some(free) = self.free(next) else {
+                    return None;
+                };
+                if id.same(symbol) {
+                    return Some(free);
                 }
-            } else {
-                while self.pinned(next) {
-                    next += 1;
+                if free == usize::MAX {
+                    return None;
                 }
-                if entry.id.same(symbol) {
-                    return Some(next);
-                }
-                next += 1;
+                next = free + 1;
             }
             i += 1;
         }
         None
     }
 
-    pub const fn names<const N: usize>(self) -> [&'static str; N] {
-        assert!(N == self.len(), "component name table size");
+    // Both tables are dense and ordered by primary ID, like BuiltProgram.
+    const fn table<const N: usize>(self, symbols: bool) -> [&'static str; N] {
         self.validate();
+        assert!(N == self.len(), "component table size");
         let mut names = [""; N];
+        let mut ids = [0; N];
+        let mut used = 0;
         let mut i = 0;
-        while i < N {
-            let entry = self.entry(i);
-            names[self.id(entry.id)] = entry.symbol;
+        let n = self.declarations();
+        while i < n {
+            if self.first(i) {
+                let entry = self.entry(i);
+                let id = self.id(entry.id);
+                let mut j = used;
+                while j > 0 && ids[j - 1] > id {
+                    names[j] = names[j - 1];
+                    ids[j] = ids[j - 1];
+                    j -= 1;
+                }
+                names[j] = if symbols { entry.id.0 } else { entry.symbol };
+                ids[j] = id;
+                used += 1;
+            }
             i += 1;
         }
         names
     }
 
+    pub const fn names<const N: usize>(self) -> [&'static str; N] {
+        self.table(false)
+    }
     pub const fn symbols<const N: usize>(self) -> [&'static str; N] {
-        assert!(N == self.len(), "component symbol table size");
-        self.validate();
-        let mut symbols = [""; N];
-        let mut i = 0;
-        while i < N {
-            let component = self.entry(i).id;
-            symbols[self.id(component)] = component.0;
-            i += 1;
-        }
-        symbols
+        self.table(true)
     }
 
     pub fn target(self, root: impl Into<ComponentId>) -> Target<'a, R> {
-        Target { registry: self, root: root.into() }
+        Target {
+            registry: self,
+            root: root.into(),
+        }
     }
 }
 
@@ -327,42 +426,71 @@ pub struct Target<'a, R> {
     root: ComponentId,
 }
 
+struct Resolved {
+    symbol: &'static str,
+    constructor: usize,
+    ranges: Vec<(usize, usize)>,
+}
+
 impl<R: Copy> Target<'_, R> {
-    fn resolve(&self) -> Result<(u32, RegistryScope)> {
+    fn resolve(&self) -> Result<Vec<Resolved>> {
         if let Some(conflict) = self.registry.conflict() {
-            let description = match conflict {
-                Conflict::OutsideTable(component, id) => {
-                    format!("component {} pins ID {id} outside the dense table", component.0)
-                }
-                Conflict::DuplicateComponent(component) => {
-                    format!("component {} is listed more than once", component.0)
-                }
-                Conflict::DuplicatePin(a, b, id) => {
+            return Err(Error::Description(match conflict {
+                Conflict::Empty(id) => format!("empty component ID range for {}", id.0),
+                Conflict::Overlap(a, b, id) => {
                     format!("components {} and {} both pin ID {id}", a.0, b.0)
                 }
-            };
-            return Err(Error::Description(description));
+            }));
         }
-        let root = self.registry.find(self.root).ok_or_else(|| {
-            Error::Description(format!("target {} is not in the component registry", self.root.0))
-        })? as u32;
-        let ids = (0..self.registry.len()).map(|i| {
-            let id = self.registry.entry(i).id;
-            (id.0, self.registry.id(id))
-        }).collect();
-        Ok((root, RegistryScope::enter(ids)))
+        let mut groups = BTreeMap::new();
+        for i in 0..self.registry.declarations() {
+            let entry = self.registry.entry(i);
+            let group = groups.entry(entry.id.0).or_insert_with(|| Resolved {
+                symbol: entry.id.0,
+                constructor: i,
+                ranges: Vec::new(),
+            });
+            if let Some(range) = entry.pinned {
+                group.ranges.push(range);
+            }
+        }
+        let mut groups: Vec<_> = groups.into_values().collect();
+        groups.sort_unstable_by_key(|g| g.constructor);
+        let mut next = Some(0);
+        for group in &mut groups {
+            if group.ranges.is_empty() {
+                let id = next
+                    .and_then(|n| self.registry.free(n))
+                    .ok_or_else(|| Error::Description("no free component ID".into()))?;
+                next = id.checked_add(1);
+                group.ranges.push((id, id));
+            } else {
+                group.ranges.sort_unstable();
+                group.ranges.dedup_by(|later, earlier| {
+                    if later.0 > earlier.1.saturating_add(1) {
+                        return false;
+                    }
+                    earlier.1 = earlier.1.max(later.1);
+                    true
+                });
+            }
+        }
+        groups.sort_unstable_by_key(|g| g.ranges[0].0);
+        Ok(groups)
     }
 
-    fn specialize<C>(&self, config: &C) -> Vec<(RegisteredComponent, ComponentDefinition<C>)>
-    where R: BuildRegistry<C> {
-        let mut defs = Vec::with_capacity(self.registry.len());
+    fn specialize<C>(&self, config: &C) -> Vec<ComponentDefinition<C>>
+    where
+        R: BuildRegistry<C>,
+    {
+        let mut defs = Vec::with_capacity(self.registry.declarations());
         self.registry.constructors.definitions(config, &mut defs);
-        assert_eq!(defs.len(), self.registry.len(), "registry constructor count");
-        let mut entries: Vec<_> = defs.into_iter().enumerate()
-            .map(|(i, def)| (self.registry.entry(i), def))
-            .collect();
-        entries.sort_unstable_by_key(|(entry, _)| self.registry.id(entry.id));
-        entries
+        assert_eq!(
+            defs.len(),
+            self.registry.declarations(),
+            "registry constructor count"
+        );
+        defs
     }
 }
 
@@ -372,36 +500,77 @@ pub(super) fn bind_ids<C: super::build::Config>(builder: &mut super::build::Buil
         let ctx = ctx.as_mut().expect("component requires linked registry");
         let n = C::COMPONENT_ID_BITS;
         let mut words = vec![0; n.div_ceil(64)];
-        ctx.handles = (0..ctx.ids.len()).map(|i| {
-            words[0] = i as u64;
-            builder.constant(n, &words)
-        }).collect();
+        // Preserve numeric handle order even for sparse primary IDs.
+        let mut primary: Vec<_> = ctx.ids.values().copied().collect();
+        primary.sort_unstable();
+        ctx.handles = primary
+            .into_iter()
+            .map(|i| {
+                words[0] = i as u64;
+                (i, builder.constant(n, &words))
+            })
+            .collect();
     });
 }
 
 impl<R: Copy> Target<'_, R> {
     pub fn build<C: super::build::Config>(self, config: &C) -> Result<super::build::BuiltProgram>
-    where R: BuildRegistry<C> {
-        let (root, _scope) = self.resolve()?;
+    where
+        R: BuildRegistry<C>,
+    {
+        let groups = self.resolve()?;
+        let root = groups
+            .iter()
+            .position(|g| g.symbol == self.root.0)
+            .ok_or_else(|| {
+                Error::Description(format!(
+                    "target {} is not in the component registry",
+                    self.root.0
+                ))
+            })?;
         let n = C::COMPONENT_ID_BITS;
-        let required = usize::BITS - self.registry.len().saturating_sub(1).leading_zeros();
         if n == 0 || n > super::build::uint::MAX_BITS {
-            return Err(Error::Description(format!("unsupported component ID width U<{n}>")));
+            return Err(Error::Description(format!(
+                "unsupported component ID width U<{n}>"
+            )));
         }
-        if n < required as usize {
-            return Err(Error::Description("component ID width cannot represent registry".into()));
+        if n < usize::BITS as usize && groups.iter().any(|g| g.ranges.last().unwrap().1 >= 1 << n) {
+            return Err(Error::Description(
+                "component ID width cannot represent registry".into(),
+            ));
         }
+        let _scope =
+            RegistryScope::enter(groups.iter().map(|g| (g.symbol, g.ranges[0].0)).collect());
         let mut cache = super::build::AffineCache::default();
         let definitions = self.specialize(config);
-        let mut components = Vec::with_capacity(definitions.len());
-        for (entry, build) in definitions {
-            let component = build(config, super::build::BuildPass { cache: &mut cache });
-            components.push((entry.id.0, component));
+        let mut components = Vec::with_capacity(groups.len());
+        let mut dispatch = Vec::with_capacity(groups.len());
+        for group in groups {
+            let ids = super::build::ComponentIds(&group.ranges);
+            let build = definitions[group.constructor];
+            let component = build(
+                config,
+                super::build::BuildPass {
+                    ids,
+                    cache: &mut cache,
+                },
+            );
+            if component.custom().is_some() && ids.single() != Some(components.len()) {
+                return Err(Error::Description(
+                    "custom component requires its dense index as its only ID".into(),
+                ));
+            }
+            components.push((group.symbol, component));
+            dispatch.push(group.ranges);
         }
         if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
-            return Err(Error::Description(format!("unregistered component {symbol}")));
+            return Err(Error::Description(format!(
+                "unregistered component {symbol}"
+            )));
         }
-        Ok(super::build::BuiltProgram::link(root as usize, components))
+        Ok(super::build::BuiltProgram::link_dispatch(
+            root, components, dispatch,
+        ))
     }
 }
 
@@ -479,8 +648,10 @@ macro_rules! component_registry {
     };
     (@symbol $($name:ident)::+; $symbol:ident) => { stringify!($symbol) };
     (@symbol $($name:ident)::+;) => { $($name)::+::SYMBOL };
-    (@pin $($name:ident)::+; $pin:expr) => { Some($pin) };
-    (@pin $($name:ident)::+;) => { $($name)::+::PINNED_ID };
+    (@pin $($name:ident)::+; $pin:expr) => { Some($crate::dsl::registry::Pin($pin).bounds()) };
+    (@pin $($name:ident)::+;) => { match $($name)::+::PINNED_ID {
+        Some(id) => Some((id, id)), None => None,
+    } };
     (@entries $mode:tt [$($out:tt)*] $($rest:tt)+) => {
         compile_error!("expected component [as symbol] [= ID] or ...registry, followed by a comma")
     };

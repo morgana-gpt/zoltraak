@@ -24,6 +24,7 @@ impl Assembly {
     pub fn from_program(mut program: BuiltProgram) -> Self {
         // A new layout pass keeps only the linked DSL prefix.
         program.symbols.truncate(program.components.len());
+        program.dispatch.truncate(program.components.len());
         Self { program }
     }
     pub fn len(&self) -> usize {
@@ -33,6 +34,8 @@ impl Assembly {
         if let Some(id) = definition.id {
             assert_eq!(self.len(), id);
         }
+        let index = self.len();
+        self.program.dispatch.push(vec![(index, index)]);
         self.program.symbols.push(name);
         self.program.components.push(definition.component);
         Kernel(Arc::new(definition.plan))

@@ -37,9 +37,9 @@ macro_rules! id {
         writeln!(out, "pub const WORD_BITS: usize = <Target as Program>::Config::WORD_BITS;\nconst _: () = assert!(WORD_BITS == {word_bits}, \"regenerate WG1 after changing the word width\");").unwrap();
         out.push_str(
             r#"
-/// Convert a resolved registry index to the program's native ID lane.
+/// Convert a dispatch ID to the program's native ID lane.
 pub fn target(index:usize) -> U<ID_BITS> {
-    assert!(index<COMPONENT_IDS.len(), "unknown component ID");
+    component_index(index);
     let mut words = <uint::Width<ID_BITS> as uint::Storage>::zero();
     words.as_mut()[0]=index as u64;
     U::from_words(words)
@@ -52,10 +52,12 @@ pub fn target(index:usize) -> U<ID_BITS> {
             self.symbols.len()
         )
         .unwrap();
-        for (id, symbol) in self.symbols.iter().enumerate() {
+        for (index, symbol) in self.symbols.iter().enumerate() {
+            let id = self.component_ids(index).primary();
             writeln!(out, "    ({symbol:?}, {id}),").unwrap();
         }
         out.push_str("];\n");
+        self.emit_dispatch(&mut out);
         writeln!(
             out,
             "pub static METADATA: [Metadata; {}] = [",
@@ -87,6 +89,7 @@ type Scheduler<'a> = RuntimeScheduler<'a,Metadata>;
         let mut functions = String::new();
         let mut direct = String::new();
         let mut entry = 0usize;
+        let mapped = self.has_aliases();
         out.push_str("static PLANS:&[Plan]=&[\n");
         for (i, c) in self.components.iter().enumerate() {
             let plan = Groups::build(c);
@@ -128,7 +131,7 @@ fn entry_{i}(inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]) {{
             let next = entry
                 .checked_add(plan.groups.len())
                 .expect("WG1 tasklet ID overflow");
-            plan.emit(&mut out, &mut functions, i, entry, &kernels);
+            plan.emit(&mut out, &mut functions, i, entry, &kernels, mapped);
             entry = next;
         }
         out.push_str("];\nfn run_tasklet(state:&mut Execution<'_,State,Scheduler>,tasklet:usize,id:usize){match tasklet {\n");
@@ -138,6 +141,7 @@ fn entry_{i}(inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]) {{
         out.push_str("_=>unreachable!(),}}\n");
         out.push_str(&functions);
         let root = self.root;
+        let root_id = self.component_ids(root).primary();
         let c = &self.components[root];
         let n = c.ir.execution().input_words;
         let m = c.ir.execution().output_words;
@@ -154,10 +158,12 @@ fn entry_{i}(inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]) {{
             format!("entry_{root}(inputs)")
         };
         writeln!(out,"/// On success every root output has been published.
-/// Start discovery at a resolved component index. Nested calls use the program's policy.
+/// Start discovery at a dispatch ID. Nested calls use the program's policy.
 pub fn wg1_at<const M: usize>(state: &mut State, component: usize, inputs: &[u64]) -> (Vec<Instance>, [u64; M]) {{
     let mut outputs = [0; M];
-    Target::init_root(state,component,&METADATA[component]);
+    let id = component;
+    let component = component_index(id);
+    Target::init_root(state,id,&METADATA[component]);
 {direct}    let records = unsafe {{ Scheduler::run_generated(PLANS,&METADATA,state,component,inputs,&mut outputs,run_tasklet) }};
     (records,outputs)
 }}
@@ -165,7 +171,7 @@ pub fn wg1_at<const M: usize>(state: &mut State, component: usize, inputs: &[u64
 /// On success every root output has been published.
 #[inline(always)]
 pub fn wg1(state: &mut State, inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]) {{
-    Target::init_root(state,{root},&METADATA[{root}]);
+    Target::init_root(state,{root_id},&METADATA[{root}]);
     {start}
 }}
 
@@ -313,6 +319,7 @@ impl<'a> Groups<'a> {
         id: usize,
         entry: usize,
         kernels: &[&affine::BinaryDefinition],
+        mapped: bool,
     ) {
         let g = self.ir;
         let input_words = self.execution.input_words;
@@ -503,7 +510,12 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                 for &arg in &site.args {
                     e.require(arg);
                 }
-                e.invoke(site, Some("&mut Execution { state: state.state, dispatcher: &mut state.dispatcher.for_advice() }"));
+                let execution = if mapped {
+                    "&mut Execution { state: state.state, dispatcher: &mut state.dispatcher.for_advice_with(component_index) }"
+                } else {
+                    "&mut Execution { state: state.state, dispatcher: &mut state.dispatcher.for_advice() }"
+                };
+                e.invoke(site, Some(execution));
                 e.finish_reads(start_reads);
                 if site.kind != SiteKind::Deferred {
                     for x in &site.results {
@@ -633,7 +645,7 @@ mod tests {
             [2, 3]
         );
         let (mut description, mut functions) = (String::new(), String::new());
-        groups.emit(&mut description, &mut functions, 0, 17, &[]);
+        groups.emit(&mut description, &mut functions, 0, 17, &[], false);
         // Both deferred events and both immediate producers must publish
         // before this group can perform its static loads.
         assert!(description.contains("joins:&[4]"));
@@ -642,5 +654,44 @@ mod tests {
         assert_eq!(description.matches(wake).count(), 4);
         assert_eq!(functions.matches(wake).count(), 2);
         assert!(functions.contains("fn tasklet_19("));
+    }
+}
+
+impl BuiltProgram {
+    pub(super) fn has_aliases(&self) -> bool {
+        self.dispatch
+            .iter()
+            .enumerate()
+            .any(|(i, ranges)| ranges != &[(i, i)])
+    }
+
+    pub(super) fn emit_dispatch(&self, out: &mut String) {
+        out.push_str("/// Resolve a program dispatch ID to its dense record and layout index.\n#[inline]\npub const fn component_index(id: usize) -> usize {\n");
+        if self.has_aliases() {
+            out.push_str("    match id {\n");
+            for (index, ranges) in self.dispatch.iter().enumerate() {
+                let patterns = ranges
+                    .iter()
+                    .map(|&(lo, hi)| {
+                        if lo == hi {
+                            lo.to_string()
+                        } else {
+                            format!("{lo}..={hi}")
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" | ");
+                writeln!(out, "        {patterns} => {index},").unwrap();
+            }
+            out.push_str("        _ => panic!(\"unknown component\"),\n    }\n");
+        } else {
+            writeln!(
+                out,
+                "    assert!(id < {}, \"unknown component\");\n    id",
+                self.components.len()
+            )
+            .unwrap();
+        }
+        out.push_str("}\n");
     }
 }
