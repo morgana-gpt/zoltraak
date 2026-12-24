@@ -83,14 +83,21 @@ fn codegen<P: Program>(name: &str) -> Result<(), Box<dyn std::error::Error>> {
         format!("{name}-")
     };
     let specialize = |template: &str| {
-        let libraries = if name == "wg1" {
-            "wg1 = { path = \"../../component-libraries/wg1\" }\n"
+        // Generated advice and affine kernels name the component library
+        // directly when an example has a matching library crate.
+        let libraries = if root
+            .join("component-libraries")
+            .join(name)
+            .join("Cargo.toml")
+            .is_file()
+        {
+            format!("{name} = {{ path = \"../../component-libraries/{name}\" }}\n")
         } else {
-            ""
+            String::new()
         };
         template
             .replace("@name@", name)
-            .replace("@libraries@", libraries)
+            .replace("@libraries@", &libraries)
             .replace("../affine-kernels", &format!("../{prefix}affine-kernels"))
     };
     let witness_manifest = specialize(WITNESS_MANIFEST);

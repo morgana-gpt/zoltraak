@@ -1,0 +1,22 @@
+[package]
+name = "evm-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rcs = { path = "../..", default-features = false }
+evm = { path = "../../component-libraries/evm" }
+program = { package = "evm-program", path = "program" }
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/evm-wg2-witness" }
+
+[dev-dependencies]
+affine-kernels = { path = "../../.local/evm-affine-kernels", features = ["extract"] }
+
+[features]
+proof = ["rcs/prover", "rcs/rs64-gfni"]
+
+[[test]]
+name = "vspark"
+path = "../common/vspark.rs"

@@ -1,0 +1,377 @@
+//! Typed adapters called only by the generated WG1 program. All values
+//! subsequently used in a relation are checked by the corresponding DSL helper.
+use crate::{
+    Address, EvmState,
+    backend::{Cell, Frame, Key, Write},
+    memory::Bank,
+};
+use rcs::dsl::build::{SpawnExt, U, advice};
+
+const TICK_LIMIT: u64 = 1 << 40;
+const LOCAL_MASK: u64 = TICK_LIMIT - 1;
+
+#[advice(stateful)]
+pub fn dispatch<S: SpawnExt<64>>(
+    s: &mut S,
+    target: U<64>,
+    time: u64,
+    location: u64,
+    counters: u64,
+    identity: U<59>,
+) {
+    s.spawn(
+        target,
+        &[time, location, counters, identity.words()[0]],
+        &[],
+    );
+}
+
+#[advice(stateful)]
+pub fn read_scratch<S: EvmState>(
+    s: &mut S,
+    addr: u32,
+    step: U<40>,
+    born: U<40>,
+) -> (U<40>, U<256>) {
+    let cell = s.evm().scratch(addr);
+    let value = if cell.time < born.words()[0] {
+        [0; 4]
+    } else {
+        cell.word
+    };
+    let old = cell.replace(step.words()[0], value);
+    (U::from_words([old.time]), U::from_words(old.word))
+}
+
+#[advice(stateful)]
+pub fn write_scratch<S: EvmState>(
+    s: &mut S,
+    addr: u32,
+    step: U<40>,
+    word: U<256>,
+) -> (U<40>, U<256>) {
+    let old = s.evm().scratch(addr).replace(step.words()[0], word.words());
+    (U::from_words([old.time]), U::from_words(old.word))
+}
+
+// Complete a read-modify-write in the same logical access.
+#[advice(stateful)]
+pub fn patch_scratch<S: EvmState>(s: &mut S, addr: u32, step: U<40>, word: U<256>) {
+    let cell = s.evm().scratch(addr);
+    assert_eq!(cell.time, step.words()[0]);
+    cell.word = word.words();
+}
+
+#[advice(stateful)]
+pub fn code_word<S: EvmState>(s: &mut S, code: u32, index: u32, time: u64) -> (u64, U<256>) {
+    let cell = &mut s.evm().code[code as usize][index as usize];
+    let old = cell.replace(time, cell.word);
+    (old.time, U::from_words(old.word))
+}
+
+#[advice(stateful)]
+pub fn read_slot<S: EvmState>(
+    s: &mut S,
+    domain: U<25>,
+    account: Address,
+    slot: U<256>,
+    time: u64,
+) -> (u64, U<256>) {
+    let cell = s.evm().slot(Key::new(domain, account, slot));
+    let old = cell.replace(time, cell.word);
+    (old.time, U::from_words(old.word))
+}
+
+#[advice(stateful)]
+pub fn write_slot<S: EvmState>(
+    s: &mut S,
+    domain: U<25>,
+    account: Address,
+    slot: U<256>,
+    time: u64,
+    value: U<256>,
+) -> (u64, U<256>, U<40>, U<40>) {
+    let state = s.evm();
+    let at = time & LOCAL_MASK;
+    let key = Key::new(domain, account, slot);
+    let old = state.slot(key).replace(time, value.words());
+    let (frontier, head) = state.journal.advance(at);
+    state.journal.writes.push(Write {
+        at,
+        key,
+        old: old.word,
+    });
+    (old.time, U::from_words(old.word), frontier, head)
+}
+
+// Worker inputs are packed in declaration order. Keep this stack-only,
+// including for the many tiny scratch boundaries at transaction settlement.
+#[inline(always)]
+fn issue<const N: usize>(s: &mut impl SpawnExt<64>, target: U<64>, fields: &[&[u64]]) {
+    let mut row = [0; N];
+    let mut dst = row.as_mut_slice();
+    for field in fields {
+        let (words, rest) = dst.split_at_mut(field.len());
+        words.copy_from_slice(field);
+        dst = rest;
+    }
+    assert!(dst.is_empty(), "incomplete worker arguments");
+    s.spawn(target, &row, &[]);
+}
+
+// A worker is passive. Apply the state change here before returning to
+// the next tasklet, then hand off the immutable inputs for checking.
+#[advice(stateful)]
+pub fn rewind<S: EvmState + SpawnExt<64>>(
+    s: &mut S,
+    target: U<64>,
+    start: U<40>,
+    mark: U<40>,
+) -> (U<40>, U<40>, U<40>, U<40>) {
+    let mut step = start.words()[0];
+    let mark = mark.words()[0];
+    let (frontier, head) = s.evm().journal.advance(step);
+    while s.evm().journal.head() > mark {
+        let state = s.evm();
+        let Write { at, key, old } = state.journal.writes.pop().unwrap();
+        let next = state.journal.head();
+        let time = (u64::from(state.tx) << 40) | step;
+        step += 1;
+        assert!(step < TICK_LIMIT, "rollback clock overflow");
+        let current = state.slot(key).replace(time + 1, old);
+        issue::<21>(
+            s,
+            target,
+            &[
+                &[time, mark, at, next, key.domain.into()],
+                &key.account,
+                &key.slot,
+                &old,
+                &[current.time],
+                &current.word,
+            ],
+        );
+    }
+    s.evm().journal.frontier = step;
+    (
+        frontier,
+        head,
+        U::from_words([step]),
+        U::from_words([s.evm().journal.head()]),
+    )
+}
+
+#[advice(stateful)]
+pub fn release<S: EvmState + SpawnExt<64>>(s: &mut S, target: U<64>, end: U<40>) -> (U<40>, U<40>) {
+    let prior = s.evm().journal.advance(end.words()[0]);
+    while let Some(Write { at, key, old }) = s.evm().journal.writes.pop() {
+        let next = s.evm().journal.head();
+        let time = (u64::from(s.evm().tx) << 40) | at;
+        issue::<14>(
+            s,
+            target,
+            &[
+                &[time, next, key.domain.into()],
+                &key.account,
+                &key.slot,
+                &old,
+            ],
+        );
+    }
+    prior
+}
+
+#[advice(stateful)]
+pub fn begin<S: EvmState>(s: &mut S, tx: U<24>) {
+    s.evm().begin(tx.words()[0] as u32);
+}
+
+#[advice(stateful)]
+pub fn open_frame<S: EvmState>(
+    s: &mut S,
+    born: u64,
+    account: Address,
+    caller: Address,
+    value: U<256>,
+    parent_memory: U<61>,
+) {
+    let state = s.evm();
+    assert!(state.frames.len() < 1024, "call depth exceeded");
+    if state.frames.len() == state.levels.len() {
+        state.levels.push(Default::default());
+    }
+    state.frames.push(Frame {
+        born,
+        accessed: born & LOCAL_MASK,
+        account,
+        caller,
+        value: value.words(),
+        parent_memory,
+        child_memory: U::from_words([0]),
+    });
+}
+
+#[advice(stateful)]
+pub fn frame_info<S: EvmState>(
+    s: &mut S,
+    born: u64,
+    step: U<40>,
+    retire: bool,
+) -> (U<40>, Address, Address, U<256>, U<61>, U<61>) {
+    let frames = &mut s.evm().frames;
+    let frame = if retire {
+        frames.pop().unwrap()
+    } else {
+        let last = frames.last_mut().unwrap();
+        let old = *last;
+        last.accessed = step.words()[0];
+        old
+    };
+    assert_eq!(born, frame.born);
+    (
+        U::from_words([frame.accessed]),
+        frame.account,
+        frame.caller,
+        U::from_words(frame.value),
+        frame.parent_memory,
+        frame.child_memory,
+    )
+}
+
+#[advice(stateful)]
+pub fn returned<S: EvmState>(s: &mut S, child_memory: U<61>) {
+    s.evm().frames.last_mut().unwrap().child_memory = child_memory;
+}
+
+#[advice(stateful)]
+pub fn suspend<S: EvmState>(s: &mut S, birth: u64, location: u64, counters: u64, identity: U<59>) {
+    s.evm()
+        .parents
+        .push([birth, location, counters, identity.words()[0]]);
+}
+
+#[advice(stateful)]
+pub fn resume<S: EvmState>(s: &mut S, birth: u64) -> (u64, u64, U<59>) {
+    let [at, location, counters, identity] =
+        s.evm().parents.pop().expect("cannot resume outside a call");
+    assert_eq!(at, birth);
+    (location, counters, U::from_words([identity]))
+}
+
+#[advice(stateful)]
+pub fn publish<S: EvmState>(s: &mut S, image: u32, index: u32, word: U<256>) {
+    let code = &mut s.evm().code;
+    if code.is_empty() {
+        code.push(vec![]);
+    }
+    assert_ne!(image, 0, "code ID zero is reserved");
+    if image as usize == code.len() {
+        code.push(vec![]);
+    }
+    let words = &mut code[image as usize];
+    assert_eq!(
+        index as usize,
+        words.len(),
+        "publish consecutive words exactly once"
+    );
+    words.push(Cell {
+        time: 0,
+        word: word.words(),
+    });
+}
+
+#[advice(stateful)]
+pub fn close_code<S: EvmState>(s: &mut S, image: u32, index: u32) -> (u64, U<256>) {
+    let cell = s.evm().code[image as usize][index as usize];
+    (cell.time, U::from_words(cell.word))
+}
+
+#[advice(stateful)]
+pub fn open_slot<S: EvmState>(
+    s: &mut S,
+    domain: U<25>,
+    account: Address,
+    slot: U<256>,
+    value: U<256>,
+) {
+    let key = Key::new(domain, account, slot);
+    assert!(!key.transient());
+    assert!(
+        s.evm()
+            .slots
+            .insert(
+                key,
+                Cell {
+                    time: 0,
+                    word: value.words()
+                }
+            )
+            .is_none(),
+        "duplicate persistent key"
+    );
+}
+
+#[advice(stateful)]
+pub fn close_slot<S: EvmState>(
+    s: &mut S,
+    domain: U<25>,
+    account: Address,
+    slot: U<256>,
+) -> (u64, U<256>) {
+    let cell = s.evm().slot(Key::new(domain, account, slot));
+    (cell.time, U::from_words(cell.word))
+}
+
+#[advice(stateful)]
+pub fn close_local<S: EvmState + SpawnExt<64>>(
+    s: &mut S,
+    end: u64,
+    scratch: U<64>,
+    transient: U<64>,
+) -> (U<33>, U<417>) {
+    let mut levels = std::mem::take(&mut s.evm().levels);
+    let mut previous = 0;
+    for (depth, level) in levels.iter_mut().enumerate() {
+        for (bank, cells) in [(Bank::Stack, &mut level.stack), (Bank::Ram, &mut level.ram)] {
+            for (index, cell) in cells.iter().enumerate() {
+                if cell.time == 0 {
+                    continue;
+                }
+                let address = bank.pack(depth, index);
+                issue::<8>(
+                    s,
+                    scratch,
+                    &[&[end, previous, address, cell.time], &cell.word],
+                );
+                previous = (1 << 32) | address;
+            }
+            cells.clear();
+        }
+    }
+    s.evm().levels = levels;
+    let mut keys = std::mem::take(&mut s.evm().transient);
+    keys.sort_unstable_by_key(|key| {
+        let mut words = key.cursor().words();
+        words.reverse();
+        words
+    });
+    let mut cursor = U::<417>::from_words([0; 7]);
+    for key in keys.drain(..) {
+        let cell = s.evm().slots.remove(&key).unwrap();
+        issue::<20>(
+            s,
+            transient,
+            &[
+                &[end],
+                &cursor.words(),
+                &key.account,
+                &key.slot,
+                &[cell.time],
+                &cell.word,
+            ],
+        );
+        cursor = key.cursor();
+    }
+    s.evm().transient = keys;
+    (U::from_words([previous]), cursor)
+}
