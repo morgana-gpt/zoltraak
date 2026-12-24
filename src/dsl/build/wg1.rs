@@ -68,9 +68,20 @@ pub fn target(index:usize) -> U<ID_BITS> {
             writeln!(out, "    {}, // {symbol}", component.metadata).unwrap();
         }
         out.push_str("];\n");
-        if self.components.iter().any(|c| {
+        let direct = self.components.iter().any(|c| {
             c.ir.loop_end.is_some() || c.ir.advice.iter().any(|s| s.kind == SiteKind::Call)
-        }) {
+        });
+        // A standalone permutation caller can keep the direct record sink.
+        // Keccak alone must never force other stateful advice off the scheduler.
+        let mut permutation = false;
+        let mut stateful = false;
+        for c in self.components.iter().filter(|c| c.custom.is_none()) {
+            for site in &c.ir.advice {
+                permutation |= site.kind == SiteKind::Keccak;
+                stateful |= site.decl.stateful && site.kind != SiteKind::Keccak;
+            }
+        }
+        if direct || (permutation && !stateful) {
             return self.direct_wg1(out);
         }
         out.push_str(
@@ -181,6 +192,12 @@ pub fn wg1(state: &mut State, inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]
     }
 }
 
+impl SiteKind {
+    fn needs_port(self) -> bool {
+        matches!(self, Self::Deferred | Self::Keccak)
+    }
+}
+
 type Preimage = BTreeSet<usize>;
 #[derive(Default)]
 struct Group {
@@ -255,7 +272,7 @@ impl<'a> Groups<'a> {
             }
             for result in &site.results {
                 let lane = plan.execution.lane(result.expression);
-                keys[result.expression.id] = if site.kind == SiteKind::Deferred {
+                keys[result.expression.id] = if site.kind.needs_port() {
                     Preimage::from([lane])
                 } else {
                     immediate.insert(lane, key.clone());
@@ -396,7 +413,7 @@ impl<'a> Groups<'a> {
         let deferred = g
             .advice
             .iter()
-            .filter(|s| s.kind == SiteKind::Deferred)
+            .filter(|s| s.kind.needs_port())
             .flat_map(|s| &s.results)
             .map(|x| self.execution.lane(x.expression))
             .collect::<BTreeSet<_>>();
@@ -471,11 +488,7 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                 assert_eq!(x.bits, self.slots[k]);
                 e.load_frame(x, input_words + lanes[k].1);
             }
-            if group
-                .effects
-                .iter()
-                .any(|&i| g.advice[i].kind == SiteKind::Deferred)
-            {
+            if group.effects.iter().any(|&i| g.advice[i].kind.needs_port()) {
                 writeln!(e.out, " let ports = state.dispatcher.port_base(id);").unwrap();
             }
             let mut start_reads = e.out.len();
@@ -497,7 +510,7 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
             }
             for &i in &group.effects {
                 let site = &g.advice[i];
-                if site.kind == SiteKind::Deferred {
+                if site.kind.needs_port() {
                     let ports = site
                         .results
                         .iter()
@@ -524,9 +537,17 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                 } else {
                     "&mut Execution { state: state.state, dispatcher: &mut state.dispatcher.for_advice() }"
                 };
-                e.invoke(site, Some(execution));
+                if site.kind == SiteKind::Keccak {
+                    // Copy before dispatch, which may move the caller's frame.
+                    // This fixed port never calls the application's spawn policy.
+                    let target = e.reference(site.args[0]);
+                    let input = e.reference(site.args[1]);
+                    writeln!(e.out, " let index=component_index(({target})[0] as usize);\n let input = *({input});\n rcs::dsl::build::Dispatch::dispatch(state.dispatcher, index, &input, &destinations);").unwrap();
+                } else {
+                    e.invoke(site, Some(execution));
+                }
                 e.finish_reads(start_reads);
-                if site.kind != SiteKind::Deferred {
+                if !site.kind.needs_port() {
                     for x in &site.results {
                         let k = self.execution.lane(x.expression);
                         let start = input_words + lanes[k].1;

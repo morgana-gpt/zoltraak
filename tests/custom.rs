@@ -7,6 +7,21 @@ fn apply(b: &mut Builder) {
 }
 
 #[test]
+fn keccak_after_an_entire_opcode_space_uses_its_dense_port() {
+    #[component]
+    fn op(_: &mut Builder) {}
+    let built = component_registry!(op = 0..=255, apply, keccak)
+        .target(apply::ID)
+        .build(&())
+        .unwrap();
+    assert_eq!(built.component_ids(2).single(), Some(257));
+    let image = built.components[built.root]
+        .declaration()
+        .evaluate(Image::Left, &[0; 50]);
+    assert_eq!(&image[..2], &[0, 2]);
+}
+
+#[test]
 fn custom_component_has_only_a_boundary_frame() {
     let built = component_registry!(apply, keccak)
         .target(apply::ID)

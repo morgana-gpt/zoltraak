@@ -1,5 +1,11 @@
 use evm::{Coordinator, Evm, workers};
-use rcs::dsl::build::{BuiltProgram, Program, U};
+use rcs::{
+    Statement,
+    dsl::build::{
+        BuiltProgram, CustomComponent, Program, U,
+        custom::{evaluate_keccak, keccak},
+    },
+};
 use witness::{Instance, component_index};
 
 fn build() -> BuiltProgram {
@@ -18,55 +24,76 @@ fn write(records: &[Instance], threads: usize) -> writer::Witness {
     ))
 }
 
-fn frames(result: &writer::Witness) -> Vec<Vec<Vec<u64>>> {
-    result
-        .components
-        .iter()
-        .map(|range| {
-            (0..range.count)
-                .map(|n| {
-                    let start = range.base.witness + n * range.stride.witness;
-                    result.images.witness[start..start + range.stride.witness].to_vec()
-                })
-                .collect()
-        })
-        .collect()
+fn statement(result: &writer::Witness, [gas, extent, flag]: [u64; 3]) -> Statement {
+    let target = witness::id!(program::root) as u128;
+    let payload = gas | extent << 32 | flag << 53;
+    let entry = Evm::CALL_TAG as u128 | target << 8 | (payload as u128) << 72;
+    Statement {
+        counts: result.components.iter().map(|c| c.count as u32).collect(),
+        left: vec![vec![entry as u64, (entry >> 64) as u64]],
+        right: vec![],
+        log_inv_rate: 1,
+    }
 }
 
-// Check local equations and the entire permutation independently of the
-// coordinator. The common V-SPARK test checks the maps producing these images.
-fn valid(built: &BuiltProgram, result: &writer::Witness) -> bool {
-    let [gas, extent, flag] = program::Target::inputs();
-    let entry = vec![
-        vec![Evm::CALL_TAG.into()],
-        vec![witness::id!(program::root) as u64],
-        vec![gas],
-        vec![extent],
-        vec![flag],
-    ];
-    let mut sides = [vec![entry], vec![]];
-    for (id, rows) in frames(result).into_iter().enumerate() {
+// The WG2 side is bit-tight, including between tuples. Extract exactly one
+// tuple even when both ends share words with neighboring slots.
+fn slot(image: &[u64], start: usize, bits: usize) -> Vec<u64> {
+    let mut words = vec![0; bits.div_ceil(64)];
+    for i in 0..bits {
+        let pos = start + i;
+        words[i / 64] |= ((image[pos / 64] >> (pos % 64)) & 1) << (i % 64);
+    }
+    words
+}
+
+fn valid(built: &BuiltProgram, result: &writer::Witness, inputs: [u64; 3]) -> bool {
+    let public = statement(result, inputs);
+    let mut sides = [public.left, public.right];
+    for (id, range) in result.components.iter().enumerate() {
         let component = &built.components[id];
-        for (i, w) in rows.iter().enumerate() {
+        for i in 0..range.count {
+            let start = range.base.witness + i * range.stride.witness;
+            let w = &result.images.witness[start..start + range.stride.witness];
+            if component.custom() == Some(CustomComponent::Keccak) {
+                let (output, input) = w.split_at(25);
+                let expected = evaluate_keccak(&mut (), U::from_words(input.try_into().unwrap()));
+                if expected.words() != output {
+                    return false;
+                }
+                sides[1].push([&[0, id as u64][..], input, output].concat());
+                continue;
+            }
             if !component.satisfies(w) {
                 return false;
             }
             for (side, tuples) in sides.iter_mut().enumerate() {
                 let data = result.permutation_instance(id, i, side);
-                let schema = &component.permutation[side];
-                for tuple in &schema.tuples {
-                    tuples.push(
-                        tuple
-                            .iter()
-                            .map(|field| schema.layout.read(data, field.location))
-                            .collect::<Vec<_>>(),
-                    );
+                let mut offset = 0;
+                for &bits in writer::TUPLE_BITS[id][side] {
+                    tuples.push(slot(data, offset, bits));
+                    offset += bits;
                 }
             }
         }
     }
-    sides.iter_mut().for_each(|s| s.sort_unstable());
+    // Removing high zero words is equivalent to extending both sides to
+    // the same width. Keep multiplicities, including all-zero tuples.
+    for side in &mut sides {
+        for tuple in &mut *side {
+            while tuple.last() == Some(&0) {
+                tuple.pop();
+            }
+        }
+        side.sort_unstable();
+    }
     sides[0] == sides[1]
+}
+
+#[test]
+fn unaligned_tuple_stops_at_the_next_slot() {
+    assert_eq!(slot(&[u64::MAX, u64::MAX], 61, 7), [0x7f]);
+    assert_eq!(slot(&[1 << 63, 5], 63, 65), [11, 0]);
 }
 
 #[test]
@@ -82,13 +109,15 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
         records.iter().filter(|r| r.component == index).count()
     };
     assert_eq!(count(witness::id!(program::echo)), 2);
+    assert_eq!(count(witness::id!(keccak)), 1);
+    assert_ne!(component_index(witness::id!(keccak)), witness::id!(keccak));
     assert_eq!(count(witness::id!(workers::restore_slot)), 5);
     assert_eq!(count(witness::id!(workers::release_slot)), 3);
     assert_eq!(count(witness::id!(workers::close_scratch)), 5);
     assert_eq!(count(witness::id!(workers::close_transient)), 2);
     let result = write(&records, 1);
     assert_eq!(result.images, write(&records, 4).images);
-    assert!(valid(&build(), &result));
+    assert!(valid(&build(), &result, program::Target::inputs()));
 }
 
 #[test]
@@ -96,7 +125,7 @@ fn shared_continuation_accepts_exactly_its_ids_and_receipts_preserve_them() {
     let built = build();
     let (mut records, []) = witness::generate();
     let index = component_index(witness::id!(program::resume));
-    assert_eq!(built.components.len(), 7);
+    assert_eq!(built.components.len(), 8);
     assert_eq!(built.component_ids(index).primary(), 8);
     assert_ne!(index, 8);
     let pos = records.iter().position(|r| r.component == index).unwrap();
@@ -123,7 +152,10 @@ fn shared_continuation_accepts_exactly_its_ids_and_receipts_preserve_them() {
                 .unwrap();
             assert_eq!(right.layout.read(data, receipt[1].location), [opcode]);
             // Only the original instance matches the actual caller's transfer.
-            assert_eq!(valid(&built, &result), opcode == 63);
+            assert_eq!(
+                valid(&built, &result, program::Target::inputs()),
+                opcode == 63
+            );
         }
     }
 }
@@ -134,7 +166,8 @@ fn passive_checks_can_be_replayed_in_reverse_order() {
     let root = component_index(witness::id!(program::root));
     let resume = component_index(witness::id!(program::resume));
     let echo = component_index(witness::id!(program::echo));
-    let passive = |index| index != root && index != resume && index != echo;
+    let permutation = component_index(witness::id!(keccak));
+    let passive = |index| ![root, resume, echo, permutation].contains(&index);
     let positions: Vec<_> = records
         .iter()
         .enumerate()
@@ -144,7 +177,11 @@ fn passive_checks_can_be_replayed_in_reverse_order() {
     for i in 0..positions.len() / 2 {
         records.swap(positions[i], positions[positions.len() - 1 - i]);
     }
-    assert!(valid(&build(), &write(&records, 4)));
+    assert!(valid(
+        &build(),
+        &write(&records, 4),
+        program::Target::inputs()
+    ));
 }
 
 #[test]
@@ -158,6 +195,7 @@ fn a_false_undo_or_a_missing_boundary_cannot_balance() {
         (witness::id!(workers::release_slot), 1),    // previous write
         (witness::id!(workers::close_transient), 8), // account
         (witness::id!(workers::close_scratch), 3),   // final timestamp
+        (witness::id!(keccak), 0),                   // backend input
         (witness::id!(program::resume), 1),          // parent code location
     ] {
         let n = records
@@ -166,13 +204,17 @@ fn a_false_undo_or_a_missing_boundary_cannot_balance() {
             .unwrap();
         records[n].inputs_mut()[index] ^= 1;
         assert!(
-            !valid(&built, &write(&records, 1)),
+            !valid(&built, &write(&records, 1), program::Target::inputs()),
             "component {id}, word {index}"
         );
         records[n].inputs_mut()[index] ^= 1;
     }
     records.pop();
-    assert!(!valid(&built, &write(&records, 1)));
+    assert!(!valid(
+        &built,
+        &write(&records, 1),
+        program::Target::inputs()
+    ));
 }
 
 fn run(inputs: [u64; 3]) -> writer::Witness {
@@ -193,6 +235,9 @@ fn gas_extent_and_permission_constraints() {
     // C(1_482_142) = 4_294_963_824. One more word is beyond u32.
     let limit = [u32::MAX.into(), 1_482_142, 0];
     assert!(accepts(limit));
+    let result = run(limit);
+    assert!(valid(&built, &result, limit));
+    assert!(!valid(&built, &result, program::Target::inputs()));
     assert!(!accepts([limit[0], limit[1] + 1, 0]));
     assert!(!accepts([limit[0], (1 << 21) - 1, 0]));
     assert!(!accepts([3_474, 0, 0])); // no paid word for the store
@@ -204,22 +249,15 @@ fn gas_extent_and_permission_constraints() {
 #[cfg(feature = "proof")]
 fn verify_with_v_spark() {
     use rcs::{
-        Statement, Verifier,
+        Verifier,
         verifier::{Profile, pack_wg2},
     };
-    let key = Verifier::vspark(&build(), Profile::default()).unwrap();
+    let built = build();
+    let key = Verifier::vspark(&built, Profile::default()).unwrap();
     for args in [program::Target::inputs(), [u32::MAX.into(), 1_482_142, 0]] {
         let result = run(args);
-        let [gas, extent, flag] = args;
-        let target = witness::id!(program::root) as u128;
-        let payload = gas | extent << 32 | flag << 53;
-        let entry = Evm::CALL_TAG as u128 | target << 8 | (payload as u128) << 72;
-        let mut st = Statement {
-            counts: result.components.iter().map(|c| c.count as u32).collect(),
-            left: vec![vec![entry as u64, (entry >> 64) as u64]],
-            right: vec![],
-            log_inv_rate: 1,
-        };
+        let mut st = statement(&result, args);
+        assert!(valid(&built, &result, args));
         let (h, w) = pack_wg2(key.program(), &result.components, &result.images.witness).unwrap();
         let proof = key.prove_owned(&st, &h, w).unwrap();
         key.verify(&st, &h, &proof).unwrap();

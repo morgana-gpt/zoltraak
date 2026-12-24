@@ -30,6 +30,8 @@ pub(super) enum SiteKind {
     Ordered,
     Deferred,
     Call,
+    /// A pure backend permutation. Can use a direct call or a scheduled reply.
+    Keccak,
 }
 
 #[derive(Debug)]

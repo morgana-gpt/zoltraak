@@ -3,7 +3,7 @@ use evm::{
     Boundary, Catalog, Context, Coordinator, Evm, FrameInfo, Frames, Kv, Outcome, Ram, Rom, Slot,
     Stack, Table,
 };
-use rcs::dsl::build::{primitives::*, *};
+use rcs::dsl::build::{custom::keccak, primitives::*, *};
 
 type B<'a> = Builder<'a, Evm>;
 type W = AffineUN;
@@ -120,6 +120,15 @@ pub fn root(b: &mut Builder<Evm>) {
     ctx.push(early);
     let second = ctx.pop();
     expect(ctx.b, second, 0x24);
+    // Exercise the backend permutation alongside scheduled advice. Its
+    // output must be delivered before the dependent stack mutation.
+    let blank = ctx.b.constant(1600, &[0; 25]);
+    let permuted = ctx.b.keccak_f(id!(keccak), blank);
+    let (prefix, _) = ctx.b.apply(split, (permuted, 256));
+    ctx.push(prefix);
+    let returned = ctx.pop();
+    let (first_lane, _) = ctx.b.apply(split, (returned, 64));
+    expect(ctx.b, first_lane, 0xf1258f7940e1dde7);
     ctx.push(recovered);
     let index = ctx.b.constant(21, &[0]);
     ctx.grow_memory(extent);
@@ -238,7 +247,8 @@ pub fn resume(b: &mut Builder<Evm>) {
 // Synthetic IDs exercise a shared continuation without implementing opcodes.
 // The caller uses 63, while id!(resume) denotes the primary ID 8.
 component_registry!(pub COMPONENTS: [
-    root = 256, echo = 257, resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
+    root = 256, echo = 257, keccak = 258,
+    resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
 ]);
 
 pub struct Target;

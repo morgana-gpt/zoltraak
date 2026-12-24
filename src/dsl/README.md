@@ -333,9 +333,12 @@ See [src/dsl/build/sequential.rs:56-89](https://github.com/morgana-gpt/zoltraak/
 
 Register [`custom::keccak`](build/custom.rs) and call
 `b.keccak_f(id!(keccak), input)` with a 1,600-bit affine state. The
-helper binds the result to the fixed tuple `[0, target, input, output]`
-with a 64-bit tag and target. Reserve that encoding in the program's
-communication convention. XMSS uses it for every component.
+helper routes discovery by dispatch ID and binds the result to the fixed
+tuple `[0, dense_index, input, output]` with a 64-bit tag and index.
+Reserve that encoding in the program's communication convention. The dense
+index and the dispatch ID can differ when the registry has gaps or aliases.
+Direct WG1 calls the permutation inline. In scheduled WG1 it is a child
+whose output port wakes consumers when the permutation finishes.
 
 The component implements WG1 with stateful advice and `custom_return`.
 WG2 copies the 25 output and 25 input lanes into a boundary frame.
@@ -1035,7 +1038,7 @@ Build supplies `ids` automatically. Extract the opcode from authenticated
 arguments and emit constraints proving that it belongs to the assigned set.
 Return that expression for the body and receipt. The [dispatch test](../../tests/dispatch.rs)
 shows a mask check for opcodes 8 through 11. The backend-owned Keccak port
-requires its dense component index as its sole ID.
+requires one dispatch ID, which may follow an entire range of opcode IDs.
 
 `ids.ranges()` exposes sorted, merged inclusive pairs. `ids.iter()` expands them
 lazily. `ids.primary()` returns the smallest ID. `ids.single()` returns an

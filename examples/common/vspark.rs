@@ -1,6 +1,6 @@
 //! Exercise the published static declarations against the independent sparse
 //! evaluator and actual WG2 buffers, including zero-width images.
-use rcs::dsl::build::{BuiltComponent, Image, Program, vspark::IMAGES};
+use rcs::dsl::build::{BuiltComponent, CustomComponent, Image, Program, vspark::IMAGES};
 use rcs::verifier::{self, Channel, Profile};
 
 // Map physical WG2 bits to their verifier row and basis bit independently.
@@ -72,6 +72,23 @@ fn all_images_match_sparse_and_generated_writers() {
     let images = &result.images;
     for (id, range) in result.components.iter().enumerate() {
         let c = &built.components[id];
+        if c.custom() == Some(CustomComponent::Keccak) {
+            // The backend supplies this port. WG2 stores output followed by
+            // input in the boundary frame, without ordinary DSL images.
+            assert_eq!(tensor.components[id].slots, [0, 1]);
+            assert_eq!(generated.components[id].custom, c.custom());
+            assert_eq!(range.stride.witness, 50);
+            let mut matching = records.iter().filter(|r| r.component == id);
+            for j in 0..range.count {
+                let record = matching.next().unwrap();
+                let start = range.base.witness + j * range.stride.witness;
+                let frame = &images.witness[start..start + 50];
+                assert_eq!(&frame[..25], record.advice());
+                assert_eq!(&frame[25..], record.inputs());
+            }
+            assert!(matching.next().is_none());
+            continue;
+        }
         assert_eq!(
             tensor.components[id].slots,
             c.permutation.each_ref().map(|s| s.tuples.len() as u32)

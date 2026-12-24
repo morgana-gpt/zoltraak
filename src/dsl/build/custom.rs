@@ -83,15 +83,22 @@ impl<C: Config> Builder<'_, C> {
             "Keccak target exceeds the ABI word"
         );
         assert_eq!(input.bits(), 1600, "expected a Keccak input state");
-        let [result] = self.invoke_sync(target, &[input.into()], [1600]);
+        // The verifier's fixed port uses the dense component index. Keep the
+        // dispatch ID in WG1, including when the registry has gaps or aliases.
+        let expr = self.data.expression(target);
+        let id = if expr.terms.is_empty() {
+            expr.constant.first().copied().unwrap_or(0) as usize
+        } else {
+            let id = crate::dsl::registry::linked_component_id(keccak::ID);
+            self.assert_and(target, target, crate::dsl::registry::bound_id(id));
+            id
+        };
+        let index = crate::dsl::registry::port_index(id);
+        let [result] = self.invoke(target, &[input.into()], [1600], SiteKind::Keccak);
         let output = self.to_wtns(result);
         let tag = self.constant(64, &[0]);
-        let mut tuple = vec![tag, target];
-        if C::COMPONENT_ID_BITS < 64 {
-            tuple.push(self.constant(64 - C::COMPONENT_ID_BITS, &[0]));
-        }
-        tuple.extend([input, output]);
-        self.left(&tuple);
+        let port = self.constant(64, &[index as u64]);
+        self.left(&[tag, port, input, output]);
         output
     }
 }

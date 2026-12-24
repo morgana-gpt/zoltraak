@@ -29,6 +29,16 @@ impl<C: Config> Builder<'_, C> {
         args: &[Val],
         result_bits: [usize; N],
     ) -> [Val; N] {
+        self.invoke(target, args, result_bits, SiteKind::Call)
+    }
+
+    pub(super) fn invoke<const N: usize>(
+        &mut self,
+        target: AffineUN,
+        args: &[Val],
+        result_bits: [usize; N],
+        kind: SiteKind,
+    ) -> [Val; N] {
         let args = self.direct_args(target, args.iter().map(|x| x.expression));
         let results = result_bits.map(|bits| self.private(bits));
         self.data.ir.advice.push(Site {
@@ -38,7 +48,7 @@ impl<C: Config> Builder<'_, C> {
                 stateful: true,
                 widths: vec![],
             },
-            kind: SiteKind::Call,
+            kind,
             args,
             results: results.to_vec(),
         });
@@ -228,7 +238,7 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         }
         match site.kind {
             SiteKind::Immediate | SiteKind::Ordered => e.invoke(site, Some("state")),
-            SiteKind::Call => {
+            SiteKind::Call | SiteKind::Keccak => {
                 emit_call(e, &site.args, &site.results);
             }
             SiteKind::Resolve => unreachable!(),

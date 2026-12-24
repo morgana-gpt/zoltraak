@@ -44,6 +44,22 @@ pub(super) fn bound_id(id: usize) -> super::build::AffineUN {
     LINK_CONTEXT.with(|ctx| ctx.borrow().as_ref().unwrap().handles[&id])
 }
 
+/// Fixed backend ports use dense tensor indices, while discovery routes by ID.
+/// Handles are keyed by each distinct body's primary ID, in tensor order.
+pub(super) fn port_index(id: usize) -> usize {
+    LINK_CONTEXT.with(|ctx| {
+        let ctx = ctx.borrow();
+        let linked = ctx
+            .as_ref()
+            .expect("custom port requires a linked registry");
+        linked
+            .handles
+            .keys()
+            .position(|&key| key == id)
+            .expect("custom port requires a registered ID")
+    })
+}
+
 #[doc(hidden)]
 pub fn linked_component_id(symbol: &'static str) -> usize {
     LINK_CONTEXT.with(|context| {
@@ -555,9 +571,9 @@ impl<R: Copy> Target<'_, R> {
                     cache: &mut cache,
                 },
             );
-            if component.custom().is_some() && ids.single() != Some(components.len()) {
+            if component.custom().is_some() && ids.single().is_none() {
                 return Err(Error::Description(
-                    "custom component requires its dense index as its only ID".into(),
+                    "custom component requires a single dispatch ID".into(),
                 ));
             }
             components.push((group.symbol, component));
