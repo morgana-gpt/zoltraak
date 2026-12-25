@@ -49,6 +49,7 @@ impl BuiltComponent {
             .outputs
             .iter()
             .map(|&x| self.ir.exprs[x.id].as_ref().map(|_| cache.read(self, x, w)))
+            .chain(self.ir.forwarded_bits().iter().map(|_| None))
             .collect()
     }
 }

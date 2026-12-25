@@ -141,6 +141,11 @@ impl<C: Config> Builder<'_, C> {
         self.incoming.expect("component_id requires wtns_inputs").1
     }
 
+    /// Number of authenticated arguments, excluding executor-only metadata.
+    pub fn wtns_arity(&self) -> usize {
+        self.incoming.expect("expected wtns_inputs").0
+    }
+
     /// Argument i of the incoming call, already materialized in W.
     pub fn wtns_input(&self, i: usize) -> AffineUN {
         let (n, _) = self.incoming.expect("wtns_input requires wtns_inputs");

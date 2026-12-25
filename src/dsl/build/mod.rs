@@ -173,7 +173,7 @@ struct ComponentIr {
     inputs: Vec<Val>,
     products: Vec<Product>,
     advice: Vec<Site>,
-    loop_end: Option<Box<sequential::LoopEnd>>,
+    tail_call: Option<Box<sequential::TailCall>>,
     outputs: Vec<AffineUN>,
 }
 impl ComponentIr {
@@ -475,10 +475,10 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
         self.product(true, x, y, Some(z));
     }
     pub fn finish(mut self) -> BuiltComponent {
-        if self.data.ir.loop_end.is_some() {
+        if self.data.ir.tail_call.is_some() {
             assert!(
                 self.data.ir.outputs.is_empty(),
-                "loop components pass results to their exit call"
+                "tail call results come from the target"
             );
         }
         if let Some(custom) = self.data.custom {
@@ -521,7 +521,8 @@ impl BuiltComponent {
     pub fn witnesses(&self) -> impl Iterator<Item = WitnessUN> + '_ {
         self.ir.witnesses.iter().copied()
     }
-    /// Reference witness for components without advice or child results.
+    /// Reference witness for components without advice. Forwarded native
+    /// results do not occupy witness slots in a loop step.
     pub fn reference(&self, inputs: &[&[u64]]) -> Vec<u64> {
         assert!(
             self.ir.advice.is_empty(),

@@ -69,7 +69,7 @@ pub fn target(index:usize) -> U<ID_BITS> {
         }
         out.push_str("];\n");
         let direct = self.components.iter().any(|c| {
-            c.ir.loop_end.is_some() || c.ir.advice.iter().any(|s| s.kind == SiteKind::Call)
+            c.ir.tail_call.is_some() || c.ir.advice.iter().any(|s| s.kind == SiteKind::Call)
         });
         // A standalone custom caller can keep the direct record sink.
         // A custom call alone must never force other stateful advice off the scheduler.

@@ -32,6 +32,17 @@ impl<C: Config> Builder<'_, C> {
         self.invoke(target, args, result_bits, SiteKind::Call)
     }
 
+    /// Build-time sized version of [`Self::invoke_sync`] for protocols that
+    /// add their own lanes to the application's result signature.
+    pub fn invoke_sync_dyn(
+        &mut self,
+        target: AffineUN,
+        args: &[Val],
+        result_bits: &[usize],
+    ) -> Vec<Val> {
+        self.invoke_site(target, args, result_bits, SiteKind::Call)
+    }
+
     pub(super) fn invoke<const N: usize>(
         &mut self,
         target: AffineUN,
@@ -39,8 +50,20 @@ impl<C: Config> Builder<'_, C> {
         result_bits: [usize; N],
         kind: SiteKind,
     ) -> [Val; N] {
+        self.invoke_site(target, args, &result_bits, kind)
+            .try_into()
+            .unwrap()
+    }
+
+    fn invoke_site(
+        &mut self,
+        target: AffineUN,
+        args: &[Val],
+        result_bits: &[usize],
+        kind: SiteKind,
+    ) -> Vec<Val> {
         let args = self.direct_args(target, args.iter().map(|x| x.expression));
-        let results = result_bits.map(|bits| self.private(bits));
+        let results: Vec<_> = result_bits.iter().map(|&bits| self.private(bits)).collect();
         self.data.ir.advice.push(Site {
             native_args: false,
             decl: Advice {
@@ -50,17 +73,30 @@ impl<C: Config> Builder<'_, C> {
             },
             kind,
             args,
-            results: results.to_vec(),
+            results: results.clone(),
         });
         results
     }
 }
 
 #[derive(Debug)]
-pub(super) struct LoopEnd {
-    again: AffineUN,
-    next: Vec<AffineUN>,
+pub(super) struct TailCall {
+    repeat: Option<(AffineUN, Vec<AffineUN>)>,
     exit: Vec<AffineUN>,
+    result_bits: Vec<usize>,
+}
+
+impl ComponentIr {
+    pub(super) fn forwarded_bits(&self) -> &[usize] {
+        self.tail_call.as_ref().map_or(&[], |end| &end.result_bits)
+    }
+
+    pub(super) fn output_bits(&self) -> impl Iterator<Item = usize> + '_ {
+        self.outputs
+            .iter()
+            .map(|v| v.bits())
+            .chain(self.forwarded_bits().iter().copied())
+    }
 }
 
 impl<C: CallConvention> Builder<'_, C> {
@@ -74,6 +110,19 @@ impl<C: CallConvention> Builder<'_, C> {
         next: &[AffineUN],
         (target, args): (AffineUN, &[AffineUN]),
     ) {
+        self.forward_loop(again, next, (target, args), &[]);
+    }
+
+    /// Stream steps as in [`Self::finish_loop`] and forward the exit's native
+    /// output buffer. Results are executor-only. The caller and exit must
+    /// authenticate them separately, e.g. with a single-use message.
+    pub fn forward_loop(
+        &mut self,
+        again: AffineUN,
+        next: &[AffineUN],
+        (target, args): (AffineUN, &[AffineUN]),
+        result_bits: &[usize],
+    ) {
         let (n, cid) = self.incoming.expect("loop requires wtns_inputs");
         assert_eq!(
             self.data.ir.inputs.len(),
@@ -86,16 +135,36 @@ impl<C: CallConvention> Builder<'_, C> {
         }
         self.validate(again);
         assert_eq!(again.bits(), 1, "loop condition must be one bit");
-        let exit = self.direct_args(target, args.iter().copied());
-        self.wtns_return([]);
         let repeat = C::call_tuple(self, cid, next, &[]);
         let leave = C::call_tuple(self, target, args, &[]);
         let tuple = helpers::select_tuple(self, again, repeat, leave);
         self.left(&tuple);
-        self.data.ir.loop_end = Some(Box::new(LoopEnd {
-            again,
-            next: next.to_vec(),
+        self.set_tail(Some((again, next.to_vec())), target, args, result_bits);
+    }
+
+    /// Pass the caller's output buffer to another component. The outgoing
+    /// call authenticates its arguments. The protocol binds the final reply.
+    pub fn forward_call(&mut self, target: AffineUN, args: &[AffineUN], result_bits: &[usize]) {
+        self.constrain_call(target, args, &[]);
+        self.set_tail(None, target, args, result_bits);
+    }
+
+    fn set_tail(
+        &mut self,
+        repeat: Option<(AffineUN, Vec<AffineUN>)>,
+        target: AffineUN,
+        args: &[AffineUN],
+        result_bits: &[usize],
+    ) {
+        for &bits in result_bits {
+            check_width(bits);
+        }
+        let exit = self.direct_args(target, args.iter().copied());
+        self.wtns_return([]);
+        self.data.ir.tail_call = Some(Box::new(TailCall {
+            repeat,
             exit,
+            result_bits: result_bits.to_vec(),
         }));
     }
 
@@ -131,7 +200,7 @@ fn call(state: &mut State, records: &mut impl RecordSink, id: usize,
         );
         for (i, c) in self.components.iter().enumerate() {
             let inputs: Vec<_> = c.ir.inputs.iter().map(|v| v.bits()).collect();
-            let outputs: Vec<_> = c.ir.outputs.iter().map(|v| v.bits()).collect();
+            let outputs: Vec<_> = c.ir.output_bits().collect();
             writeln!(
                 out,
                 "{i} => {{
@@ -176,17 +245,11 @@ pub fn wg1(state:&mut State, inputs:&[u64;{n}]) -> (Vec<Instance>, [u64;{m}]) {{
     }
 }
 
-fn emit_call(e: &mut Emitter<'_>, call: &[AffineUN], outputs: &[Val]) {
+fn emit_call(e: &mut Emitter<'_>, call: &[AffineUN], results: &[usize], dst: &str) {
     let (target, args) = call.split_first().unwrap();
     let widths: Vec<_> = args.iter().map(|v| v.bits).collect();
-    let results: Vec<_> = outputs.iter().map(|v| v.bits()).collect();
     let n: usize = args.iter().map(|&x| limbs(x)).sum();
-    let m: usize = outputs.iter().map(|v| limbs(v.expression)).sum();
-    writeln!(
-        e.out,
-        " let mut args = [0u64;{n}];\n let mut result = [0u64;{m}];"
-    )
-    .unwrap();
+    writeln!(e.out, " let mut args = [0u64;{n}];").unwrap();
     let mut off = 0;
     for &x in args {
         let end = off + limbs(x);
@@ -198,12 +261,7 @@ fn emit_call(e: &mut Emitter<'_>, call: &[AffineUN], outputs: &[Val]) {
         .unwrap();
         off = end;
     }
-    writeln!(e.out," call(state,records,usize::try_from(({})[0]).unwrap(),&args,&mut result,Some((&{widths:?},&{results:?})));",e.reference(*target)).unwrap();
-    off = 0;
-    for &v in outputs {
-        e.load(v, "result", off);
-        off += limbs(v.expression);
-    }
+    writeln!(e.out," call(state,records,usize::try_from(({})[0]).unwrap(),&args,{dst},Some((&{widths:?},&{results:?})));",e.reference(*target)).unwrap();
 }
 
 fn emit_direct(e: &mut Emitter<'_>, i: usize) {
@@ -213,7 +271,8 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
     let (n, m, a) = (plan.input_words, plan.output_words, plan.advice_words);
     writeln!(e.out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut State, records:&mut impl RecordSink, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
         let mut inputs = *inputs;").unwrap();
-    if ir.loop_end.is_some() {
+    let repeat = ir.tail_call.as_ref().and_then(|end| end.repeat.as_ref());
+    if repeat.is_some() {
         e.out.push_str("loop {\n");
     }
     writeln!(e.out, " let mut advice = [0u64;{a}];").unwrap();
@@ -239,7 +298,15 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         match site.kind {
             SiteKind::Immediate | SiteKind::Ordered => e.invoke(site, Some("state")),
             SiteKind::Call | SiteKind::Custom => {
-                emit_call(e, &site.args, &site.results);
+                let bits: Vec<_> = site.results.iter().map(|v| v.bits()).collect();
+                let words: usize = bits.iter().map(|n| n.div_ceil(64)).sum();
+                writeln!(e.out, " let mut result = [0u64;{words}];").unwrap();
+                emit_call(e, &site.args, &bits, "&mut result");
+                let mut off = 0;
+                for &v in &site.results {
+                    e.load(v, "result", off);
+                    off += limbs(v.expression);
+                }
             }
             SiteKind::Resolve => unreachable!(),
             SiteKind::Deferred => panic!("synchronous WG1 cannot suspend on a Destination"),
@@ -265,15 +332,15 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         .unwrap();
     }
     writeln!(e.out, " records.record({i}, &inputs, &advice);").unwrap();
-    if let Some(end) = &ir.loop_end {
+    if let Some((again, next)) = repeat {
         // Feed the next iteration directly. Each step still records its
         // own WG1 instance. The exit uses the ordinary typed dispatcher.
-        e.require(end.again);
-        for &x in &end.next {
+        e.require(*again);
+        for &x in next {
             e.require(x);
         }
-        writeln!(e.out, " if ({})[0] != 0 {{", e.reference(end.again)).unwrap();
-        for (&input, &x) in ir.inputs.iter().zip(&end.next) {
+        writeln!(e.out, " if ({})[0] != 0 {{", e.reference(*again)).unwrap();
+        for (&input, &x) in ir.inputs.iter().zip(next) {
             let Producer::Input(_, off) = plan.producers[input.expression.id] else {
                 unreachable!()
             };
@@ -286,10 +353,14 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
             .unwrap();
         }
         e.out.push_str("continue;\n}\n");
+    }
+    if let Some(end) = &ir.tail_call {
         for &x in &end.exit {
             e.require(x);
         }
-        emit_call(e, &end.exit, &[]);
+        emit_call(e, &end.exit, &end.result_bits, "outputs");
+    }
+    if repeat.is_some() {
         e.out.push_str("break;\n}\n");
     }
     e.out.push_str("}\n");

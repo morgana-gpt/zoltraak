@@ -40,15 +40,18 @@ impl ExecutionPlan {
         }
         let mut advice_words = 0usize;
         let mut lanes = Vec::new();
+        let mut recorded = |x: AffineUN| {
+            let lane = lanes.len();
+            lanes.push((x, advice_words));
+            advice_words = advice_words
+                .checked_add(limbs(x))
+                .expect("advice size overflow");
+            Producer::Stateful(lane)
+        };
         for (i, site) in ir.advice.iter().enumerate() {
             for &Val { expression: x } in &site.results {
                 producers[x.id] = if site.decl.stateful {
-                    let lane = lanes.len();
-                    lanes.push((x, advice_words));
-                    advice_words = advice_words
-                        .checked_add(limbs(x))
-                        .expect("advice size overflow");
-                    Producer::Stateful(lane)
+                    recorded(x)
                 } else {
                     Producer::Pure(i)
                 };
@@ -85,11 +88,12 @@ impl ExecutionPlan {
         }
         let mut output_words = 0usize;
         let output_offsets = ir
-            .outputs
-            .iter()
-            .map(|&x| {
+            .output_bits()
+            .map(|bits| {
                 let offset = output_words;
-                output_words = offset.checked_add(limbs(x)).expect("output size overflow");
+                output_words = offset
+                    .checked_add(bits.div_ceil(64))
+                    .expect("output size overflow");
                 offset
             })
             .collect();

@@ -7,6 +7,7 @@ use rcs::dsl::build::{Builder, Config, helpers, primitives::*, scoped};
 #[repr(u8)]
 pub(crate) enum Channel {
     Call = 1,          // dispatch ID, arguments including hot transfers, results
+    Reply = 2,         // ticket, final step, payload
     Parent = 3,        // child birth, remaining hot lanes, output window and kind
     Frame,             // birth, last access, call parameters, RAM views and byte ranges
     Scratch,           // transaction, dense address, last access, word
