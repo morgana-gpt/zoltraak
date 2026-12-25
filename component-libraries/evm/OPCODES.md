@@ -324,7 +324,19 @@ For changes to the controller itself, follow the [controller checks](CONTROLLER.
 The [opcode registry](src/opcodes/mod.rs) reserves the actual instruction bytes.
 Unassigned Osaka bytes and INVALID share one fault body. Valid instructions
 waiting for a backend or controller interface stay out of this registry.
-Compose it with a runner using IDs above 255.
+Compose it with a runner using IDs above 255. Assign unique IDs to the
+BitZ multiplier and EXP helper too, as in the [registry tests](tests/osaka.rs).
+
+```rust
+use evm::opcodes::{OPCODES, arithmetic::power};
+use rcs::dsl::build::{component_registry, custom::mul256};
+component_registry!(HANDLERS: [...OPCODES, mul256 = 260, power = 261]);
+```
+
+Enable the `bitz` feature of `rcs` for programs proving these multiplications.
+EXP calls one recursive component synchronously. Executing that loop with
+the controller requires support for synchronous calls in scheduled WG1
+as well as branching.
 
 The three-gas binary group shares one underflow path and one gas failure
 path. Only a successful instruction needs to distinguish the operation.
@@ -340,7 +352,7 @@ Run the [path tests](tests/osaka.rs) and the separate straight-line
 ```sh
 cargo test --locked --manifest-path component-libraries/evm/Cargo.toml --test osaka
 cargo xtask codegen evm_words
-cargo test --locked --manifest-path examples/evm_words/Cargo.toml
+cargo test --locked --release --manifest-path examples/evm_words/Cargo.toml --features proof
 ```
 
 The word harness runs the arithmetic through WG1, WG2 and local constraint

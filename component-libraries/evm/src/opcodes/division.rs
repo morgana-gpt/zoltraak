@@ -1,16 +1,17 @@
 //! Opcode arithmetic around the 256 × 256 multiplication constraint.
-//! No division opcode can be registered until the backend binds both halves
-//! of the quotient times the divisor to that constraint.
 use crate::{
     Wire,
     channels::{equal, require, width, zero},
 };
 use rcs::dsl::build::{
-    Builder, Config,
-    helpers::{broadcast, carrying_add, checked_sub, overflowing_sub},
+    Builder, Config, U, advice,
+    custom::mul256,
+    helpers::{broadcast, carrying_add, checked_sub, overflowing_add, overflowing_sub},
+    id,
     primitives::{join, split, xor},
     scoped,
 };
+use ruint::aliases::{U256, U512};
 
 /// Look ahead for a zero result before calling the multiplier. DIV and SDIV
 /// can take this path for divisor zero. Remainders are also zero modulo one.
@@ -79,6 +80,65 @@ pub fn magnitude(b: &mut Builder<impl Config>, x: Wire) -> (Wire, Wire) {
     (apply_sign(b, x, sign), sign)
 }
 
+#[doc(hidden)]
+#[advice(pure)]
+pub fn quotient<const N: usize>(n: U<N>, d: U<256>) -> U<256> {
+    let q = U512::from_limbs_slice(n.words().as_ref()) / U512::from_limbs_slice(&d.words());
+    U::<256>::from_words(U256::from_limbs_slice(q.as_limbs()).into_limbs())
+}
+
+/// For d > 0 and n < d × 2^256. The quotient is advice. Both halves
+/// of q × d enter the residual check, including for one-word dividends.
+#[scoped]
+pub fn div_rem(b: &mut Builder, n: Wire, d: Wire) -> (Wire, Wire) {
+    let [q] = quotient::apply(b, [n, d]);
+    let q = b.to_wtns(q);
+    let (lo, hi) = b.mul256(id!(mul256), q, d);
+    (q, checked_residual(b, n, [lo, hi], d))
+}
+
+pub fn signed_nonzero(b: &mut Builder<impl Config>, op: u8, x: Wire, y: Wire) -> Wire {
+    let (n, sx) = magnitude(b, x);
+    let (d, sy) = magnitude(b, y);
+    let (q, r) = div_rem(b, n, d);
+    match op {
+        0x05 => {
+            let negative = b.apply(xor, (sx, sy));
+            apply_sign(b, q, negative)
+        }
+        0x07 => apply_sign(b, r, sx),
+        _ => unreachable!("expected SDIV or SMOD"),
+    }
+}
+
+/// For d ≥ 2 the quotient of a 257-bit sum always fits one word.
+pub fn addmod_nontrivial(b: &mut Builder<impl Config>, x: Wire, y: Wire, d: Wire) -> Wire {
+    let sum = overflowing_add(b, x, y);
+    let n = b.apply(join, sum);
+    div_rem(b, n, d).1
+}
+
+#[doc(hidden)]
+#[advice(pure)]
+pub fn reduce_high(high: U<256>, d: U<256>) -> U<1> {
+    let reduce = U256::from_limbs(high.words()) >= U256::from_limbs(d.words());
+    U::from_words([u64::from(reduce)])
+}
+
+/// A private hint can skip the first reduction. The last division then
+/// proves high < d implicitly, since its quotient fits 256 bits and r < d.
+pub fn wide_rem(
+    b: &mut Builder<impl Config>,
+    low: Wire,
+    high: Wire,
+    d: Wire,
+    reduce: bool,
+) -> Wire {
+    let high = if reduce { div_rem(b, high, d).1 } else { high };
+    let n = b.apply(join, (low, high));
+    div_rem(b, n, d).1
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -99,15 +159,17 @@ mod tests {
                 .target(guards::ID)
                 .preview(&(), &[div, div, rem, rem, rem, rem])
                 .unwrap();
-            let AffineDefinition::Binary(d) = c.definitions()[0].as_ref() else {
-                unreachable!()
-            };
-            d.extract(|args| {
-                let x = U::<256>::from_words(args[0].as_slice().try_into().unwrap());
-                let (lo, hi) = split::native::<256, 1, 255>(x);
-                vec![lo.words().to_vec(), hi.words().to_vec()]
-            })
-            .unwrap();
+            if rem {
+                let AffineDefinition::Binary(d) = c.definitions()[0].as_ref() else {
+                    unreachable!()
+                };
+                d.extract(|args| {
+                    let x = U::<256>::from_words(args[0].as_slice().try_into().unwrap());
+                    let (lo, hi) = split::native::<256, 1, 255>(x);
+                    vec![lo.words().to_vec(), hi.words().to_vec()]
+                })
+                .unwrap();
+            }
             assert_eq!(c.boolean.rows.len(), if div { 2 } else { 4 });
             assert!(
                 c.boolean

@@ -28,7 +28,7 @@ PUSH instructions, CODESIZE, JUMP and JUMPI without waiting for bulk copies.
 | Ready | MLOAD, MSTORE, MSTORE8, CALLDATALOAD, CALLDATASIZE, RETURNDATASIZE | Use [checked byte helpers](OPCODES.md#byte-memory). Root calldata needs a real runner binding. |
 | Ready | ADDRESS, CALLER, CALLVALUE, TLOAD, TSTORE | Use the executing account. Branch to fault for [static TSTORE](https://eips.ethereum.org/EIPS/eip-1153). |
 | Ready | STOP, RETURN, REVERT, INVALID | Use the [exit helpers](OPCODES.md#returning-a-slice). The registry also needs a fault handler for unassigned bytes. |
-| Needs multiplication port | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Share [wide arithmetic](#word-arithmetic) and the leading-zero count for CLZ and EXP. |
+| Ready | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Register [Mul256 and the recursive EXP helper](OPCODES.md#osaka-registry-checks). See [wide arithmetic](#word-arithmetic). |
 | Needs controller | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](#copying-bytes) with distinct source rules. |
 | Needs runner | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY also needs range copying. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
@@ -190,25 +190,29 @@ forwarding the [maximum](https://eips.ethereum.org/EIPS/eip-150)
 
 ## Word arithmetic
 
-**Arithmetic authors.** Use one custom multiplication constraint on four
-256-bit words for a × b = c + 2²⁵⁶ × d. Keep both output halves even when an
-instruction only consumes the low word. The backend supplies this port.
+The [Mul256 port](../../src/dsl/build/custom.rs) binds four 256-bit words
+in one BitZ constraint, a × b = c + 2²⁵⁶ × d. Both halves are bound even
+when an instruction only consumes the low word.
 
-- Use the [division helpers](src/opcodes/division.rs) around the port.
-  After checking the zero-result path, bind both halves of quotient × divisor
-  to the port. The residual check only proves 0 ≤ dividend − product < divisor.
-  The [arithmetic tests](../../examples/evm_words/tests/division.rs) supply
-  the product separately. Keep these opcodes unregistered until it is bound.
+- The [division helpers](src/opcodes/division.rs) take the quotient as advice,
+  bind both halves of quotient × divisor, and prove
+  0 ≤ dividend − product < divisor. [Boundary tests](../../examples/evm_words/tests/division.rs)
+  supply malformed products. [Proof tests](../../examples/evm_words/tests/bitz.rs)
+  use the generated witnesses and the actual multiplication port.
 - Share `div_rem` across the signed and unsigned cases. Use unsigned
   magnitudes for SDIV and SMOD. Restore the quotient sign from both inputs
   and the remainder sign from the dividend. The signed minimum divided
   by −1 retains the same bit pattern.
-- For `wide_rem`, handle moduli 0 and 1 together. For every larger modulus
+- ADDMOD and MULMOD handle moduli 0 and 1 together. For every larger modulus
   the quotient of ADDMOD's 257-bit sum fits one word. For a 512-bit MULMOD
-  product, reduce the high word first. Its residue becomes the high half
-  of the second dividend, keeping both quotients below 2²⁵⁶.
-- Share `clz256(x)` between [CLZ](https://eips.ethereum.org/EIPS/eip-7939)
+  product, reduce the high word first if it reaches the modulus. Otherwise
+  a single quotient fits, saving one BitZ invocation.
+- Share `leading_zeros_and_exp_cost` between [CLZ](https://eips.ethereum.org/EIPS/eip-7939)
   and EXP. The count needs 9 bits because zero gives 256. CLZ (`0x1e`)
   costs [5 gas](https://raw.githubusercontent.com/ethereum/execution-specs/master/src/ethereum/forks/osaka/vm/gas.py)
   and pushes the zero-extended count. EXP uses `32 - floor(clz256(x) / 8)`
-  significant exponent bytes. Test zero, one and the high bit alone.
+  significant exponent bytes. Exponent zero gives one, including for 0⁰.
+  For a nonzero exponent the [power helper](src/opcodes/arithmetic.rs)
+  recurses through `call_sync` with a decreasing count of squarings.
+  The leaf returns the base. Each parent squares the result and multiplies
+  by the base once more when the exponent is odd.

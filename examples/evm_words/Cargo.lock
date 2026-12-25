@@ -399,6 +399,7 @@ name = "evm"
 version = "0.1.0"
 dependencies = [
  "rcs",
+ "ruint",
 ]
 
 [[package]]

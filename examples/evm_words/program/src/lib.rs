@@ -2,7 +2,10 @@
 //! No control-flow decisions or simulated runner services in this fixture.
 use evm::{
     Context, Evm, HOT_WIDTHS,
-    opcodes::{arithmetic::BINARY, division, dup_operand, gas, swap_operand, word},
+    opcodes::{
+        arithmetic::{BINARY, power_step},
+        division, dup_operand, gas, swap_operand, word,
+    },
 };
 use rcs::dsl::build::{
     custom::{keccak, mul256},
@@ -95,6 +98,47 @@ pub fn mixed(b: &mut Builder<Evm>) {
     b.unconstr_return([lo, hi]);
 }
 
+// Exercise all nontrivial reductions together in a seven-product batch.
+#[component(unconstr_inputs = [256, 256, 256])]
+pub fn reductions(b: &mut Builder<Evm>) {
+    let [x, y, d] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
+    let (q, r) = division::div_rem(b, x, y);
+    let sq = division::signed_nonzero(b, 0x05, x, y);
+    let sr = division::signed_nonzero(b, 0x07, x, y);
+    let sum = division::addmod_nontrivial(b, x, y, d);
+    let (lo, hi) = b.mul256(id!(mul256), x, y);
+    let product = division::wide_rem(b, lo, hi, d, true);
+    b.right(&[x, y, d, q, r, sq, sr, sum, product]);
+    b.unconstr_return([q, r, sq, sr, sum, product]);
+}
+
+#[component(unconstr_inputs = [256, 256, 256])]
+pub fn short_product(b: &mut Builder<Evm>) {
+    let [x, y, d] = [0, 1, 2].map(|i| b.to_wtns(b.unconstr_input(i)));
+    let (lo, hi) = b.mul256(id!(mul256), x, y);
+    let product = division::wide_rem(b, lo, hi, d, false);
+    b.right(&[x, y, d, product]);
+    b.unconstr_return([product]);
+}
+
+#[component(unconstr_inputs = [256, 256])]
+pub fn powers(b: &mut Builder<Evm>) {
+    let [base, child] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
+    let [even, odd] = b.call_sync(id!(power_pair), &[base, child], [256, 256]);
+    b.right(&[base, child, even, odd]);
+    b.unconstr_return([even, odd]);
+}
+
+// Exercise both arithmetic leaves through an authenticated synchronous
+// call. The recursive decisions themselves are covered by path previews.
+#[component(wtns_inputs = [256, 256])]
+pub fn power_pair(b: &mut Builder<Evm>) {
+    let [base, child] = [0, 1].map(|i| b.wtns_input(i));
+    let even = power_step(b, base, child, false);
+    let odd = power_step(b, base, child, true);
+    b.wtns_return([even, odd]);
+}
+
 pub struct Target;
 impl Program for Target {
     type Config = Evm;
@@ -111,7 +155,11 @@ impl Program for Target {
             swap_check = 0x90..=0x9f,
             mixed = 300,
             keccak = 301,
-            mul256 = 302
+            mul256 = 302,
+            reductions = 303,
+            short_product = 304,
+            powers = 305,
+            power_pair = 306
         )
         .target(words::ID)
         .build(&Evm)

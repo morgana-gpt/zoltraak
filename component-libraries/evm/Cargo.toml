@@ -7,3 +7,4 @@ license = "MIT OR Apache-2.0"
 
 [dependencies]
 rcs = { path = "../..", default-features = false }
+ruint = { version = "1.21", default-features = false }

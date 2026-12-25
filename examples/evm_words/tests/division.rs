@@ -137,6 +137,11 @@ fn malformed_differences_cannot_hide_in_discarded_bits() {
     }
     let wide = witness::id!(program::residual);
     check::<4>(&p, wide, [ZERO, ONE, MAX, ZERO, ZERO], None);
+    // At high == d the short MULMOD route cannot work. Even with the
+    // largest representable quotient, (2^256 - 1) × d leaves r == d.
+    for d in [U256::from(2), ONE << 255_usize, MAX] {
+        check::<4>(&p, wide, [ZERO, d, d, d.wrapping_neg(), d - ONE], None);
+    }
     // A real borrow out of the low half is allowed.
     check::<4>(&p, wide, [ZERO, ONE, MAX, MAX, ZERO], Some(&[ONE]));
     let signed = witness::id!(program::signed_parts);

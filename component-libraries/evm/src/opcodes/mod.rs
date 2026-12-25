@@ -21,6 +21,9 @@ pub mod word;
 component_registry!(pub OPCODES: [
     stop = 0x00,
     arithmetic::binary = 0x01, arithmetic::binary = 0x03,
+    arithmetic::product = 0x02, arithmetic::product = 0x04..=0x07,
+    arithmetic::modular = 0x08..=0x09,
+    arithmetic::exp = 0x0a,
     arithmetic::binary = 0x10..=0x14, arithmetic::binary = 0x16..=0x18,
     arithmetic::binary = 0x1a..=0x1d,
     arithmetic::signextend = 0x0b,
@@ -44,22 +47,34 @@ fn charge(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> bool {
 
 #[doc(hidden)]
 #[advice(pure)]
-pub fn empty<const N: usize>(x: U<N>) -> U<1> {
-    U::<1>::from_words([u64::from(x.words().as_ref().iter().all(|&w| w == 0))])
+pub fn below<const N: usize>(x: U<N>, bound: U<2>) -> U<1> {
+    let limbs = x.words();
+    let words = limbs.as_ref();
+    let short = words[0] < bound.words()[0] && words[1..].iter().all(|&w| w == 0);
+    U::<1>::from_words([u64::from(short)])
 }
 
-// For bounds 1 and 2 the selected path only has to prove that x or
-// x >> 1 is zero. The other path must establish its own preconditions.
+// The short path proves that all bits above the bound vanish. For three
+// operands the low two bits must also differ from 11. The other path must
+// establish its own preconditions.
 fn below_hint(b: &mut Builder<impl Config>, x: Wire, bound: usize) -> bool {
-    let high = match bound {
-        1 => x,
-        2 => b.apply(split, (x, 1)).1,
-        _ => unreachable!("expected a bound of one or two"),
-    };
-    let [short] = empty::apply(b, [high]);
+    let limit = b.constant(2, &[bound as u64]);
+    let [short] = below::apply(b, [x, limit]);
     if !b.decide(short) {
         return false;
     }
+    let high = match bound {
+        1 => x,
+        2 => b.apply(split, (x, 1)).1,
+        3 => {
+            let (low, high) = b.apply(split, (x, 2));
+            let (bit0, bit1) = b.apply(split, (low, 1));
+            let clear = zero(b, 1);
+            b.assert_and(bit0, bit1, clear);
+            high
+        }
+        _ => unreachable!("expected one to three operands"),
+    };
     let clear = zero(b, high.bits());
     equal(b, high, clear);
     true
@@ -292,9 +307,9 @@ mod tests {
     use super::*;
     use rcs::dsl::build::{AffineDefinition, component};
 
-    #[component(unconstr_inputs = [11, 11])]
+    #[component(unconstr_inputs = [11, 11, 11])]
     fn faults(b: &mut Builder) {
-        for i in 0..2 {
+        for i in 0..3 {
             let height = b.to_wtns(b.unconstr_input(i));
             below_hint(b, height, i + 1);
         }
@@ -302,36 +317,36 @@ mod tests {
 
     #[test]
     fn underflow_requires_evidence_even_with_a_dishonest_hint() {
-        // Force both fault paths regardless of the hints. Only the two
+        // Force all three fault paths regardless of the hints. Only the
         // incoming heights may be assigned by the prover.
         let c = component_registry!(faults)
             .target(faults::ID)
-            .preview(&(), &[true, true])
+            .preview(&(), &[true; 3])
             .unwrap();
         let heights: Vec<_> = c.witnesses().collect();
-        assert_eq!(heights.len(), 2);
-        let AffineDefinition::Binary(d) = c.definitions()[0].as_ref() else {
-            unreachable!()
-        };
-        d.extract(|args| {
-            let x = U::<11>::from_words([args[0][0]]);
-            let (lo, hi) = split::native::<11, 1, 10>(x);
-            vec![lo.words().to_vec(), hi.words().to_vec()]
-        })
-        .unwrap();
+        assert_eq!(heights.len(), 3);
+        for definition in c.definitions() {
+            let AffineDefinition::Binary(d) = definition.as_ref() else {
+                unreachable!()
+            };
+            let k = d.output_bits[0];
+            d.extract(|args| {
+                let x = args[0][0];
+                vec![vec![x & ((1 << k) - 1)], vec![x >> k]]
+            })
+            .unwrap();
+        }
         for h in 0..2048 {
-            let hints = [
-                empty(U::<11>::from_words([h])),
-                empty(U::<10>::from_words([h >> 1])),
-            ];
             for (i, height) in heights.iter().enumerate() {
                 let mut w = vec![0; c.witness.stride_words];
                 for bit in 0..11 {
                     let pos = c.witness.bit_offset(height.location, bit);
                     w[pos / 64] |= ((h >> bit) & 1) << (pos % 64);
                 }
-                let short = h < i as u64 + 1;
-                assert_eq!(hints[i].bit(0), short);
+                let bound = i as u64 + 1;
+                let short = h < bound;
+                let hint = below(U::<11>::from_words([h]), U::<2>::from_words([bound]));
+                assert_eq!(hint.bit(0), short);
                 assert_eq!(c.satisfies(&w), short, "height {h}, operand {}", i + 1);
             }
         }

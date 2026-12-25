@@ -4,7 +4,9 @@ use evm::{
     Context, Evm, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome,
     opcodes::{self, OPCODES, arithmetic},
 };
-use rcs::dsl::build::*;
+use rcs::dsl::build::{custom::mul256, *};
+
+component_registry!(PREVIEW: [...OPCODES, mul256 = 260, arithmetic::power = 261]);
 use std::cell::RefCell;
 
 const NEXT: u64 = 256;
@@ -60,7 +62,7 @@ impl OpcodeRunner for Inspect {
 
 fn path(id: &'static str, choices: &[bool], target: u64, counts: (usize, usize)) -> BuiltComponent {
     let fixture = Inspect::default();
-    let c = OPCODES.target(id).preview(&fixture, choices).unwrap();
+    let c = PREVIEW.target(id).preview(&fixture, choices).unwrap();
     assert!(
         c.decisions()
             .iter()
@@ -124,14 +126,14 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
         } else {
             &[true]
         };
-        OPCODES.target(id).preview(&fixture, path).unwrap();
+        PREVIEW.target(id).preview(&fixture, path).unwrap();
         for byte in fixture.0.into_inner() {
             assert!(assigned[byte].replace(id).is_none());
         }
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00|0x01|0x03|0x0b|0x10..=0x1e|0x30|0x33..=0x36|0x3d|0x50..=0x53|0x58..=0x5d|0x5f|0x80..=0x9f|0xf3|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x30|0x33..=0x36|0x3d|0x50..=0x53|0x58..=0x5d|0x5f|0x80..=0x9f|0xf3|0xfd);
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
         assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
         if (0x80..=0x8f).contains(&byte) {
@@ -181,6 +183,111 @@ fn arithmetic_and_read_paths() {
     for (id, count) in [(arithmetic::signextend::ID, 4), (arithmetic::clz::ID, 3)] {
         faults(id);
         path(id, &[false, false], NEXT, (count, count));
+    }
+}
+
+#[test]
+fn product_and_modular_paths_use_only_the_required_full_width_ports() {
+    let check = |id, choices: &[bool], ordinary, products| {
+        let c = path(id, choices, NEXT, (ordinary + products, ordinary));
+        let mut count = 0;
+        for tuple in &c.permutation[0].tuples {
+            if tuple[0].expression.bits() == 64 {
+                assert!(
+                    tuple
+                        .iter()
+                        .map(|x| x.expression.bits())
+                        .eq([64, 64, 512, 512])
+                );
+                assert_eq!(c.expression(tuple[0].expression).constant, [0]);
+                assert_eq!(
+                    c.expression(tuple[1].expression).constant,
+                    [OPCODES.len() as u64]
+                );
+                count += 1;
+            }
+        }
+        assert_eq!(count, products);
+    };
+    let product = arithmetic::product::ID;
+    faults(product);
+    let ops = &[0x02, 0x04, 0x05, 0x06, 0x07];
+    for &op in ops {
+        let mut route = choices(ops, op);
+        if op != 0x02 {
+            route.push(true);
+            check(product, &route, 4, 0);
+            *route.last_mut().unwrap() = false;
+        }
+        check(product, &route, 4, 1);
+    }
+    let modular = arithmetic::modular::ID;
+    faults(modular);
+    check(modular, &[false, false, true], 5, 0);
+    check(modular, &[false, false, false, false], 5, 1);
+    check(modular, &[false, false, false, true, false], 5, 2);
+    check(modular, &[false, false, false, true, true], 5, 3);
+}
+
+#[test]
+fn exp_charges_after_reading_the_exponent_and_recurses_on_one_shared_id() {
+    let exp = arithmetic::exp::ID;
+    path(exp, &[true], FAULT, (1, 1));
+    path(exp, &[false, true], FAULT, (3, 3));
+    path(exp, &[false, false, true], NEXT, (4, 4));
+    let c = path(exp, &[false, false, false], NEXT, (5, 4));
+    let check_power = |c: &BuiltComponent, side: usize, index: usize| {
+        let call = &c.permutation[side].tuples[index];
+        assert!(
+            call.iter()
+                .map(|x| x.expression.bits())
+                .eq([8, 64, 256, 256, 8, 256])
+        );
+        assert_eq!(
+            c.expression(call[0].expression).constant,
+            [u64::from(Evm::CALL_TAG)]
+        );
+        assert_eq!(c.expression(call[1].expression).constant, [261]);
+    };
+    check_power(&c, 0, 2);
+    let power = |route: &[bool]| {
+        PREVIEW
+            .target(arithmetic::power::ID)
+            .preview(&Inspect::default(), route)
+            .unwrap()
+    };
+    let leaf = power(&[true]);
+    check_power(&leaf, 1, 0);
+    assert!(leaf.permutation[0].tuples.is_empty());
+    let receipt = &leaf.permutation[1].tuples[0];
+    assert_eq!(receipt[2].expression, receipt[5].expression); // returns the base
+    // Force a terminal hint. Every exponent bit and every count bit is bound.
+    let inputs: Vec<_> = leaf.witnesses().collect();
+    assert_eq!(inputs.len(), 3);
+    let mut w = vec![0; leaf.witness.stride_words];
+    let one = leaf.witness.bit_offset(inputs[1].location, 0);
+    w[one / 64] = 1 << (one % 64);
+    assert!(leaf.satisfies(&w));
+    for input in &inputs[1..] {
+        for bit in 0..input.expression.bits() {
+            let pos = leaf.witness.bit_offset(input.location, bit);
+            w[pos / 64] ^= 1 << (pos % 64);
+            assert!(!leaf.satisfies(&w));
+            w[pos / 64] ^= 1 << (pos % 64);
+        }
+    }
+    for odd in [false, true] {
+        let c = power(&[false, odd]);
+        check_power(&c, 1, 0);
+        check_power(&c, 0, 0);
+        let calls = &c.permutation[0].tuples;
+        assert_eq!(calls.len(), 2 + usize::from(odd));
+        for call in &calls[1..] {
+            assert_eq!(
+                c.expression(call[1].expression).constant,
+                [OPCODES.len() as u64]
+            );
+        }
     }
 }
 
