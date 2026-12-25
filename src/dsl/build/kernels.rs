@@ -38,8 +38,16 @@ impl BuiltProgram {
         let defs = self.binary_definitions();
         let mut out = String::from("//! Generated native affine specializations.\n");
         let mut probes = String::from(
-            "#[cfg(feature=\"extract\")]\npub fn extract() -> Result<Vec<u8>,rcs::dsl::build::AffineError> {\nuse rcs::dsl::build::affine;\nlet outputs: Vec<Vec<affine::Output>>=vec![\n",
+            "#[cfg(feature=\"extract\")]\npub fn extract() -> Result<Vec<u8>,rcs::dsl::build::AffineError> {\nuse rcs::dsl::build::affine;\n",
         );
+        // A single vec![probe()?, ...] gives rustc a different partly built
+        // array to clean up at every error edge. Keep one initialized Vec.
+        writeln!(
+            probes,
+            "let mut outputs: Vec<Vec<affine::Output>>=Vec::with_capacity({});",
+            defs.len()
+        )
+        .unwrap();
         for (id, d) in defs.into_iter().enumerate() {
             let f = &d.native;
             let params = d
@@ -105,10 +113,10 @@ impl BuiltProgram {
             let results = (0..d.output_bits.len())
                 .map(|i| format!("value.{i}.to_vec(),"))
                 .collect::<String>();
-            writeln!(probes,"affine::probe({:?}, &{:?}, &{:?}, |input|{{let value=kernel_{id}({args}); vec![{results}]}})?,",f.path,d.input_bits,d.output_bits).unwrap();
+            writeln!(probes,"outputs.push(affine::probe({:?}, &{:?}, &{:?}, |input|{{let value=kernel_{id}({args}); vec![{results}]}})?);",f.path,d.input_bits,d.output_bits).unwrap();
         }
         out.push_str(&probes);
-        out.push_str("];\nOk(serde_json::to_vec(&outputs).unwrap())\n}\n");
+        out.push_str("Ok(serde_json::to_vec(&outputs).unwrap())\n}\n");
         out
     }
 }
