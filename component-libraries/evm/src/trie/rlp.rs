@@ -171,3 +171,35 @@ pub(super) fn child_field(b: &mut Builder<impl Config>, child: Ref) -> Bytes {
         select(b, hashed, digest.1, len),
     )
 }
+
+/// Network-order CREATE or CREATE2 preimage. For CREATE the largest
+/// RLP payload is 21 address bytes plus nine encoded nonce bytes.
+pub fn creation_address(
+    b: &mut Builder<impl CallConvention>,
+    owner: Wire,
+    nonce: Wire,
+    salt_and_hash: Option<(Wire, Wire)>,
+) -> Wire {
+    let high = b.apply(zero_ext_low, (width(owner, 160), 256));
+    let raw = b.apply(swap_bytes, high);
+    let owner = resize(b, raw, 160);
+    let input = if let Some((salt, digest)) = salt_and_hash {
+        let ff = b.constant(8, &[255]);
+        let salt = b.apply(swap_bytes, width(salt, 256));
+        let digest = b.apply(swap_bytes, width(digest, 256));
+        let data = join_words(b, &[ff, owner, salt, digest]);
+        fixed(b, data)
+    } else {
+        let tag = b.constant(8, &[0x94]);
+        let address = b.apply(join, (tag, owner));
+        let scalar = integer(b, width(nonce, 64));
+        let body = b.apply(join, (address, scalar.0));
+        let n = num(b, 21);
+        let len = checked_add(b, n, scalar.1);
+        let list = encode(b, Bytes(body, len), true);
+        Bytes(resize(b, list.0, 256), list.1)
+    };
+    let digest = hash(b, input);
+    let word = b.apply(swap_bytes, digest);
+    resize(b, word, 160)
+}

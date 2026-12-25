@@ -82,9 +82,10 @@ pub fn ram_code(b: &mut Builder<Evm>) {
     let [offset, len] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     let mut ctx = Context::receive(b);
     let paid = ctx.paid_range(offset, len);
-    let image = ctx.load_memory_code(paid);
+    let (image, forbidden) = ctx.runtime_image(paid);
     close_images(ctx.b);
-    ctx.b.wtns_return([image.id, image.byte_len, image.digest]);
+    ctx.b
+        .wtns_return([image.id, image.byte_len, forbidden, image.digest]);
 }
 
 #[component(wtns_inputs=HOT_WIDTHS,unconstr_inputs=[256,32])]
@@ -119,7 +120,42 @@ pub fn charge(b: &mut Builder<Evm>) {
 #[component(wtns_inputs = [256, 256])]
 pub fn state(b: &mut Builder<Evm>) {
     trie::authenticate(b, b.wtns_input(0), b.wtns_input(1));
+    close_images(b);
     b.wtns_return([]);
+}
+
+#[component(wtns_inputs=[160,64,256,256,10,256,256,256,1,64,256])]
+pub fn creation(b: &mut Builder<Evm>) {
+    use evm::{
+        account::Account,
+        opcodes::creation::{deposit_quote, eligible},
+    };
+    let [
+        owner,
+        nonce,
+        salt,
+        digest,
+        depth,
+        balance,
+        value,
+        length,
+        present,
+        dest_nonce,
+        code_hash,
+    ] = std::array::from_fn(|i| b.wtns_input(i));
+    let address = trie::creation_address(b, owner, nonce, None);
+    let salted = trie::creation_address(b, owner, nonce, Some((salt, digest)));
+    let ok = eligible(b, depth, balance, value, nonce);
+    let (price, long) = deposit_quote(b, length);
+    let available = Account {
+        address,
+        present,
+        nonce: dest_nonce,
+        balance,
+        code_hash,
+    }
+    .deployable(b);
+    b.wtns_return([address, salted, ok, price, long, available]);
 }
 
 pub struct Target;
@@ -128,7 +164,7 @@ impl Program for Target {
     type State = Coordinator;
     type Inputs = [u64; 37];
     fn build() -> BuiltProgram {
-        component_registry!(advised,ram,image,image_inner,ram_code,manual,charge,state,...HASHING,...IMAGES,...TRIE, keccak = 300)
+        component_registry!(advised,ram,image,image_inner,ram_code,manual,charge,state,call_checks,designation,creation,...HASHING,...IMAGES,...TRIE, keccak = 300)
             .target(advised::ID)
             .build(&Evm)
             .unwrap()
@@ -136,4 +172,68 @@ impl Program for Target {
     fn inputs() -> Self::Inputs {
         [0; 37]
     }
+}
+
+/// Exercise the straight-line checks separately from DAG control flow.
+#[component(wtns_inputs=[160,64,32,256,1,10,256,256,1])]
+pub fn call_checks(b: &mut Builder<Evm>) {
+    use evm::{
+        FrameInfo, Precompile,
+        opcodes::{gas, message::Kind},
+    };
+    let [
+        addr,
+        expected,
+        budget,
+        requested,
+        pays,
+        depth,
+        balance,
+        amount,
+        read_only,
+    ] = std::array::from_fn(|i| b.wtns_input(i));
+    let (hit, handler) = Precompile::route(b, addr, |b, which| {
+        let i = Precompile::ALL.iter().position(|&p| p == which).unwrap();
+        b.constant(64, &[321 + i as u64])
+    });
+    b.assert_and(handler, handler, expected);
+    let gas = gas::forward(b, budget, requested, pays);
+    let allowed = gas::can_enter(b, depth, balance, amount);
+    let parent = FrameInfo {
+        account: b.constant(160, &[77, 0, 0]),
+        caller: b.constant(160, &[78, 0, 0]),
+        value: b.constant(256, &[79, 0, 0, 0]),
+        read_only,
+    };
+    let fields = [Kind::Call, Kind::CallCode, Kind::Delegate, Kind::Static].map(|kind| {
+        let f = kind.child(b, parent, addr, amount);
+        let x = b.apply(join, (f.account, f.caller));
+        let v = b.apply(join, (f.value, f.read_only));
+        (x, v)
+    });
+    b.wtns_return([
+        hit,
+        handler,
+        gas.debit,
+        gas.grant,
+        allowed,
+        fields[0].0,
+        fields[0].1,
+        fields[1].0,
+        fields[1].1,
+        fields[2].0,
+        fields[2].1,
+        fields[3].0,
+        fields[3].1,
+    ]);
+}
+
+#[component(wtns_inputs=[64,64,64,59,256])]
+pub fn designation(b: &mut Builder<Evm>) {
+    let expected = b.wtns_input(4);
+    let mut ctx = Context::receive(b);
+    let image = ctx.load_advised_code(expected);
+    let (yes, target) = ctx.delegation(image.id);
+    close_images(ctx.b);
+    ctx.b.wtns_return([yes, target]);
 }

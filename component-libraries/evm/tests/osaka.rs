@@ -193,7 +193,7 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30|0x33..=0x39|0x3d..=0x3e|0x50..=0x53|0x56..=0x9f|0xf1..=0xf4|0xfa|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30|0x33..=0x39|0x3d..=0x3e|0x50..=0x53|0x56..=0x9f|0xf0..=0xf5|0xfa|0xfd);
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
         assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
         if matches!(byte, 0x37 | 0x39 | 0x3e | 0x5e) {
@@ -579,5 +579,35 @@ fn call_previews_keep_delegation_and_direct_precompiles_distinct() {
             .target(id)
             .preview(&Inspect::default(), &[])
             .unwrap();
+    }
+}
+
+#[test]
+fn create_previews_isolate_attempt_and_child_writes() {
+    use opcodes::creation::{create, create2};
+    for id in [create::ID, create2::ID] {
+        let mut p = Vec::new();
+        // Stack, write permission, base gas, init size, word charge, expansion.
+        for good in [false, false, false, false, true, true] {
+            p.push(!good);
+            transfer(id, &p, Some(FAULT));
+            *p.last_mut().unwrap() = good;
+        }
+        for (attempt, effects) in [
+            (&[false][..], &[][..]),     // insufficient balance, depth or nonce
+            (&[true, false], &[11, 11]), // collision after warmth + increment
+            (&[true, true], &[11, 11, 3, 11, 11, 11, 11, 11, 11]), // checkpoint then child writes
+        ] {
+            let c = transfer(id, &[&p[..], attempt].concat(), Some(NEXT));
+            let sent: Vec<_> = c.permutation[0]
+                .tuples
+                .iter()
+                .filter_map(|t| {
+                    let tag = c.expression(t[0].expression).constant[0];
+                    matches!(tag, 3 | 11).then_some(tag)
+                })
+                .collect();
+            assert_eq!(sent, effects);
+        }
     }
 }

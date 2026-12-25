@@ -1,12 +1,16 @@
 //! One sparse map and one undo order across all address spaces.
 use crate::{Context, Wire, channels::*, hints, workers};
-use rcs::dsl::build::{Builder, Config, id, primitives::*};
+use rcs::dsl::build::{Builder, Config, helpers::select, id, primitives::*};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Table {
     Storage,
     Account,
     Transient,
+    /// Physical namespace for the storage walker after a committed reset.
+    /// Ordinary readers and writers use Storage and the creation marker.
+    #[doc(hidden)]
+    Fresh,
 }
 
 #[derive(Clone, Copy)]
@@ -27,6 +31,7 @@ impl Table {
     pub(crate) fn persistent_domain(self, b: &mut Builder<impl Config>) -> Wire {
         match self {
             Self::Storage => zero(b, 26),
+            Self::Fresh => b.constant(26, &[2 << 24]),
             Self::Account => b.constant(26, &[1 << 24]),
             Self::Transient => panic!("transient storage is opened and closed by the transaction"),
         }
@@ -48,18 +53,71 @@ pub trait Kv {
 
 impl<C: Config> Kv for Context<'_, '_, C> {
     fn get(&mut self, key: Slot) -> Wire {
-        let domain = key.table.domain(self.b, self.hot.clock.tx);
+        let domain = self.slot_domain(key);
         self.read_key(domain, key.account, key.index)
     }
     fn set(&mut self, key: Slot, value: Wire) -> Wire {
         let writable = zero(self.b, 1);
         equal(self.b, self.hot.read_only, writable);
-        let domain = key.table.domain(self.b, self.hot.clock.tx);
-        self.write_key(domain, key.account, key.index, value)
+        let domain = self.slot_domain(key);
+        let old = self.write_key(domain, key.account, key.index, value);
+        if key.table == Table::Storage {
+            let seen = self.local_domain(2);
+            let cache = self.local_domain(3);
+            let one = self.b.constant(256, &[1, 0, 0, 0]);
+            let prior = self.write_key(seen, key.account, key.index, one);
+            let seen = self.b.apply(split, (prior, 1)).0;
+            let original = self.read_key(cache, key.account, key.index);
+            let first = select(self.b, seen, original, old);
+            self.write_key(cache, key.account, key.index, first);
+        }
+        old
     }
 }
 
 impl<C: Config> Context<'_, '_, C> {
+    fn slot_domain(&mut self, key: Slot) -> Wire {
+        assert_ne!(
+            key.table,
+            Table::Fresh,
+            "physical storage domains belong to the walker"
+        );
+        let ordinary = key.table.domain(self.b, self.hot.clock.tx);
+        if key.table != Table::Storage {
+            return ordinary;
+        }
+        let marker = self.creation_tx(key.account);
+        let original = crate::bytes::is_zero(self.b, marker);
+        let fresh = Table::Fresh.persistent_domain(self.b);
+        select(self.b, original, ordinary, fresh)
+    }
+
+    // Index four is block-local metadata, separate from the four RLP fields.
+    fn creation_tx(&mut self, owner: Wire) -> Wire {
+        let word = self.field(owner, 4);
+        crate::account::narrow(self.b, word, 24)
+    }
+
+    pub fn created_in_transaction(&mut self, owner: Wire) -> Wire {
+        let tx = self.creation_tx(owner);
+        crate::account::same(self.b, tx, self.hot.clock.tx)
+    }
+
+    /// The first live write saves the transaction-start word. A creation
+    /// in this transaction supersedes any saved value until it reverts.
+    pub fn original_storage(&mut self, owner: Wire, index: Wire) -> Wire {
+        let changed = self.local_domain(2);
+        let cache = self.local_domain(3);
+        let seen = self.read_key(changed, owner, index);
+        let seen = self.b.apply(split, (seen, 1)).0;
+        let first = self.read_key(cache, owner, index);
+        let now = self.get(Table::Storage.at(owner, index));
+        let original = select(self.b, seen, first, now);
+        let created = self.created_in_transaction(owner);
+        let none = zero(self.b, 256);
+        select(self.b, created, none, original)
+    }
+
     fn local_domain(&mut self, tag: u64) -> Wire {
         let tag = self.b.constant(2, &[tag]);
         self.b.apply(join, (self.hot.clock.tx, tag))

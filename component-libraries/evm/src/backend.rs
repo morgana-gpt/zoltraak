@@ -184,9 +184,15 @@ impl Coordinator {
 
     /// A read-only view for the host after settlement.
     pub fn storage(&self, account: Address, slot: Word) -> Option<Word> {
+        let marker = Key {
+            domain: 1 << 24,
+            account: account.words(),
+            slot: [4, 0, 0, 0],
+        };
+        let fresh = self.slots.get(&marker).is_some_and(|x| x.word[0] != 0);
         self.slots
             .get(&Key {
-                domain: 0,
+                domain: if fresh { 2 << 24 } else { 0 },
                 account: account.words(),
                 slot,
             })

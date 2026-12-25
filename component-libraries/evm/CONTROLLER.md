@@ -17,12 +17,12 @@ in place of the manual slot openings and closures in the example below.
 1. Register `evm::RESOURCES` alongside the program components. Use `Evm`
    as the DSL configuration and `Coordinator` as WG1 state, or supply
    compatible call tags, `EvmState` and 64-bit spawn support.
-2. Use a single `Catalog` per block. Publish immutable code in order, with
-   consecutive image IDs starting at 1 and word indices starting at 0.
-   Both the circuit and WG1 enforce this convention. Once the next image
-   starts, the previous image is complete.
-   Open persistent keys once in (table, account, index) order, storage first
-   and account fields second. Bind code and initial values to block inputs.
+2. For a [block proof](../../docs/review/evm-state.md), seed `trie::Proof`
+   before WG1 and register `TRIE`, `IMAGES`, `HASHING` and Keccak.
+   For a fixed test catalogue, open original storage, account fields and
+   then fresh storage in that order. Sort by address and index within a
+   table. Include the zero reset marker at account index 4 for storage
+   owners. The two boundary methods must never open the same history.
 3. Call `Context::begin` with a unique increasing nonzero transaction ordinal,
    an image ID, gas and `FrameInfo`. The caller constrains the ordinals.
    Read registers with `ctx.hot()`.
@@ -31,15 +31,15 @@ in place of the manual slot openings and closures in the example below.
    Branching paths currently support preview. The runnable example uses the
    straight-line pairs in the table.
 5. At the root, bind the transaction output, then use `settle` to close local
-   histories and obtain refundable gas. At block end use `Boundary` to close
-   every published word and opened persistent key. Bind the resulting values
-   to the block output.
+   histories and obtain refundable gas. At block end call
+   `trie::authenticate` and `code::close_images` once each. A fixed
+   catalogue uses `Boundary` to close its own keys and ROM words.
 
 ## Choosing a frame protocol
 
 | Caller | Entry | Return |
 | --- | --- | --- |
-| Opcode | `ctx.call` or `ctx.create` | The runner delegates to `finish_frame`, which selects the saved policy and fetches the parent at its saved PC. |
+| Opcode | `enter_call` or `enter_create`, then child effects and fetch or handoff | The runner delegates to `finish_frame`, which selects the saved policy and fetches the parent at its saved PC. |
 | Straight-line component | `enter_call` or `enter_create` | Use the matching `leave_call` or `leave_create` and continue with the restored cursor. Handle code deposit before a successful `leave_create`. |
 | Custom frame protocol | `enter` saves the current instruction. Set the continuation explicitly before entry. | `leave` restores the parent. The surrounding component supplies its own result and byte semantics. |
 
@@ -55,8 +55,8 @@ The opcode macro handles receipt and return for opcode bodies.
 
 ## Runner contract
 
-The program supplies instruction fetch, external transaction input, code
-deposit and root settlement. Its configuration implements [`Config`](../../src/dsl/build/mod.rs#L65),
+The program supplies instruction fetch, external transaction input,
+precompile continuations and root settlement. Its configuration implements [`Config`](../../src/dsl/build/mod.rs#L65),
 [`CallConvention`](../../src/dsl/build/program.rs#L34) and
 [`OpcodeRunner`](src/opcode.rs#L11). Follow the [fixture's delegation](tests/common/mod.rs#L13)
 to `Evm::accept` and `Evm::call_tuple`. The latter encodes the tag, target,
@@ -64,10 +64,11 @@ arguments and results in that order. The runner owns the following hooks.
 
 | Hook | Required behavior |
 | --- | --- |
-| [`next_at(ctx, pc)`](src/opcode.rs#L16) | Authenticate the byte at this exact 32-bit PC in the current image. Call `set_instruction` and `dispatch_opcode` once. Sequential fetch past the end gives STOP. |
-| [`exit(ctx, outcome, output)`](src/opcode.rs#L19) | Use [`ctx.finish_frame(outcome, output, settle_root, deposit_code)`](src/calls.rs#L167). The controller resumes the parent via `next_at` at the saved PC. |
-| [`data_bounds(ctx, kind)`](src/opcode.rs#L23) | Defaults to [`ctx.frame_bounds(kind)`](src/frames.rs#L131), an authenticated 32-bit byte base and length. Root calldata defaults to empty. Override both data hooks together for transaction input. |
-| [`data_word(ctx, kind, index)`](src/opcode.rs#L29) | Read the same source at an absolute 32-bit **word** index. The default reads parent or child RAM. Supply another implementation for transaction input or other backing stores. |
+| [`precompile_id(b, which)`](src/opcode.rs#L13) | Map every [Osaka handler](src/precompile.rs) to a different constant `id!(handler)` above 255. Handler code is a separate assignment. |
+| [`next_at(ctx, pc)`](src/opcode.rs#L19) | Authenticate the byte at this exact 32-bit PC in the current image. Call `set_instruction` and `dispatch_opcode` once. Sequential fetch past the end gives STOP. |
+| [`exit(ctx, outcome, output)`](src/opcode.rs#L27) | Use [`ctx.finish_frame(outcome, output, settle_root, Context::deposit_code)`](src/calls.rs#L183). The controller resumes the parent via `next_at` at the saved PC. |
+| [`data_bounds(ctx, kind)`](src/opcode.rs#L31) | Defaults to [`ctx.frame_bounds(kind)`](src/frames.rs#L131), an authenticated 32-bit byte base and length. Root calldata defaults to empty. Override both data hooks together for transaction input. |
+| [`data_word(ctx, kind, index)`](src/opcode.rs#L37) | Read the same source at an absolute 32-bit **word** index. The default reads parent or child RAM. Supply another implementation for transaction input or other backing stores. |
 
 `ctx.next()` adds one before calling the runner. For PUSH, pass the PC after
 the immediate to `ctx.next_at(pc)`. A taken jump must prove that the full
@@ -76,10 +77,19 @@ destination fits and is a valid instruction boundary marked JUMPDEST.
 `ctx.exit(outcome)` sends no bytes. See [control transfers](src/opcode.rs#L85).
 
 `settle_root(ctx, outcome, output)` binds the transaction result and calls
-`ctx.settle(outcome)`. `deposit_code(&mut ctx, output.as_ref())` checks the
-returned code, charges gas and installs the image while the child journal is
-live. Prove its boolean result. Failure faults the creation. See the
-[exit path tests](tests/opcode.rs#L164). The test runner uses synthetic dispatch.
+`ctx.settle(outcome)`. [Code deposit](src/opcodes/creation.rs) charges 200 gas per
+byte, checks the size and prefix, and journals the sealed digest while the child
+is live. Failure faults the creation. See the [exit path tests](tests/opcode.rs#L164).
+
+Seed the authenticated sender, destination, access list and other warm
+addresses, including active precompiles, through `ctx.touch_account` before
+dispatch. For direct precompiles, use the code address to select the handler.
+Handlers consume the ordinary hot lanes, read `ctx.calldata()`, and pay
+their own gas. Reserve the full result with `ctx.precompile_output(length)`
+using a 26-bit byte length, fill its words with `Ram::store` and pass the
+range to the runner exit. This buffer incurs no EVM expansion charge.
+The parent already paid for its output window. Test observation handlers
+are only for path previews.
 
 ## Resource and compiler boundaries
 
@@ -294,7 +304,8 @@ corresponding `Account` or `Transient` handle. Child success leaves writes
 available for an ancestor to undo. Revert and fault restore old values in
 reverse order at new timestamps. Fault also burns the remaining frame gas.
 Code bytes stay immutable. Reverting deployment rolls back the account's
-binding to an image. Settlement discards transient keys.
+stored code hash. Settlement discards transient storage, account warmth
+and cached original values. [Creation tracking](../../docs/review/evm-state.md#creation-and-storage-reset) spans transactions within a block.
 
 ## Running the two-transaction example
 

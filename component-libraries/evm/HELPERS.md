@@ -29,7 +29,7 @@ exit and byte bounds. Executing branching bodies still needs DAG lowering.
 | Ready | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
 | Needs state | SLOAD, SSTORE, BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account and storage contracts](#accounts-and-storage). EXTCODECOPY can copy from an authenticated ROM view. |
-| Ready to implement with shared helpers | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [CALL and CREATE handoff](CALL_HANDOFF.md). Include entry effects, precompile routing and deposit. |
+| Preview | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). Precompile bodies and executable DAGs are separate. |
 | Needs state and controller | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | Ready | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
 | Needs controller | LOG0–LOG4 | [Consume an exact paid range](#hashing-and-logs). Logs also need a transaction output. |
@@ -98,25 +98,26 @@ fetches at the supplied PC, updates the instruction and dispatches once.
 
 The [state walker](../../docs/review/evm-state.md) binds account indices
 0–3 to presence, nonce, balance and stored code hash. [`Kv`](src/storage.rs)
-provides current values and journaled writes. The helpers below are proposed.
+provides current values and journaled writes.
 
-- `ctx.account(address)` exposes existence, balance, nonce, stored code hash
-  and image. Distinguish [absent or empty accounts](https://eips.ethereum.org/EIPS/eip-1052)
-  from a nonempty account with no code. EXTCODE* reads the stored code.
-- `ctx.resolve_call_code(address)` returns the execution target and additional
-  access cost. Follow [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702) once.
-  For CALL to A delegating to B, keep A as the account and use B's image for
-  CODESIZE, CODECOPY and fetch. EXTCODESIZE(A) still sees the 23-byte indicator.
-  Warm B and include its access cost before capping forwarded gas. Test a
-  second delegation and a delegation to a precompile, which yields empty code.
-  The runner also resolves delegated transaction destinations.
-- `ctx.touch_account(address)` and `ctx.touch_slot(key)` return the previous
-  warm bit and record the access. Initialize the transaction's warm sets,
-  restore them on rollback and keep them independent of storage writes.
-  See [EIP-2929](https://eips.ethereum.org/EIPS/eip-2929).
-- `ctx.original_storage(key)` reads the transaction-start value. The
-  [catalogue opening](src/boundary.rs#L54) covers a whole block. If tx 1
-  commits 7 → 9, tx 2 must see original 9 even after it writes 11.
+- `ctx.account(address)` returns the [four fields](src/account.rs). Load a
+  sealed image against the stored digest only when code is present.
+- `ctx.resolve_call_code(account)` selects bytecode, a precompile or empty
+  code after the initial access charge. It follows [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702)
+  once and charges the delegated access before the gas cap. For CALL to A
+  delegating to B, A remains the account. CODESIZE, CODECOPY and fetch use
+  B's image. EXTCODESIZE(A) still sees the 23-byte indicator.
+- `ctx.touch_account(address)` returns the previous warm bit and journals
+  the touch. Seed the authenticated transaction addresses including active
+  precompiles before dispatch. See [EIP-2929](https://eips.ethereum.org/EIPS/eip-2929).
+- `ctx.original_storage(owner, index)` returns the transaction-start word.
+  If tx 1 commits 7 → 9, tx 2 sees original 9 even after it writes 11.
+  [Creation](../../docs/review/evm-state.md#creation-and-storage-reset)
+  makes this value zero until the next transaction or a revert.
+
+The following helpers remain for other instructions.
+
+- Track slot warmth separately from account warmth and storage writes.
 - `ctx.adjust_refund(delta)` journals a signed change. SSTORE needs original,
   current and new values plus the sentry gas check. Apply the cap at settlement.
   Keep refunds separate from spendable gas. See [EIP-2200](https://eips.ethereum.org/EIPS/eip-2200)

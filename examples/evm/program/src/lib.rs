@@ -100,6 +100,9 @@ pub fn root(b: &mut Builder<Evm>) {
     let initial_code = word(b, 1);
     catalog.open(b, f.storage, initial);
     catalog.open(b, f.binding, initial_code);
+    let reset = Table::Account.at(f.root.account, word(b, 4));
+    let none = word(b, 0);
+    catalog.open(b, reset, none);
 
     let tx = b.constant(24, &[1]);
     let gas = b.wtns_input(0);
@@ -138,6 +141,8 @@ pub fn root(b: &mut Builder<Evm>) {
     let eight = word(ctx.b, 8);
     let nine = word(ctx.b, 9);
     ctx.set(f.storage, eight);
+    let original = ctx.original_storage(f.storage.account, f.storage.index);
+    expect(ctx.b, original, 7);
     ctx.set(f.local, nine);
     let pc = ctx.b.constant(32, &[77]);
     let opcode = ctx.b.constant(8, &[63]);
@@ -247,6 +252,8 @@ pub fn resume(b: &mut Builder<Evm>) {
     expect(ctx.b, fresh, 0);
     let other = word(ctx.b, 99);
     ctx.set(f.storage, other);
+    let original = ctx.original_storage(f.storage.account, f.storage.index);
+    expect(ctx.b, original, 17);
     let gas = ctx.settle(Outcome::Fault);
     expect(b, gas, 0);
 
@@ -256,6 +263,9 @@ pub fn resume(b: &mut Builder<Evm>) {
     b.close_code(f.second, f.index);
     let final_value = b.close_slot(f.storage);
     let final_code = b.close_slot(f.binding);
+    let reset = Table::Account.at(f.root.account, word(b, 4));
+    let marker = b.close_slot(reset);
+    expect(b, marker, 0);
     expect(b, final_value, 17);
     expect(b, final_code, 1);
     b.wtns_return([]);
@@ -339,7 +349,7 @@ fn check_continuations(ctx: &mut Context<Evm>, f: &Fixture) {
 // Synthetic IDs exercise a shared continuation without implementing opcodes.
 // The caller uses 63, while id!(resume) denotes the primary ID 8.
 component_registry!(pub COMPONENTS: [
-    root = 256, echo = 257, keccak = 258, message = 259,
+    root = 256, echo = 257, keccak = 258, message = 259, deploy = 260, deposit_fault = 261, deposit_success = 262,
     resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
 ]);
 
@@ -475,6 +485,154 @@ pub fn message(b: &mut Builder<Evm>) {
     for (slot, expected) in endpoints {
         let final_word = b.close_slot(slot);
         b.assert_and(final_word, final_word, expected);
+    }
+    b.wtns_return([]);
+}
+
+// Use the same fixed boundary at entry and settlement. The physical
+// storage histories are disjoint even for the same account and slot.
+fn deployment_keys(b: &mut B) -> Vec<(Slot, W)> {
+    let from = b.constant(160, &[32, 0, 0]);
+    let to = b.constant(160, &[33, 0, 0]);
+    let zero = word(b, 0);
+    let old = Table::Storage.at(to, zero);
+    let fresh = Table::Fresh.at(to, zero);
+    let mut keys = vec![(old, word(b, 11))];
+    for (address, balance) in [(from, 70), (to, 8)] {
+        for (i, v) in [1, 0, balance, 0, 0].into_iter().enumerate() {
+            let key = Table::Account.at(address, word(b, i as u64));
+            let value = if i == 3 {
+                evm::account::empty_code_hash(b)
+            } else {
+                word(b, v)
+            };
+            keys.push((key, value));
+        }
+    }
+    keys.push((fresh, zero));
+    keys
+}
+
+/// Creation mark, prefunding, storage namespaces, init revert, deposit
+/// fault and successful child followed by a parent revert.
+#[component(wtns_inputs=[64])]
+pub fn deploy(b: &mut Builder<Evm>) {
+    let mut catalog = Catalog::default();
+    for (k, v) in deployment_keys(b) {
+        catalog.open(b, k, v);
+    }
+    let from = b.constant(160, &[32, 0, 0]);
+    let to = b.constant(160, &[33, 0, 0]);
+    let zero = word(b, 0);
+    let old = Table::Storage.at(to, zero);
+    let root = FrameInfo {
+        account: from,
+        caller: from,
+        value: zero,
+        read_only: b.constant(1, &[0]),
+    };
+    let code = b.constant(32, &[1]);
+    let tx = b.constant(24, &[1]);
+    let budget = b.constant(32, &[100000]);
+    let mut ctx = Context::begin(b, tx, code, budget, root);
+    let dirty = word(ctx.b, 19);
+    ctx.set(old, dirty);
+    attempt(&mut ctx, Outcome::Revert, 1);
+    ctx.dispatch(id!(deposit_fault));
+    b.wtns_return([]);
+}
+
+fn attempt(ctx: &mut Context<Evm>, outcome: Outcome, nonce: u64) {
+    let b = &mut *ctx.b;
+    let from = b.constant(160, &[32, 0, 0]);
+    let to = b.constant(160, &[33, 0, 0]);
+    let zero = word(b, 0);
+    let old = Table::Storage.at(to, zero);
+    let code = b.constant(32, &[1]);
+    let child = FrameInfo {
+        account: to,
+        caller: from,
+        value: word(b, 5),
+        read_only: b.constant(1, &[0]),
+    };
+    let sender = ctx.account(from);
+    ctx.creation_attempt(sender, to);
+    let dest = ctx.account(to);
+    let grant = ctx.b.constant(32, &[10000]);
+    ctx.enter_create(code, grant, child);
+    ctx.initialize_created(dest);
+    let created = ctx.created_in_transaction(to);
+    expect(ctx.b, created, 1);
+    let init = ctx.account(to);
+    expect(ctx.b, init.balance, 13);
+    expect(ctx.b, init.nonce, 1);
+    let current = ctx.get(old);
+    expect(ctx.b, current, 0);
+    let replacement = word(ctx.b, 99);
+    ctx.set(old, replacement);
+    let original = ctx.original_storage(to, zero);
+    expect(ctx.b, original, 0);
+    let data = if outcome == Outcome::Revert {
+        let one = ctx.b.constant(21, &[1]);
+        ctx.grow_memory(one);
+        Some(range(ctx, 0, 3))
+    } else {
+        None
+    };
+    if outcome == Outcome::Success {
+        // The direct fixture tests sealing. Isolate the fee and journal
+        // here with the known Keccak digest of the one-byte STOP image.
+        let len = word(ctx.b, 1);
+        let (fee, oversized) = evm::opcodes::creation::deposit_quote(ctx.b, len);
+        expect(ctx.b, oversized, 0);
+        ctx.charge(fee);
+        let code_hash = ctx.b.constant(
+            256,
+            &[
+                0xff96a9e064bcc98a,
+                0x6612f7b477d66591,
+                0x36464229828f817d,
+                0xbc36789e7a1e2814,
+            ],
+        );
+        let k = Table::Account.at(to, word(ctx.b, 3));
+        ctx.set(k, code_hash);
+    }
+    ctx.leave_create(outcome, data);
+    let success = outcome == Outcome::Success;
+    status(ctx, if success { 33 } else { 0 });
+    bounds(
+        ctx,
+        DataKind::Returndata,
+        0,
+        if outcome == Outcome::Revert { 3 } else { 0 },
+    );
+    let creator = ctx.account(from);
+    expect(ctx.b, creator.nonce, nonce);
+    expect(ctx.b, creator.balance, if success { 65 } else { 70 });
+    let current = ctx.get(old);
+    expect(ctx.b, current, if success { 99 } else { 19 });
+    let original = ctx.original_storage(to, zero);
+    expect(ctx.b, original, if success { 0 } else { 11 });
+}
+
+#[component(wtns_inputs=evm::HOT_WIDTHS)]
+pub fn deposit_fault(b: &mut Builder<Evm>) {
+    let mut ctx = Context::receive(b);
+    attempt(&mut ctx, Outcome::Fault, 2);
+    ctx.dispatch(id!(deposit_success));
+    b.wtns_return([]);
+}
+
+#[component(wtns_inputs=evm::HOT_WIDTHS)]
+pub fn deposit_success(b: &mut Builder<Evm>) {
+    let mut ctx = Context::receive(b);
+    attempt(&mut ctx, Outcome::Success, 3);
+    let remaining = ctx.settle(Outcome::Revert);
+    expect(b, remaining, 100_000 - 3 - 10_000 - 200);
+    for (k, v) in deployment_keys(b) {
+        let after = b.close_slot(k);
+        b.assert_and(after, after, v);
     }
     b.wtns_return([]);
 }

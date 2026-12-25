@@ -14,9 +14,9 @@ Repeated reads and reverted writes to a slot all end at the same terminal.
 2. Call `proof.seed(&mut coordinator)` before WG1 starts. This loads the
    untrusted initial words and queues the tree. Run execution with the usual
    [journaled storage](../../component-libraries/evm/src/storage.rs).
-3. Register `evm::trie::TRIE`, `evm::keccak::HASHING` and the custom Keccak
+3. Register `evm::trie::TRIE`, `evm::code::IMAGES`, `evm::keccak::HASHING` and the custom Keccak
    port. After settlement call [`trie::authenticate(b, before, after)`](../../component-libraries/evm/src/trie/mod.rs#L125)
-   once. Bind both 256-bit roots to the block statement as EVM integers.
+   and `code::close_images(b)` once each. Bind both 256-bit roots to the block statement as EVM integers.
    The [example entry](../../examples/evm_code/program/src/lib.rs) receives
    them as authenticated call arguments.
 
@@ -28,7 +28,29 @@ own boundaries. Combining them for the same keys would duplicate openings.
 hash. Absent accounts have zeroes for all four and an empty storage root.
 The nested storage walk supplies the two storage roots. Zero storage means
 absence. Runtime image IDs, warmth and transient storage remain separate.
-Execution owns account lifecycle rules and any required resets.
+Execution owns account lifecycle rules.
+
+## Creation and storage reset
+
+Index 4 holds the 24-bit creation transaction for this block. The account
+terminal opens it at zero and authenticates its last value. It never enters
+account RLP. CREATE and CREATE2 set it inside the child checkpoint. A revert
+restores the previous marker and every affected slot.
+
+Use ordinary storage proofs for the original tree. If init or later execution
+touches the fresh namespace, wrap the old proof and a second tree in
+`Proof::Reset { original, fresh }`. Include a `Proof::Fresh { slot }` for
+each accessed key in that second tree, even for reverted writes. The fresh
+tree starts at the authenticated empty root. An old, untouched subtree can
+remain opaque. An unused fresh tree defaults to `Proof::Empty`.
+
+A zero final marker requires the fresh tree to finish empty and commits the
+updated original root. A surviving marker commits only the fresh root.
+The creation transaction sees zero original values, including for keys
+previously written in the same transaction. The next transaction starts
+from committed fresh values. This supports one surviving creation per
+address per block. Supporting deletion and another deployment at the same
+address will require extending the namespace model with SELFDESTRUCT.
 
 ## Worked example
 

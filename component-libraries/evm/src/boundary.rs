@@ -51,8 +51,8 @@ impl Catalog {
         Channel::Code.send(b, &[image, index, start, word]);
     }
 
-    /// Open storage first and then account fields, sorted by account and
-    /// index within each table. One opening covers all transactions.
+    /// Open original storage, account fields and then fresh storage, sorted
+    /// by account and index in each table. One opening spans the block.
     pub fn open(&mut self, b: &mut Builder<impl Config>, key: Slot, initial: Wire) {
         let domain = key.table.persistent_domain(b);
         let packed = join_words(b, &[key.index, key.account, domain]);
@@ -79,11 +79,19 @@ impl<C: Config> Boundary for Builder<'_, C> {
     }
     fn close_slot(&mut self, key: Slot) -> Wire {
         let domain = key.table.persistent_domain(self);
-        let [time, value] = hints::close_slot::apply(self, [domain, key.account, key.index])
-            .map(|v| self.to_wtns(v));
-        Channel::Slot.receive(self, &[domain, key.account, key.index, time, value]);
-        value
+        close_history(self, domain, key.account, key.index)
     }
+}
+
+pub(crate) fn close_history(
+    b: &mut Builder<impl Config>,
+    domain: Wire,
+    owner: Wire,
+    index: Wire,
+) -> Wire {
+    let [time, value] = hints::close_slot::apply(b, [domain, owner, index]).map(|v| b.to_wtns(v));
+    Channel::Slot.receive(b, &[domain, owner, index, time, value]);
+    value
 }
 
 impl<C: Config> Context<'_, '_, C> {

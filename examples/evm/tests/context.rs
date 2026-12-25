@@ -120,11 +120,11 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
     assert_eq!(count(witness::id!(program::echo)), 2);
     assert_eq!(count(witness::id!(keccak)), 1);
     assert_ne!(component_index(witness::id!(keccak)), witness::id!(keccak));
-    assert_eq!(count(witness::id!(workers::restore_slot)), 5);
-    assert_eq!(count(witness::id!(workers::release_slot)), 3);
+    assert_eq!(count(witness::id!(workers::restore_slot)), 11);
+    assert_eq!(count(witness::id!(workers::release_slot)), 7);
     assert_eq!(count(witness::id!(workers::close_scratch)), 14);
     assert_eq!(count(witness::id!(workers::copy_chunk)), 7);
-    assert_eq!(count(witness::id!(workers::close_transient)), 2);
+    assert_eq!(count(witness::id!(workers::close_transient)), 6);
     let result = write(&records, 1);
     assert_eq!(result.images, write(&records, 4).images);
     assert!(valid(&build(), &result, program::PUBLIC_INPUTS));
@@ -319,16 +319,32 @@ fn verify_with_v_spark() {
     };
     let built = build();
     let key = Verifier::vspark(&built, Profile::default()).unwrap();
-    for args in [program::PUBLIC_INPUTS, [u32::MAX.into(), 1_482_142, 0]] {
-        let result = run(args);
-        let mut st = statement(&result, args);
-        assert!(valid(&built, &result, args));
+    let prove = |result: &writer::Witness, mut st: Statement| {
         let (h, w) = pack_wg2(key.program(), &result.components, &result.images.witness).unwrap();
         let proof = key.prove_owned(&st, &h, w).unwrap();
         key.verify(&st, &h, &proof).unwrap();
         eprintln!("verified {} proof bytes", proof.len());
-        st.left[0][1] ^= 1 << 8; // different starting gas
+        st.left[0][1] ^= 1 << 8; // different public input
         assert!(key.verify(&st, &h, &proof).is_err());
+    };
+    for args in [program::PUBLIC_INPUTS, [u32::MAX.into(), 1_482_142, 0]] {
+        let result = run(args);
+        assert!(valid(&built, &result, args));
+        prove(&result, statement(&result, args));
+    }
+    for (id, arg) in [
+        (witness::id!(program::message), u64::MAX),
+        (witness::id!(program::deploy), 0),
+    ] {
+        let (records, _) = witness::wg1_at::<0>(&mut Coordinator::default(), id, &[arg]);
+        let result = write(&records, 2);
+        let st = Statement {
+            counts: result.components.iter().map(|c| c.count as u32).collect(),
+            left: vec![entry(id, arg)],
+            right: vec![],
+            log_inv_rate: 1,
+        };
+        prove(&result, st);
     }
 }
 
@@ -372,6 +388,10 @@ fn undo_cannot_cross_the_mark_or_restore_an_old_timestamp() {
     }
 }
 
+fn entry(id: usize, arg: u64) -> Vec<u64> {
+    vec![(id as u64) << 8 | Evm::CALL_TAG as u64, arg << 8, arg >> 56]
+}
+
 #[test]
 fn journaled_message_and_short_output_window() {
     let p = build();
@@ -379,11 +399,33 @@ fn journaled_message_and_short_output_window() {
     for request in [0, 1, 50_000, u64::MAX] {
         let (records, _) = witness::wg1_at::<0>(&mut Coordinator::default(), id, &[request]);
         let result = write(&records, 2);
-        let tuple = vec![
-            (id as u64) << 8 | Evm::CALL_TAG as u64,
-            request << 8,
-            request >> 56,
-        ];
-        assert!(balanced(&p, &result, vec![tuple], vec![]));
+        assert!(balanced(&p, &result, vec![entry(id, request)], vec![]));
     }
+}
+
+#[test]
+fn creation_and_reset_rollback() {
+    let p = build();
+    let id = witness::id!(program::deploy);
+    let mut state = Coordinator::default();
+    let (mut records, _) = witness::wg1_at::<0>(&mut state, id, &[0]);
+    let result = write(&records, 2);
+    assert!(balanced(&p, &result, vec![entry(id, 0)], vec![]));
+    assert_eq!(
+        state.storage(U::from_words([33, 0, 0]), [0; 4]),
+        Some([11, 0, 0, 0])
+    );
+    // Changing the restored marker must break the account history.
+    let undo = component_index(witness::id!(workers::restore_slot));
+    let row = records
+        .iter_mut()
+        .find(|r| r.component == undo && r.inputs()[4] == 1 << 24 && r.inputs()[8] == 4)
+        .unwrap();
+    row.inputs_mut()[12] ^= 1;
+    assert!(!balanced(
+        &p,
+        &write(&records, 2),
+        vec![entry(id, 0)],
+        vec![]
+    ));
 }

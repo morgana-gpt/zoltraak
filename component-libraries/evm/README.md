@@ -14,7 +14,7 @@ before picking an instruction. Start with the [worked ADD example](OPCODES.md#fi
 Use [the handoff checklist](OPCODES.md#handoff-checklist) before submitting an opcode.
 See [code publication and fetch](CONTROLLER.md#code-loading-and-dispatch) and the
 [Keccak fixtures](../../examples/evm_code/tests/code.rs).
-For the next assignment, follow the [CALL, CREATE and precompile dispatch handoff](CALL_HANDOFF.md).
+See the [CALL and CREATE handlers](OPCODES.md#call-continuations) and the [precompile dispatch contract](CALL_HANDOFF.md#precompile-dispatch-contract).
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -57,9 +57,9 @@ Import `evm::Stack` for stack operations, `evm::Frames` for `frame_info`,
 `evm::Kv` for storage and `rcs::dsl::build::Dag` for `branch`.
 
 For calls, keep the PC at the calling instruction. The controller saves PC + 1,
-starts the child at PC zero and pushes the result on return. The
-[entry effects](HELPERS.md#calls-and-creation) still need shared helpers.
-In particular, a balance transfer made before `ctx.call` survives child rollback.
+starts the child at PC zero and pushes the result on return. Use the
+[split entry methods](OPCODES.md#call-continuations) when value transfer
+or initialization must run inside the child checkpoint before fetch.
 
 **Missing a helper?** Check the [proposed contracts](HELPERS.md) and report
 any missing guarantee. The controller team owns memory alignment, bulk

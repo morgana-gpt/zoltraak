@@ -69,6 +69,37 @@ fn pack(lanes: &[(usize, &[u64])]) -> Vec<u64> {
     out
 }
 
+// Direct helpers with authenticated arguments and results have one
+// external call. All other rows, including Keccak and image closure,
+// must balance internally.
+pub(super) fn checked_call(
+    built: &BuiltProgram,
+    rows: &[witness::Instance],
+    id: usize,
+    args: &[u64],
+    out: &[u64],
+) {
+    let body = &built.components[witness::component_index(id)];
+    let signature = body.permutation[1].tuples.last().unwrap();
+    let words = [&[Evm::CALL_TAG as u64, id as u64][..], args, out].concat();
+    let mut rest = &words[..];
+    let lanes: Vec<_> = signature
+        .iter()
+        .map(|lane| {
+            let bits = lane.expression.bits();
+            let (data, tail) = rest.split_at(bits.div_ceil(64));
+            rest = tail;
+            (bits, data)
+        })
+        .collect();
+    assert!(rest.is_empty());
+    assert!(valid(
+        built,
+        &super::write(rows),
+        [vec![pack(&lanes)], vec![]]
+    ));
+}
+
 fn hash(x: &[u8]) -> Vec<u8> {
     Keccak256::digest(x).to_vec()
 }
@@ -197,4 +228,110 @@ fn check_state() {
         bytes: word(&single),
     };
     assert!(!run(0, 0, one, one, hidden));
+}
+
+#[test]
+fn reset_replaces_an_unopened_storage_root() {
+    super::generated(check_reset);
+}
+
+fn check_reset() {
+    let p = super::program();
+    let address = U::from_words([0; 3]);
+    let leaf = |v| hash(&[&[0xe3, 0xa1, 0x20][..], &slot_path(0), &[v]].concat());
+    let old = leaf(7);
+    let pre = account_root(&old);
+    let cleared = account_root(&hash(&[0x80]));
+    let written = account_root(&leaf(9));
+    let unopened = || Proof::Opaque {
+        len: 32,
+        bytes: super::limbs(&old).try_into().unwrap(),
+    };
+    let run = |reset: bool, write: bool, post: Word, replacement: Proof| {
+        let mut s = Coordinator::default();
+        Proof::Account {
+            address,
+            initial: Some(Account {
+                code_hash: word(&hash(&[])),
+                ..Default::default()
+            }),
+            storage: Box::new(Proof::Reset {
+                original: Box::new(unopened()),
+                fresh: Box::new(replacement),
+            }),
+        }
+        .seed(&mut s);
+        let id = witness::id!(program::state);
+        let entry = pack(&[
+            (8, &[Evm::CALL_TAG as u64]),
+            (64, &[id as u64]),
+            (256, &pre),
+            (256, &post),
+        ]);
+        let mut sides = [vec![entry], vec![]];
+        hints::begin(&mut s, U::from_words([1]));
+        let mut time = 1u64 << 40;
+        let mut change = |domain, key, val| {
+            time += 1;
+            let index = [key, 0, 0, 0];
+            hints::write_slot(
+                &mut s,
+                U::from_words([domain]),
+                address,
+                U::from_words(index),
+                time,
+                U::from_words([val, 0, 0, 0]),
+            );
+            let row = |at, v| {
+                pack(&[
+                    (8, &[8]),
+                    (26, &[domain]),
+                    (160, &[0; 3]),
+                    (256, &index),
+                    (64, &[at]),
+                    (256, &[v, 0, 0, 0]),
+                ])
+            };
+            sides[1].push(row(0, 0));
+            sides[0].push(row(time, val));
+        };
+        if reset {
+            change(1 << 24, 4, 1);
+        }
+        if write {
+            change(2 << 24, 0, 9);
+        }
+        let (rows, _) = witness::wg1_at::<0>(&mut s, id, &[pre, post].concat());
+        let w = super::write(&rows);
+        #[cfg(feature = "proof")]
+        if reset && write && post == written {
+            use rcs::{
+                Statement, Verifier,
+                verifier::{Profile, pack_wg2},
+            };
+            let key = Verifier::vspark(&p, Profile::default()).unwrap();
+            let [left, right] = sides.clone();
+            let mut st = Statement {
+                counts: w.components.iter().map(|r| r.count as u32).collect(),
+                left,
+                right,
+                log_inv_rate: 1,
+            };
+            let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+            let proof = key.prove_owned(&st, &h, words).unwrap();
+            key.verify(&st, &h, &proof).unwrap();
+            // The public call includes both roots. Change one bit of the post-state root.
+            st.left[0][5] ^= 1 << 8;
+            assert!(key.verify(&st, &h, &proof).is_err());
+        }
+        valid(&p, &w, sides)
+    };
+    let slot = || Proof::Fresh { slot: [0; 4] };
+    assert!(run(false, false, pre, Proof::Empty));
+    assert!(run(true, false, cleared, Proof::Empty));
+    assert!(run(true, true, written, slot()));
+    assert!(!run(true, false, pre, Proof::Empty));
+    assert!(!run(true, true, cleared, slot()));
+    assert!(!run(false, true, pre, slot()));
+    assert!(!run(true, false, pre, unopened()));
 }

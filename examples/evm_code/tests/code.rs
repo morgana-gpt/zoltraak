@@ -239,14 +239,18 @@ fn loader_binds_code_to_hash_count_and_zero_padding() {
 #[test]
 fn unaligned_memory_images_hash_only_the_requested_slice() {
     let p = program();
-    for n in [0, 1, 31, 32, 33, 135, 136, 137, 272] {
-        let bytes: Vec<u8> = (0..n).map(|i| (i * 71) as u8).collect();
+    for n in [0, 1, 2, 31, 32, 33, 135, 136, 137, 272] {
+        let mut bytes: Vec<u8> = (0..n).map(|i| (i * 71) as u8).collect();
+        if n == 2 {
+            bytes[0] = 0xef;
+        }
         for offset in [0, 1, 31, 32] {
             let (mut state, args) = memory(&bytes, offset);
             let (records, out) =
-                witness::wg1_at::<6>(&mut state, witness::id!(program::ram_code), &args);
+                witness::wg1_at::<7>(&mut state, witness::id!(program::ram_code), &args);
             assert_eq!(&out[..2], &[1, n as u64]);
-            assert_eq!(&out[2..], digest(&bytes));
+            assert_eq!(out[2], u64::from(n == 2));
+            assert_eq!(&out[3..], digest(&bytes));
             assert!(valid(&p, &write(&records)));
         }
     }
@@ -397,5 +401,169 @@ fn proof_binds_published_words_flags_and_logical_length() {
             "slot {slot}, field {field}"
         );
         records[i] = original;
+    }
+}
+
+#[test]
+fn call_address_gas_and_frame_rules() {
+    let p = program();
+    let active = (1..=17).map(|i| ([i, 0, 0], 320 + i));
+    for (addr, handler) in active.chain([
+        ([256, 0, 0], 338),
+        ([0, 0, 0], 0),
+        ([18, 0, 0], 0),
+        ([257, 0, 0], 0),
+        ([4, 0, 1], 0),
+        ([77, 0, 0], 0),
+    ]) {
+        for (gas, request, value, depth, balance, can) in [
+            (64, [u64::MAX; 4], 7, 1022, 7, true),
+            (6400, [0, 1, 0, 0], 7, 1023, 7, false),
+            (7000, [3, 0, 0, 0], 7, 0, 6, false),
+            (63, [60, 0, 0, 0], 0, 0, 0, true),
+        ] {
+            let mut args = addr.to_vec();
+            args.extend([handler, gas]);
+            args.extend(request);
+            let pays = u64::from(value != 0);
+            let read_only = u64::from(gas != 63);
+            args.extend([pays, depth, balance, 0, 0, 0, value, 0, 0, 0, read_only]);
+            let (rows, out) = witness::wg1_at::<45>(
+                &mut Coordinator::default(),
+                witness::id!(program::call_checks),
+                &args,
+            );
+            state::checked_call(&p, &rows, witness::id!(program::call_checks), &args, &out);
+            let cap = gas - gas / 64;
+            let debit = if request[1] != 0 {
+                cap
+            } else {
+                cap.min(request[0])
+            };
+            assert_eq!(
+                &out[..5],
+                [
+                    u64::from(handler != 0),
+                    handler,
+                    debit,
+                    debit + 2300 * pays,
+                    can as u64
+                ]
+            );
+            for (fields, (account, caller, amount, flag)) in
+                out[5..].as_chunks::<10>().0.iter().zip([
+                    (addr, 77, value, read_only),
+                    ([77, 0, 0], 77, value, read_only),
+                    ([77, 0, 0], 78, 79, read_only),
+                    (addr, 77, 0, 1),
+                ])
+            {
+                assert_eq!(fields[0], account[0]);
+                assert_eq!(fields[1], account[1]);
+                assert_eq!(fields[2], account[2] | caller << 32);
+                assert_eq!(&fields[5..], [amount, 0, 0, 0, flag]);
+            }
+            args[3] ^= 1;
+            let (rows, _) = witness::wg1_at::<45>(
+                &mut Coordinator::default(),
+                witness::id!(program::call_checks),
+                &args,
+            );
+            assert!(!valid(&p, &write(&rows)));
+        }
+    }
+}
+
+#[test]
+fn exact_delegation_prefix_and_address_order() {
+    let p = program();
+    let mut code = vec![0xef, 1, 0];
+    code.extend([0; 19]);
+    code.push(4);
+    for (n, tag) in [(23, 0xef), (22, 0xef), (24, 0xef), (23, 0xee)] {
+        let mut payload = code.clone();
+        payload.resize(n, 0);
+        payload[0] = tag;
+        let mut s = Coordinator::default();
+        let mut args = vec![1 << 40, 0, 0, 0];
+        args.extend(digest(&payload));
+        s.supply_code(payload);
+        let (rows, out) = witness::wg1_at::<4>(&mut s, witness::id!(program::designation), &args);
+        assert_eq!(out[0], (n == 23 && tag == 0xef) as u64);
+        if out[0] == 1 {
+            assert_eq!(out[1..], [4, 0, 0]);
+        }
+        state::checked_call(&p, &rows, witness::id!(program::designation), &args, &out);
+    }
+}
+
+#[test]
+fn creation_addresses_eligibility_and_deposit_limit() {
+    generated(check_creation);
+}
+
+fn check_creation() {
+    let p = program();
+    let low160 = |bytes: &[u8]| {
+        let [x, y, z, _] = digest(bytes);
+        [x, y, z & 0xffff_ffff]
+    };
+    let owner = [0x1122334455667788u64, 0x0102030405060708, 0xf0f1f2f3];
+    let network = |limbs: &[u64]| {
+        limbs
+            .iter()
+            .rev()
+            .flat_map(|x| x.to_be_bytes())
+            .collect::<Vec<_>>()
+    };
+    let address = &network(&owner)[4..];
+    let init = digest(&[]);
+    let salt = [1, 0, 0, 0xaabbccdd11223344];
+    let salted = low160(&[&[255][..], address, &network(&salt), &network(&init)].concat());
+    for (nonce, depth, value, len, dest_nonce, has_code) in [
+        (0u64, 0, 7, 0, 0, false),
+        (1, 0, 7, 24576, 0, false),
+        (127, 0, 7, 24577, 0, true),
+        (128, 1023, 7, 1, 0, false),
+        (256, 0, 8, 49, 1, false),
+        (u64::MAX - 1, 1022, 6, 32, 0, false),
+        (u64::MAX, 0, 0, 0, 0, false),
+    ] {
+        let bytes = nonce.to_be_bytes();
+        let raw = &bytes[nonce.leading_zeros() as usize / 8..];
+        let scalar = match nonce {
+            0 => vec![0x80],
+            1..=127 => raw.to_vec(),
+            _ => [&[0x80 + raw.len() as u8][..], raw].concat(),
+        };
+        let data = [
+            &[0xc0 + 21 + scalar.len() as u8, 0x94][..],
+            address,
+            &scalar,
+        ]
+        .concat();
+        let mut args = owner.to_vec();
+        args.push(nonce);
+        args.extend(salt);
+        args.extend(init);
+        args.extend([
+            depth, 7, 0, 0, 0, value, 0, 0, 0, len, 0, 0, 0, 1, dest_nonce,
+        ]);
+        args.extend(if has_code { digest(&[0]) } else { digest(&[]) });
+        let (rows, out) = witness::wg1_at::<10>(
+            &mut Coordinator::default(),
+            witness::id!(program::creation),
+            &args,
+        );
+        assert_eq!(&out[..3], low160(&data), "CREATE nonce {nonce}");
+        assert_eq!(&out[3..6], salted);
+        assert_eq!(
+            out[6],
+            u64::from(depth < 1023 && value <= 7 && nonce != u64::MAX)
+        );
+        assert_eq!(out[7], 200 * len);
+        assert_eq!(out[8], u64::from(len > 24576));
+        assert_eq!(out[9], u64::from(dest_nonce == 0 && !has_code));
+        state::checked_call(&p, &rows, witness::id!(program::creation), &args, &out);
     }
 }

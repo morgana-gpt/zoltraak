@@ -171,24 +171,76 @@ fn exit_routes_root_call_and_creation() {
             Outcome::Success,
             Some(output),
             Fixture::exit,
-            |ctx, code| {
-                assert!(code.is_some());
-                let fee = ctx.b.constant(32, &[200]);
-                ctx.try_charge(fee)
-            },
+            Context::deposit_code,
         );
         b.wtns_return([]);
     }
-    component_registry!(EXITS: [finish = 260, ...common::RUNNER, ...evm::RESOURCES]);
-    for (path, target) in [
-        (&[true][..], 258),           // root
-        (&[false, false], 256),       // CALL
-        (&[false, true, false], 256), // CREATE
-        (&[false, true, true], 256),  // deposit failed
+    #[component(wtns_inputs = evm::HOT_WIDTHS)]
+    fn init_revert(b: &mut Builder<Fixture>) {
+        let mut ctx = Context::receive(b);
+        let n = ctx.b.constant(26, &[1]);
+        let output = ctx.paid_range(n, n);
+        ctx.finish_frame(
+            Outcome::Revert,
+            Some(output),
+            Fixture::exit,
+            Context::deposit_code,
+        );
+        b.wtns_return([]);
+    }
+    #[component(wtns_inputs = evm::HOT_WIDTHS)]
+    fn init_stop(b: &mut Builder<Fixture>) {
+        Context::receive(b).finish_frame(
+            Outcome::Success,
+            None,
+            Fixture::exit,
+            Context::deposit_code,
+        );
+        b.wtns_return([]);
+    }
+    component_registry!(EXITS: [
+        finish = 260, init_revert = 261, init_stop = 262,
+        ...common::RUNNER, ...evm::RESOURCES, ...evm::code::IMAGES
+    ]);
+    for (id, path, target, deposit, rewind) in [
+        (finish::ID, &[true][..], 258, false, false),     // root
+        (finish::ID, &[false, false], 256, false, false), // CALL
+        (finish::ID, &[false, true, true], 256, false, true), // too long
+        (finish::ID, &[false, true, false, true], 256, false, true), // cannot pay
+        (
+            finish::ID,
+            &[false, true, false, false, true],
+            256,
+            false,
+            true,
+        ), // bad prefix
+        (
+            finish::ID,
+            &[false, true, false, false, false],
+            256,
+            true,
+            false,
+        ),
+        (init_revert::ID, &[false, true], 256, false, true),
+        (
+            init_stop::ID,
+            &[false, true, false, false, false],
+            256,
+            true,
+            false,
+        ),
     ] {
-        let c = EXITS.target(finish::ID).preview(&Fixture, path).unwrap();
+        let c = EXITS.target(id).preview(&Fixture, path).unwrap();
         let dispatch = c.permutation[0].tuples.last().unwrap();
         assert_eq!(c.expression(dispatch[1].expression).constant, [target]);
+        let sends = |tag| {
+            c.permutation[0]
+                .tuples
+                .iter()
+                .any(|t| c.expression(t[0].expression).constant == [tag])
+        };
+        assert_eq!(sends(11), deposit); // undo for code hash
+        assert_eq!(sends(12), rewind);
     }
 }
 

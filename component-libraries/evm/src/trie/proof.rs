@@ -47,6 +47,14 @@ pub enum Proof {
         initial: Option<Account>,
         storage: Box<Proof>,
     },
+    /// Use at the storage root when the newly created namespace has accesses.
+    Reset {
+        original: Box<Proof>,
+        fresh: Box<Proof>,
+    },
+    Fresh {
+        slot: Word,
+    },
     Storage {
         slot: Word,
         initial: Word,
@@ -54,7 +62,12 @@ pub enum Proof {
 }
 
 fn domain(table: Table) -> U<26> {
-    U::from_words([if table == Table::Account { 1 << 24 } else { 0 }])
+    U::from_words([match table {
+        Table::Account => 1 << 24,
+        Table::Fresh => 2 << 24,
+        Table::Storage => 0,
+        Table::Transient => unreachable!(),
+    }])
 }
 
 impl Proof {
@@ -88,8 +101,26 @@ impl Proof {
                         U::from_words(value),
                     );
                 }
+                hints::open_slot(
+                    s,
+                    domain(Table::Account),
+                    *address,
+                    U::from_words([4, 0, 0, 0]),
+                    U::from_words([0; 4]),
+                );
                 storage.open(s, *address);
             }
+            Self::Reset { original, fresh } => {
+                original.open(s, owner);
+                fresh.open(s, owner);
+            }
+            Self::Fresh { slot } => hints::open_slot(
+                s,
+                domain(Table::Fresh),
+                owner,
+                U::from_words(*slot),
+                U::from_words([0; 4]),
+            ),
             Self::Storage { slot, initial } => hints::open_slot(
                 s,
                 domain(Table::Storage),
@@ -112,6 +143,7 @@ impl Proof {
                 initial.is_some(),
                 final_word(Table::Account, *address, [0; 4])[0] != 0,
             ],
+            Self::Fresh { slot } => [false, final_word(Table::Fresh, owner, *slot) != [0; 4]],
             Self::Storage { slot, initial } => [
                 *initial != [0; 4],
                 final_word(Table::Storage, owner, *slot) != [0; 4],
@@ -133,7 +165,8 @@ fn pop(s: &mut impl EvmState) -> Proof {
 pub fn kind<S: EvmState>(s: &mut S) -> U<3> {
     U::from_words([match s.evm().trie.last().unwrap() {
         Proof::Empty | Proof::Opaque { .. } => 0,
-        Proof::Storage { .. } => 1,
+        Proof::Storage { .. } | Proof::Fresh { .. } => 1,
+        Proof::Reset { .. } => unreachable!("reset only at storage root"),
         Proof::Account { .. } => 2,
         Proof::Sibling { .. } => 3,
         Proof::Split { .. } => 4,
@@ -174,8 +207,10 @@ pub fn kept<S: EvmState>(s: &mut S) -> (U<6>, U<256>) {
 
 #[advice(ordered)]
 pub fn slot<S: EvmState>(s: &mut S) -> (U<256>, U<256>) {
-    let Proof::Storage { slot, initial } = pop(s) else {
-        unreachable!()
+    let (slot, initial) = match pop(s) {
+        Proof::Storage { slot, initial } => (slot, initial),
+        Proof::Fresh { slot } => (slot, [0; 4]),
+        _ => unreachable!(),
     };
     (U::from_words(slot), U::from_words(initial))
 }
@@ -190,7 +225,11 @@ pub fn account<S: EvmState>(s: &mut S) -> (Address, U<256>, U<256>, U<256>, U<25
     else {
         unreachable!()
     };
-    s.evm().trie.push(*storage);
+    let (old, fresh) = match *storage {
+        Proof::Reset { original, fresh } => (*original, *fresh),
+        original => (original, Proof::Empty),
+    };
+    s.evm().trie.extend([fresh, old]);
     let [exists, nonce, balance, code] = initial
         .unwrap_or_default()
         .fields(initial.is_some())

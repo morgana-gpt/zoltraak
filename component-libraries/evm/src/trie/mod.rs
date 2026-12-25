@@ -1,6 +1,6 @@
 //! Authenticate both block roots with one synchronous call tree. The
 //! controller's persistent histories terminate here, after all reverts.
-use crate::{Boundary, Table, Wire, bytes::is_zero, channels::*, keccak::Chunk};
+use crate::{Table, Wire, boundary::close_history, bytes::is_zero, channels::*, keccak::Chunk};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, U, advice, component, component_registry, helpers::*, id,
     primitives::*,
@@ -8,6 +8,7 @@ use rcs::dsl::build::{
 pub mod proof;
 mod rlp;
 pub use proof::{Account, Proof};
+pub use rlp::creation_address;
 use rlp::*;
 
 component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward]);
@@ -63,7 +64,7 @@ impl Ref {
     }
 }
 
-const VISIT: [usize; 6] = [1, 160, 7, 256, 7, 7];
+const VISIT: [usize; 6] = [2, 160, 7, 256, 7, 7];
 struct Visit {
     storage: Wire,
     owner: Wire,
@@ -123,7 +124,7 @@ fn roots(b: &mut Builder<impl CallConvention>, storage: Wire, owner: Wire) -> [W
 /// Call exactly once at block end. Both state roots are EVM integers
 /// supplied by the block statement. Seed WG1 with Proof::seed before execution.
 pub fn authenticate(b: &mut Builder<impl CallConvention>, before: Wire, after: Wire) {
-    let scope = zero(b, 1);
+    let scope = zero(b, 2);
     let owner = zero(b, 160);
     for (actual, expected) in roots(b, scope, owner).into_iter().zip([before, after]) {
         let digest = b.apply(crate::bytes::swap_bytes, actual);
@@ -300,25 +301,27 @@ pub fn sibling(b: &mut Builder) {
 // writes and rollback rows must form a single chain ending at close_slot.
 fn history(
     b: &mut Builder<impl Config>,
-    table: Table,
+    domain: Wire,
     owner: Wire,
     index: Wire,
     old: Wire,
 ) -> Wire {
-    let domain = table.persistent_domain(b);
     let time = zero(b, 64);
     Channel::Slot.send(b, &[domain, owner, index, time, old]);
-    b.close_slot(table.at(owner, index))
+    close_history(b, domain, owner, index)
 }
 
 #[component(wtns_inputs=VISIT)]
 pub fn storage(b: &mut Builder) {
     let v = Visit::receive(b);
-    require(b, v.storage);
+    let (old_side, fresh) = b.apply(split, (v.storage, 1));
+    let one = b.apply(xor, (old_side, fresh));
+    require(b, one);
     let [slot, old] = proof::slot::apply(b, []).map(|x| b.to_wtns(x));
     let path = secure_key(b, slot);
     v.check(b, path);
-    let new = history(b, Table::Storage, v.owner, slot, old);
+    let domain = b.apply(zero_ext_low, (fresh, 26));
+    let new = history(b, domain, v.owner, slot, old);
     let refs = std::array::from_fn(|i| {
         let word = [old, new][i];
         let empty = is_zero(b, word);
@@ -332,18 +335,37 @@ pub fn storage(b: &mut Builder) {
 #[component(wtns_inputs=VISIT)]
 pub fn account(b: &mut Builder) {
     let v = Visit::receive(b);
-    let accounts = zero(b, 1);
+    let accounts = zero(b, 2);
     equal(b, v.storage, accounts);
     let [addr, exists, nonce, balance, code] = proof::account::apply(b, []).map(|x| b.to_wtns(x));
     let path = secure_key(b, addr);
     v.check(b, path);
     let old = [exists, nonce, balance, code];
+    let domain = Table::Account.persistent_domain(b);
     let new = std::array::from_fn(|i| {
         let field = b.constant(256, &[i as u64, 0, 0, 0]);
-        history(b, Table::Account, addr, field, old[i])
+        history(b, domain, addr, field, old[i])
     });
-    let storage = b.constant(1, &[1]);
-    let hashes = roots(b, storage, addr);
+    // Keep the old and fresh tries disjoint. An opaque original root can
+    // remain unopened even if the entire namespace is discarded.
+    let field = b.constant(256, &[4, 0, 0, 0]);
+    let clear = zero(b, 256);
+    let marker = history(b, domain, addr, field, clear);
+    let marker = crate::account::narrow(b, marker, 24);
+    let unchanged = is_zero(b, marker);
+    let storage = b.constant(2, &[1]);
+    let [initial, updated] = roots(b, storage, addr);
+    let replacement = b.constant(2, &[2]);
+    let [empty, fresh] = roots(b, replacement, addr);
+    let nil = Ref {
+        bytes: clear,
+        len: num(b, 0),
+    }
+    .root(b);
+    equal(b, empty, nil);
+    let inactive = select(b, unchanged, fresh, nil);
+    equal(b, inactive, nil);
+    let hashes = [initial, select(b, unchanged, updated, fresh)];
     let refs = std::array::from_fn(|i| {
         let [exists, nonce, balance, code] = [old, new][i];
         let present = resize(b, exists, 1);

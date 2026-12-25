@@ -12,7 +12,7 @@ The Rust examples here are compiled by the EVM crate's documentation tests.
 | --- | --- |
 | Runnable | Straight-line components, the existing resource protocols, multi-ID dispatch, WG1 and WG2. The [two-transaction example](../../examples/evm/program/src/lib.rs#L89) exercises these without an opcode interpreter. |
 | Preview | Branching constructors, checked byte helpers and the opcode bodies below build one chosen path. Use [`preview`](../../src/dsl/registry.rs#L563). The normal program builder rejects decisions and sharing requests. |
-| Interface | The application supplies external input, code deposit and root settlement. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. Executable DAG selection and physical relation matching are pending. |
+| Interface | The application supplies external input, precompile continuations and root settlement. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. Executable DAG selection and physical relation matching are pending. |
 
 **For an opcode assignment**, check the [coverage table](HELPERS.md#what-can-start-now),
 then implement the instruction and its tests.
@@ -377,42 +377,45 @@ See [EIP-140](https://eips.ethereum.org/EIPS/eip-140).
 
 ## Call continuations
 
-**The continuation is implemented.** The [call entry effects](HELPERS.md#calls-and-creation)
-still need shared state and gas helpers. The example below shows the final
-handoff only. A transfer written in the caller before entry would escape
-child rollback. `FrameInfo.value` supplies CALLVALUE without moving funds.
+The [message handlers](src/opcodes/message.rs) check the caller's two
+memory windows, pay for destination access and at most one delegation,
+then cap the requested 256-bit gas amount. A [gas quote](src/opcodes/gas.rs)
+separates the caller debit from the child grant. A value-bearing CALL or
+CALLCODE adds a 2300 stipend to the grant. On balance or depth failure the
+caller receives the grant back and continues with an empty return buffer.
 
-**As the opcode author,** pop and check operands and prove the conditions
-for the selected call kind, including depth, balance and static permissions.
-For CALL-family instructions, check both windows with `try_memory_range`
-before computing forwarded gas. The current continuation debits the same
-amount it gives the child. Stipend accounting needs the shared gas quote
-described above. Keep the PC at the calling instruction.
+Keep the PC at the calling instruction. `ctx.enter_call` saves PC + 1 and
+establishes the checkpoint. Only then transfer value for a nonzero CALL
+between distinct accounts. Empty code succeeds through the normal child
+exit. Direct precompiles use [runner IDs](CALL_HANDOFF.md#precompile-dispatch-contract)
+and ordinary bytecode starts at PC zero. Delegating to a precompile selects
+empty code, even though a direct DELEGATECALL to that address runs the handler.
+
+The [creation handlers](src/opcodes/creation.rs) seal the paid init slice.
+Use the creator's old nonce for CREATE or the salt and init digest for
+CREATE2. Warmth and the creator increment precede the collision check.
+`ctx.enter_create` starts the child with empty calldata. Initialization,
+[storage reset](../../docs/review/evm-state.md#creation-and-storage-reset)
+and deposit all belong to the child journal. On exit use the shared callback.
 
 ```rust
-use evm::{Context, FrameInfo, Handoff, MemoryRange, OpcodeRunner};
-use rcs::dsl::build::AffineUN as Wire;
+use evm::{Context, MemoryRange, OpcodeRunner, Outcome};
 
-fn invoke(ctx: Context<impl OpcodeRunner>, code: Wire, gas: Wire,
-          info: FrameInfo, input: MemoryRange, output: MemoryRange) -> Handoff {
-    ctx.call(code, gas, info, input, output)
+fn exit<C: OpcodeRunner>(ctx: Context<C>, outcome: Outcome, output: Option<MemoryRange>,
+                         root: impl FnOnce(Context<C>, Outcome, Option<MemoryRange>)) {
+    ctx.finish_frame(outcome, output, root, Context::deposit_code);
 }
 ```
 
-[`call`](src/calls.rs#L144) provides the shared continuation for CALL,
-CALLCODE, DELEGATECALL and STATICCALL.
-[`create`](src/calls.rs#L158) starts an authenticated init image with empty
-calldata. Both save PC + 1 and fetch the child at PC zero. If no child starts,
-use [`ctx.call_without_child(success)`](src/calls.rs#L62) and then `ctx.next()`.
-This clears the previous buffer and pushes the status. Prove why this path applies.
+Use `ctx.call_without_child(false)` and then `ctx.next()` on a proved early
+failure. This clears the previous buffer and pushes zero.
 
 The controller uses the [frame key](CONTROLLER.md#how-hot-finds-a-frame) to bind the
 parent, input window, output destination and return policy. On return the
 controller restores the parent and refunds the remaining child gas except on
 fault. Revert and fault undo journaled writes. The controller copies the
 prefix that fits and preserves the remaining bytes in the destination.
-Return the `Handoff` from `ctx.call` or `ctx.create` directly. The controller
-advances the parent PC and pushes the result exactly once.
+The controller advances the parent PC and pushes the result exactly once.
 
 | Child outcome | Stack result | Returndata | Parent RAM |
 | --- | --- | --- | --- |
@@ -446,8 +449,8 @@ Read [`ctx.hot()`](src/hot.rs#L177) for registers. Import `evm::Frames` to use
 `Account` or `Transient` table. The account is 160 bits and the index is 256 bits.
 Import `evm::Kv` for `ctx.get(slot)` and `ctx.set(slot, value)`. Check static
 restrictions and charge gas first. The controller journals writes.
-Persistent storage pricing also needs [access history, original values and
-refunds](HELPERS.md#accounts-and-storage).
+For transaction-start values use `ctx.original_storage(account, index)`.
+Slot warmth and refunds still need [separate tracking](HELPERS.md#accounts-and-storage).
 
 ## DSL reference
 
