@@ -36,7 +36,7 @@ impl<C: Config> WordSource<C> for RomWords {
 // Keep only the bits needed by the remaining smaller shifts. A 1-byte
 // window takes 31 byte selections. Each additional byte costs five more.
 #[scoped]
-fn align(b: &mut Builder, mut data: Wire, lane: Wire, bytes: usize) -> Wire {
+pub(crate) fn align(b: &mut Builder, mut data: Wire, lane: Wire, bytes: usize) -> Wire {
     let bits = (bytes + 31) * 8;
     data = if data.bits() > bits {
         low(b, data, bits)

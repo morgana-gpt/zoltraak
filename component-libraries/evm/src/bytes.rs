@@ -48,8 +48,8 @@ pub fn swap_bytes(x: U<256>) -> U<256> {
 }
 
 pub mod copy;
-mod read;
-mod write;
+pub(crate) mod read;
+pub(crate) mod write;
 pub use read::{RomWords, WordSource};
 
 // One extra word covers every byte alignment.
@@ -58,9 +58,9 @@ const MAX_BYTES: usize = uint::MAX_BITS / 8 - 32;
 // Select exactly the live bytes through 'last' (inclusive). At each doubling
 // the high half is flag AND mask and the low half is flag OR mask.
 #[scoped]
-fn through(b: &mut Builder, last: Wire) -> Wire {
+pub(crate) fn through(b: &mut Builder, last: Wire) -> Wire {
     let mut mask = b.constant(8, &[255]);
-    for bit in 0..5 {
+    for bit in 0..last.bits() {
         let flag = b.apply(broadcast, (last, bit, mask.bits()));
         let upper = b.and(flag, mask);
         let diff = b.apply(xor, (flag, mask));

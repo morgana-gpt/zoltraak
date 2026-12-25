@@ -166,13 +166,22 @@ forwarding the [maximum](https://eips.ethereum.org/EIPS/eip-150)
 
 ## Hashing and logs
 
-**Controller and runner, proposed.** Both operations consume a paid
-`MemoryRange` in its owning frame. Charge expansion only once.
+Register [HASHING](src/keccak.rs) and the custom `keccak` permutation
+outside the opcode range. `ctx.keccak256(range)` consumes a paid
+`MemoryRange` in its owning frame. It returns the digest as a big-endian
+EVM stack integer. Charge expansion once before calling.
 
-- `ctx.keccak256(range) -> Wire` absorbs the exact bytes, pads and returns
-  the 256-bit digest. The [existing primitive](../../src/dsl/build/custom.rs#L80)
-  permutes 1600 bits. Test empty input and both sides of a rate boundary.
-- `ctx.emit_log(range, topics)` binds emitter, ordered topics and bytes to
+Without a frame, create `evm::keccak::Keccak256::new(b)`. Feed canonical
+256-bit words in byte order (first byte low) with
+`update_words(b, &words, byte_len)` and a constrained 32-bit length.
+For a streaming parser, use `Chunk::checked(b, word, n)` with a 6-bit
+count from 0 to 32. This enforces zero unused bytes. Parse the same
+`chunk.word()` and `chunk.len_bytes()` wires passed to `update(b, chunk)`.
+Call `finish(b)` for bytes with the first byte low, or `finish_stack(b)`
+for the big-endian integer. Both use Ethereum legacy Keccak padding.
+See the [direct fixtures](../../examples/evm_code/program/src/lib.rs).
+
+- Proposed `ctx.emit_log(range, topics)` binds emitter, ordered topics and bytes to
   transaction output. Discard reverted logs, including successful nested
   logs under a reverting ancestor. Check [static restrictions](https://eips.ethereum.org/EIPS/eip-214)
   before emission.

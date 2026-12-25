@@ -14,6 +14,7 @@ mod clock;
 mod code;
 mod frames;
 mod hot;
+pub mod keccak;
 mod memory;
 mod opcode;
 pub mod opcodes;

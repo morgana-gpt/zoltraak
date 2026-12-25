@@ -4,8 +4,8 @@ use super::*;
 // Inverse of the reader's alignment. Grow by one possible shift per stage.
 // The bytes outside the shifted payload stay zero.
 #[scoped]
-fn place(b: &mut Builder, mut data: Wire, lane: Wire) -> Wire {
-    for bit in 0..5 {
+pub(crate) fn place(b: &mut Builder, mut data: Wire, lane: Wire) -> Wire {
+    for bit in 0..lane.bits() {
         let width = data.bits() + (8 << bit);
         let left = b.apply(zero_ext_low, (data, width));
         let same = b.apply(zero_ext_high, (data, width));
