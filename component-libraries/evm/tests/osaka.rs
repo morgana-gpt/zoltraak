@@ -193,7 +193,10 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x31|0x33..=0x39|0x3b..=0x3f|0x47|0x50..=0x9f|0xf0..=0xf5|0xfa|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xf0..=0xf5|0xfa|0xfd);
+        if matches!(byte, 0x32 | 0x3a | 0x41..=0x46 | 0x48 | 0x4a) {
+            assert_eq!(handler, Some(opcodes::environment::scalar::ID));
+        }
         if matches!(byte, 0x31 | 0x3b | 0x3f) {
             assert_eq!(handler, Some(opcodes::external::inspect::ID));
         }
@@ -714,5 +717,17 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
         );
         assert_eq!(sends(&c, 1), 1 + calls);
         assert_eq!(sends(&c, 8), if calls == 0 { 1 } else { 3 });
+    }
+}
+
+#[test]
+fn environment_reads_only_index_in_bounds() {
+    use opcodes::environment::{blobhash, blockhash, scalar};
+    faults(scalar::ID);
+    path(scalar::ID, &[false, false], NEXT, (3, 3));
+    for id in [blockhash::ID, blobhash::ID] {
+        faults(id);
+        path(id, &[false, false, false], NEXT, (4, 4));
+        path(id, &[false, false, true], NEXT, (5, 5));
     }
 }

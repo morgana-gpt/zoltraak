@@ -215,7 +215,7 @@ impl<C: Config> Context<'_, '_, C> {
         self.write_key(domain, owner, key, word);
     }
 
-    fn read_key(&mut self, domain: Wire, account: Wire, index: Wire) -> Wire {
+    pub(crate) fn read_key(&mut self, domain: Wire, account: Wire, index: Wire) -> Wire {
         let clock = self.tick();
         let b = &mut *self.b;
         let time = clock.full(b);

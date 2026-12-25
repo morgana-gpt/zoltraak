@@ -16,6 +16,7 @@ use rcs::dsl::build::{
 pub mod arithmetic;
 pub mod creation;
 pub mod division;
+pub mod environment;
 pub mod external;
 pub mod gas;
 pub mod message;
@@ -23,6 +24,7 @@ pub mod word;
 
 component_registry!(pub OPCODES: [
     ...external::ACCOUNTS,
+    ...environment::ENVIRONMENT,
     stop = 0x00,
     arithmetic::binary = 0x01, arithmetic::binary = 0x03,
     arithmetic::product = 0x02, arithmetic::product = 0x04..=0x07,

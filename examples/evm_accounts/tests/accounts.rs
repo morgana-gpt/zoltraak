@@ -252,3 +252,49 @@ fn check_copy_binding() {
     let (w, st) = case.execute(&[0x3c], 2603, Some(&code), &forged);
     assert!(!checks::balanced(&p, &w, st.left, st.right));
 }
+
+#[test]
+fn environment_scalars_and_index_bounds() {
+    let p = checks::build();
+    let field = |v| [v, 0, 0, 1 << 63];
+    for op in [0x32, 0x3a, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x48, 0x4a] {
+        let value = match op {
+            0x32 => [1, 2, 3, 0],
+            0x41 => [11, 12, 13, 0],
+            0x43 => word(300),
+            _ => field(op as u64),
+        };
+        let case = Case::default();
+        case.check(&p, &[op], 2, None, &success(0, 6, value));
+        case.check(&p, &[op], 1, None, FAULT);
+    }
+
+    for (op, index, result) in [
+        (0x40, word(299), field(299)),
+        (0x40, word(44), field(44)),
+        (0x40, word(43), word(0)),
+        (0x40, word(300), word(0)),
+        (0x40, word(301), word(0)),
+        (0x40, [299, 1, 0, 0], word(0)),
+        (0x40, [u64::MAX; 4], word(0)),
+        (0x49, word(0), field(1000)),
+        (0x49, word(1), field(1001)),
+        (0x49, word(2), word(0)),
+        (0x49, [0, 0, 0, 1], word(0)),
+        (0x49, [u64::MAX; 4], word(0)),
+    ] {
+        // POP exposes the requested index in the destination operand.
+        let program = [0x50, op];
+        let gas = 2 + if op == 0x40 { 20 } else { 3 };
+        let case = Case {
+            dst: index,
+            ..Case::default()
+        };
+        let expected = success(0, 4, result);
+        case.check(&p, &program, gas, None, &expected);
+        case.check(&p, &program, gas - 1, None, FAULT);
+    }
+    let (w, mut st) = Case::default().execute(&[0x32], 2, None, &success(0, 6, [1, 2, 3, 0]));
+    st.left[1][4] ^= 1;
+    assert!(!checks::balanced(&p, &w, st.left, st.right));
+}

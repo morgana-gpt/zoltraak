@@ -28,7 +28,7 @@ executes branching handlers from sealed code through both witness passes.
 | Ready | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Register [Mul256 and the EXP loop](OPCODES.md#osaka-registry-checks). See [wide arithmetic](#word-arithmetic). |
 | Ready | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](OPCODES.md#copying-a-runtime-byte-range) with distinct source rules. Bind root calldata through the runner. |
 | Ready | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
-| Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
+| Ready | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Publish authenticated transaction and block inputs](#code-and-environment). |
 | Ready | BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
 | Ready | [SLOAD and SSTORE](src/opcodes/mod.rs#L373) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
 | Preview | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). The application supplies precompile handlers and root settlement. |
@@ -86,12 +86,19 @@ fetches at the supplied PC, updates the instruction and dispatches once.
   Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L91)
   expects an already validated PC.
 
-**Runner, proposed.**
+**Runner inputs.**
 
+- Open [BlockEnvironment and TxEnvironment](src/environment.rs) from
+  authenticated header and transaction data. Each has a matching close
+  operation. Use ordinal zero for the shared block and the nonzero
+  transaction ordinal for origin, effective gas price and blob hashes.
+  The runner binds the supplied values to the external statement.
 - `ctx.tx_field(field)`, `ctx.block_field(field)`, `ctx.block_hash(number)`
-  and `ctx.blob_hash(index)` return authenticated stack words. Use closed
-  field enums. Constrain out-of-range lookups, including a high nonzero limb.
-  The transaction ordinal in `Hot` only identifies the transaction.
+  and `ctx.blob_hash(index)` return stack words. The scalar handler reads the
+  key selected by the accepted opcode. BLOCKHASH uses parent-first offsets
+  0 through 255. Supply every queried ancestor in that window. An omitted
+  in-range word cannot be read. BLOBHASH uses the complete authenticated
+  list and its length. Both compare all 256 operand bits before indexing.
 - Bind root input length and words to the same external data. The current
   [default](src/opcode.rs#L23) gives the root empty calldata. Preserve the
   existing parent and child views for nested calls.

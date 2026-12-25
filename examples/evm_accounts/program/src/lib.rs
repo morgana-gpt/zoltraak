@@ -1,4 +1,4 @@
-//! Execute account opcodes from sealed bytecode in a static frame. The
+//! Execute account and environment opcodes from sealed bytecode in a static frame. The
 //! catalogue, operand stack and gas are public test inputs. The caller
 //! supplies code by digest and checks stack, gas and memory at STOP.
 use evm::{
@@ -6,7 +6,7 @@ use evm::{
     OpcodeRunner, Outcome, Precompile, Ram, Stack, Table,
     bytes::copy,
     code, keccak as hash,
-    opcodes::{external::ACCOUNTS, stop},
+    opcodes::{environment::ENVIRONMENT, external::ACCOUNTS, pop, stop},
     workers,
 };
 use rcs::dsl::build::{
@@ -67,6 +67,33 @@ fn keys(b: &mut Builder<Runner>) -> [evm::Slot; 5] {
         .map(|(addr, i)| Table::Account.at(addr, b.constant(256, &[i, 0, 0, 0])))
 }
 
+// Fixed header and transaction data make each scalar distinct. Only the
+// first and last permitted ancestors are opened in this program.
+fn environment(b: &mut Builder<Runner>, tx: AffineUN) {
+    let coinbase = b.constant(160, &[11, 12, 13]);
+    let origin = b.constant(160, &[1, 2, 3]);
+    let number = b.constant(256, &[300, 0, 0, 0]);
+    let mut field = |v| b.constant(256, &[v, 0, 0, 1 << 63]);
+    let block = evm::BlockEnvironment {
+        coinbase,
+        timestamp: field(0x42),
+        number,
+        prev_randao: field(0x44),
+        gas_limit: field(0x45),
+        chain_id: field(0x46),
+        base_fee: field(0x48),
+        blob_base_fee: field(0x4a),
+    };
+    let transaction = evm::TxEnvironment {
+        origin,
+        gas_price: field(0x3a),
+    };
+    let parents = [(0, field(299)), (255, field(44))];
+    let blobs = [field(1000), field(1001)];
+    block.open(b, &parents);
+    transaction.open(b, tx, &blobs);
+}
+
 // A fixed, fully observed RAM prefix makes short and unaligned writes
 // visible. Gas is the balance immediately before instruction dispatch.
 #[component(unconstr_inputs=[256,32,1,1,64,256,256,256,256,256])]
@@ -108,6 +135,7 @@ pub fn run(b: &mut Builder<Runner>) {
         read_only: b.constant(1, &[1]),
     };
     let tx = b.constant(24, &[1]);
+    environment(b, tx);
     let first = b.constant(32, &[1]);
     let seed = select(b, warm, other, owner);
     let setup = b.constant(32, &[3 * WORDS as u64]);
@@ -132,6 +160,9 @@ pub fn run(b: &mut Builder<Runner>) {
 }
 
 fn close(b: &mut Builder<Runner>) {
+    let tx = b.constant(24, &[1]);
+    evm::TxEnvironment::close(b, tx, 2);
+    evm::BlockEnvironment::close(b, &[0, 255]);
     for k in keys(b) {
         b.close_slot(k);
     }
@@ -166,7 +197,7 @@ pub fn fault(b: &mut Builder<Runner>) {
 }
 
 component_registry!(pub COMPONENTS: [
-    ...ACCOUNTS, stop = 0, run = 256, success = 257, fault = 258,
+    ...ACCOUNTS, ...ENVIRONMENT, stop = 0, pop = 0x50, run = 256, success = 257, fault = 258,
     workers::restore_slot = 259, workers::release_slot = 260,
     workers::close_scratch = 261, workers::close_transient = 262,
     copy::image_step = 263, copy::copy_done = 264, keccak = 265,

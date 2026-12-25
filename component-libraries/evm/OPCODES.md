@@ -571,8 +571,10 @@ Use `build` to compile all paths and `preview` to inspect just one.
 ### Running account opcodes
 
 The [account runner](../../examples/evm_accounts/program/src/lib.rs) executes
-BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH and EXTCODECOPY in a static
-frame. It takes a public account catalogue and program digest. The tests
+BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY and the twelve
+[environment instructions](src/opcodes/environment.rs) in a static frame.
+It takes a public account catalogue and program digest, with fixed block
+and transaction fields for the [boundary tests](../../examples/evm_accounts/tests/accounts.rs). The tests
 provide the matching bytecode and check final gas, stack height, top word,
 memory extent and the first six words of memory on success.
 
