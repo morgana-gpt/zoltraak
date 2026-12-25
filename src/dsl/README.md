@@ -2,6 +2,8 @@
 
 Build the components and their witness generators from the same affine program.
 
+For branching components, see the [DAG interface and path previews](../../docs/review/dag.md).
+
 ## Standalone witness generation
 
 Widths are bit counts. Native `U<N>` values, inputs, advice and witness slots

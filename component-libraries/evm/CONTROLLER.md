@@ -1,0 +1,240 @@
+# EVM controller and runner
+
+This guide covers program integration and the resource protocols. For opcode
+bodies, use the [opcode API](README.md#opcode-api) and [worked examples](OPCODES.md).
+See [shared helpers](HELPERS.md) for the remaining interfaces and ownership.
+
+The DSL [call convention](src/lib.rs#L55) authenticates component dispatch.
+The [EVM call protocol](src/calls.rs) suspends and restores an EVM frame,
+including its gas, stack, byte views and continuation. One EVM frame can
+span many component dispatches.
+
+## Building a program
+
+1. Register `evm::RESOURCES` alongside the program components. Use `Evm`
+   as the DSL configuration and `Coordinator` as WG1 state, or supply
+   compatible call tags, `EvmState` and 64-bit spawn support.
+2. Use a single `Catalog` per block. Publish immutable code in order, with
+   consecutive image IDs starting at 1 and word indices starting at 0.
+   Both the circuit and WG1 enforce this convention. Once the next image
+   starts, the previous image is complete.
+   Open persistent keys once in (table, account, index) order, storage first
+   and account fields second. Bind code and initial values to block inputs.
+3. Call `Context::begin` with a unique increasing nonzero transaction ordinal,
+   an image ID, gas and `FrameInfo`. The caller constrains the ordinals.
+   Read registers with `ctx.hot()`.
+4. For a bytecode runner, fetch the first instruction through `OpcodeRunner::next_at`.
+   Delegate `OpcodeRunner::exit` to `ctx.finish_frame` with the two handlers below.
+   Branching paths currently support preview. The runnable example uses the
+   straight-line pairs in the table.
+5. At the root, bind the transaction output, then use `settle` to close local
+   histories and obtain refundable gas. At block end use `Boundary` to close
+   every published word and opened persistent key. Bind the resulting values
+   to the block output.
+
+## Choosing a frame protocol
+
+| Caller | Entry | Return |
+| --- | --- | --- |
+| Opcode | `ctx.call` or `ctx.create` | The runner delegates to `finish_frame`, which selects the saved policy and fetches the parent at its saved PC. |
+| Straight-line component | `enter_call` or `enter_create` | Use the matching `leave_call` or `leave_create` and continue with the restored cursor. Handle code deposit before a successful `leave_create`. |
+| Custom frame protocol | `enter` saves the current instruction. Set the continuation explicitly before entry. | `leave` restores the parent. The surrounding component supplies its own result and byte semantics. |
+
+The saved policy is constrained. Mixing entry and return protocols fails
+the relation. [The example](../../examples/evm/program/src/lib.rs#L148) uses
+[`paid_range`](src/bytes.rs#L60) for ranges within an already paid extent.
+
+A manual component transfers control with `ctx.dispatch(id!(next))` for a fixed
+destination or `ctx.dispatch_opcode()` for the current instruction byte. Declare
+the receiver with `#[component(wtns_inputs = evm::HOT_WIDTHS)]`, recover the
+cursor with `Context::receive(b)` and finish with `b.wtns_return([])`.
+The opcode macro handles receipt and return for opcode bodies.
+
+## Runner contract
+
+The program supplies instruction fetch, external transaction input, code
+deposit and root settlement. Its configuration implements [`Config`](../../src/dsl/build/mod.rs#L65),
+[`CallConvention`](../../src/dsl/build/program.rs#L34) and
+[`OpcodeRunner`](src/opcode.rs#L11). Follow the [fixture's delegation](tests/common/mod.rs#L13)
+to `Evm::accept` and `Evm::call_tuple`. The latter encodes the tag, target,
+arguments and results in that order. The runner owns the following hooks.
+
+| Hook | Required behavior |
+| --- | --- |
+| [`next_at(ctx, pc)`](src/opcode.rs#L16) | Authenticate the byte at this exact 32-bit PC in the current image. Call `set_instruction` and `dispatch_opcode` once. Sequential fetch past the end gives STOP. |
+| [`exit(ctx, outcome, output)`](src/opcode.rs#L19) | Use [`ctx.finish_frame(outcome, output, settle_root, deposit_code)`](src/calls.rs#L167). The controller resumes the parent via `next_at` at the saved PC. |
+| [`data_bounds(ctx, kind)`](src/opcode.rs#L23) | Defaults to [`ctx.frame_bounds(kind)`](src/frames.rs#L131), an authenticated 32-bit byte base and length. Root calldata defaults to empty. Override both data hooks together for transaction input. |
+| [`data_word(ctx, kind, index)`](src/opcode.rs#L29) | Read the same source at an absolute 32-bit **word** index. The default reads parent or child RAM. Supply another implementation for transaction input or other backing stores. |
+
+`ctx.next()` adds one before calling the runner. For PUSH, pass the PC after
+the immediate to `ctx.next_at(pc)`. A taken jump must prove that the full
+destination fits and is a valid instruction boundary marked JUMPDEST.
+`ctx.handoff(id!(name))` transfers to a named continuation.
+`ctx.exit(outcome)` sends no bytes. See [control transfers](src/opcode.rs#L85).
+
+`settle_root(ctx, outcome, output)` binds the transaction result and calls
+`ctx.settle(outcome)`. `deposit_code(&mut ctx, output.as_ref())` checks the
+returned code, charges gas and installs the image while the child journal is
+live. Prove its boolean result. Failure faults the creation. See the
+[exit path tests](tests/opcode.rs#L164). The test runner uses synthetic dispatch.
+
+## Resource and compiler boundaries
+
+| Interface | Responsibility and reduction |
+| --- | --- |
+| [`Hot`](src/hot.rs#L57) | `ctx.hot()` exposes transaction 24, step 40, PC 32, image 32, gas 32, height 11, paid words 21, frame birth 40, depth 10, opcode 8 and read-only flag 1. Widths are bits. The [four lanes](src/hot.rs#L9) total 251 bits. |
+| [`Frames`](src/frames.rs#L40) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
+| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L75) for fallible instructions. |
+| [`Kv`](src/storage.rs#L43) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
+| [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
+| [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Proposed dynamic loading uses `new_image`, `append_word`, `seal_image`. Read length, bytes and jump validity from sealed images. [`WriteOnceRom`](src/memory.rs#L26) is the suggested backing store. See [code loading](#code-loading-and-dispatch). |
+| [`Coordinator`](src/backend.rs#L107) and [workers](src/workers.rs#L17) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L128), rollback and history closure one row at a time. |
+| [`Program`](../../src/dsl/build/program.rs#L180) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
+
+- [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L145) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L203) must stay on its selected path.
+- A raw [dispatch](src/hot.rs#L204) includes both scheduling advice and a constrained call. Either half alone is insufficient.
+
+## How Hot finds a frame
+
+[`ctx.frame_id()`](src/hot.rs#L183) joins the transaction from hot word 0
+with the birth tick from word 3. Its value is `(tx << 40) | born`. This key
+identifies both the current [Frame](src/frames.rs#L77) and the [Parent](src/calls.rs#L70)
+saved when entering it. The root has birth zero and no suspended parent.
+
+Suppose A enters B at tick 7. A's clock at suspension is B's birth, so the
+first saved hot word already holds the lookup key. At tick 19 B still looks
+up both records using `(tx, 7)`. On return A recovers its own birth from
+the saved fourth word and keeps the advancing clock. A sibling can reuse
+B's depth and RAM bank. Its later birth distinguishes the two frames.
+
+WG1 keeps frames and saved parents on stacks. In the relation, each frame
+access consumes the previous timestamped tuple. A read or update emits its
+successor and retirement consumes the last one. Each RAM view packs the
+backing frame's birth, paid word count, byte offset and byte length. The
+saved parent also carries the output destination and return policy.
+
+## Write-once ROM
+
+[`WriteOnceRom`](src/memory.rs) is an interface for a table of immutable cells.
+The executor can initialize a key during execution, then read it repeatedly.
+The circuit must enforce a single write per key and prove it precedes every
+read, including across component calls. Each table has its own key space.
+There is no default value for an absent key.
+
+## Code loading and dispatch
+
+[`CodeLoader` and `CodeReader`](src/code.rs) are separate contracts for the
+EVM. These and `WriteOnceRom` are interfaces for review. The running example
+still uses `Catalog::publish` at timestamp zero and `Rom::fetch` on raw words.
+
+1. The caller binds the source bytes and logical length to an authenticated
+   code hash, initialization code in RAM or the result of a deployment.
+2. Use `new_image`, append consecutive words with `append_word`, then call
+   `seal_image` once. Only sealed images can be read. An image ID is unique
+   across the block, even if the deployment later reverts.
+3. The account's reference to that image participates in rollback. The bytes
+   stay immutable. An empty image has length zero and executes STOP at PC 0.
+
+We recommend storing words in `WriteOnceRom` keyed by (image, word index).
+A separate seal record can bind the image to its length and publication time.
+The loader can choose a different representation. It must prove that all words
+were present at sealing and that every read follows sealing.
+
+The runner receives a **byte PC**. Once the cursor implements `CodeReader`,
+`OpcodeRunner::next_at` can use this sequence.
+
+```rust
+use evm::{CodeReader, Context};
+use rcs::dsl::build::{AffineUN, CallConvention};
+
+fn next_at<'a, 'cfg, C: CallConvention>(mut ctx: Context<'a, 'cfg, C>, pc: AffineUN)
+where
+    Context<'a, 'cfg, C>: CodeReader,
+{
+    let image = ctx.hot().code_id();
+    let opcode = ctx.code_byte(image, pc);
+    ctx.set_instruction(pc, opcode);
+    ctx.dispatch_opcode();
+}
+```
+
+`ctx.next()` already adds one. A PUSH handler advances by one plus its
+immediate width. For a taken jump, the opcode handler checks that the full
+destination fits in 32 bits and that `is_jumpdest` holds at that offset.
+The runner uses the supplied PC unchanged and dispatches exactly once.
+
+For sequential fetch, a loader can supply 33 authenticated zero bytes after
+the code. A final PUSH32 can consume 32 missing bytes and still fetch STOP.
+This padding is outside the logical length and code hash. Arbitrary reads
+farther out must also yield zero through the reader. See the
+[EVM execution rules](https://ethereum.github.io/yellowpaper/paper.pdf#page=15).
+
+## Shared handlers
+
+The DSL invokes `CallConvention::accept` once before building each component
+with witness arguments. A single dispatch ID becomes a constant. For a body
+registered under several IDs, the EVM convention extracts the opcode from
+the four hot words and constrains it to the registered set. The body can read
+the accepted ID with `b.component_id()`. Its receipt binds that ID and the
+full context. The passive resource workers keep their own history checks.
+
+The example registers one continuation for 8–11, 63 and 250–255. These
+synthetic IDs exercise gaps in the set. Dispatching 63 reaches that one
+body and produces a receipt for 63. The symbolic `id!(resume)` selects
+the primary ID 8. Use `witness::component_index(id)` when indexing dense
+WG1 records and WG2 layouts. A complete opcode registry should assign all
+256 byte values, including unsupported ones, before using automatic IDs
+for internal components.
+
+## Execution and packing
+
+WG1 applies each state change synchronously. It can schedule passive rows for
+return copies, undo, journal release and history closure in any order. They
+carry immutable inputs and never mutate the coordinator. WG2 can replay those records in
+parallel. Timestamps and ordered cursors constrain the logical order.
+
+The hot transfer is 251 bits in four WG1 words. Fields below run low to high.
+
+| Word | Fields and bit widths |
+| --- | --- |
+| 0 | local tick 40, transaction 24 |
+| 1 | PC 32, code image 32 |
+| 2 | gas 32, stack height 11, paid memory words 21 |
+| 3 | frame start tick 40, depth 10, opcode 8, read-only 1 |
+
+A transaction starts at tick zero. Each resource operation including each undo
+uses a fresh timestamp. Checked increments prevent a carry into the transaction
+prefix. Multiple accesses can belong to one instruction. Gas is below 2³².
+Memory growth charges the difference in C(w) = 3w + floor(w² / 512), computed
+in 34 bits. At maximum gas, memory alone can pay for 1,482,142 words.
+
+The coordinator stores stack and RAM in separate dense arrays per depth.
+Push consumes the previous cell even at a reused depth. RAM reads and partial
+writes treat a cell last seen before frame entry as zero. Growth itself does
+no per-word work. Accessing a high index grows the backing array, and settlement
+scans the allocated range, emitting one row per touched cell.
+
+Storage, account fields and transaction-local transient storage share a sparse
+map and a single undo log. Use `Table::Storage.at(account, index)` or the
+corresponding `Account` or `Transient` handle. Child success leaves writes
+available for an ancestor to undo. Revert and fault restore old values in
+reverse order at new timestamps. Fault also burns the remaining frame gas.
+Code bytes stay immutable. Reverting deployment rolls back the account's
+binding to an image. Settlement discards transient keys.
+
+## Running the two-transaction example
+
+From the repository root on the native RS64 build used for proving, run
+
+```sh
+cargo xtask codegen evm
+cargo test --locked --manifest-path component-libraries/evm/Cargo.toml
+cargo test --locked --release --manifest-path examples/evm/Cargo.toml --features proof
+```
+
+The [example](../../examples/evm/program/src/lib.rs) exercises nested creation,
+rollback, sibling depth reuse and faults. It also checks unaligned return
+copies, truncated output and a zero-capacity destination. The [tests](../../examples/evm/tests/context.rs)
+change saved destinations, policies, copy records and code keys after WG1.
+They compare serial and parallel witness images and verify both ordinary and
+maximum-gas inputs. Omit `--features proof` to run the witness checks alone.

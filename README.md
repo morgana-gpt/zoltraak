@@ -39,9 +39,10 @@ witness generators work independently of that feature.
 
 ## EVM context manager
 
-The [context manager guide](component-libraries/evm/README.md) covers frame
-handoff, stack and memory access, immutable code and rollback. The example
-proves a two-transaction sequence without implementing opcodes.
+For opcode work, start with the [opcode API](component-libraries/evm/README.md)
+and [path preview tests](component-libraries/evm/OPCODES.md#first-opcode).
+The [controller guide](component-libraries/evm/CONTROLLER.md) covers runner
+integration, frame protocols and the two-transaction proof example.
 
 ## XMSS
 

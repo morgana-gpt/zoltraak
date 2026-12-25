@@ -1,0 +1,320 @@
+# Writing EVM opcodes
+
+Use the [opcode API](README.md#opcode-api) to implement your instruction. Start
+with [the path preview tests](tests/opcode.rs), then follow the definitions below.
+The Rust examples here are compiled by the EVM crate's documentation tests.
+
+[First opcode](#first-opcode) · [Dispatch and paths](#dispatch-and-paths) · [Memory](#byte-memory) · [Views](#calldata-and-returndata) · [Calls](#call-continuations) · [Control flow](#runner-contract) · [Storage](#registers-and-storage) · [Checklist](#handoff-checklist)
+
+## Scope and status
+
+| Status | What you can rely on |
+| --- | --- |
+| Runnable | Straight-line components, the existing resource protocols, multi-ID dispatch, WG1 and WG2. The [two-transaction example](../../examples/evm/program/src/lib.rs#L89) exercises these without an opcode interpreter. |
+| Preview | Branching constructors, checked byte helpers and the opcode bodies below build one chosen path. Use [`preview`](../../src/dsl/registry.rs#L563). The normal program builder rejects decisions and sharing requests. |
+| Interface | The application supplies instruction fetch, external input, code deposit and root settlement. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. Dynamic code loading, executable DAG selection and physical relation matching are pending. |
+
+**For an opcode assignment**, check the [coverage table](HELPERS.md#what-can-start-now),
+then implement the instruction and its tests.
+Register the assigned byte or range in a preview registry. Use the checked
+`Context` helpers for memory, call entry and exits. If a helper is missing,
+report the inputs and guarantee you need to the controller team.
+
+### From source to witness
+
+```text
+Program + registry → dispatch ID → opcode body with one Context
+                                   ├─ stack, byte memory, storage, frame helpers
+                                   │  └─ advice + constraints + resource tuples
+                                   └─ next / call / create / exit → runner
+
+DSL build → component relations + paths → WG1 records → WG2 witness and images
+```
+
+The arrows show dependencies. Inline helpers and decisions stay in the caller.
+Dispatch and worker spawns start other components. Executable path selection is the
+missing compiler step between branching bodies and WG1.
+
+## First opcode
+
+An opcode consumes one [`Context`](src/hot.rs#L171). The [macro](../../dsl-macros/src/lib.rs#L161)
+receives the authenticated registers, binds the opcode to the accepted ID,
+runs your body and closes the incoming call with an empty result list.
+A [`Handoff`](src/opcode.rs#L48) is the Rust token returned after consuming the cursor.
+
+```rust
+use evm::{Context, Handoff, Outcome, Stack, opcode};
+use rcs::dsl::build::{component_registry, helpers::wrapping_add};
+
+#[opcode]
+pub fn add(mut ctx: Context) -> Handoff {
+    if ctx.stack_underflow(2) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let fee = ctx.b.constant(32, &[3]);
+    if !ctx.try_charge(fee) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let x = ctx.pop();
+    let y = ctx.pop();
+    let sum = wrapping_add(ctx.b, x, y);
+    ctx.push(sum);
+    ctx.next()
+}
+
+mod common {
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/common/mod.rs"));
+}
+
+component_registry!(EXAMPLE: [add = 0x01, ...common::RUNNER]);
+
+fn main() {
+    let path = EXAMPLE.target(add::ID)
+        .preview(&common::Fixture, &[false, false]).unwrap();
+    assert_eq!(path.decisions().len(), 2);
+}
+```
+
+The choices mean sufficient stack, then sufficient gas. For a new integration
+test under `component-libraries/evm/tests/`, use `mod common;` in place of the
+inline module. Import your handler, register it with [`common::RUNNER`](tests/common/mod.rs#L49)
+and put the assertions inside a `#[test]`. This keeps each assignment independent.
+
+The first pop reads the top item. Check operand order for noncommutative operations.
+Before pushing, prove that the net stack effect fits 1,024 entries. ADD pops two
+and pushes one, so sufficient input height already guarantees space.
+For growing instructions like DUP, see the [overflow check](HELPERS.md#guards-and-gas).
+[`Stack`](src/memory.rs#L4) also offers `peek` and `replace` with a 10-bit distance
+from the top. Its raw bounds checks exclude invalid assignments. A reachable
+EVM fault needs an explicit exit path, as above. A Rust assertion checks the constructor
+itself. It cannot substitute for an EVM fault or a circuit constraint.
+
+## Dispatch and paths
+
+| Question | Mechanism |
+| --- | --- |
+| Which operation did the caller request? | [`component_registry!`](../../src/dsl/registry.rs#L654) assigns dispatch IDs. `logic = 0x16..=0x17` routes both bytes to one body. [`id!(logic)`](../../src/dsl/registry.rs#L636) is the primary ID, 0x16. |
+| Which instruction is active? | Read `ctx.hot().opcode()` for the authenticated 8-bit opcode. The macro binds it to the accepted ID, including for shared bodies. |
+| Which relation checks this execution? | Each complete DAG path describes a conformation. A path can restrict the accepted IDs and choose its own outgoing target. It cannot change the incoming ID. |
+
+The [shared AND/OR body](tests/opcode.rs#L28) checks stack and gas first.
+Both faults admit either ID. The success paths branch on the low opcode bit
+and admit only AND or only OR. This works because membership was already checked.
+
+Import [`Dag`](../../src/dsl/build/dag.rs#L38) from `rcs::dsl::build`.
+
+- `b.branch(bit)` selects a path and constrains the bit on **both** paths.
+  Use it for semantic conditions, including faults.
+- `b.decide(hint)` selects a path without asserting the hint. Use it only
+  when each path proves its own applicability. A decision emits no call.
+- `b.share_as(NAME)` requests sharing of the **whole** relation, including
+  the prefix and receipt. Prefer ordered matching. See the [three supported matching designs](../../docs/review/dag.md#sharing-a-relation).
+- Keep local Rust variables across branches. Early exits need `return`.
+  Helpers inline into the caller's decision sequence. Builder loops unroll.
+  Prefer [`select`](../../src/dsl/build/helpers/select.rs#L24) when only the data changes.
+
+## Byte memory
+
+Use byte addresses from the stack directly. The [byte helpers](src/bytes.rs)
+take 256-bit offsets, lengths and stack values. They charge **memory expansion only**.
+The instruction owns base gas and other dynamic charges.
+
+| Method | Success | Failure |
+| --- | --- | --- |
+| [`try_memory_range(offset, len)`](src/bytes.rs#L77) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
+| [`try_mload(offset)`](src/bytes.rs#L118) | `Some(word)` in stack byte order | `None` |
+| [`try_mstore(offset, value)`](src/bytes.rs#L142) | Writes 32 bytes, returns `true` | `false` |
+| [`try_mstore8(offset, value)`](src/bytes.rs#L168) | Writes the low byte, returns `true` | `false` |
+
+```rust
+use evm::{Context, Handoff, Outcome, Stack, opcode};
+
+#[opcode]
+pub fn mload(mut ctx: Context) -> Handoff {
+    let fee = ctx.b.constant(32, &[3]);
+    if ctx.stack_underflow(1) || !ctx.try_charge(fee) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let offset = ctx.pop();
+    let Some(value) = ctx.try_mload(offset) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    ctx.push(value);
+    ctx.next()
+}
+```
+
+For [MSTORE and MSTORE8](tests/opcode.rs#L72), pop the offset first, then
+the value. Exit with `Outcome::Fault` on `false`. A failed range check leaves
+gas and extent as they were on entry to the helper and does no RAM access.
+It does not refund earlier charges or undo previous stack operations.
+
+The helper checks the full sum and rounding before accepting a 21-bit extent.
+It expands to `max(old_words, ceil(end / 32))` and charges the difference in
+[`3w + floor(w² / 512)`](src/memory.rs#L177) using 34-bit arithmetic.
+A zero-length request ignores even a maximal offset and yields the empty range at zero.
+
+For example, a 32-byte store at offset 31 writes byte 31 of word 0 and bytes
+0 through 30 of word 1. Both updates preserve the other bytes. At offset 32
+there is only one write. Within a RAM word the lowest address occupies the low
+8 bits. The helpers convert to and from big-endian stack integers.
+See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpaper/paper.pdf#page=35).
+
+## Calldata and returndata
+
+The [views](src/bytes.rs#L185) borrow the cursor so it cannot change frames
+under a live view. Prepare any constants before borrowing. `byte_len()` returns
+a stack-width wire. Offsets are relative to the view, in bytes.
+
+- [`ctx.calldata()`](src/bytes.rs#L231) returns a `ByteView`.
+  `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
+  A start beyond the buffer produces zero without a backing read.
+- [`ctx.returndata()`](src/bytes.rs#L235) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L246) checks the **entire** requested
+  source interval without wrapping. On failure the opcode must fault. On success,
+  [`load_padded`](src/bytes.rs#L271) reads relative to the checked slice.
+  A zero-length slice at the end succeeds and one byte beyond fails.
+  See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
+
+```rust
+use evm::{Context, OpcodeRunner};
+use rcs::dsl::build::AffineUN as Wire;
+
+fn first_return_word(
+    ctx: &mut Context<impl OpcodeRunner>, offset: Wire, length: Wire,
+) -> Option<Wire> {
+    let zero = ctx.b.constant(256, &[0; 4]);
+    let mut bytes = ctx.returndata().try_slice(offset, length)?;
+    Some(bytes.load_padded(zero))
+}
+```
+
+This helper reads the first chunk only. CALL return copying is automatic.
+General vector reads, writes and bulk copies are [pending controller helpers](HELPERS.md#copying-bytes).
+For an opcode that needs one, specify the source, destination, length,
+overlap and padding rules. The opcode owns the bounds checks and copy gas.
+Leave word splitting and partial writes to the controller.
+
+### Returning a slice
+
+```rust
+use evm::{Context, Handoff, Outcome, Stack, opcode};
+
+#[opcode]
+pub fn revert(mut ctx: Context) -> Handoff {
+    if ctx.stack_underflow(2) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let offset = ctx.pop();
+    let length = ctx.pop();
+    ctx.revert(offset, length)
+}
+```
+
+[`ctx.return_bytes` and `ctx.revert`](src/opcode.rs#L102) pay for expansion
+and pass the exact checked range to the runner. Unaffordable output becomes a
+fault. Revert preserves unspent gas and the selected bytes while undoing writes.
+See [EIP-140](https://eips.ethereum.org/EIPS/eip-140).
+
+## Call continuations
+
+**The continuation is implemented.** The [call entry effects](HELPERS.md#calls-and-creation)
+still need shared state and gas helpers. The example below shows the final
+handoff only. A transfer written in the caller before entry would escape
+child rollback. `FrameInfo.value` supplies CALLVALUE without moving funds.
+
+**As the opcode author,** pop and check operands and prove the conditions
+for the selected call kind, including depth, balance and static permissions.
+For CALL-family instructions, check both windows with `try_memory_range`
+before computing forwarded gas. The current continuation debits the same
+amount it gives the child. Stipend accounting needs the shared gas quote
+described above. Keep the PC at the calling instruction.
+
+```rust
+use evm::{Context, FrameInfo, Handoff, MemoryRange, OpcodeRunner};
+use rcs::dsl::build::AffineUN as Wire;
+
+fn invoke(ctx: Context<impl OpcodeRunner>, code: Wire, gas: Wire,
+          info: FrameInfo, input: MemoryRange, output: MemoryRange) -> Handoff {
+    ctx.call(code, gas, info, input, output)
+}
+```
+
+[`call`](src/calls.rs#L144) provides the shared continuation for CALL,
+CALLCODE, DELEGATECALL and STATICCALL.
+[`create`](src/calls.rs#L158) starts an authenticated init image with empty
+calldata. Both save PC + 1 and fetch the child at PC zero. If no child starts,
+use [`ctx.call_without_child(success)`](src/calls.rs#L62) and then `ctx.next()`.
+This clears the previous buffer and pushes the status. Prove why this path applies.
+
+The controller uses the [frame key](CONTROLLER.md#how-hot-finds-a-frame) to bind the
+parent, input window, output destination and return policy. On return the
+controller restores the parent and refunds the remaining child gas except on
+fault. Revert and fault undo journaled writes. The controller copies the
+prefix that fits and preserves the remaining bytes in the destination.
+Return the `Handoff` from `ctx.call` or `ctx.create` directly. The controller
+advances the parent PC and pushes the result exactly once.
+
+| Child outcome | Stack result | Returndata | Parent RAM |
+| --- | --- | --- | --- |
+| CALL success | 1 | All returned bytes | Copy the prefix that fits |
+| CALL revert | 0 | All revert bytes | Copy the prefix that fits |
+| CREATE success | Created account | Empty | Unchanged |
+| CREATE revert | 0 | All revert bytes | Unchanged |
+| Fault | 0 | Empty | Unchanged |
+
+Even a zero-length destination keeps the complete CALL result per
+[EIP-211](https://eips.ethereum.org/EIPS/eip-211).
+
+## Runner contract
+
+Use `ctx.next()` for single-byte fallthrough. For PUSH, pass the PC after the
+immediate to `ctx.next_at(pc)`. For a taken jump, prove that the destination
+fits in 32 bits and names a valid JUMPDEST. The runner fetches at the exact
+PC you supply. See [control transfers](src/opcode.rs#L85). The
+[code reader hooks](HELPERS.md#code-and-environment) for PUSH data and
+destination checks are still missing from the generic opcode interface.
+
+Use `ctx.exit(outcome)` for an empty result or [return a slice](#returning-a-slice).
+The [runner](CONTROLLER.md#runner-contract) handles the difference between
+resuming a parent and settling a transaction.
+
+## Registers and storage
+
+Read [`ctx.hot()`](src/hot.rs#L177) for registers. Import `evm::Frames` to use
+`ctx.frame_info()` for the executing account, caller and value. For a slot use
+[`Table::Storage.at(account, index)`](src/storage.rs#L20) or the corresponding
+`Account` or `Transient` table. The account is 160 bits and the index is 256 bits.
+Import `evm::Kv` for `ctx.get(slot)` and `ctx.set(slot, value)`. Check static
+restrictions and charge gas first. The controller journals writes.
+Persistent storage pricing also needs [access history, original values and
+refunds](HELPERS.md#accounts-and-storage).
+
+## DSL reference
+
+- [`AffineUN`](../../src/dsl/build/mod.rs#L83) is an affine expression with a build-time width. A `Val` can carry private advice. [`to_wtns`](../../src/dsl/build/mod.rs#L289) materializes a witness. It does not prove the advised value is correct.
+- [`b.apply`](../../src/dsl/build/mod.rs#L378) applies an affine helper. [`split` and `join`](../../src/dsl/build/primitives.rs#L25) put low bits first. Use [integer helpers](../../src/dsl/build/helpers/mod.rs#L88) for carries, borrow and wrapping arithmetic. [`b.and` and `b.assert_and`](../../src/dsl/build/mod.rs#L465) compute or constrain a product.
+
+## Handoff checklist
+
+1. Identify the assigned opcode bytes, fork assumptions, operand order, stack effect, gas, state changes, next PC and every fault.
+2. Implement the body and register its IDs once. Reserve non-opcode IDs for continuations. Include the affected helpers in review.
+3. Preview every reachable path, including failures. Check actual IDs, consumed and emitted tuples, widths and the decision order. The [preview fixture](tests/opcode.rs#L118) checks MLOAD with these exact choices, where T means true and F means false.
+
+| Path | Decisions in order | RAM words read |
+| --- | --- | ---: |
+| Stack underflow | T | 0 |
+| Base gas short | F T | 0 |
+| Expansion rejected | F F F | 0 |
+| Aligned load | F F T T | 1 |
+| Unaligned load | F F T F | 2 |
+
+4. For memory changes, cover offsets 0, 1, 31 and 32, a high nonzero limb, overflow, zero length, exact gas and one less. Check adjacent bytes and both sides of any slice boundary.
+5. Run the focused checks from the repository root. Report which paths were previewed and which were executed. Previewing a path checks construction only. Witness execution and constraint validation are separate checks.
+
+```sh
+cargo test --locked --manifest-path component-libraries/evm/Cargo.toml
+cargo test --locked --no-default-features --test dag --test dispatch
+```
+
+For changes to the controller itself, follow the [controller checks](CONTROLLER.md#running-the-two-transaction-example).

@@ -87,3 +87,11 @@ impl CallConvention for Evm {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(doctest)]
+#[doc = include_str!("../OPCODES.md")]
+mod opcode_guide {}
+
+#[cfg(doctest)]
+#[doc = include_str!("../CONTROLLER.md")]
+mod controller_guide {}
