@@ -95,6 +95,20 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         );
     }
 
+    /// Admission runs at depth zero and pays intrinsic gas before this
+    /// boundary. Give execution its own birth timestamp at the same depth
+    /// so a root failure rewinds only the execution writes.
+    pub(crate) fn begin_execution(&mut self, info: FrameInfo, gas: Wire) {
+        let root = zero(self.b, 10);
+        equal(self.b, self.hot.depth, root);
+        self.retire(Outcome::Success);
+        let clock = self.tick();
+        let blank = zero(self.b, 32);
+        self.hot = Hot::fresh(self.b, clock, root, blank, gas, info.read_only);
+        let parent = zero(self.b, 113);
+        self.open_frame(info, parent);
+    }
+
     fn access_frame(&mut self, access: FrameAccess) -> Cold {
         let retire = matches!(access, FrameAccess::Retire);
         let current = self.tick();
@@ -233,6 +247,13 @@ impl<C: Config> Context<'_, '_, C> {
     }
 
     fn settle_root(mut self, outcome: Outcome, pricing: Option<(Wire, Wire)>) -> Wire {
+        let gas = self.retire_root(outcome, pricing);
+        self.close_journal();
+        self.close_local_histories();
+        gas
+    }
+
+    pub(crate) fn retire_root(&mut self, outcome: Outcome, pricing: Option<(Wire, Wire)>) -> Wire {
         let root = zero(self.b, 10);
         equal(self.b, root, self.hot.depth);
         let (mut gas, _) = self.retire(outcome);
@@ -241,8 +262,6 @@ impl<C: Config> Context<'_, '_, C> {
             let credit = self.refund_counter();
             gas = refunded_gas(self.b, gas, limit, floor, credit);
         }
-        self.close_journal();
-        self.close_local_histories();
         gas
     }
 }

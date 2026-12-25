@@ -42,8 +42,8 @@ pub fn input_word<S: EvmState>(s: &mut S, image: u32, index: u32) -> U<256> {
 
 #[must_use = "close every published input after its final read"]
 pub struct Buffer {
-    image: Wire,
-    len: Wire,
+    pub(super) image: Wire,
+    pub(super) len: Wire,
 }
 
 impl Buffer {

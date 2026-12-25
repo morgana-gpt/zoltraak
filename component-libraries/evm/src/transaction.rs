@@ -14,11 +14,13 @@ pub mod admission;
 pub mod authorization;
 pub mod blobs;
 pub mod buffer;
+pub mod engine;
 pub mod envelope;
 pub mod intrinsic;
 pub mod rlp;
 pub use admission::{Admission, Available};
 pub use buffer::Buffer;
+pub use engine::{ENGINE, Executed, TransactionRunner};
 pub use envelope::Envelope;
 use rlp::Range;
 component_registry!(pub TRANSACTIONS: [...rlp::READER,...buffer::BUFFERS,...envelope::ENVELOPES,

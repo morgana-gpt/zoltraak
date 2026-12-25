@@ -1,45 +1,13 @@
 #[path = "../../common/evm.rs"]
 mod checks;
-use alloy_rlp::{Header, encode};
+#[path = "../../common/envelope.rs"]
+mod envelope;
+use alloy_rlp::encode;
+use envelope::*;
 use evm::Coordinator;
 use k256::ecdsa::SigningKey;
 use rcs::{Statement, dsl::build::BuiltProgram};
 use sha3::{Digest, Keccak256};
-
-fn list(items: &[Vec<u8>]) -> Vec<u8> {
-    let payload = items.concat();
-    let mut out = vec![];
-    Header {
-        list: true,
-        payload_length: payload.len(),
-    }
-    .encode(&mut out);
-    out.extend(payload);
-    out
-}
-
-fn scalar(bytes: &[u8]) -> Vec<u8> {
-    let first = bytes.iter().position(|&x| x != 0).unwrap_or(bytes.len());
-    encode(&bytes[first..])
-}
-
-fn word(n: u64) -> [u64; 4] {
-    [n, 0, 0, 0]
-}
-
-fn number(bytes: &[u8]) -> [u64; 4] {
-    let mut raw = [0; 32];
-    raw[32 - bytes.len()..].copy_from_slice(bytes);
-    std::array::from_fn(|i| u64::from_be_bytes(raw[24 - 8 * i..][..8].try_into().unwrap()))
-}
-
-fn typed(kind: u8, fields: &[Vec<u8>]) -> Vec<u8> {
-    let mut bytes = list(fields);
-    if kind != 0 {
-        bytes.insert(0, kind);
-    }
-    bytes
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Case {

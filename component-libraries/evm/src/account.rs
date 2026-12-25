@@ -101,6 +101,27 @@ impl<C: Config> Context<'_, '_, C> {
         }
     }
 
+    /// Credit the current balance, materializing an absent account only
+    /// for a nonzero payment. Consecutive payments may alias.
+    pub fn credit(&mut self, address: Wire, amount: Wire) {
+        let empty = is_zero(self.b, width(amount, 256));
+        if self.b.branch(empty) {
+            return;
+        }
+        let to = self.account(address);
+        self.credit_balance(to, amount);
+    }
+
+    fn credit_balance(&mut self, to: Account, amount: Wire) {
+        let total = checked_add(self.b, to.balance, amount);
+        self.update(to.address, 2, total);
+        let present = self.b.constant(1, &[1]);
+        self.update(to.address, 0, present);
+        let empty = empty_code_hash(self.b);
+        let hash = select(self.b, to.present, to.code_hash, empty);
+        self.update(to.address, 3, hash);
+    }
+
     /// Transfer a nonzero balance between distinct addresses. For CALL,
     /// suspend the parent first so a child failure unwinds the transfer.
     pub fn transfer_call_value(&mut self, from: Wire, to: Account, value: Wire) {
@@ -112,14 +133,8 @@ impl<C: Config> Context<'_, '_, C> {
         equal(b, empty, clear);
         let balance = self.field(from, 2);
         let left = checked_sub(self.b, balance, value);
-        let total = checked_add(self.b, to.balance, value);
         self.update(from, 2, left);
-        self.update(to.address, 2, total);
-        let present = self.b.constant(1, &[1]);
-        self.update(to.address, 0, present);
-        let empty = empty_code_hash(self.b);
-        let hash = select(self.b, to.present, to.code_hash, empty);
-        self.update(to.address, 3, hash);
+        self.credit_balance(to, value);
     }
 
     /// Apply SELFDESTRUCT in a writable frame. The caller checks static

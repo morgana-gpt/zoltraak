@@ -125,12 +125,17 @@ fn roots(b: &mut Builder<impl CallConvention>, storage: Wire, owner: Wire) -> [W
 /// Call exactly once at block end. Both state roots are EVM integers
 /// supplied by the block statement. Seed WG1 with Proof::seed before execution.
 pub fn authenticate(b: &mut Builder<impl CallConvention>, before: Wire, after: Wire) {
+    for (actual, expected) in state_roots(b).into_iter().zip([before, after]) {
+        equal(b, actual, expected);
+    }
+}
+
+/// Consume the paired walk once and return both authenticated roots as
+/// EVM integers, for inclusion in a block statement or header.
+pub fn state_roots(b: &mut Builder<impl CallConvention>) -> [Wire; 2] {
     let scope = zero(b, 2);
     let owner = zero(b, 160);
-    for (actual, expected) in roots(b, scope, owner).into_iter().zip([before, after]) {
-        let digest = b.apply(crate::bytes::swap_bytes, actual);
-        equal(b, digest, expected);
-    }
+    roots(b, scope, owner).map(|actual| b.apply(crate::bytes::swap_bytes, actual))
 }
 
 fn top(b: &mut Builder<impl Config>, key: Wire, depth: Wire) -> Wire {

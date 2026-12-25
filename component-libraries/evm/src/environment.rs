@@ -169,6 +169,26 @@ impl TxEnvironment {
 }
 
 impl<C: Config> Context<'_, '_, C> {
+    // Metadata for the outer transaction is immutable during execution.
+    // Its scalar keys are disjoint from the environment opcodes and blobs.
+    pub(crate) fn publish_meta(&mut self, word: Wire) {
+        let owner = tx_owner(self.b, self.hot.transaction());
+        let key = scalar(self.b, 0);
+        publish(self.b, owner, key, word);
+    }
+
+    pub(crate) fn read_meta(&mut self) -> Wire {
+        let key = scalar(self.b, 0);
+        self.env_word(self.hot.transaction(), key)
+    }
+
+    pub(crate) fn close_meta(&mut self) -> Wire {
+        let owner = tx_owner(self.b, self.hot.transaction());
+        let key = scalar(self.b, 0);
+        let table = domain(self.b);
+        close_history(self.b, table, owner, key)
+    }
+
     fn env_word(&mut self, tx: Wire, index: Wire) -> Wire {
         let domain = domain(self.b);
         let owner = self.b.apply(zero_ext_high, (width(tx, 24), 160));

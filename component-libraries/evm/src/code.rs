@@ -233,6 +233,21 @@ impl<C: CallConvention> Context<'_, '_, C> {
         )
     }
 
+    /// Root deployment reads init code directly from the signed envelope.
+    pub(crate) fn load_init(&mut self, data: crate::transaction::rlp::Range) -> SealedImage {
+        let len = data.len(self.b);
+        let offset = crate::account::narrow(self.b, data.start, 26);
+        let source = self.b.apply(join, (data.image, data.end));
+        let unused = [zero(self.b, 64), zero(self.b, 59)];
+        let progress = Progress::new(self.b);
+        self.load_stream(
+            progress,
+            len,
+            [source, unused[0], unused[1], offset],
+            id!(init_step),
+        )
+    }
+
     fn load_stream(
         &mut self,
         p: Progress,
@@ -279,27 +294,56 @@ fn progress(b: &Builder<impl Config>) -> Progress {
 
 #[component(wtns_inputs=LOAD)]
 pub fn advice_step(b: &mut Builder) {
-    load_step(b, false);
+    load_step(b, Source::Advice);
 }
 
 #[component(wtns_inputs=LOAD)]
 pub fn memory_step(b: &mut Builder) {
-    load_step(b, true);
+    load_step(b, Source::Memory);
 }
 
-fn load_step(b: &mut Builder<impl CallConvention>, memory: bool) {
+#[component(wtns_inputs=LOAD)]
+pub fn init_step(b: &mut Builder) {
+    load_step(b, Source::Transaction);
+}
+
+enum Source {
+    Advice,
+    Memory,
+    Transaction,
+}
+
+fn load_step(b: &mut Builder<impl CallConvention>, source: Source) {
     let mut p = progress(b);
     let [len, left, loc, regs, frame, start] = std::array::from_fn(|i| b.wtns_input(5 + i));
     let (n, rest) = keccak::take_word(b, left);
     let mut call = Clocked::receive(b);
-    let (chunk, next) = if memory {
-        let chunk = keccak::read_paid(&mut call, [loc, regs, frame], start, n);
-        let size = call.b.apply(zero_ext_high, (n, 26));
-        (chunk, checked_add(call.b, start, size))
+    let chunk = match source {
+        Source::Memory => keccak::read_paid(&mut call, [loc, regs, frame], start, n),
+        Source::Transaction => {
+            let (image, end) = call.b.apply(split, (loc, 32));
+            let pos = call.b.apply(zero_ext_high, (start, 32));
+            let [raw] = call.call_clocked(
+                id!(crate::transaction::rlp::window),
+                &[image, pos, end],
+                [264],
+            );
+            let raw = call.b.apply(split, (raw, 256)).0;
+            let keep = keccak::mask(call.b, n);
+            let word = call.b.and(raw, keep);
+            Chunk { word, len: n }
+        }
+        Source::Advice => {
+            let [word] = history::source_word::apply(call.b, [p.id, p.count]);
+            let word = call.b.to_wtns(word);
+            Chunk::checked(call.b, word, n)
+        }
+    };
+    let next = if matches!(source, Source::Advice) {
+        start
     } else {
-        let [word] = history::source_word::apply(call.b, [p.id, p.count]);
-        let word = call.b.to_wtns(word);
-        (Chunk::checked(call.b, word, n), start)
+        let size = call.b.apply(zero_ext_high, (n, 26));
+        checked_add(call.b, start, size)
     };
     let tick = call.fresh_tick();
     p.append(call.b, tick, chunk);

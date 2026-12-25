@@ -58,6 +58,10 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
     /// Resolve a paid destination once. Return None only if the additional
     /// delegated access is unaffordable. The original account stays unchanged.
     pub fn resolve_call_code(&mut self, destination: Account) -> Option<Execution> {
+        self.resolve_code(destination, true)
+    }
+
+    pub(crate) fn resolve_code(&mut self, destination: Account, charge: bool) -> Option<Execution> {
         let (direct, handler) = Precompile::dispatch(self.b, destination.address);
         if self.b.branch(direct) {
             return Some(Execution::Precompile(handler));
@@ -71,8 +75,13 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
         if !self.b.branch(is_delegated) {
             return Some(Execution::Bytecode(image.id));
         }
-        if !self.charge_access(target) {
-            return None;
+        if charge {
+            if !self.charge_access(target) {
+                return None;
+            }
+        } else {
+            // A transaction warms the delegation target without a CALL charge.
+            self.touch_account(target);
         }
         let (precompile, _) = Precompile::dispatch(self.b, target);
         if self.b.branch(precompile) {
