@@ -8,7 +8,7 @@ use crate::{
     opcode,
 };
 use rcs::dsl::build::{
-    Builder, Config, Dag, component_registry,
+    Builder, Config, Dag, U, advice, component_registry,
     helpers::{broadcast, checked_add, overflowing_sub},
     primitives::{shift_up, split, zero_ext_high},
 };
@@ -41,10 +41,40 @@ fn charge(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> bool {
     ctx.try_charge(fee)
 }
 
-// Run common guards before specializing a multi-ID body. A fault needs only
-// the family's membership constraint, with no per-opcode relation.
-fn ready(ctx: &mut Context<impl OpcodeRunner>, required: u16, gas: u32) -> bool {
-    !ctx.stack_underflow(required) && charge(ctx, gas)
+#[doc(hidden)]
+#[advice(pure)]
+pub fn empty<const N: usize>(x: U<N>) -> U<1> {
+    U::<1>::from_words([u64::from(x.words().as_ref().iter().all(|&w| w == 0))])
+}
+
+// A fault proves that height (one operand) or height >> 1 (two) is zero.
+// The hint itself never enters the witness.
+fn underflow(b: &mut Builder<impl Config>, height: Wire, required: usize) -> bool {
+    let high = match required {
+        1 => height,
+        2 => b.apply(split, (height, 1)).1,
+        _ => unreachable!("expected one or two operands"),
+    };
+    let [short] = empty::apply(b, [high]);
+    if !b.decide(short) {
+        return false;
+    }
+    let clear = zero(b, high.bits());
+    equal(b, high, clear);
+    true
+}
+
+// Keep the checked pops here. Each proves its own decrement, so a false
+// underflow hint cannot authorize a successful instruction. A gas fault
+// suffices independently, even if both checks would fail.
+fn operands<const N: usize>(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> Option<[Wire; N]> {
+    if underflow(ctx.b, ctx.hot().height(), N) {
+        return None;
+    }
+    if gas != 0 && !charge(ctx, gas) {
+        return None;
+    }
+    Some(std::array::from_fn(|_| ctx.pop()))
 }
 
 fn full(ctx: &mut Context<impl Config>) -> Wire {
@@ -95,10 +125,9 @@ pub fn jumpdest(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn pop(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 1, 2) {
+    if operands::<1>(&mut ctx, 2).is_none() {
         return ctx.exit(Outcome::Fault);
     }
-    ctx.pop();
     ctx.next()
 }
 
@@ -183,10 +212,9 @@ pub fn read(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn calldata_load(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 1, 3) {
+    let Some([offset]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let offset = ctx.pop();
+    };
     let word = ctx.calldata().load_padded(offset);
     ctx.push(word);
     ctx.next()
@@ -194,10 +222,9 @@ pub fn calldata_load(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn mload(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 1, 3) {
+    let Some([offset]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let offset = ctx.pop();
+    };
     let Some(word) = ctx.try_mload(offset) else {
         return ctx.exit(Outcome::Fault);
     };
@@ -207,11 +234,9 @@ pub fn mload(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn store(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 2, 3) {
+    let Some([offset, value]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let offset = ctx.pop();
-    let value = ctx.pop();
+    };
     let byte = ctx.b.apply(broadcast, (ctx.hot().opcode(), 0, 1));
     let ok = if ctx.b.branch(byte) {
         ctx.try_mstore8(offset, value)
@@ -226,10 +251,9 @@ pub fn store(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn tload(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 1, 100) {
+    let Some([key]) = operands(&mut ctx, 100) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let key = ctx.pop();
+    };
     let slot = Table::Transient.at(ctx.frame_info().account, key);
     let value = ctx.get(slot);
     ctx.push(value);
@@ -238,11 +262,12 @@ pub fn tload(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn tstore(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 2, 100) || ctx.b.branch(ctx.hot().read_only()) {
+    if ctx.b.branch(ctx.hot().read_only()) {
         return ctx.exit(Outcome::Fault);
     }
-    let key = ctx.pop();
-    let value = ctx.pop();
+    let Some([key, value]) = operands(&mut ctx, 100) else {
+        return ctx.exit(Outcome::Fault);
+    };
     let slot = Table::Transient.at(ctx.frame_info().account, key);
     ctx.set(slot, value);
     ctx.next()
@@ -250,15 +275,64 @@ pub fn tstore(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn finish(mut ctx: Context) -> Handoff {
-    if ctx.stack_underflow(2) {
+    let Some([offset, size]) = operands(&mut ctx, 0) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let offset = ctx.pop();
-    let size = ctx.pop();
+    };
     let revert = ctx.b.apply(broadcast, (ctx.hot().opcode(), 3, 1));
     if ctx.b.branch(revert) {
         ctx.revert(offset, size)
     } else {
         ctx.return_bytes(offset, size)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rcs::dsl::build::{AffineDefinition, component};
+
+    #[component(unconstr_inputs = [11, 11])]
+    fn faults(b: &mut Builder) {
+        for i in 0..2 {
+            let height = b.to_wtns(b.unconstr_input(i));
+            underflow(b, height, i + 1);
+        }
+    }
+
+    #[test]
+    fn underflow_requires_evidence_even_with_a_dishonest_hint() {
+        // Force both fault paths regardless of the hints. Only the two
+        // incoming heights may be assigned by the prover.
+        let c = component_registry!(faults)
+            .target(faults::ID)
+            .preview(&(), &[true, true])
+            .unwrap();
+        let heights: Vec<_> = c.witnesses().collect();
+        assert_eq!(heights.len(), 2);
+        let AffineDefinition::Binary(d) = c.definitions()[0].as_ref() else {
+            unreachable!()
+        };
+        d.extract(|args| {
+            let x = U::<11>::from_words([args[0][0]]);
+            let (lo, hi) = split::native::<11, 1, 10>(x);
+            vec![lo.words().to_vec(), hi.words().to_vec()]
+        })
+        .unwrap();
+        for h in 0..2048 {
+            let hints = [
+                empty(U::<11>::from_words([h])),
+                empty(U::<10>::from_words([h >> 1])),
+            ];
+            for (i, height) in heights.iter().enumerate() {
+                let mut w = vec![0; c.witness.stride_words];
+                for bit in 0..11 {
+                    let pos = c.witness.bit_offset(height.location, bit);
+                    w[pos / 64] |= ((h >> bit) & 1) << (pos % 64);
+                }
+                let short = h < i as u64 + 1;
+                assert_eq!(hints[i].bit(0), short);
+                assert_eq!(c.satisfies(&w), short, "height {h}, operand {}", i + 1);
+            }
+        }
     }
 }

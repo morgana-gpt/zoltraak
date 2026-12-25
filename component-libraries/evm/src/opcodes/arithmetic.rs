@@ -1,4 +1,4 @@
-use super::{instruction, ready, stack_word, word};
+use super::{instruction, operands, stack_word, word};
 use crate::{Context, Handoff, Outcome, Stack, opcode};
 
 pub const BINARY: &[u8] = &[
@@ -7,12 +7,10 @@ pub const BINARY: &[u8] = &[
 
 #[opcode]
 pub fn binary(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 2, 3) {
+    let Some([x, y]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
-    }
+    };
     let op = instruction(&mut ctx, BINARY);
-    let x = ctx.pop();
-    let y = ctx.pop();
     let result = word::binary(ctx.b, op, x, y);
     ctx.push(result);
     ctx.next()
@@ -20,11 +18,10 @@ pub fn binary(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn unary(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 1, 3) {
+    let Some([x]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
-    }
+    };
     let op = instruction(&mut ctx, &[0x15, 0x19]);
-    let x = ctx.pop();
     let result = word::unary(ctx.b, op, x);
     ctx.push(result);
     ctx.next()
@@ -32,11 +29,9 @@ pub fn unary(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn signextend(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 2, 5) {
+    let Some([index, value]) = operands(&mut ctx, 5) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let index = ctx.pop();
-    let value = ctx.pop();
+    };
     let result = word::signextend(ctx.b, index, value);
     ctx.push(result);
     ctx.next()
@@ -44,10 +39,9 @@ pub fn signextend(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn clz(mut ctx: Context) -> Handoff {
-    if !ready(&mut ctx, 1, 5) {
+    let Some([x]) = operands(&mut ctx, 5) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let x = ctx.pop();
+    };
     let (count, _) = word::leading_zeros_and_exp_cost(ctx.b, x);
     let result = stack_word(ctx.b, count);
     ctx.push(result);
