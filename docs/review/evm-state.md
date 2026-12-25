@@ -1,0 +1,119 @@
+# Paired state trie walker
+
+Use one call tree for the union of all paths opened during the block.
+Each visit covers **one logical prefix on both sides of the update**.
+Repeated reads and reverted writes to a slot all end at the same terminal.
+
+## Using the walker
+
+1. Prepare a [structured proof](../../component-libraries/evm/src/trie/proof.rs)
+   for the accounts and slots the execution will use. Include missing keys.
+   A full node can run a trace first to discover the set. Supply the siblings
+   needed when deletion changes the shape of the trie. Converting raw RPC
+   proofs into this structure is outside this prototype.
+2. Call `proof.seed(&mut coordinator)` before WG1 starts. This loads the
+   untrusted initial words and queues the tree. Run execution with the usual
+   [journaled storage](../../component-libraries/evm/src/storage.rs).
+3. Register `evm::trie::TRIE`, `evm::keccak::HASHING` and the custom Keccak
+   port. After settlement call [`trie::authenticate(b, before, after)`](../../component-libraries/evm/src/trie/mod.rs#L125)
+   once. Bind both 256-bit roots to the block statement as EVM integers.
+   The [example entry](../../examples/evm_code/program/src/lib.rs) receives
+   them as authenticated call arguments.
+
+The walker owns both ends of every persistent slot history in this mode.
+Keep `Catalog::open` and manual slot closure for programs that supply their
+own boundaries. Combining them for the same keys would duplicate openings.
+
+`Table::Account` indices 0, 1, 2, 3 hold presence, nonce, balance and code
+hash. Absent accounts have zeroes for all four and an empty storage root.
+The nested storage walk supplies the two storage roots. Zero storage means
+absence. Runtime image IDs, warmth and transient storage remain separate.
+Execution owns account lifecycle rules and any required resets.
+
+## Worked example
+
+The execution deletes slot A, reads slot C as zero, and leaves B untouched.
+The test uses slots 0, 93 and 108 for A, B and C. Their hashed keys begin
+with 29, 26 and 2b respectively. The dots stand for the remaining nibbles.
+
+```text
+block(pre_state_root, post_state_root)
+└─ walk accounts
+   └─ account X
+      └─ walk storage(X), before_root, after_root
+         └─ split at 2
+            ├─ 29…   A   7 → absent       match slot history
+            ├─ 26…   B   9 → 9            reveal surviving sibling
+            └─ 2b…   C   absent → absent  match slot history
+
+before   extension(2) → branch(6: leaf(…, 9), 9: leaf(…, 7))
+after    leaf(26…, 9)
+```
+
+The diagram omits 13 empty children. Only the old side has a physical branch.
+At B, the old leaf encodes the suffix starting at nibble 2. The new leaf
+encodes the whole key starting at nibble 0. B has to expose the same path
+and value in both encodings. It needs no slot history. This is the
+[remaining sibling case](https://github.com/ethereum/go-ethereum/blob/master/trie/trie.go#L623-L665).
+Reversing A's change gives insertion.
+
+## Recursive calls
+
+[`Visit::call`](../../component-libraries/evm/src/trie/mod.rs) sends the tree
+kind, storage owner, logical depth, right-aligned prefix and two physical
+start depths through `call_sync`. Ordered advice selects among a fixed set
+of handlers. The call returns two pairs of bytes and length. Length zero
+means empty, 1 through 31 means embedded RLP, and 32 means a digest.
+References are in serialized order with the first byte low.
+
+At each [split](../../component-libraries/evm/src/trie/mod.rs#L171), prove
+the new prefix extends the caller's and make one child call for each digit.
+Using a fixed fanout keeps this runnable without DAG lowering. Each side
+independently checks the number of occupied children.
+
+| Occupied | Reduction |
+| --- | --- |
+| 0 | Return empty. |
+| 1 | Keep the incoming start depth. Forward the sole child's result. |
+| 2–16 | Start child encodings after the split digit. Build a branch in digit order and add an extension for any pending prefix. |
+
+An opaque child can be reused only when both references agree **and both
+starts equal the child's depth**. If a side skipped this split, equality of
+two hashes alone would let advice pretend the subtree belongs to an
+arbitrary digit. Open enough of its head to verify the pending path.
+Empty sides use canonical zero lanes. For nonempty sides require
+`0 <= start <= depth <= 64`.
+
+For example, suppose both roots contain only `abf… → 9`. A false proof of
+absence could forward that entire root to digit 7 and claim f was empty.
+The reference in the 7 call still starts at 0, while the call has depth 3.
+Opening the leaf exposes the mismatch between `ab7` and `abf`.
+
+A kept inline child must have the exact RLP list header for its length.
+This preserves field boundaries even for opaque siblings. The
+[encoder](../../component-libraries/evm/src/trie/rlp.rs) constructs canonical
+[paths, references and payloads](https://ethereum.org/en/developers/docs/data-structures-and-encoding/patricia-merkle-trie/)
+from wire values. Hash the root even if short. The empty root is Keccak
+of the single byte `0x80`.
+
+## Why a missing read needs a terminal
+
+A touched key must hash to a path under its caller's prefix. In the example
+C forces a visit at digit b. Its value contributes an empty reference to
+both sides. B proves it belongs under 6 even after compression. Hiding C
+would leave its slot history unmatched. An untouched sibling can prove its
+unchanged value, but cannot supply a slot history.
+
+The block issues the only account root call. Each split strictly increases
+depth up to 64. Only account terminals can start a storage walk. Distinct
+digits give disjoint key ranges, and the direction of calls prevents
+disconnected cycles.
+
+The [generated witness test](../../examples/evm_code/tests/state/mod.rs) models
+the execution boundary with a read and a write, then checks both roots,
+local constraints, Keccak permutations and global tuple matching.
+
+```sh
+cargo xtask codegen evm_code
+cargo test --locked --manifest-path examples/evm_code/Cargo.toml
+```

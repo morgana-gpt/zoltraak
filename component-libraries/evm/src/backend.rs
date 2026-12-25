@@ -105,6 +105,7 @@ pub(crate) struct Frame {
 /// History boundaries reclaim the logical cells at the end of a transaction.
 #[derive(Default)]
 pub struct Coordinator {
+    pub(crate) trie: Vec<crate::trie::Proof>,
     pub(crate) tx: u32,
     pub(crate) levels: Vec<Level>,
     pub(crate) frames: Vec<Frame>,

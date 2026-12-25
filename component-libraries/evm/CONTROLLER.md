@@ -9,6 +9,9 @@ The [EVM call protocol](src/calls.rs) suspends and restores an EVM frame,
 including its gas, stack, byte views and continuation. One EVM frame can
 span many component dispatches.
 
+For trie-backed persistent histories, use the [paired state walker](../../docs/review/evm-state.md)
+in place of the manual slot openings and closures in the example below.
+
 ## Building a program
 
 1. Register `evm::RESOURCES` alongside the program components. Use `Evm`

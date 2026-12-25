@@ -19,6 +19,7 @@ mod memory;
 mod opcode;
 pub mod opcodes;
 mod storage;
+pub mod trie;
 
 // Generated code invokes the advice adapters by their module paths.
 #[doc(hidden)]

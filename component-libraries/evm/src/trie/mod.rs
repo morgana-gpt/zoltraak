@@ -1,0 +1,382 @@
+//! Authenticate both block roots with one synchronous call tree. The
+//! controller's persistent histories terminate here, after all reverts.
+use crate::{Boundary, Table, Wire, bytes::is_zero, channels::*, keccak::Chunk};
+use rcs::dsl::build::{
+    Builder, CallConvention, Config, U, advice, component, component_registry, helpers::*, id,
+    primitives::*,
+};
+pub mod proof;
+mod rlp;
+pub use proof::{Account, Proof};
+use rlp::*;
+
+component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward]);
+
+fn resize(b: &mut Builder<impl Config>, x: Wire, n: usize) -> Wire {
+    if x.bits() > n {
+        b.apply(split, (x, n)).0
+    } else if x.bits() < n {
+        b.apply(zero_ext_high, (x, n))
+    } else {
+        x
+    }
+}
+fn eq(b: &mut Builder<impl Config>, x: Wire, y: Wire) -> Wire {
+    let diff = b.apply(xor, (x, y));
+    is_zero(b, diff)
+}
+
+#[derive(Clone, Copy)]
+struct Ref {
+    bytes: Wire,
+    len: Wire,
+}
+
+impl Ref {
+    fn present(self, b: &mut Builder<impl Config>, present: Wire) -> Self {
+        let mut mask = |x: Wire| {
+            let clear = zero(b, x.bits());
+            select(b, present, x, clear)
+        };
+        Self {
+            bytes: mask(self.bytes),
+            len: mask(self.len),
+        }
+    }
+    fn root(self, b: &mut Builder<impl Config>) -> Wire {
+        let empty = is_zero(b, self.len);
+        let digest = num(b, 32);
+        let clear = num(b, 0);
+        let expected = select(b, empty, clear, digest);
+        equal(b, self.len, expected);
+        // Keccak of the single RLP byte 0x80, in serialized order.
+        let nil = b.constant(
+            256,
+            &[
+                0xa655cc1b171fe856,
+                0x6ef8c092e64583ff,
+                0xc0ad6c991be0485b,
+                0x21b463e3b52f6201,
+            ],
+        );
+        select(b, empty, nil, self.bytes)
+    }
+}
+
+const VISIT: [usize; 6] = [1, 160, 7, 256, 7, 7];
+struct Visit {
+    storage: Wire,
+    owner: Wire,
+    depth: Wire,
+    prefix: Wire,
+    start: [Wire; 2],
+}
+
+impl Visit {
+    fn receive(b: &Builder<impl Config>) -> Self {
+        let [storage, owner, depth, prefix, x, y] = std::array::from_fn(|i| b.wtns_input(i));
+        Self {
+            storage,
+            owner,
+            depth,
+            prefix,
+            start: [x, y],
+        }
+    }
+
+    // All targets have the same signature. Advice can choose only a checked
+    // terminal or a strictly deeper split. Both returned refs are bound.
+    fn call(&self, b: &mut Builder<impl CallConvention>) -> [Ref; 2] {
+        let [kind] = proof::kind::apply(b, []);
+        let kind = b.to_wtns(kind);
+        let [lo, mid, hi] = std::array::from_fn(|i| b.apply(broadcast, (kind, i, 1)));
+        let a = select(b, lo, id!(storage), id!(keep));
+        let c = select(b, lo, id!(sibling), id!(account));
+        let terminal = select(b, mid, c, a);
+        let target = select(b, hi, id!(fork), terminal);
+        let [x, y] = self.start;
+        let args = [self.storage, self.owner, self.depth, self.prefix, x, y];
+        let [a, n, c, m] = b.call_sync(target, &args, [256, 16, 256, 16]);
+        [Ref { bytes: a, len: n }, Ref { bytes: c, len: m }]
+    }
+
+    fn check(&self, b: &mut Builder<impl Config>, key: Wire) {
+        let prefix = top(b, key, self.depth);
+        equal(b, self.prefix, prefix)
+    }
+}
+
+fn roots(b: &mut Builder<impl CallConvention>, storage: Wire, owner: Wire) -> [Wire; 2] {
+    let depth = zero(b, 7);
+    let prefix = zero(b, 256);
+    Visit {
+        storage,
+        owner,
+        depth,
+        prefix,
+        start: [depth; 2],
+    }
+    .call(b)
+    .map(|x| x.root(b))
+}
+
+/// Call exactly once at block end. Both state roots are EVM integers
+/// supplied by the block statement. Seed WG1 with Proof::seed before execution.
+pub fn authenticate(b: &mut Builder<impl CallConvention>, before: Wire, after: Wire) {
+    let scope = zero(b, 1);
+    let owner = zero(b, 160);
+    for (actual, expected) in roots(b, scope, owner).into_iter().zip([before, after]) {
+        let digest = b.apply(crate::bytes::swap_bytes, actual);
+        equal(b, digest, expected);
+    }
+}
+
+fn top(b: &mut Builder<impl Config>, key: Wire, depth: Wire) -> Wire {
+    let max = b.constant(7, &[64]);
+    let n = checked_sub(b, max, depth);
+    let bits = b.apply(zero_ext_low, (n, 9));
+    shr(b, key, bits)
+}
+fn reply(b: &mut Builder<impl Config>, [x, y]: [Ref; 2]) {
+    b.wtns_return([x.bytes, x.len, y.bytes, y.len]);
+}
+
+// Any nonempty unopened reference must already be at its physical
+// position on BOTH sides. Otherwise it could conceal an absent-key query.
+#[component(wtns_inputs=VISIT)]
+pub fn keep(b: &mut Builder) {
+    let v = Visit::receive(b);
+    let [len, bytes] = proof::kept::apply(b, []).map(|x| b.to_wtns(x));
+    Chunk::checked(b, bytes, len);
+    let empty = is_zero(b, len);
+    // An embedded child must occupy exactly one RLP list. Otherwise
+    // advice could shift the positions of subsequent branch entries.
+    let tag = resize(b, bytes, 8);
+    let bias = b.constant(8, &[0xbf]);
+    let size = resize(b, len, 8);
+    let header = checked_add(b, bias, size);
+    let digest = b.apply(broadcast, (len, 5, 1));
+    let exempt = b.apply(xor, (digest, empty));
+    let checked = select(b, exempt, tag, header);
+    equal(b, checked, tag);
+    for start in v.start {
+        let depth = select(b, empty, start, v.depth);
+        equal(b, depth, start);
+    }
+    let len = resize(b, len, 16);
+    reply(b, [Ref { bytes, len }; 2]);
+}
+
+#[component(wtns_inputs=VISIT)]
+pub fn fork(b: &mut Builder) {
+    let v = Visit::receive(b);
+    let [key, depth, x, y] = proof::fork::apply(b, [v.owner]).map(|x| b.to_wtns(x));
+    v.check(b, key);
+    at_most(b, v.depth, depth);
+    let next = bump(b, depth);
+    let limit = b.constant(7, &[64]);
+    at_most(b, next, limit);
+    let prefix = top(b, key, depth);
+    let base = b.apply(shift_up, (prefix, 4));
+    let real = [x, y];
+    let start = std::array::from_fn(|i| select(b, real[i], next, v.start[i]));
+    let mut args = [
+        vec![prefix, depth, v.start[0]],
+        vec![prefix, depth, v.start[1]],
+    ];
+    for i in 0..16 {
+        let digit = b.constant(256, &[i, 0, 0, 0]);
+        let prefix = b.apply(xor, (base, digit));
+        let visit = Visit {
+            depth: next,
+            prefix,
+            start,
+            ..v
+        };
+        for (side, child) in visit.call(b).into_iter().enumerate() {
+            args[side].extend([child.bytes, child.len]);
+        }
+    }
+    let results = std::array::from_fn(|i| {
+        let target = select(b, real[i], id!(branch), id!(forward));
+        let [bytes, len] = b.call_sync(target, &args[i], [256, 16]);
+        Ref { bytes, len }
+    });
+    reply(b, results)
+}
+
+const MERGE: [usize; 35] = {
+    let mut args = [256; 35];
+    args[1] = 7;
+    args[2] = 7;
+    let mut i = 4;
+    while i < 35 {
+        args[i] = 16;
+        i += 2;
+    }
+    args
+};
+
+fn children(b: &mut Builder<impl Config>, real: bool) -> [Ref; 16] {
+    let mut count = zero(b, 5);
+    let children = std::array::from_fn(|i| {
+        let child = Ref {
+            bytes: b.wtns_input(3 + i * 2),
+            len: b.wtns_input(4 + i * 2),
+        };
+        let empty = is_zero(b, child.len);
+        let occupied = b.apply(not, empty);
+        let n = resize(b, occupied, 5);
+        count = checked_add(b, count, n);
+        child
+    });
+    let two = b.constant(5, &[2]);
+    let (_, few) = overflowing_sub(b, count, two);
+    let expected = b.constant(1, &[(!real) as u64]);
+    equal(b, few, expected);
+    children
+}
+
+#[component(wtns_inputs=MERGE)]
+pub fn forward(b: &mut Builder) {
+    // Empty refs are all zero. XOR keeps the sole surviving child.
+    let out = children(b, false)
+        .into_iter()
+        .reduce(|x, y| Ref {
+            bytes: b.apply(xor, (x.bytes, y.bytes)),
+            len: b.apply(xor, (x.len, y.len)),
+        })
+        .unwrap();
+    b.wtns_return([out.bytes, out.len]);
+}
+
+#[component(wtns_inputs=MERGE)]
+pub fn branch(b: &mut Builder) {
+    let [key, depth, start] = std::array::from_fn(|i| b.wtns_input(i));
+    let fields = children(b, true).map(|x| child_field(b, x));
+    let mut items = fields.to_vec();
+    items.push(Bytes(b.constant(8, &[128]), num(b, 1)));
+    let at_root = is_zero(b, depth);
+    let branch = node(b, &items, at_root);
+    let n = checked_sub(b, depth, start);
+    let path = compact(b, key, n, false);
+    let child = child_field(b, branch);
+    let root = is_zero(b, start);
+    let ext = node(b, &[path, child], root);
+    let direct = is_zero(b, n);
+    let bytes = select(b, direct, branch.bytes, ext.bytes);
+    let len = select(b, direct, branch.len, ext.len);
+    b.wtns_return([bytes, len]);
+}
+
+fn leaf(b: &mut Builder<impl CallConvention>, path: Wire, start: Wire, payload: Bytes) -> Ref {
+    let depth = b.constant(7, &[64]);
+    let remaining = checked_sub(b, depth, start);
+    let key = compact(b, path, remaining, true);
+    let value = encode(b, payload, false);
+    let root = is_zero(b, start);
+    node(b, &[key, value], root)
+}
+
+#[component(wtns_inputs=VISIT)]
+pub fn sibling(b: &mut Builder) {
+    let v = Visit::receive(b);
+    let [key, value, n] = proof::sibling::apply(b, []).map(|x| b.to_wtns(x));
+    v.check(b, key);
+    let limit = b.constant(8, &[128]);
+    let nil = zero(b, 8);
+    before(b, nil, n);
+    at_most(b, n, limit);
+    let bits = b.apply(zero_ext_low, (n, 11));
+    let unused = shr(b, value, bits);
+    let clear = zero(b, 1024);
+    equal(b, unused, clear);
+    let data = Bytes(value, resize(b, n, 16));
+    let sides = v.start.map(|start| leaf(b, key, start, data));
+    reply(b, sides)
+}
+
+// Only the authenticated terminal emits time zero. The clocked reads,
+// writes and rollback rows must form a single chain ending at close_slot.
+fn history(
+    b: &mut Builder<impl Config>,
+    table: Table,
+    owner: Wire,
+    index: Wire,
+    old: Wire,
+) -> Wire {
+    let domain = table.persistent_domain(b);
+    let time = zero(b, 64);
+    Channel::Slot.send(b, &[domain, owner, index, time, old]);
+    b.close_slot(table.at(owner, index))
+}
+
+#[component(wtns_inputs=VISIT)]
+pub fn storage(b: &mut Builder) {
+    let v = Visit::receive(b);
+    require(b, v.storage);
+    let [slot, old] = proof::slot::apply(b, []).map(|x| b.to_wtns(x));
+    let path = secure_key(b, slot);
+    v.check(b, path);
+    let new = history(b, Table::Storage, v.owner, slot, old);
+    let refs = std::array::from_fn(|i| {
+        let word = [old, new][i];
+        let empty = is_zero(b, word);
+        let present = b.apply(not, empty);
+        let scalar = integer(b, word);
+        leaf(b, path, v.start[i], scalar).present(b, present)
+    });
+    reply(b, refs);
+}
+
+#[component(wtns_inputs=VISIT)]
+pub fn account(b: &mut Builder) {
+    let v = Visit::receive(b);
+    let accounts = zero(b, 1);
+    equal(b, v.storage, accounts);
+    let [addr, exists, nonce, balance, code] = proof::account::apply(b, []).map(|x| b.to_wtns(x));
+    let path = secure_key(b, addr);
+    v.check(b, path);
+    let old = [exists, nonce, balance, code];
+    let new = std::array::from_fn(|i| {
+        let field = b.constant(256, &[i as u64, 0, 0, 0]);
+        history(b, Table::Account, addr, field, old[i])
+    });
+    let storage = b.constant(1, &[1]);
+    let hashes = roots(b, storage, addr);
+    let refs = std::array::from_fn(|i| {
+        let [exists, nonce, balance, code] = [old, new][i];
+        let present = resize(b, exists, 1);
+        let canonical = resize(b, present, 256);
+        equal(b, exists, canonical);
+        let high = b.apply(split, (nonce, 64)).1;
+        let clear = zero(b, 192);
+        equal(b, high, clear);
+        let none = zero(b, 256);
+        let empty = Ref {
+            bytes: none,
+            len: num(b, 0),
+        }
+        .root(b);
+        for (value, default) in [
+            (nonce, none),
+            (balance, none),
+            (code, none),
+            (hashes[i], empty),
+        ] {
+            let checked = select(b, present, value, default);
+            equal(b, checked, value);
+        }
+        let raw = b.apply(crate::bytes::swap_bytes, code);
+        let fields = [
+            integer(b, nonce),
+            integer(b, balance),
+            digest_field(b, hashes[i]),
+            digest_field(b, raw),
+        ];
+        let body = concat(b, &fields);
+        let payload = encode(b, body, true);
+        leaf(b, path, v.start[i], payload).present(b, present)
+    });
+    reply(b, refs)
+}

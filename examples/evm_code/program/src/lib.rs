@@ -4,6 +4,7 @@ use evm::{
     CodeLoader, CodeReader, Context, Coordinator, Evm, HOT_WIDTHS,
     code::{IMAGES, close_images},
     keccak::{HASHING, Keccak256},
+    trie::{self, TRIE},
 };
 use rcs::dsl::build::{
     custom::keccak,
@@ -115,13 +116,19 @@ pub fn charge(b: &mut Builder<Evm>) {
     b.unconstr_return([short, paid, expanded, extent, bal, offset]);
 }
 
+#[component(wtns_inputs = [256, 256])]
+pub fn state(b: &mut Builder<Evm>) {
+    trie::authenticate(b, b.wtns_input(0), b.wtns_input(1));
+    b.wtns_return([]);
+}
+
 pub struct Target;
 impl Program for Target {
     type Config = Evm;
     type State = Coordinator;
     type Inputs = [u64; 37];
     fn build() -> BuiltProgram {
-        component_registry!(advised,ram,image,image_inner,ram_code,manual,charge,...HASHING,...IMAGES, keccak = 300)
+        component_registry!(advised,ram,image,image_inner,ram_code,manual,charge,state,...HASHING,...IMAGES,...TRIE, keccak = 300)
             .target(advised::ID)
             .build(&Evm)
             .unwrap()

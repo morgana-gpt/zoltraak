@@ -2,6 +2,18 @@ use evm::{Coordinator, hints};
 use rcs::dsl::build::{BuiltProgram, Program, U, custom::keccak};
 use sha3::{Digest, Keccak256};
 
+mod state;
+
+// Debug builds of the generated WG1/WG2 kernels keep large byte buffers on the stack.
+fn generated(test: fn()) {
+    std::thread::Builder::new()
+        .stack_size(32 << 20)
+        .spawn(test)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
 fn program() -> BuiltProgram {
     let p = program::Target::build();
     p.install_extraction(&affine_kernels::extract().unwrap())
@@ -84,6 +96,10 @@ fn valid(p: &BuiltProgram, w: &writer::Witness) -> bool {
 
 #[test]
 fn exact_rate_and_unaligned_memory() {
+    generated(check_memory);
+}
+
+fn check_memory() {
     let p = program();
     for n in [0, 1, 31, 32, 33, 135, 136, 137, 272] {
         let mut bytes: Vec<u8> = (0..n).map(|i| (13 + 71 * i) as u8).collect();
@@ -281,6 +297,10 @@ fn hash_cost_exact_and_short_with_memory_expansion() {
 
 #[test]
 fn advice_must_have_the_declared_length_and_canonical_suffix() {
+    generated(check_advice);
+}
+
+fn check_advice() {
     let p = program();
     for (length, word) in [(0, 1), (1, 0x100), (289, 0)] {
         let mut args = [0; 37];
