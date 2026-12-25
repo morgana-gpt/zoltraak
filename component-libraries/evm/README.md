@@ -20,6 +20,8 @@ Use [the handoff checklist](OPCODES.md#handoff-checklist) before submitting an o
 See [code publication and fetch](CONTROLLER.md#code-loading-and-dispatch) and the
 [Keccak fixtures](../../examples/evm_code/tests/code.rs).
 See the [CALL and CREATE handlers](OPCODES.md#call-continuations) and the [precompile dispatch contract](CALL_HANDOFF.md#precompile-dispatch-contract).
+The [precompile guide](CONTROLLER.md#precompile-handlers) lists the available
+handlers and how to exercise them in a real child frame.
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};

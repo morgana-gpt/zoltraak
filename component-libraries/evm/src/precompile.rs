@@ -1,7 +1,41 @@
 //! Osaka's direct precompile addresses and runner-owned continuations.
 //! Individual handlers supply their own gas and output constraints.
-use crate::{Context, MemoryRange, OpcodeRunner, Wire, account::same, channels::*};
-use rcs::dsl::build::{Builder, Config, helpers::*, primitives::*};
+use crate::{
+    Context, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome, Ram, Wire,
+    account::{narrow, same},
+    channels::*,
+};
+use rcs::dsl::build::{Builder, Config, U, advice, component, helpers::*, primitives::*, scoped};
+
+pub mod blake2;
+pub mod digest;
+
+#[doc(hidden)]
+#[advice(pure)]
+pub fn add_word<const N: usize>(x: U<N>, y: U<N>) -> U<N> {
+    x + y
+}
+
+// Keep a hash round's output in a single word of witness. When only
+// wrapping sums are needed we can witness the sum instead of the carry
+// without extra rows. The low carry is zero and every other bit is the
+// preceding majority. The shift discards carry out of the highest bit.
+#[scoped]
+fn word_sum(b: &mut Builder, x: Wire, y: Wire) -> Wire {
+    let [value] = add_word::apply(b, [x, y]);
+    let result = b.to_wtns(value);
+    let parity = b.apply(xor, (x, y));
+    let carry = b.apply(xor, (result, parity));
+    let [a, d, c] = [x, y, carry].map(|v| b.apply(shift_up, (v, 1)));
+    assert_majority(b, a, d, c, carry);
+    result
+}
+
+// Rotation by a compile-time distance is an affine permutation.
+fn ror(b: &mut Builder<impl Config>, x: Wire, n: usize) -> Wire {
+    let (lo, hi) = b.apply(split, (x, n));
+    b.apply(join, (hi, lo))
+}
 
 macro_rules! addresses {
     ($($v:ident = $a:literal),+ $(,)?) => {
@@ -64,4 +98,47 @@ impl<C: Config> Context<'_, '_, C> {
         let base = zero(b, 26);
         self.paid_range(base, length)
     }
+}
+
+impl<C: OpcodeRunner> Context<'_, '_, C> {
+    fn finish_words<const N: usize>(mut self, words: [Wire; N]) {
+        let len = self.b.constant(26, &[(32 * N) as u64]);
+        let output = self.precompile_output(len);
+        for (i, v) in words.into_iter().enumerate() {
+            let index = self.b.constant(21, &[i as u64]);
+            self.store(index, v);
+        }
+        C::exit(self, Outcome::Success, Some(output));
+    }
+
+    // These fees depend only on the input length. No memory or output
+    // access precedes the charge. Parent RAM and transaction data fit in
+    // 26 bits under the Osaka gas limits.
+    fn priced_input(&mut self, base: u64, per_word: u32) -> Option<Wire> {
+        let fee = self.b.constant(32, &[base]);
+        if !self.try_charge(fee) {
+            return None;
+        }
+        let len = self.calldata().byte_len();
+        if !self.try_charge_words(len, per_word) {
+            return None;
+        }
+        Some(narrow(self.b, len, 26))
+    }
+}
+
+#[component(wtns_inputs = HOT_WIDTHS)]
+pub fn identity<C>(b: &mut Builder<C>)
+where
+    C: OpcodeRunner,
+{
+    let mut ctx = Context::receive(b);
+    if let Some(len) = ctx.priced_input(15, 3) {
+        let output = ctx.precompile_output(len);
+        ctx.calldata().copy_whole(&output);
+        C::exit(ctx, Outcome::Success, Some(output));
+    } else {
+        C::exit(ctx, Outcome::Fault, None);
+    }
+    b.wtns_return([]);
 }

@@ -20,7 +20,7 @@ pub mod keccak;
 pub mod logs;
 mod memory;
 mod opcode;
-mod precompile;
+pub mod precompile;
 pub use precompile::Precompile;
 pub mod opcodes;
 mod storage;

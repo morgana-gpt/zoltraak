@@ -99,6 +99,43 @@ range to the runner exit. This buffer incurs no EVM expansion charge.
 The parent already paid for its output window. Test observation handlers
 are only for path previews.
 
+### Precompile handlers
+
+The [child-call fixture](../../examples/evm_precompiles/program/src/lib.rs)
+uses a static child and an unaligned slice of parent RAM. Its entry
+constrains the address to the set under test. The runner calls
+`leave_call` on exit and exposes the full return length, gas, CALL result
+and a guarded copy window. A block runner must supply the full address map.
+
+| Address | Component or bundle under `evm::precompile` | Gas |
+| --- | --- | --- |
+| 0x02 | `digest::sha256` from `digest::DIGESTS` | 60 + 12 per input word |
+| 0x03 | `digest::ripemd160` from `digest::DIGESTS` | 600 + 120 per input word |
+| 0x04 | `identity` with the calldata copy worker | 15 + 3 per input word |
+| 0x09 | `blake2::blake2f` from `blake2::BLAKE2` | One per round |
+
+[SHA-256 and RIPEMD-160](src/precompile/digest.rs) share a 64-byte
+traversal. For n bytes, block floor(n / 64) contains the delimiter and
+block floor((n + 8) / 64) contains the length. The two compression functions
+use different word and length byte orders. RIPEMD-160 returns 12 zero
+bytes followed by the digest. [BLAKE2F](src/precompile/blake2.rs) requires
+213 bytes and a final flag of zero or one. Its schedule selects the
+permutation separately so all ten permutations share the same round.
+
+The [word adder](src/precompile.rs) witnesses the wrapping sum s. The
+incoming carry vector is c = x ⊕ y ⊕ s. Checking that c equals the
+majority of the three left-shifted inputs x, y and c fixes bit zero
+and propagates carries up to the word boundary. This keeps each output
+local when several hash rounds reuse the sum.
+
+Run the [boundary and proof tests](../../examples/evm_precompiles/tests/precompiles.rs)
+from the repository root.
+
+```sh
+cargo xtask codegen evm_precompiles
+cargo test --locked --release --manifest-path examples/evm_precompiles/Cargo.toml --features proof
+```
+
 ## Resource and compiler boundaries
 
 | Interface | Responsibility and reduction |

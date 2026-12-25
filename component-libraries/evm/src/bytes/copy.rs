@@ -64,6 +64,22 @@ impl<C: CallConvention> Context<'_, '_, C> {
 }
 
 impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
+    /// Copy this entire view into an already reserved output window.
+    pub(crate) fn copy_whole(self, dst: &MemoryRange) {
+        dst.pack(self.ctx);
+        let len = dst.byte_len();
+        let size = self.ctx.b.apply(zero_ext_high, (self.length, 256));
+        equal(self.ctx.b, len, size);
+        let empty = is_zero(self.ctx.b, len);
+        if !self.ctx.b.branch(empty) {
+            let worker = match self.source {
+                DataKind::Calldata => id!(calldata_step),
+                DataKind::Returndata => id!(returndata_step),
+            };
+            self.start(dst.offset(), len, worker, &[]);
+        }
+    }
+
     /// Copy from a zero-padded view. For returndata, first obtain a valid slice.
     #[must_use]
     pub fn try_copy_to_memory(mut self, dst: Wire, src: Wire, len: Wire) -> bool {
