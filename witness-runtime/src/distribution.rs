@@ -121,13 +121,13 @@ struct Worker<R: ?Sized + Sync + 'static> {
 }
 
 impl<R: ?Sized + Sync + 'static> Worker<R> {
-    fn start(write: impl for<'a> Fn(&R, Batch<'a>) + Send + 'static) -> Self {
+    fn start(write: impl for<'a> Fn(&R, Batch<'a>) + Send + 'static, stack: usize) -> Self {
         let signal = Arc::new(Signal {
             command: Mutex::new(Command::Starting),
             changed: Condvar::new(),
         });
         let shared = signal.clone();
-        let handle = thread::spawn(move || {
+        let run = move || {
             let mut command = shared.command.lock().unwrap();
             *command = Command::Waiting;
             shared.changed.notify_one();
@@ -142,7 +142,11 @@ impl<R: ?Sized + Sync + 'static> Worker<R> {
                     write(work.records, chunk);
                 }
             }
-        });
+        };
+        let handle = thread::Builder::new()
+            .stack_size(stack)
+            .spawn(run)
+            .expect("start WG2 worker");
         let command = signal.command.lock().unwrap();
         drop(
             signal
@@ -223,7 +227,15 @@ impl<R: ?Sized + Sync + 'static> Workers<R> {
             }
         }
         let lists = sizes.into_iter().map(Vec::with_capacity).collect();
-        let workers = (1..threads).map(|_| Worker::start(write)).collect();
+        // Generated row writers use large stack frames before optimization.
+        // The Osaka block has a writer above 8 MiB, plus the dispatch frame.
+        // A parent thread's stack reservation does not propagate to workers.
+        let stack = std::env::var("RUST_MIN_STACK")
+            .ok()
+            .and_then(|bytes| bytes.parse::<usize>().ok())
+            .unwrap_or(0)
+            .max(16 << 20);
+        let workers = (1..threads).map(|_| Worker::start(write, stack)).collect();
         Self {
             assignments: assignments.into_boxed_slice(),
             workers,
