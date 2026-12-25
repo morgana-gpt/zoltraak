@@ -1,16 +1,19 @@
 //! Osaka's direct precompile addresses and runner-owned continuations.
 //! Individual handlers supply their own gas and output constraints.
 use crate::{
-    Context, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome, Ram, Wire,
+    Clock, Clocked, Context, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome, Ram, Wire,
     account::{narrow, same},
     channels::*,
 };
-use rcs::dsl::build::{Builder, Config, U, advice, component, helpers::*, primitives::*, scoped};
+use rcs::dsl::build::{
+    Builder, Config, U, advice, component, helpers::*, id, primitives::*, scoped,
+};
 
 pub mod blake2;
 pub mod bn254;
 pub mod curve;
 pub mod digest;
+pub mod modexp;
 pub mod modular;
 pub mod signature;
 
@@ -104,7 +107,36 @@ impl<C: Config> Context<'_, '_, C> {
     }
 }
 
+// Keep calldata alignment and virtual padding in one helper. Otherwise
+// every possible number of backing RAM words duplicates the rest of each
+// caller, including all of its gas, validity and return paths.
+#[component(wtns_inputs=[64,64,59,26,64,40])]
+pub fn input_block<C>(b: &mut Builder<C>)
+where
+    C: OpcodeRunner,
+{
+    let hot = std::array::from_fn(|i| b.wtns_input(i));
+    let offset = b.apply(zero_ext_high, (b.wtns_input(3), 256));
+    let mut call = Clocked::receive(b);
+    let mut words = None;
+    call.with_memory(hot, |ctx| {
+        words = Some(ctx.calldata().load_words_padded::<4>(offset))
+    });
+    call.reply(words.unwrap());
+}
+
 impl<C: OpcodeRunner> Context<'_, '_, C> {
+    fn input_words<const N: usize>(&mut self) -> [Wire; N] {
+        let [_, a, c, d] = self.hot.pack(self.b);
+        let mut result = [a; N];
+        for (i, chunk) in result.chunks_mut(4).enumerate() {
+            let start = self.b.constant(26, &[128 * i as u64]);
+            let block = self.call_clocked(id!(input_block), &[a, c, d, start], [256; 4]);
+            chunk.copy_from_slice(&block[..chunk.len()]);
+        }
+        result
+    }
+
     fn finish_words<const N: usize>(mut self, words: [Wire; N]) {
         let len = self.b.constant(26, &[(32 * N) as u64]);
         let output = self.precompile_output(len);

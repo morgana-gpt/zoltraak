@@ -255,9 +255,8 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, recover_key: bool) {
     if !ctx.try_charge(fee) {
         return C::exit(ctx, Outcome::Fault, None);
     }
-    let z = zero(ctx.b, 256);
     let (ok, value) = if recover_key {
-        let [message, v, r, s] = ctx.calldata().load_words_padded::<4>(z);
+        let [message, v, r, s] = ctx.input_words();
         let [v27, v28] = [27, 28].map(|i| {
             let k = ctx.b.constant(256, &[i, 0, 0, 0]);
             same(ctx.b, v, k)
@@ -275,7 +274,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, recover_key: bool) {
         if !ctx.b.branch(valid) {
             return C::exit(ctx, Outcome::Success, None);
         }
-        let args = ctx.calldata().load_words_padded::<5>(z);
+        let args = ctx.input_words::<5>();
         let [ok] = ctx.call_clocked(id!(verify), &args, [1]);
         (ok, ctx.b.constant(256, &[1, 0, 0, 0]))
     };

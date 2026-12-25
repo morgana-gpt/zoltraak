@@ -113,6 +113,7 @@ and a guarded copy window. A block runner must supply the full address map.
 | 0x02 | `digest::sha256` from `digest::DIGESTS` | 60 + 12 per input word |
 | 0x03 | `digest::ripemd160` from `digest::DIGESTS` | 600 + 120 per input word |
 | 0x04 | `identity` with the calldata copy worker | 15 + 3 per input word |
+| 0x05 | `modexp::modexp` from `modexp::MODEXP` | EIP-7883, minimum 500 |
 | 0x06 | `bn254::ecadd` | 150 |
 | 0x07 | `bn254::ecmul` | 6000 |
 | 0x09 | `blake2::blake2f` from `blake2::BLAKE2` | One per round |
@@ -129,6 +130,20 @@ callers of `signature::signer` apply their own low-s rules.
 Invalid BN254 inputs consume the child gas and fault. Invalid signatures
 return successfully with empty output. P256VERIFY requires exactly 160 bytes.
 BN254 and ECRECOVER use right-zero padding and ignore excess bytes.
+
+[MODEXP](src/precompile/modexp.rs) checks each 256-bit length against
+1024 before computing any offsets. Osaka charges for the high 32 bytes
+of the exponent and adds 16 iterations for each remaining byte. The
+[arithmetic](src/precompile/modexp/arithmetic.rs) uses 1, 2, 4, 8, 16 or
+32 limbs of 256 bits. A hint selects the smallest supported width for
+the base and modulus. The selected path checks the discarded bits.
+Recursive products reduce to the same integer multiplication port as
+MUL. Every division proves the full product identity and bounds its
+remainder. A zero modulus returns exactly the declared number of zero bytes.
+
+Include `input_block` for the fixed-width curve and BLAKE2F arguments.
+It reads up to four words from a zero-padded calldata view. Sharing this
+step keeps the RAM alignment branches out of the callers' return paths.
 
 [SHA-256 and RIPEMD-160](src/precompile/digest.rs) share a 64-byte
 traversal. For n bytes, block floor(n / 64) contains the delimiter and

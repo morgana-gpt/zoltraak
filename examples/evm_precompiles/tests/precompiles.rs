@@ -1,6 +1,7 @@
 #[path = "../../common/evm.rs"]
 mod checks;
 mod curves;
+mod modexp;
 
 use evm::{Coordinator, Precompile};
 use program::{GUARD, OFFSET, START, WORDS};

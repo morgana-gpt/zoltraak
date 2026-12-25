@@ -564,6 +564,7 @@ dependencies = [
  "evm",
  "evm_precompiles-program",
  "k256",
+ "num-bigint 0.4.8",
  "p256",
  "rcs",
  "ripemd",

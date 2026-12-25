@@ -47,6 +47,7 @@ pub const GUARD: u64 = 0xabab_abab_abab_abab;
 fn target(b: &mut Builder<Runner>, address: Wire) -> Wire {
     let choices = [
         (Precompile::Identity, id!(precompile::identity)),
+        (Precompile::ModExp, id!(precompile::modexp::modexp)),
         (Precompile::Sha256, id!(precompile::digest::sha256)),
         (Precompile::Ripemd160, id!(precompile::digest::ripemd160)),
         (Precompile::Blake2F, id!(precompile::blake2::blake2f)),
@@ -136,7 +137,8 @@ impl Program for Target {
     type State = Coordinator;
     type Inputs = [u64; 4 + WORDS * 4];
     fn build() -> BuiltProgram {
-        component_registry!(run, returned, precompile::identity,
+        component_registry!(run, returned, precompile::identity, precompile::input_block,
+            ...precompile::modexp::MODEXP,
             ...precompile::digest::DIGESTS, ...precompile::blake2::BLAKE2,
             ...precompile::curve::CURVES, precompile::bn254::ecadd, precompile::bn254::ecmul,
             ...precompile::signature::SIGNATURES, custom::keccak, custom::mul256, ...evm::keccak::HASHING,

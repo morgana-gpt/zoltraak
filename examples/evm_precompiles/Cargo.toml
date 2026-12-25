@@ -20,6 +20,7 @@ ruint = { version = "1.21.1", default-features = false }
 ark-bn254 = "0.5"
 ark-ec = "0.5"
 ark-ff = "0.5"
+num-bigint = "0.4"
 
 [features]
 proof = ["rcs/prover", "rcs/rs64-gfni"]

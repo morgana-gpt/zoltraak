@@ -39,8 +39,8 @@ fn narrow(b: &mut Builder<impl Config>, x: Wire, bits: usize) -> Wire {
 }
 
 /// Prove 0 ≤ dividend − multiple < divisor. The caller must separately
-/// constrain multiple = quotient × divisor with the custom multiplication
-/// port, low word first. This check alone does not prove divisibility.
+/// constrain multiple = quotient × divisor, low half first. Each half
+/// has the same width as the divisor, including for MODEXP.
 ///
 /// For a 512-bit input reduce the high word first, then concatenate the
 /// low word with that residue. Each quotient then fits a single word.
@@ -52,13 +52,14 @@ pub fn checked_residual(
     multiple: [Wire; 2],
     divisor: Wire,
 ) -> Wire {
-    assert!(matches!(dividend.bits(), 256 | 257 | 512));
-    let [lo, hi] = multiple.map(|x| width(x, 256));
+    let n = divisor.bits();
+    assert!((n..=2 * n).contains(&dividend.bits()));
+    let [lo, hi] = multiple.map(|x| width(x, n));
     let full = b.apply(join, (lo, hi));
     let product = narrow(b, full, dividend.bits());
     let difference = checked_sub(b, dividend, product);
-    let residue = narrow(b, difference, 256);
-    let (_, below) = overflowing_sub(b, residue, width(divisor, 256));
+    let residue = narrow(b, difference, n);
+    let (_, below) = overflowing_sub(b, residue, divisor);
     require(b, below);
     residue
 }

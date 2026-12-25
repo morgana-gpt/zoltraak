@@ -45,12 +45,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, multiply: bool) {
     }
     let curve = group(ctx.b);
     let z = zero(ctx.b, 256);
-    let [x, y, u, v] = if multiply {
-        let [x, y, k] = ctx.calldata().load_words_padded::<3>(z);
-        [x, y, k, z]
-    } else {
-        ctx.calldata().load_words_padded::<4>(z)
-    };
+    let [x, y, u, v] = ctx.input_words();
     let valid = curve.valid(&mut ctx, [x, y]);
     if !ctx.b.branch(valid) {
         return C::exit(ctx, Outcome::Fault, None);

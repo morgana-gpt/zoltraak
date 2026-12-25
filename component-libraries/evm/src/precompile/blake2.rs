@@ -47,8 +47,11 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
     if !ctx.b.branch(valid) {
         return C::exit(ctx, Outcome::Fault, None);
     }
-    let start = zero(ctx.b, 256);
-    let input = ctx.calldata().read_bytes(start, 213);
+    let words = ctx
+        .input_words::<7>()
+        .map(|x| ctx.b.apply(crate::bytes::swap_bytes, x));
+    let raw = join_words(ctx.b, &words);
+    let input = ctx.b.apply(split, (raw, 213 * 8)).0;
     let (count, body) = ctx.b.apply(split, (input, 32));
     let rounds = ctx.b.apply(digest::swap32, count);
     if !ctx.try_charge(rounds) {
