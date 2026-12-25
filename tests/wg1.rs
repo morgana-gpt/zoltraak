@@ -185,17 +185,13 @@ fn discovery() {
     );
 }
 
-#[path = "wg1/loops.rs"]
-mod loops;
-
 #[test]
 fn loop_context_and_exit_use_their_own_signatures() {
-    use rcs::dsl::build::Program;
     use std::{fs, path::Path, process::Command};
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
     let fixture = repo.join("target/loop-witness");
     let src = fixture.join("src");
-    fs::create_dir_all(&src).unwrap();
+    fs::create_dir_all(src.join("bin")).unwrap();
     fs::write(
         fixture.join("Cargo.toml"),
         r#"[package]
@@ -204,28 +200,57 @@ version = "0.1.0"
 edition = "2024"
 [features]
 extract = []
+prover = ["rcs/prover"]
 [dependencies]
+evm = { path = "../../component-libraries/evm" }
 rcs = { path = "../..", default-features = false }
 zoltraak-witness-runtime = { path = "../../witness-runtime" }
 serde_json = "1"
 "#,
     )
     .unwrap();
-    let p = loops::Target::build();
+    // Build the EVM program downstream so rcs has no dependency on evm.
     fs::write(src.join("loops.rs"), include_str!("wg1/loops.rs")).unwrap();
     fs::write(src.join("main.rs"), include_str!("wg1/check_loops.rs")).unwrap();
-    fs::write(src.join("kernels.rs"), p.emit_kernels()).unwrap();
-    fs::write(src.join("wg1.rs"), p.emit_wg1::<<loops::Target as Program>::Config>()).unwrap();
-    fs::write(src.join("wg2.rs"), p.emit_wg2()).unwrap();
-    let output = Command::new(env!("CARGO"))
-        .current_dir(fixture)
-        .env("CARGO_TARGET_DIR", repo.join("target"))
-        .args(["run", "--offline", "--quiet", "--features", "extract"])
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    fs::write(
+        src.join("bin/wg1.rs"),
+        r#"
+#[path = "../loops.rs"]
+mod loops;
+use rcs::dsl::build::Program;
+fn main() {
+    let p = loops::Target::build();
+    std::fs::write("src/kernels.rs", p.emit_kernels()).unwrap();
+    std::fs::write("src/wg1.rs", p.emit_wg1::<evm::Evm>()).unwrap();
+    std::fs::write("src/wg2.rs", p.emit_wg2()).unwrap();
+}
+"#,
+    )
+    .unwrap();
+    let features = if cfg!(feature = "prover") {
+        "extract,prover"
+    } else {
+        "extract"
+    };
+    for bin in ["wg1", "loop-witness"] {
+        let output = Command::new(env!("CARGO"))
+            .current_dir(&fixture)
+            .env("CARGO_TARGET_DIR", repo.join("target"))
+            .args([
+                "run",
+                "--offline",
+                "--quiet",
+                "--bin",
+                bin,
+                "--features",
+                features,
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
 }

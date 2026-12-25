@@ -89,9 +89,9 @@ live. Prove its boolean result. Failure faults the creation. See the
 | [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
 | [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Proposed dynamic loading uses `new_image`, `append_word`, `seal_image`. Read length, bytes and jump validity from sealed images. [`WriteOnceRom`](src/memory.rs#L26) is the suggested backing store. See [code loading](#code-loading-and-dispatch). |
 | [`Coordinator`](src/backend.rs#L107) and [workers](src/workers.rs#L17) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L128), rollback and history closure one row at a time. |
-| [`Program`](../../src/dsl/build/program.rs#L180) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
+| [`Program`](../../src/dsl/build/program.rs#L185) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
 
-- [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L145) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L203) must stay on its selected path.
+- [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L150) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L203) must stay on its selected path.
 - A raw [dispatch](src/hot.rs#L204) includes both scheduling advice and a constrained call. Either half alone is insufficient.
 
 ## How Hot finds a frame
@@ -112,6 +112,65 @@ access consumes the previous timestamped tuple. A read or update emits its
 successor and retirement consumes the last one. Each RAM view packs the
 backing frame's birth, paid word count, byte offset and byte length. The
 saved parent also carries the output destination and return policy.
+
+## Single-use messages
+
+The [`Clock` capability](src/clock.rs) issues a ticket by adding one to the
+40-bit step with overflow checked. The transaction occupies the high 24 bits
+and stays fixed. The call on channel 1 includes the ticket in its arguments.
+There is exactly one channel 2 reply, encoded as
+`[2:8, ticket:64, end:40, payload...]`.
+
+| Operation | Authenticated argument suffix | Source of `end` | Native return |
+| --- | --- | --- | --- |
+| `call_tail_only` | Ticket | Low 40 bits of the ticket | Payload |
+| `call_clocked` | Ticket, live step | Final step of the borrowed clock | Payload, final step |
+
+[`TailOnly`](OPCODES.md#calling-a-returning-helper) forwards only the ticket.
+It projects the step at the exit without extra witnesses. `Clocked` can issue
+nested calls. Its caller suspends and adopts the final step upon return.
+The exit passes its native results directly to the caller in both cases.
+`forward` transfers the existing obligation to a helper of the same kind.
+Only the final helper replies. Each target ID has one fixed input layout.
+
+For example, `ctx.call_clocked(id!(work), &[], [64])` can invoke this helper.
+
+```rust
+use evm::{Clock, Clocked};
+use rcs::dsl::build::{Builder, component};
+
+#[component(wtns_inputs = [64, 40])]
+fn work(b: &mut Builder) {
+    let mut c = Clocked::receive(b);
+    let stamp = c.fresh_tick();
+    c.reply([stamp]);
+}
+```
+
+The [nested fixture](../../tests/wg1/loops.rs) runs a ticket-only loop
+inside a clocked loop. The [proof tests](../../tests/wg1/check_loops.rs)
+reject swapped answers at either level and a forged clock rewind.
+
+### Clock invariant
+
+Reserve channel 2 exclusively for these replies. Authenticate a single clock
+per transaction. Each helper must start from a matching authenticated call,
+forward its frozen ticket to exactly one successor on each path and reply
+exactly once. Only `call_clocked` can lend the clock. Never fabricate a
+ticket or clock from advice, fork a cursor or add public channel 2 tuples.
+
+Under these conditions, `end >= ticket.step` follows globally. Suppose a
+reply violates this and choose one with largest offending ticket step `k`.
+A `call_tail_only` reply always returns `k`. A clocked helper starts at `k`.
+Its first decrease below `k` must be a nested return. Issuing that call
+allocated a strictly larger step `j`. Channel 2 balance requires a reply
+for `j` ending below `k`, contradicting maximality. This argument works
+even before establishing ticket uniqueness.
+
+Now consider the earliest duplicated step. Each enclosing call opened at
+a smaller, unique step, so its reply accounts for its entire interval.
+Successive allocations advance strictly and child intervals stay inside
+their parent's interval. This rules out the duplicate.
 
 ## Write-once ROM
 

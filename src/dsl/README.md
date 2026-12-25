@@ -244,9 +244,11 @@ target and appears in the constrained tuple. WG1 checks lane widths
 against the selected component. Each target must have one agreed tuple
 encoding across the program.
 
-Using `call_sync`, `invoke_sync` or `finish_loop` selects direct Rust calls for the
-whole program. Each child records its inputs and stateful advice before
-its parent completes. Stateful advice takes `&mut State`. Keep nesting
+Using `call_sync`, `invoke_sync`, `finish_loop`, `forward_loop` or `forward_call`
+selects direct Rust calls for the whole program. A caller that resumes
+records its inputs and advice after the child returns. A tail call records
+the current instance before transferring control to the next component.
+Stateful advice takes `&mut State`. Keep nesting
 bounded by the Rust stack and parallelize independent roots in the
 application. Programs using deferred `Destination` results use the
 separate scheduler path and cannot mix the two execution modes.
@@ -329,7 +331,27 @@ payload. A custom convention must distinguish valid calls after padding.
 The loop uses one component instance per step. Its context includes any
 captured values that the next step needs.
 
-See [src/dsl/build/sequential.rs:56-89](https://github.com/morgana-gpt/zoltraak/blob/2a58da187c9c4b87fb83b7ecaecf54234e8fbad0/src/dsl/build/sequential.rs#L56-L89) and the generated witness test in [tests/wg1/check_loops.rs:13-53](https://github.com/morgana-gpt/zoltraak/blob/2a58da187c9c4b87fb83b7ecaecf54234e8fbad0/tests/wg1/check_loops.rs#L13-L53).
+### Returning loops
+
+A protocol can use [`forward_loop`](build/sequential.rs) to pass executor
+results from the exit straight to the caller. It takes the same first
+three arguments as `finish_loop` and a slice of result widths. The exit
+uses `wtns_return([])` and `unconstr_return(values)`. The caller invokes
+the loop with `invoke_sync` and authenticates the call with zero results.
+
+For an unconditional tail call, `forward_call(target, args, result_bits)`
+forwards the same output buffer and records no local result. The target
+can have a different input layout. Use `forward_loop` for repeated steps
+to keep the native stack bounded.
+
+**The protocol must bind the answer separately.** The step records only
+its own inputs and advice. WG1 streams the steps in execution order and
+passes its output buffer to the exit. No step has a witness for the answer.
+
+The [EVM helpers](../../component-libraries/evm/OPCODES.md#calling-a-returning-helper)
+bind the answer with a single-use ticket. See the [nested example](../../tests/wg1/loops.rs)
+and [generated witness and proof checks](../../tests/wg1/check_loops.rs).
+Ordinary non-loop calls can still use `call_sync`.
 
 ## Custom components
 

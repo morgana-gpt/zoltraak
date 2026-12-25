@@ -113,6 +113,93 @@ Import [`Dag`](../../src/dsl/build/dag.rs#L38) from `rcs::dsl::build`.
   Helpers inline into the caller's decision sequence. Builder loops unroll.
   Prefer [`select`](../../src/dsl/build/helpers/select.rs#L24) when only the data changes.
 
+### Calling a returning helper
+
+Import [`evm::Clock`](src/clock.rs). Both calls allocate one fresh ticket
+and [authenticate the reply](CONTROLLER.md#single-use-messages) on channel 2.
+
+| Call | Trailing `wtns_inputs` on step and exit | Use when |
+| --- | --- | --- |
+| `ctx.call_tail_only(target, &args, widths)` | `64` | Arithmetic, including BitZ multiplications, needs only the ticket. |
+| `ctx.call_clocked(target, &args, widths)` | `64, 40` | A helper needs fresh ticks or nested ticketed calls. |
+
+The caller can continue with the result. The helper must consume the
+ticket exactly once on every path. Get it with `TailOnly::receive(b)` or
+`Clocked::receive(b)`, matching the call above.
+
+- `reply([value])` sends the answer to the original caller.
+- `forward(id!(other), &args, widths)` finishes by passing the ticket to
+  a helper of the same kind. It spends no tick and receives no answer.
+- `finish_loop(again, &next, (id!(exit), &args), widths)` forwards to
+  the same component or to its exit. Use it for long loops so direct WG1
+  reuses the stack frame. Cross-component calls use the Rust stack.
+
+Supply only application data. Both forwarding methods append the protocol
+arguments. Keep the same result widths throughout. Use `return` when
+finishing a path early.
+
+This example computes one or more repeated squares modulo 2²⁵⁶.
+Register `square_step`, `square_done` and `mul256` under distinct IDs above 255.
+
+```rust
+use evm::{Clock, Context, TailOnly};
+use rcs::dsl::build::{
+    AffineUN as Wire, Builder, CallConvention, component, custom::mul256, id,
+    helpers::{checked_sub, overflowing_sub}, primitives::not,
+};
+
+fn squares(ctx: &mut Context<impl CallConvention>, x: Wire, count: Wire) -> Wire {
+    let [result] = ctx.call_tail_only(id!(square_step), &[x, count], [256]);
+    result
+}
+
+#[component(wtns_inputs = [256, 8, 64])]
+fn square_step(b: &mut Builder) {
+    let x = b.wtns_input(0);
+    let count = b.wtns_input(1);
+    let one = b.constant(8, &[1]);
+    let left = checked_sub(b, count, one);
+    let (_, empty) = overflowing_sub(b, left, one);
+    let again = b.apply(not, empty);
+    let y = b.mul256(id!(mul256), x, x).0;
+    TailOnly::receive(b).finish_loop(again, &[y, left], (id!(square_done), &[y]), [256]);
+}
+
+#[component(wtns_inputs = [256, 64])]
+fn square_done(b: &mut Builder) {
+    let y = b.wtns_input(0);
+    TailOnly::receive(b).reply([y]);
+}
+```
+
+For a helper that borrows the clock, use `Clocked::receive(b)` and the
+same three terminal methods. If an outer loop resumes after a nested
+ticketed call, make the outer loop clocked. The inner loop can still use
+`TailOnly` when it needs no ticks. See the [nested example](../../tests/wg1/loops.rs).
+
+### EXP loop handoff
+
+Migrate [`exp` and `power`](src/opcodes/arithmetic.rs#L72) to `ctx.call_tail_only`.
+The current implementation squares on the way back from a recursive
+`call_sync`. Move that work into the forward step before calling `finish_loop`.
+
+1. Preserve the operand order, stack faults, gas calculation and zero
+   exponent case, including 0⁰. Exponent one can return the base directly.
+2. One option is to seed the accumulator with the base and scan the remaining
+   exponent bits from most to least significant. Constrain the count, next
+   bit and termination. Reuse `power_step` to square and multiply by the
+   base only for a set bit. Keep the existing BitZ multiplication count.
+3. Register a separate exit and update [path tests](tests/osaka.rs) for
+   the call, step and exit. Keep the ticket unchanged throughout. Use the
+   helpers for every call and reply. Leave ordinary non-loop calls alone.
+4. Update the [word harness](../../examples/evm_words/program/src/lib.rs)
+   and [proof tests](../../examples/evm_words/tests/bitz.rs). Cover zero,
+   one, a lone high bit, mixed bits and all ones. Check a changed result
+   fails verification. Run the [registry and proof checks](#osaka-registry-checks).
+
+Branching components still use path previews. Exercise executable paths in
+direct WG1. Scheduled opcode execution and DAG lowering remain controller work.
+
 ## Byte memory
 
 Use byte addresses from the stack directly. The [byte helpers](src/bytes.rs)

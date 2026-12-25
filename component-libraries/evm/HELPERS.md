@@ -215,6 +215,7 @@ when an instruction only consumes the low word.
   and pushes the zero-extended count. EXP uses `32 - floor(clz256(x) / 8)`
   significant exponent bytes. Exponent zero gives one, including for 0⁰.
   For a nonzero exponent the [power helper](src/opcodes/arithmetic.rs)
-  recurses through `call_sync` with a decreasing count of squarings.
+  currently recurses through `call_sync` with a decreasing count of squarings.
+  See the [EXP loop handoff](OPCODES.md#exp-loop-handoff) for the migration.
   The leaf returns the base. Each parent squares the result and multiplies
   by the base once more when the exponent is odd.
