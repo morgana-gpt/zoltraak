@@ -1,28 +1,12 @@
 use evm::{Coordinator, Evm, workers};
 use rcs::{
     Statement,
-    dsl::build::{
-        BuiltProgram, CustomComponent, Program, U,
-        custom::{evaluate_keccak, keccak},
-    },
+    dsl::build::{BuiltProgram, Program, U, custom::keccak},
 };
 use witness::{Instance, component_index};
-
-fn build() -> BuiltProgram {
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
-    built
-}
-
-fn write(records: &[Instance], threads: usize) -> writer::Witness {
-    writer::write(writer::allocate(
-        records,
-        threads,
-        &writer::BalancedStaticScheduler,
-    ))
-}
+#[path = "../../common/evm.rs"]
+mod checks;
+use checks::{balanced, build, slot, write};
 
 fn statement(result: &writer::Witness, [gas, extent, flag]: [u64; 3]) -> Statement {
     let target = witness::id!(program::root) as u128;
@@ -36,67 +20,9 @@ fn statement(result: &writer::Witness, [gas, extent, flag]: [u64; 3]) -> Stateme
     }
 }
 
-// The WG2 side is bit-tight, including between tuples. Extract exactly one
-// tuple even when both ends share words with neighboring slots.
-fn slot(image: &[u64], start: usize, bits: usize) -> Vec<u64> {
-    let mut words = vec![0; bits.div_ceil(64)];
-    for i in 0..bits {
-        let pos = start + i;
-        words[i / 64] |= ((image[pos / 64] >> (pos % 64)) & 1) << (i % 64);
-    }
-    words
-}
-
 fn valid(built: &BuiltProgram, result: &writer::Witness, inputs: [u64; 3]) -> bool {
     let public = statement(result, inputs);
     balanced(built, result, public.left, public.right)
-}
-
-fn balanced(
-    built: &BuiltProgram,
-    result: &writer::Witness,
-    left: Vec<Vec<u64>>,
-    right: Vec<Vec<u64>>,
-) -> bool {
-    let mut sides = [left, right];
-    for (id, range) in result.components.iter().enumerate() {
-        let component = &built.components[id];
-        for i in 0..range.count {
-            let start = range.base.witness + i * range.stride.witness;
-            let w = &result.images.witness[start..start + range.stride.witness];
-            if component.custom() == Some(CustomComponent::Keccak) {
-                let (output, input) = w.split_at(25);
-                let expected = evaluate_keccak(&mut (), U::from_words(input.try_into().unwrap()));
-                if expected.words() != output {
-                    return false;
-                }
-                sides[1].push([&[0, id as u64][..], input, output].concat());
-                continue;
-            }
-            if !component.satisfies(w) {
-                return false;
-            }
-            for (side, tuples) in sides.iter_mut().enumerate() {
-                let data = result.permutation_instance(id, i, side);
-                let mut offset = 0;
-                for &bits in writer::TUPLE_BITS[id][side] {
-                    tuples.push(slot(data, offset, bits));
-                    offset += bits;
-                }
-            }
-        }
-    }
-    // Removing high zero words is equivalent to extending both sides to
-    // the same width. Keep multiplicities, including all-zero tuples.
-    for side in &mut sides {
-        for tuple in &mut *side {
-            while tuple.last() == Some(&0) {
-                tuple.pop();
-            }
-        }
-        side.sort_unstable();
-    }
-    sides[0] == sides[1]
 }
 
 #[test]
@@ -405,6 +331,10 @@ fn journaled_message_and_short_output_window() {
 
 #[test]
 fn creation_and_reset_rollback() {
+    checks::generated(check_creation_and_reset);
+}
+
+fn check_creation_and_reset() {
     let p = build();
     let id = witness::id!(program::deploy);
     let mut state = Coordinator::default();

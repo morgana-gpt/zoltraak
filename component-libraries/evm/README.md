@@ -5,8 +5,10 @@ Implement the instruction's stack effects, gas rules, state changes and faults.
 The controller handles memory alignment, frame changes and return copying.
 
 See the [Osaka registry](src/opcodes/mod.rs) for implemented instructions,
-the [path tests](tests/osaka.rs) for all assigned bytes and the
-[word tests](../../examples/evm_words/tests/words.rs) for generated arithmetic.
+the [path tests](tests/osaka.rs) for all assigned bytes, the
+[word tests](../../examples/evm_words/tests/words.rs) for generated arithmetic
+and the [account runner](OPCODES.md#running-account-opcodes) for execution
+from sealed bytecode.
 The registry is partial. Keep non-opcode dispatch IDs above 255.
 
 Check the [assignment list and helper coverage](HELPERS.md#what-can-start-now)

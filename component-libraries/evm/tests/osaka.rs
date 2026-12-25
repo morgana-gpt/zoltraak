@@ -193,7 +193,10 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30|0x33..=0x39|0x3d..=0x3e|0x50..=0x53|0x56..=0x9f|0xf0..=0xf5|0xfa|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x31|0x33..=0x39|0x3b..=0x3f|0x47|0x50..=0x53|0x56..=0x9f|0xf0..=0xf5|0xfa|0xfd);
+        if matches!(byte, 0x31 | 0x3b | 0x3f) {
+            assert_eq!(handler, Some(opcodes::external::inspect::ID));
+        }
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
         assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
         if matches!(byte, 0x37 | 0x39 | 0x3e | 0x5e) {
@@ -609,5 +612,52 @@ fn create_previews_isolate_attempt_and_child_writes() {
                 .collect();
             assert_eq!(sent, effects);
         }
+    }
+}
+
+#[test]
+fn external_queries_share_guards_and_only_load_code_for_size() {
+    use opcodes::external::*;
+    for id in [inspect::ID, selfbalance::ID, extcodecopy::ID] {
+        transfer(id, &[true], Some(FAULT)); // stack
+        transfer(id, &[false, true], Some(FAULT)); // access or fixed fee
+    }
+    let sends = |c: &BuiltComponent, tag| {
+        c.permutation[0]
+            .tuples
+            .iter()
+            .filter(|t| c.expression(t[0].expression).constant == [tag])
+            .count()
+    };
+    let own = transfer(selfbalance::ID, &[false, false], Some(NEXT));
+    assert_eq!(sends(&own, 8), 1); // balance only, no warmth mutation
+    let ops = [0x31, 0x3b, 0x3f];
+    for (op, extra, fields, load) in [
+        (0x31, &[][..], 1, 0),
+        (0x3b, &[true], 2, 0),
+        (0x3b, &[false], 2, 1),
+        (0x3f, &[], 4, 0),
+    ] {
+        let mut path = choices(&ops, op);
+        path.extend_from_slice(extra);
+        let c = transfer(inspect::ID, &path, Some(NEXT));
+        assert_opcode(&c, op);
+        assert_eq!(sends(&c, 8), 1 + fields); // warmth plus accessed account fields
+        assert_eq!(sends(&c, 1), 1 + load);
+    }
+    for (rest, target, calls) in [
+        (&[false][..], FAULT, 0),               // per-word charge
+        (&[true, false], FAULT, 0),             // expansion
+        (&[true, true, true], NEXT, 0),         // no bytes
+        (&[true, true, false, true], NEXT, 1),  // zero-fill only
+        (&[true, true, false, false], NEXT, 2), // authenticate image and copy
+    ] {
+        let c = transfer(
+            extcodecopy::ID,
+            &[&[false, false][..], rest].concat(),
+            Some(target),
+        );
+        assert_eq!(sends(&c, 1), 1 + calls);
+        assert_eq!(sends(&c, 8), if calls == 0 { 1 } else { 3 });
     }
 }

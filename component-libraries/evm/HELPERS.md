@@ -14,8 +14,9 @@ memory, frame return and storage helper contracts still apply.
 ## What can start now
 
 “Ready” means an author can construct and [preview](OPCODES.md#first-opcode)
-the body. The [fixture](tests/common/mod.rs#L51) supplies synthetic fetch,
-exit and byte bounds. Executing branching bodies still needs DAG lowering.
+the body. The [preview fixture](tests/common/mod.rs#L51) supplies synthetic
+fetch, exit and byte bounds. The [account example](OPCODES.md#running-account-opcodes)
+executes branching handlers from sealed code through both witness passes.
 
 | Status | Instructions | Dependency or review point |
 | --- | --- | --- |
@@ -28,8 +29,9 @@ exit and byte bounds. Executing branching bodies still needs DAG lowering.
 | Ready | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](OPCODES.md#copying-a-runtime-byte-range) with distinct source rules. Bind root calldata through the runner. |
 | Ready | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
-| Needs state | SLOAD, SSTORE, BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account and storage contracts](#accounts-and-storage). EXTCODECOPY can copy from an authenticated ROM view. |
-| Preview | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). Precompile bodies and executable DAGs are separate. |
+| Ready | BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
+| Needs state | SLOAD, SSTORE | [Slot warmth and journaled refunds](#accounts-and-storage). |
+| Preview | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). The application supplies precompile handlers and root settlement. |
 | Needs state and controller | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | Ready | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
 | Needs controller | LOG0–LOG4 | [Consume an exact paid range](#hashing-and-logs). Logs also need a transaction output. |
@@ -102,6 +104,9 @@ provides current values and journaled writes.
 
 - `ctx.account(address)` returns the [four fields](src/account.rs). Load a
   sealed image against the stored digest only when code is present.
+- BALANCE and SELFBALANCE read only the balance field. [EXTCODEHASH](https://eips.ethereum.org/EIPS/eip-1052)
+  returns zero for absent and empty accounts. A live account without code
+  returns the Keccak digest of the empty byte string.
 - `ctx.resolve_call_code(account)` selects bytecode, a precompile or empty
   code after the initial access charge. It follows [EIP-7702](https://eips.ethereum.org/EIPS/eip-7702)
   once and charges the delegated access before the gas cap. For CALL to A

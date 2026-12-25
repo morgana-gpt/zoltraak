@@ -1,0 +1,17 @@
+[package]
+name = "evm-accounts"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dev-dependencies]
+program = { package = "evm_accounts-program", path = "program" }
+evm = { path = "../../component-libraries/evm" }
+rcs = { path = "../..", default-features = false }
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm_accounts-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/evm_accounts-wg2-witness" }
+affine-kernels = { path = "../../.local/evm_accounts-affine-kernels", features = ["extract"] }
+sha3 = "0.11"
+
+[features]
+proof = ["rcs/prover", "rcs/rs64-gfni"]

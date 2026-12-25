@@ -1,25 +1,12 @@
 use evm::{Coordinator, hints};
-use rcs::dsl::build::{BuiltProgram, Program, U, custom::keccak};
+use rcs::dsl::build::{BuiltProgram, U, custom::keccak};
 use sha3::{Digest, Keccak256};
 
 mod state;
 
-// Debug builds of the generated WG1/WG2 kernels keep large byte buffers on the stack.
-fn generated(test: fn()) {
-    std::thread::Builder::new()
-        .stack_size(32 << 20)
-        .spawn(test)
-        .unwrap()
-        .join()
-        .unwrap();
-}
-
-fn program() -> BuiltProgram {
-    let p = program::Target::build();
-    p.install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
-    p
-}
+#[path = "../../common/evm.rs"]
+mod checks;
+use checks::{build as program, generated};
 
 fn digest(bytes: &[u8]) -> [u64; 4] {
     let result = Keccak256::digest(bytes);
@@ -73,11 +60,7 @@ fn memory(bytes: &[u8], offset: usize) -> (Coordinator, Vec<u64>) {
 }
 
 fn write(records: &[witness::Instance]) -> writer::Witness {
-    writer::write(writer::allocate(
-        records,
-        1,
-        &writer::BalancedStaticScheduler,
-    ))
+    checks::write(records, 1)
 }
 
 fn valid(p: &BuiltProgram, w: &writer::Witness) -> bool {

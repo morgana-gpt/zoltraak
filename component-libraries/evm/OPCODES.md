@@ -504,9 +504,8 @@ component_registry!(HANDLERS: [
 Enable the `bitz` feature of `rcs` for programs proving these multiplications.
 The [code loader](CONTROLLER.md#code-loading-and-dispatch) needs its own
 publication and close workers when integrated into a block program.
-Executing EXP and the copy opcodes with the controller requires scheduled
-WG1 support for returning helpers and branching. The runner supplies the
-root transaction's calldata bounds and words.
+EXP and the copy opcodes use returning helpers within branching components.
+The runner supplies the root transaction's calldata bounds and words.
 
 The three-gas binary group shares one underflow path and one gas failure
 path. Only a successful instruction needs to distinguish the operation.
@@ -539,3 +538,27 @@ current and new values directly to check the charges and signed refund
 adjustments. They do not authenticate access history or perform state updates.
 The registry tests preview complete paths, including helper branches.
 Use `build` to compile all paths and `preview` to inspect just one.
+
+### Running account opcodes
+
+The [account runner](../../examples/evm_accounts/program/src/lib.rs) executes
+BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH and EXTCODECOPY in a static
+frame. It takes a public account catalogue and program digest. The tests
+provide the matching bytecode and check final gas, stack height, top word,
+memory extent and the first six words of memory on success.
+
+BALANCE, EXTCODESIZE and EXTCODEHASH share stack and access checks.
+EXTCODECOPY charges account access even for an empty copy. For a nonempty
+copy it charges per word and expands memory before requesting any code.
+The image worker zero-fills past the end. All three EXTCODE instructions
+observe the stored [delegation indicator](https://eips.ethereum.org/EIPS/eip-7702#semantics)
+when one is present.
+
+Run the [tests](../../examples/evm_accounts/tests/accounts.rs) from the
+repository root. The proof feature adds an EXTCODECOPY proof and a negative
+verification check with one changed output byte.
+
+```sh
+cargo xtask codegen evm_accounts
+cargo test --locked --release --manifest-path examples/evm_accounts/Cargo.toml --features proof --test accounts
+```

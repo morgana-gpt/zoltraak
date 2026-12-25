@@ -2,59 +2,15 @@ use evm::{
     Coordinator, Evm, Word, hints,
     trie::{Account, Proof},
 };
-use rcs::dsl::build::{BuiltProgram, CustomComponent, U, custom::evaluate_keccak};
+use rcs::dsl::build::{BuiltProgram, U};
 use sha3::{Digest, Keccak256};
 
-// The WG2 side is bit-tight, including between tuples. Extract exactly one
-// tuple even when both ends share words with neighboring slots.
-fn slot(image: &[u64], start: usize, bits: usize) -> Vec<u64> {
-    let mut words = vec![0; bits.div_ceil(64)];
-    for i in 0..bits {
-        let pos = start + i;
-        words[i / 64] |= ((image[pos / 64] >> (pos % 64)) & 1) << (i % 64);
-    }
-    words
-}
-
-fn valid(built: &BuiltProgram, result: &writer::Witness, mut sides: [Vec<Vec<u64>>; 2]) -> bool {
-    for (id, range) in result.components.iter().enumerate() {
-        let component = &built.components[id];
-        for i in 0..range.count {
-            let start = range.base.witness + i * range.stride.witness;
-            let w = &result.images.witness[start..start + range.stride.witness];
-            if component.custom() == Some(CustomComponent::Keccak) {
-                let (output, input) = w.split_at(25);
-                let expected = evaluate_keccak(&mut (), U::from_words(input.try_into().unwrap()));
-                if expected.words() != output {
-                    return false;
-                }
-                sides[1].push([&[0, id as u64][..], input, output].concat());
-                continue;
-            }
-            if !component.satisfies(w) {
-                return false;
-            }
-            for (side, tuples) in sides.iter_mut().enumerate() {
-                let data = result.permutation_instance(id, i, side);
-                let mut offset = 0;
-                for &bits in writer::TUPLE_BITS[id][side] {
-                    tuples.push(slot(data, offset, bits));
-                    offset += bits;
-                }
-            }
-        }
-    }
-    // Removing high zero words is equivalent to extending both sides to
-    // the same width. Keep multiplicities, including all-zero tuples.
-    for side in &mut sides {
-        for tuple in &mut *side {
-            while tuple.last() == Some(&0) {
-                tuple.pop();
-            }
-        }
-        side.sort_unstable();
-    }
-    sides[0] == sides[1]
+fn valid(
+    built: &BuiltProgram,
+    result: &writer::Witness,
+    [left, right]: [Vec<Vec<u64>>; 2],
+) -> bool {
+    super::checks::balanced(built, result, left, right)
 }
 
 fn pack(lanes: &[(usize, &[u64])]) -> Vec<u64> {

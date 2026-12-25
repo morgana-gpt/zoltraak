@@ -31,6 +31,29 @@ impl<C: CallConvention> Context<'_, '_, C> {
         true
     }
 
+    /// EXTCODECOPY has paid for this nonempty range before loading code.
+    /// An absent image has a zero-length source. The image worker then
+    /// writes zeroes without reading any image header or word.
+    pub(crate) fn copy_external_code(
+        &mut self,
+        range: MemoryRange,
+        src: Wire,
+        image: Option<crate::code::SealedImage>,
+    ) {
+        let dst = range.offset();
+        let len = range.byte_len();
+        let blank = zero(self.b, 32);
+        let (id, length) = image.map_or((blank, blank), |img| (img.id, img.byte_len));
+        let mut view = ByteView {
+            ctx: self,
+            source: crate::code::ImageWords(id),
+            base: blank,
+            length,
+        };
+        view.skip(src);
+        view.start(dst, len, id!(image_step), &[id]);
+    }
+
     fn start_copy(&mut self, target: Wire, dst: Wire, len: Wire, source: &[Wire]) {
         let [_, location, counters, identity] = self.hot.pack(self.b);
         let dst = low(self.b, dst, 26);
@@ -105,11 +128,15 @@ impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {
         }
         let empty = is_zero(self.ctx.b, len);
         if !self.ctx.b.branch(empty) {
-            let src = [self.base, self.length];
-            self.ctx
-                .start_copy(target, dst, len, &[&src[..], extra].concat());
+            self.start(dst, len, target, extra);
         }
         true
+    }
+
+    fn start(self, dst: Wire, len: Wire, target: Wire, extra: &[Wire]) {
+        let src = [self.base, self.length];
+        self.ctx
+            .start_copy(target, dst, len, &[&src[..], extra].concat());
     }
 }
 

@@ -55,12 +55,6 @@ pub enum Execution {
 }
 
 impl<C: OpcodeRunner> Context<'_, '_, C> {
-    fn charge_access(&mut self, address: Wire) -> bool {
-        let warm = self.touch_account(address);
-        let fee = gas::access(self.b, warm);
-        self.try_charge(fee)
-    }
-
     /// Resolve a paid destination once. Return None only if the additional
     /// delegated access is unaffordable. The original account stays unchanged.
     pub fn resolve_call_code(&mut self, destination: Account) -> Option<Execution> {

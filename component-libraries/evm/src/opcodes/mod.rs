@@ -16,11 +16,13 @@ use rcs::dsl::build::{
 pub mod arithmetic;
 pub mod creation;
 pub mod division;
+pub mod external;
 pub mod gas;
 pub mod message;
 pub mod word;
 
 component_registry!(pub OPCODES: [
+    ...external::ACCOUNTS,
     stop = 0x00,
     arithmetic::binary = 0x01, arithmetic::binary = 0x03,
     arithmetic::product = 0x02, arithmetic::product = 0x04..=0x07,
@@ -51,6 +53,14 @@ component_registry!(pub OPCODES: [
 fn charge(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> bool {
     let fee = ctx.b.constant(32, &[gas.into()]);
     ctx.try_charge(fee)
+}
+
+impl<C: OpcodeRunner> Context<'_, '_, C> {
+    fn charge_access(&mut self, address: Wire) -> bool {
+        let warm = self.touch_account(address);
+        let fee = gas::access(self.b, warm);
+        self.try_charge(fee)
+    }
 }
 
 #[doc(hidden)]
