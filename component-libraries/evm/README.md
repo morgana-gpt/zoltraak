@@ -10,8 +10,9 @@ the [path tests](tests/osaka.rs) for all assigned bytes, the
 and the [account runner](OPCODES.md#running-account-opcodes) for execution
 from sealed bytecode.
 The registry covers all 256 bytes, including INVALID and the unassigned
-bytes. Keep non-opcode dispatch IDs above 255. The runner binds transaction
-inputs, precompile implementations and the final state and receipts.
+bytes. Import [`evm::EXECUTION`](OPCODES.md#osaka-registry-checks) to link
+them with their workers. The runner binds transaction inputs, precompile
+implementations and the final state and receipts.
 
 Check the [assignment list and helper coverage](HELPERS.md#what-can-start-now)
 before picking an instruction. Start with the [worked ADD example](OPCODES.md#first-opcode).

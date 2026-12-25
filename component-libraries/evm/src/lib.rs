@@ -47,7 +47,17 @@ pub use rcs::dsl::build::opcode;
 pub use storage::{Kv, Slot, Table};
 pub use workers::RESOURCES;
 
-use rcs::dsl::build::{AffineUN as Wire, Builder, CallConvention, ComponentIds, Config};
+use rcs::dsl::build::{
+    AffineUN as Wire, Builder, CallConvention, ComponentIds, Config, component_registry, custom,
+};
+
+// All 256 byte IDs are pinned by OPCODES. Workers receive free IDs from
+// the enclosing registry, alongside the runner's own entries and handlers.
+component_registry!(pub EXECUTION: [
+    ...opcodes::OPCODES, ...RESOURCES, ...COPIES, ...code::IMAGES, ...keccak::HASHING,
+    opcodes::arithmetic::power, opcodes::arithmetic::power_done, logs::data_step,
+    custom::keccak, custom::mul256,
+]);
 
 /// A program can also supply a custom configuration using the same channel
 /// convention. Worker dispatch uses 64-bit dispatch IDs.

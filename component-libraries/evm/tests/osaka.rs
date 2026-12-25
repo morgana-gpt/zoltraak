@@ -3,33 +3,21 @@
 use evm::{
     Context, Evm, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome,
     bytes::copy,
-    keccak as hash,
     opcodes::{self, OPCODES, arithmetic},
 };
-use rcs::dsl::build::{
-    custom::{keccak, mul256},
-    *,
-};
+use rcs::dsl::build::*;
 
-use std::cell::RefCell;
+use std::{cell::RefCell, sync::LazyLock};
 #[path = "common/handlers.rs"]
 mod handlers;
 
-component_registry!(PREVIEW: [
-    ...OPCODES, ...handlers::HANDLERS,
-    evm::code::advice_step=290,evm::code::memory_step=291,evm::code::seal=292,
- mul256 = 260, arithmetic::power = 261, arithmetic::power_done = 262,
-    copy::mcopy_step = 270, copy::calldata_step = 271, copy::returndata_step = 272,
-    copy::rom_step = 273, copy::copy_done = 274, copy::image_step = 275,
-    evm::logs::data_step = 276,
-    keccak = 280, hash::buffer = 281, hash::absorb = 282,
-    hash::hash_step = 283, hash::hash_done = 284, hash::read_one = 285, hash::read_two = 286,
-]);
+component_registry!(PREVIEW: [...evm::EXECUTION, ...handlers::HANDLERS]);
 
-const NEXT: u64 = 256;
-const FAULT: u64 = 257;
-const STOP: u64 = 258;
-const REVERT: u64 = 259;
+// Observation tags are outside the space used by this registry.
+const NEXT: u64 = 1 << 32;
+const FAULT: u64 = NEXT + 1;
+const STOP: u64 = NEXT + 2;
+const REVERT: u64 = NEXT + 3;
 
 #[derive(Default)]
 struct Observe<const FETCH: bool>(RefCell<Vec<usize>>);
@@ -177,16 +165,19 @@ fn choices(bytes: &[u8], op: u8) -> Vec<bool> {
     path
 }
 
-#[test]
-fn every_opcode_path_links_with_the_shared_workers() {
-    let built = PREVIEW
+static BUILT: LazyLock<BuiltProgram> = LazyLock::new(|| {
+    PREVIEW
         .target(opcodes::stop::ID)
         .build(&Inspect::default())
-        .unwrap();
+        .unwrap()
+});
+
+#[test]
+fn every_opcode_path_links_with_the_shared_workers() {
     // Exercise planning and emission as well as preview. In particular,
     // returning helpers and custom ports must coexist with aliased opcodes.
-    assert!(!built.emit_wg1::<Inspect>().is_empty());
-    assert!(!built.emit_wg2().is_empty());
+    assert!(!BUILT.emit_wg1::<Inspect>().is_empty());
+    assert!(!BUILT.emit_wg2().is_empty());
 }
 
 #[test]
@@ -300,8 +291,19 @@ fn arithmetic_and_read_paths() {
     }
 }
 
+// Custom tuples carry a dense component index. Resolve it independently
+// of the ordinary dispatch IDs, which include the byte aliases.
+fn multiplication_port() -> u64 {
+    BUILT
+        .components
+        .iter()
+        .position(|c| c.custom() == Some(CustomComponent::Mul256))
+        .unwrap() as u64
+}
+
 #[test]
 fn product_and_modular_paths_use_only_the_required_full_width_ports() {
+    let port = multiplication_port();
     let check = |id, choices: &[bool], ordinary, products| {
         let c = path(id, choices, NEXT, (ordinary + products, ordinary));
         let mut count = 0;
@@ -314,10 +316,7 @@ fn product_and_modular_paths_use_only_the_required_full_width_ports() {
                         .eq([64, 64, 512, 512])
                 );
                 assert_eq!(c.expression(tuple[0].expression).constant, [0]);
-                assert_eq!(
-                    c.expression(tuple[1].expression).constant,
-                    [OPCODES.len() as u64]
-                );
+                assert_eq!(c.expression(tuple[1].expression).constant, [port]);
                 count += 1;
             }
         }
@@ -380,7 +379,7 @@ fn exp_spends_one_ticket_and_forwards_it_unchanged_to_the_reply() {
     let mul = &step.permutation[0].tuples[0];
     assert_eq!(
         step.expression(mul[1].expression).constant,
-        [OPCODES.len() as u64]
+        [multiplication_port()]
     );
     let inputs: Vec<_> = exit.witnesses().collect();
     let mut w = vec![0; exit.witness.stride_words];
@@ -471,7 +470,13 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
     // Per-word gas failure follows the three pops, before any source access.
     path(id, &[false, false, false], FAULT, (4, 4));
     let ops = &[0x37, 0x39, 0x3e, 0x5e];
-    for (byte, worker) in [(0x37, 271), (0x39, 275), (0x3e, 272), (0x5e, 270)] {
+    for (byte, worker) in [
+        (0x37, copy::calldata_step::ID),
+        (0x39, copy::image_step::ID),
+        (0x3e, copy::returndata_step::ID),
+        (0x5e, copy::mcopy_step::ID),
+    ] {
+        let worker = PREVIEW.id(rcs::dsl::registry::ComponentId::new(worker));
         let mut route = choices(ops, byte);
         route.insert(2, true); // per-word gas paid
         let memory = byte == 0x5e;
@@ -500,7 +505,10 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
             c.expression(request[0].expression).constant,
             [u64::from(Evm::CALL_TAG)]
         );
-        assert_eq!(c.expression(request[1].expression).constant, [worker]);
+        assert_eq!(
+            c.expression(request[1].expression).constant,
+            [worker as u64]
+        );
         let source = if memory { [26, 1] } else { [32, 32] };
         let mut layout = vec![8, 64, 64, 64, 59, 26, 26, 26, source[0], source[1]];
         if byte == 0x39 {

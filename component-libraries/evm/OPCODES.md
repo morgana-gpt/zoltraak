@@ -512,27 +512,22 @@ For changes to the controller itself, follow the [controller checks](CONTROLLER.
 The [opcode registry](src/opcodes/mod.rs) reserves the actual instruction bytes.
 All 149 non-INVALID instructions have handlers. The 106 unassigned Osaka
 bytes and INVALID share one fault body.
-Compose it with a runner using IDs above 255. Assign unique IDs to the
-BitZ multiplier, EXP step and exit, [copy workers](#copying-a-runtime-byte-range),
-Keccak permutation and sponge workers, as in the [registry tests](tests/osaka.rs).
+Use [`evm::EXECUTION`](src/lib.rs) in a bytecode runner. It includes the
+opcode registry, resource and [copy workers](#copying-a-runtime-byte-range),
+code loading and closure, log data, EXP, Keccak and BitZ. The registry
+assigns free IDs above 255 to helpers. The runner supplies its root,
+settlement and [precompile handlers](CALL_HANDOFF.md#precompile-dispatch-contract).
 
 ```rust
-use evm::opcodes::{OPCODES, arithmetic::{power, power_done}};
-use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, copy_done, image_step};
-use evm::keccak as hash;
-use rcs::dsl::build::{component_registry, custom::{keccak, mul256}};
-component_registry!(HANDLERS: [
-    ...OPCODES, mul256 = 260, power = 261, power_done = 262,
-    mcopy_step = 270, calldata_step = 271, returndata_step = 272, copy_done = 274,
-    image_step = 275, evm::logs::data_step = 276,
-    keccak = 280, hash::buffer = 281, hash::absorb = 282,
-    hash::hash_step = 283, hash::hash_done = 284, hash::read_one = 285, hash::read_two = 286,
-]);
+use rcs::dsl::build::component_registry;
+component_registry!(WITH_STATE: [...evm::EXECUTION, ...evm::trie::TRIE]);
 ```
 
 Enable the `bitz` feature of `rcs` for programs proving these multiplications.
-The [code loader](CONTROLLER.md#code-loading-and-dispatch) needs its own
-publication and close workers when integrated into a block program.
+Compose this bundle with the runner's entries and handlers. Bind the
+[loaded code](CONTROLLER.md#code-loading-and-dispatch) with one
+`code::close_images` at block end. The [registry tests](tests/osaka.rs)
+exercise linking and witness emission with observation handlers for previews.
 EXP and the copy opcodes use returning helpers within branching components.
 The runner supplies the root transaction's calldata bounds and words.
 

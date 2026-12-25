@@ -275,9 +275,11 @@ synthetic IDs exercise gaps in the set. Dispatching 63 reaches that one
 body and produces a receipt for 63. The symbolic `id!(resume)` selects
 the primary ID 8. `witness::component_index(id)` gives the dispatch
 entry. `built.paths(entry)` lists its physical layouts in DFS order.
-Use `record.component` for the selected WG2 layout. A complete opcode registry should assign all
-256 byte values, including unsupported ones, before using automatic IDs
-for internal components.
+Use `record.component` for the selected WG2 layout. The
+[`EXECUTION` bundle](OPCODES.md#osaka-registry-checks) reserves all 256
+byte values before assigning internal IDs. Use `id!` in the DSL and
+`witness::id!` after code generation. A custom port's tuple carries
+its dense component index even if dispatch IDs differ.
 
 ## Execution and packing
 
