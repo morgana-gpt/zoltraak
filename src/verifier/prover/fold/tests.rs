@@ -28,10 +28,12 @@ fn sparse_wide_axes_and_independent_tuple_words() {
         components: vec![
             Component {
                 keccak: false,
+                mul256: false,
                 slots: [2, 0],
             },
             Component {
                 keccak: false,
+                mul256: false,
                 slots: [0, 0],
             },
         ],

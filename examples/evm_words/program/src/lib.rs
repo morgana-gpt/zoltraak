@@ -5,6 +5,7 @@ use evm::{
     opcodes::{arithmetic::BINARY, division, dup_operand, gas, swap_operand, word},
 };
 use rcs::dsl::build::{
+    custom::{keccak, mul256},
     helpers::overflowing_add,
     primitives::{join, xor, zero_ext_high},
     *,
@@ -82,6 +83,18 @@ pub fn swap_check(b: &mut Builder<Evm>) {
     b.wtns_return([at, short]);
 }
 
+// Exercise the same fixed ports in one program with non-dense dispatch IDs.
+// The public tuple binds the whole product, including the high half.
+#[component(unconstr_inputs = [256,256])]
+pub fn mixed(b: &mut Builder<Evm>) {
+    let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
+    let (lo, hi) = b.mul256(id!(mul256), x, y);
+    let state = b.apply(zero_ext_high, (hi, 1600));
+    b.keccak_f(id!(keccak), state);
+    b.right(&[x, y, lo, hi]);
+    b.unconstr_return([lo, hi]);
+}
+
 pub struct Target;
 impl Program for Target {
     type Config = Evm;
@@ -95,7 +108,10 @@ impl Program for Target {
             sum_residual,
             signed_parts,
             dup_check = 0x80..=0x8f,
-            swap_check = 0x90..=0x9f
+            swap_check = 0x90..=0x9f,
+            mixed = 300,
+            keccak = 301,
+            mul256 = 302
         )
         .target(words::ID)
         .build(&Evm)

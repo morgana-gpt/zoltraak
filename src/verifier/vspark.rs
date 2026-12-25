@@ -1,5 +1,5 @@
 //! One matrix for all openings of the affine DSL's eight-channel program.
-use super::{Channel, Matrix, Profile, Program, ProgramMatrix, TemplateClaim, keccak};
+use super::{Channel, Component, Matrix, Profile, Program, ProgramMatrix, TemplateClaim};
 use crate::{
     Digest, E, Result,
     dsl::build::{
@@ -96,7 +96,7 @@ fn windows<'a>(built: &BuiltProgram, p: &Program, maps: &'a ProgramMatrices) -> 
                     target,
                 })
             };
-            if basis == 6 && !p.components[component].keccak {
+            if basis == 6 && !p.components[component].custom() {
                 // Physical tuple images are bit-tight. Each tensor slot
                 // starts on a separate power-of-two word boundary.
                 for (slot, (start, n)) in src.tuple_ranges(image).enumerate() {
@@ -115,8 +115,13 @@ impl VsparkMatrix {
     /// plans its own equality tables independently for each direction.
     pub fn new(built: &BuiltProgram, profile: Profile, chunk: usize) -> Result<Self> {
         let (program, mut maps, sizes) = built.lower_key(profile)?;
-        if let Some(i) = program.components.iter().position(|c| c.keccak) {
-            maps.components[i].right = keccak_port(&mut maps.dictionary, i);
+        for (i, c) in program
+            .components
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.custom())
+        {
+            maps.components[i].right = fixed_port(&mut maps.dictionary, i, c);
         }
         let w = windows(built, &program, &maps);
         let d = &maps.dictionary;
@@ -277,26 +282,26 @@ fn expression(
     Ok(b.finish(dim, result))
 }
 
-// The custom Keccak component contributes a single right tuple. Its 50
-// copied words share one identity leaf. The internal rounds are separate.
-fn keccak_port(d: &mut Dictionary, id: usize) -> AffineMap {
+// One identity leaf supplies all copied words of the fixed right tuple.
+fn fixed_port(d: &mut Dictionary, id: usize, c: &Component) -> AffineMap {
     let identity = d.intern(Block::MulPower(0));
-    let mut terms = Vec::new();
-    for (first, start) in [(2, keccak::INPUT), (27, keccak::OUTPUT)] {
-        for i in 0..keccak::BITS / 64 {
-            terms.push(Term {
-                source: start + 64 * i,
-                target: (first + i) * 64,
-                matrix: identity,
-            });
-        }
-    }
+    let terms: Vec<_> = c
+        .port_lanes()
+        .enumerate()
+        .map(|(i, source)| Term {
+            source,
+            target: (2 + i) * 64,
+            matrix: identity,
+        })
+        .collect();
+    let words = 2 + terms.len();
+    let cols = terms.last().unwrap().source + 64;
     let matrix = d.intern(Block::Sum {
-        rows: 52 * 64,
-        cols: keccak::OUTPUT + keccak::BITS,
+        rows: words * 64,
+        cols,
         terms,
     });
-    let mut constant = vec![0; 52];
+    let mut constant = vec![0; words];
     constant[1] = id as u64;
     d.affine(matrix, constant)
 }

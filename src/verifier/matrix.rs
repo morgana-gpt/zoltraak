@@ -1,6 +1,6 @@
 //! The key producer chooses the program representation. The same linear
 //! checks also work on Keccak's fixed round matrix.
-use super::{Entry, Program, TemplateClaim, keccak, key::KeyHash, shape::ensure};
+use super::{Channel, Entry, Program, TemplateClaim, key::KeyHash, shape::ensure};
 use crate::{
     Digest, E, Result,
     transcript::{ONE, ZERO, eq_index},
@@ -94,12 +94,32 @@ pub struct NaiveMatrix {
 }
 
 pub(super) fn fixed_entries(program: &Program) -> Vec<Entry> {
-    program
+    let mut entries = Vec::new();
+    for (id, component) in program
         .components
         .iter()
-        .position(|c| c.keccak)
-        .map(keccak::fixed_entries)
-        .unwrap_or_default()
+        .enumerate()
+        .filter(|(_, c)| c.custom())
+    {
+        let mut emit = |row, column, value| {
+            entries.push(Entry {
+                channel: Channel::Right,
+                row,
+                column,
+                component: id as u32,
+                coefficient: [value, 0],
+            })
+        };
+        if id != 0 {
+            emit(1, None, id as u64);
+        }
+        for (lane, start) in component.port_lanes().enumerate() {
+            for bit in 0..64 {
+                emit((lane + 2) as u32, Some((start + bit) as u32), 1 << bit);
+            }
+        }
+    }
+    entries
 }
 
 impl NaiveMatrix {

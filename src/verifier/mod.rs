@@ -13,6 +13,8 @@
 //! with the other witness claim in one bit-view ringswitch and WHIR opening.
 pub(crate) mod accumulation;
 pub use accumulation::{FoldChild, MatrixPair};
+#[cfg(feature = "bitz")]
+mod bitz;
 mod keccak;
 mod key;
 mod matrix;
@@ -193,6 +195,8 @@ impl Verifier {
         );
         let root = Digest::from_halves(t.next_scalar()?, t.next_scalar()?);
         let ood = leanvm_verifier::read_ood(&mut t, s.stack, leanvm_verifier::OOD_GRINDING_BITS)?;
+        #[cfg(feature = "bitz")]
+        let products = bitz::verify(&mut t, &s, projections.trace.is_some())?;
         let prefix = keccak::read(&mut t, &s, &mut projections)?;
         if let Some((_, trace)) = &mut projections.trace {
             trace.prefix_end = t.scalars_read();
@@ -236,6 +240,8 @@ impl Verifier {
             &logical,
             p,
             endpoints,
+            #[cfg(feature = "bitz")]
+            products,
             projections.trace.as_mut().map(|(_, t)| &mut **t),
         )?;
         let read = t.finish()?;
@@ -265,6 +271,7 @@ fn close(
     r: &LocalPoint,
     p: E,
     endpoints: Option<[keccak::Opening; 2]>,
+    #[cfg(feature = "bitz")] products: Option<sumcheck::EvaluationClaim>,
     mut trace: Option<&mut round_matrix::ChildTrace>,
 ) -> Result<()> {
     let width = usize::from(s.header.word_bits);
@@ -282,6 +289,13 @@ fn close(
         )?;
     }
     let target = p + extra.iter().map(|(_, v, w)| *v * *w).sum::<E>();
+    #[cfg(feature = "bitz")]
+    let products = products.map(|o| (o, t.sample()));
+    #[cfg(feature = "bitz")]
+    let target = target
+        + products
+            .as_ref()
+            .map_or(crate::transcript::ZERO, |(o, mix)| o.value * *mix);
     let open = sumcheck::verify(t, target, width + 6, 2)?;
     let v = t.next_scalar()?;
     let mut record = |kind, p: &LocalPoint, source: &[E], value| {
@@ -300,6 +314,16 @@ fn close(
         let value = s.initial(q, &open.point);
         record(i + 1, q, &open.point, value);
         weight += *mix * value;
+    }
+    #[cfg(feature = "bitz")]
+    if let Some((o, mix)) = products {
+        for (base, point, scale) in bitz::pieces(s, &o.point) {
+            let (low, high) = open.point.split_at(point.len());
+            weight += mix
+                * scale
+                * crate::transcript::eq_eval(low, &point)
+                * eq_index(high, base >> low.len());
+        }
     }
     require(open.value == weight * v, "initial tiling")?;
     let slices = t.next_scalars(64)?;

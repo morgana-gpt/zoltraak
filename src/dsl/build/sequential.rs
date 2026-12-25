@@ -238,7 +238,7 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         }
         match site.kind {
             SiteKind::Immediate | SiteKind::Ordered => e.invoke(site, Some("state")),
-            SiteKind::Call | SiteKind::Keccak => {
+            SiteKind::Call | SiteKind::Custom => {
                 emit_call(e, &site.args, &site.results);
             }
             SiteKind::Resolve => unreachable!(),

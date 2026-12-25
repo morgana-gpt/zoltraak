@@ -158,6 +158,7 @@ fn pack(
         shape::ensure(
             n <= u32::MAX as usize
                 && rows.iter().all(|r| r.len() == words)
+                && (!c.mul256 || words == 16)
                 && (!c.keccak || words == 50),
             "tiled frame shape",
         )?;
@@ -191,7 +192,7 @@ fn pack(
                 "tiled frame width",
             )?;
             let end = start + len;
-            let limit = if c.keccak { end } else { width / 64 };
+            let limit = if c.custom() { end } else { width / 64 };
             let first_tile = tiles.len();
             for (b, _) in blocks(n as u64) {
                 let instances = 1 << b;
@@ -352,6 +353,7 @@ mod tests {
             components: vec![
                 Component {
                     keccak: false,
+                    mul256: false,
                     slots: [0, 0]
                 };
                 3

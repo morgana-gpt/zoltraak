@@ -44,14 +44,13 @@ impl ProgramStats {
         let mut stack = Vec::new();
         for (i, c) in components.iter_mut().enumerate() {
             let m = &maps.components[i];
-            match m.custom {
-                None => {}
-                Some(CustomComponent::Keccak) => {
-                    // The committed Keccak input, midpoint and output are separate
-                    // states. Its only tuple is the fixed right port installed by the key.
-                    c.witness_bits = keccak::STATES.len() * keccak::BITS;
-                    c.io_bits = d.get(m.right.matrix()).dimensions().0;
-                }
+            if let Some(kind) = m.custom {
+                c.witness_bits = match kind {
+                    CustomComponent::Mul256 => 1024,
+                    // The committed Keccak input, midpoint and output are separate states.
+                    CustomComponent::Keccak => keccak::STATES.len() * keccak::BITS,
+                };
+                c.io_bits = d.get(m.right.matrix()).dimensions().0;
             }
             total.witness_bits += c.witness_bits;
             total.io_bits += c.io_bits;

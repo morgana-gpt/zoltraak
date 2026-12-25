@@ -239,20 +239,23 @@ fn outputs(c: &BuiltComponent) -> BTreeMap<Option<Image>, Output> {
     let mut outputs = BTreeMap::new();
     if let Some(custom) = c.custom {
         let mut frame = Output::new("w", "witness", 64 * c.frame_words());
-        match custom {
-            CustomComponent::Keccak => {
-                for (offset, x) in [(0, c.ir.outputs[0]), (1600, c.ir.inputs[0].expression)] {
-                    frame.assign(
-                        Part {
-                            logical: 0,
-                            offset,
-                            bits: 1600,
-                        },
-                        x,
-                        1600,
-                    );
-                }
-            }
+        let input = c.ir.inputs[0].expression;
+        let output = c.ir.outputs[0];
+        let pair = match custom {
+            CustomComponent::Keccak => [output, input],
+            CustomComponent::Mul256 => [input, output],
+        };
+        for (i, x) in pair.into_iter().enumerate() {
+            let bits = x.bits();
+            frame.assign(
+                Part {
+                    logical: 0,
+                    offset: i * bits,
+                    bits,
+                },
+                x,
+                bits,
+            );
         }
         outputs.insert(None, frame);
         return outputs;

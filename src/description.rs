@@ -114,6 +114,7 @@ pub struct Component {
 pub enum Relation {
     R1cs { constraints: Layer },
     Keccak,
+    Mul256,
     FieldR1cs { rows: Vec<FieldRow> },
 }
 
@@ -167,7 +168,14 @@ impl Program {
         {
             return Err(bad("version, components, or entry"));
         }
+        let mut mul_seen = false;
         for (id, c) in self.components.iter().enumerate() {
+            if matches!(c.relation, Relation::Mul256) {
+                if mul_seen || *c != crate::programs::mul256::callable(id) {
+                    return Err(bad("Mul256 requires a unique 16-word call port"));
+                }
+                mul_seen = true;
+            }
             if c.is_keccak() && *c != crate::programs::keccak::callable_permutation(id) {
                 return Err(bad("Keccak must use the ordinary permutation call ABI"));
             }

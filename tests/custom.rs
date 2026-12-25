@@ -87,3 +87,41 @@ fn wrong_frame_shape_is_rejected_when_building() {
     b.custom_return(CustomComponent::Keccak, [b.unconstr_input(0)]);
     b.finish();
 }
+
+#[test]
+fn mul256_has_a_unique_fixed_boundary_and_requires_bitz() {
+    use rcs::dsl::build::custom::mul256;
+    let built = component_registry!(mul256 = 302)
+        .target(mul256::ID)
+        .build(&())
+        .unwrap();
+    let c = &built.components[0];
+    assert_eq!(c.custom(), Some(CustomComponent::Mul256));
+    assert_eq!(c.frame_words(), 16);
+    assert_eq!(c.witnesses().count(), 0);
+    assert!(c.boolean.rows.is_empty() && c.field.rows.is_empty());
+    assert!(built.emit_vspark().contains("CustomComponent::Mul256"));
+    assert!(!built.emit_wg2().contains("evaluate_mul256"));
+    let layout = built.lower_sparse(Default::default());
+    assert_eq!(layout.is_ok(), cfg!(feature = "bitz"));
+    if let Ok(mut p) = layout {
+        assert_eq!((p.input_bits, p.tuple_words), (10, 18));
+        p.components.push(p.components[0]);
+        assert!(rcs::Verifier::naive(p).is_err());
+    }
+    assert!(
+        component_registry!(mul256 = 302..=303)
+            .target(mul256::ID)
+            .build(&())
+            .is_err()
+    );
+}
+
+#[test]
+#[should_panic(expected = "expected a Mul256 input and output")]
+fn mul256_requires_both_halves() {
+    let mut b = Builder::new(&(), &[512]);
+    let half = b.constant(256, &[0; 4]).into();
+    b.custom_return(CustomComponent::Mul256, [half]);
+    b.finish();
+}

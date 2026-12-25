@@ -71,17 +71,17 @@ pub fn target(index:usize) -> U<ID_BITS> {
         let direct = self.components.iter().any(|c| {
             c.ir.loop_end.is_some() || c.ir.advice.iter().any(|s| s.kind == SiteKind::Call)
         });
-        // A standalone permutation caller can keep the direct record sink.
-        // Keccak alone must never force other stateful advice off the scheduler.
-        let mut permutation = false;
+        // A standalone custom caller can keep the direct record sink.
+        // A custom call alone must never force other stateful advice off the scheduler.
+        let mut custom = false;
         let mut stateful = false;
         for c in self.components.iter().filter(|c| c.custom.is_none()) {
             for site in &c.ir.advice {
-                permutation |= site.kind == SiteKind::Keccak;
-                stateful |= site.decl.stateful && site.kind != SiteKind::Keccak;
+                custom |= site.kind == SiteKind::Custom;
+                stateful |= site.decl.stateful && site.kind != SiteKind::Custom;
             }
         }
-        if direct || (permutation && !stateful) {
+        if direct || (custom && !stateful) {
             return self.direct_wg1(out);
         }
         out.push_str(
@@ -194,7 +194,7 @@ pub fn wg1(state: &mut State, inputs: &[u64; {n}]) -> (Vec<Instance>, [u64; {m}]
 
 impl SiteKind {
     fn needs_port(self) -> bool {
-        matches!(self, Self::Deferred | Self::Keccak)
+        matches!(self, Self::Deferred | Self::Custom)
     }
 }
 
@@ -537,7 +537,7 @@ fn pure_{id}(inputs:&[u64]) -> [u64; {output_words}] {{"
                 } else {
                     "&mut Execution { state: state.state, dispatcher: &mut state.dispatcher.for_advice() }"
                 };
-                if site.kind == SiteKind::Keccak {
+                if site.kind == SiteKind::Custom {
                     // Copy before dispatch, which may move the caller's frame.
                     // This fixed port never calls the application's spawn policy.
                     let target = e.reference(site.args[0]);

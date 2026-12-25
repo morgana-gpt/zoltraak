@@ -390,6 +390,7 @@ fn initial_support_includes_affine_only_components() {
         tuple_words: 2,
         components: vec![Component {
             keccak: false,
+            mul256: false,
             slots: [0, 1],
         }],
         tensor: vec![Entry {
@@ -468,6 +469,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
         tuple_words: 3,
         components: vec![Component {
             keccak: false,
+            mul256: false,
             slots: [0, 1],
         }],
         tensor: vec![Entry {
@@ -497,4 +499,105 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
     v.verify(&s, &h, &proof).unwrap();
     let wrong = v.prove(&s, &h, &[1 << 36]).unwrap();
     assert!(v.verify(&s, &h, &wrong).is_err());
+}
+
+#[cfg(feature = "bitz")]
+#[test]
+fn full_integer_product() {
+    let source = rcs::Program {
+        version: rcs::PROTOCOL_VERSION,
+        entry: 0,
+        components: vec![rcs::programs::mul256::callable(0)],
+    };
+    let p = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
+    let key = verifier::Verifier::naive(p.clone()).unwrap();
+    // (2^256 - 1)^2 = 2^512 - 2^257 + 1.
+    let mut frame = vec![u64::MAX; 16];
+    frame[8..12].copy_from_slice(&[1, 0, 0, 0]);
+    frame[12] -= 1;
+    for damage in [None, Some(8), Some(15)] {
+        let mut row = frame.clone();
+        if let Some(i) = damage {
+            row[i] ^= 1;
+        }
+        let statement = entry_statement(vec![1], row.clone());
+        let (mut header, words) = pack_frames(&p, &[vec![row]]).unwrap();
+        assert_eq!(words.len(), 16);
+        let proof = key.prove(&statement, &header, &words);
+        if damage.is_some() {
+            if let Ok(proof) = proof {
+                assert!(key.verify(&statement, &header, &proof).is_err());
+            }
+            continue;
+        }
+        let mut proof = proof.unwrap();
+        key.verify(&statement, &header, &proof).unwrap();
+        proof[128] ^= 1;
+        assert!(key.verify(&statement, &header, &proof).is_err());
+        proof[128] ^= 1;
+        header.tiles.clear();
+        assert!(key.verify(&statement, &header, &proof).is_err());
+    }
+}
+
+#[cfg(feature = "bitz")]
+#[test]
+fn mul256_padded_calls() {
+    use rcs::description::{FieldAffine, Relation, WordSource::Constant};
+    const N: usize = 67;
+    let rows: Vec<_> = (0..N)
+        .map(|i| {
+            let mut row = vec![0; 16];
+            row[0] = i as u64;
+            row[7] = u64::MAX;
+            let p = u128::from(row[0]) * u128::from(row[7]);
+            row[11] = p as u64;
+            row[12] = (p >> 64) as u64;
+            row
+        })
+        .collect();
+    let caller = rcs::Component {
+        witness_words: 1,
+        relation: Relation::FieldR1cs {
+            rows: vec![std::array::from_fn(|_| FieldAffine::default())],
+        },
+        left: rows
+            .iter()
+            .map(|r| {
+                [0, 1]
+                    .into_iter()
+                    .chain(r.iter().copied())
+                    .map(Constant)
+                    .collect()
+            })
+            .collect(),
+        right: vec![vec![Constant(0), Constant(0)]],
+    };
+    let source = rcs::Program {
+        version: rcs::PROTOCOL_VERSION,
+        entry: 0,
+        components: vec![caller, rcs::programs::mul256::callable(1)],
+    };
+    let p = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
+    let (mut h, mut words) = pack_frames(&p, &[vec![vec![0]], rows]).unwrap();
+    assert_eq!(words.len(), 16 * N + 1);
+    let key = verifier::Verifier::naive(p).unwrap();
+    let statement = entry_statement(vec![1, N as u32], vec![]);
+    // The logical instance order must follow the offsets, even when
+    // the physical tile descriptors arrive in reverse order.
+    h.tiles.reverse();
+    let proof = key.prove(&statement, &h, &words).unwrap();
+    key.verify(&statement, &h, &proof).unwrap();
+    let tile = h
+        .tiles
+        .iter()
+        .find(|t| t.component == 1 && t.instance_bits == 0)
+        .unwrap()
+        .clone();
+    let high = tile.source_offset as usize / 64 + 15;
+    words[high] ^= 1;
+    assert!(key.prove(&statement, &h, &words).is_err());
+    words[high] ^= 1;
+    h.tiles.push(tile);
+    assert!(key.prove(&statement, &h, &words).is_err());
 }

@@ -39,7 +39,11 @@ pub(super) fn identity(matrix: &dyn ProgramMatrix) -> Digest {
         p.components.len() as u64,
     ]);
     for c in &p.components {
-        hash.words(&[c.keccak.into(), c.slots[0].into(), c.slots[1].into()]);
+        hash.words(&[
+            u64::from(c.keccak) | (u64::from(c.mul256) << 1),
+            c.slots[0].into(),
+            c.slots[1].into(),
+        ]);
     }
     hash.words(&matrix.matrix_digest().words());
     hash.finish()

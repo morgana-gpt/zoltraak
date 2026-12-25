@@ -29,15 +29,12 @@ impl BuiltProgram {
             .max()
             .unwrap_or(1)
             .max(
-                if self
-                    .components
+                self.components
                     .iter()
-                    .any(|c| c.custom == Some(CustomComponent::Keccak))
-                {
-                    52
-                } else {
-                    1
-                },
+                    .filter(|c| c.custom.is_some())
+                    .map(|c| 2 + c.frame_words())
+                    .max()
+                    .unwrap_or(1),
             );
         let mut program = Program {
             profile,
@@ -50,11 +47,13 @@ impl BuiltProgram {
         };
         let word_bits = axis_bits(tuple_words);
         for c in &self.components {
-            if let Some(CustomComponent::Keccak) = c.custom {
-                program.input_bits = program.input_bits.max(13);
+            if let Some(kind) = c.custom {
+                let keccak = kind == CustomComponent::Keccak;
+                program.input_bits = program.input_bits.max(if keccak { 13 } else { 10 });
                 program.output_bits = program.output_bits.max(word_bits);
                 program.components.push(Component {
-                    keccak: true,
+                    keccak,
+                    mul256: kind == CustomComponent::Mul256,
                     slots: [0, 1],
                 });
                 continue;
@@ -69,6 +68,7 @@ impl BuiltProgram {
             // Field operands are linear combinations of the same witness bits.
             program.components.push(Component {
                 keccak: false,
+                mul256: false,
                 slots: [index(left)?, index(right)?],
             });
         }

@@ -14,7 +14,11 @@ struct Piece {
     point: Vec<F128>,
     scale: F128,
 }
-fn pieces(s: &Shape, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
+fn pieces(
+    s: &Shape,
+    queries: &[(&LocalPoint, F128)],
+    #[cfg(feature = "bitz")] products: Option<(Vec<E>, F128)>,
+) -> Vec<Piece> {
     use crate::verifier::prover::eq_index;
     let mut out = vec![];
     for &(r, w) in queries {
@@ -42,6 +46,18 @@ fn pieces(s: &Shape, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
                 });
             }
         }
+    }
+    #[cfg(feature = "bitz")]
+    if let Some((point, mix)) = products {
+        out.extend(
+            bitz::pieces(s, &point)
+                .into_iter()
+                .map(|(base, point, scale)| Piece {
+                    base,
+                    point: native_point(&point),
+                    scale: mix * native(scale),
+                }),
+        );
     }
     out
 }
@@ -140,6 +156,7 @@ pub(super) fn claims(
     stack: &[F64],
     r: &LocalPoint,
     endpoints: Option<&[keccak::Opening; 2]>,
+    #[cfg(feature = "bitz")] products: Option<Vec<E>>,
 ) -> RingSwitchOpen {
     let width = usize::from(s.header.word_bits);
     let mut q = vec![(r, F128::ONE)];
@@ -149,7 +166,12 @@ pub(super) fn claims(
             .flatten()
             .map(|(r, _)| (r, ps.sample())),
     );
-    let tiles = pieces(s, &q);
+    let tiles = pieces(
+        s,
+        &q,
+        #[cfg(feature = "bitz")]
+        products.map(|point| (point, ps.sample())),
+    );
     // Keep the six-bit window for short or heavily fragmented commitments.
     // The wider window projects 256 field elements per piece.
     let claim = if width >= 2 && stack.len() / 256 >= tiles.len().max(1) {

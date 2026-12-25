@@ -63,8 +63,9 @@ impl<'a> Wg2<'a> {
                     && fits(base.witness, stride.witness, self.images.witness.len()),
                 "WG2 witness range",
             )?;
-            if spec.keccak {
-                shape::ensure(stride.witness == 50, "WG2 Keccak frame")?;
+            if spec.custom() {
+                let expected = if spec.keccak { 50 } else { 16 };
+                shape::ensure(stride.witness == expected, "WG2 custom frame")?;
                 continue;
             }
             shape::ensure(

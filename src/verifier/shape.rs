@@ -38,7 +38,34 @@ impl Default for Profile {
 pub struct Component {
     /// The unique callable Keccak-f component commits 25 lanes each for input, midpoint and output.
     pub keccak: bool,
+    /// Fixed four-word integer relation, each word is 256 bits.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mul256: bool,
     pub slots: [u32; 2],
+}
+
+impl Component {
+    pub(super) fn custom(&self) -> bool {
+        self.keccak || self.mul256
+    }
+
+    /// Source bit for each consecutive 64-bit lane after the tag and ID.
+    /// Both matrix encodings must agree on the same fixed right tuple.
+    pub(super) fn port_lanes(&self) -> impl Iterator<Item = usize> {
+        let (input, output, bits) = if self.keccak {
+            (
+                super::keccak::INPUT,
+                super::keccak::OUTPUT,
+                super::keccak::BITS,
+            )
+        } else {
+            assert!(self.mul256);
+            (0, 512, 512)
+        };
+        [input, output]
+            .into_iter()
+            .flat_map(move |start| (start..start + bits).step_by(64))
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[repr(u8)]
@@ -140,7 +167,20 @@ impl Program {
             self.slots() + self.words() <= usize::from(self.output_bits),
             "tiled tuple layout",
         )?;
+        ensure(
+            self.components.iter().filter(|c| c.mul256).count() <= 1,
+            "multiple Mul256 components",
+        )?;
         for c in &self.components {
+            ensure(
+                !c.mul256
+                    || (cfg!(feature = "bitz")
+                        && !c.keccak
+                        && self.input_bits >= 10
+                        && c.slots == [0, 1]
+                        && self.tuple_words >= 18),
+                "Mul256 requires BitZ and a 16-word call",
+            )?;
             ensure(
                 !c.keccak || (self.input_bits >= 13 && c.slots == [0, 1] && self.tuple_words >= 52),
                 "callable Keccak component shape",
@@ -162,7 +202,10 @@ impl Program {
                         .is_none_or(|x| u64::from(x) < 1u64 << self.input_bits),
                 "tensor index",
             )?;
-            ensure(!c.keccak, "Keccak component has fixed gates and call port")?;
+            ensure(
+                !c.custom(),
+                "custom component has fixed gates and call port",
+            )?;
             match e.channel {
                 Channel::A | Channel::B | Channel::C => {}
                 Channel::BitA | Channel::BitB | Channel::BitC => {
@@ -278,6 +321,9 @@ impl<'a> Shape<'a> {
                 .all(|tuple| tuple.len() <= program.tuple_words as usize),
             "tiled public tuple width",
         )?;
+        // Each set count bit contributes exactly one full-width tile to the
+        // single padded BitZ statement. Short or split frames are ambiguous.
+        let mut mul_blocks = 0u32;
         for tile in &h.tiles {
             let c = tile.component as usize;
             let component = program
@@ -290,6 +336,15 @@ impl<'a> Shape<'a> {
                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,
                 "noncanonical tiled instance block",
             )?;
+            if component.mul256 {
+                ensure(
+                    tile.local.offset == 0
+                        && tile.local.free_bits == 10
+                        && mul_blocks & (1u32 << b) == 0,
+                    "Mul256 block layout",
+                )?;
+                mul_blocks |= 1u32 << b;
+            }
             if component.keccak {
                 let end = tile.local.offset + (1u64 << tile.local.free_bits);
                 // The gaps zero-extend each 1600-bit state to its 11-bit wire axis.
@@ -312,6 +367,9 @@ impl<'a> Shape<'a> {
                 free_bits,
             }
             .validate(width)?;
+        }
+        if let Some(id) = program.components.iter().position(|c| c.mul256) {
+            ensure(mul_blocks == st.counts[id], "missing Mul256 block")?;
         }
         let keccak = program
             .components

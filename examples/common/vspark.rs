@@ -72,19 +72,24 @@ fn all_images_match_sparse_and_generated_writers() {
     let images = &result.images;
     for (id, range) in result.components.iter().enumerate() {
         let c = &built.components[id];
-        if c.custom() == Some(CustomComponent::Keccak) {
-            // The backend supplies this port. WG2 stores output followed by
-            // input in the boundary frame, without ordinary DSL images.
+        if let Some(kind) = c.custom() {
+            // Fixed ports have a boundary frame and no ordinary DSL images.
             assert_eq!(tensor.components[id].slots, [0, 1]);
             assert_eq!(generated.components[id].custom, c.custom());
-            assert_eq!(range.stride.witness, 50);
+            let words = c.frame_words();
+            assert_eq!(range.stride.witness, words);
             let mut matching = records.iter().filter(|r| r.component == id);
             for j in 0..range.count {
                 let record = matching.next().unwrap();
                 let start = range.base.witness + j * range.stride.witness;
-                let frame = &images.witness[start..start + 50];
-                assert_eq!(&frame[..25], record.advice());
-                assert_eq!(&frame[25..], record.inputs());
+                let frame = &images.witness[start..start + words];
+                let (first, last) = frame.split_at(words / 2);
+                let (input, output) = match kind {
+                    CustomComponent::Keccak => (last, first),
+                    CustomComponent::Mul256 => (first, last),
+                };
+                assert_eq!(input, record.inputs());
+                assert_eq!(output, record.advice());
             }
             assert!(matching.next().is_none());
             continue;
