@@ -15,6 +15,7 @@ mod frames;
 mod hot;
 mod memory;
 mod opcode;
+pub mod opcodes;
 mod storage;
 
 // Generated code invokes the advice adapters by their module paths.

@@ -4,6 +4,11 @@ An opcode takes one `Context` and returns one `Handoff` on every path.
 Implement the instruction's stack effects, gas rules, state changes and faults.
 The controller handles memory alignment, frame changes and return copying.
 
+See the [Osaka registry](src/opcodes/mod.rs) for implemented instructions,
+the [path tests](tests/osaka.rs) for all assigned bytes and the
+[word tests](../../examples/evm_words/tests/words.rs) for generated arithmetic.
+The registry is partial. Keep non-opcode dispatch IDs above 255.
+
 Check the [assignment list and helper coverage](HELPERS.md#what-can-start-now)
 before picking an instruction. Start with the [worked ADD example](OPCODES.md#first-opcode).
 Use [the handoff checklist](OPCODES.md#handoff-checklist) before submitting an opcode.

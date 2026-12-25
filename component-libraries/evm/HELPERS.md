@@ -23,12 +23,12 @@ PUSH instructions, CODESIZE, JUMP and JUMPI without waiting for bulk copies.
 
 | Status | Instructions | Dependency or review point |
 | --- | --- | --- |
-| Ready | ADD, SUB, MUL, SIGNEXTEND, LT, GT, SLT, SGT, EQ, ISZERO, AND, OR, XOR, NOT, BYTE, SHL, SHR, SAR | Use [integer helpers](../../src/dsl/build/helpers/mod.rs), split the full product, check signed and oversized operands. |
+| Ready | ADD, SUB, SIGNEXTEND, LT, GT, SLT, SGT, EQ, ISZERO, AND, OR, XOR, NOT, BYTE, SHL, SHR, SAR, CLZ | See the [word circuits](src/opcodes/word.rs). |
 | Ready | POP, DUP1–DUP16, SWAP1–SWAP16, PUSH0, PC, MSIZE, GAS, JUMPDEST | Prove room for net stack growth. MSIZE returns bytes. GAS observes the balance after charging. |
 | Ready | MLOAD, MSTORE, MSTORE8, CALLDATALOAD, CALLDATASIZE, RETURNDATASIZE | Use [checked byte helpers](OPCODES.md#byte-memory). Root calldata needs a real runner binding. |
 | Ready | ADDRESS, CALLER, CALLVALUE, TLOAD, TSTORE | Use the executing account. Branch to fault for [static TSTORE](https://eips.ethereum.org/EIPS/eip-1153). |
 | Ready | STOP, RETURN, REVERT, INVALID | Use the [exit helpers](OPCODES.md#returning-a-slice). The registry also needs a fault handler for unassigned bytes. |
-| Arithmetic work | DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP, CLZ | Share [wide arithmetic](#word-arithmetic) and the leading-zero count for CLZ and EXP. |
+| Needs multiplication port | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Share [wide arithmetic](#word-arithmetic) and the leading-zero count for CLZ and EXP. |
 | Needs controller | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](#copying-bytes) with distinct source rules. |
 | Needs runner | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY also needs range copying. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
@@ -190,9 +190,9 @@ forwarding the [maximum](https://eips.ethereum.org/EIPS/eip-150)
 
 ## Word arithmetic
 
-**Arithmetic authors, proposed.** These can be developed independently of
-the controller. Reuse the [full product](../../src/dsl/build/helpers/multiply.rs#L11)
-and [logical shifts](../../src/dsl/build/helpers/shift.rs#L180).
+**Arithmetic authors.** Use one custom multiplication constraint on four
+256-bit words for a × b = c + 2²⁵⁶ × d. Keep both output halves even when an
+instruction only consumes the low word. The backend supplies this port.
 
 - Share unsigned and signed `div_rem` with constrained quotient and remainder.
   Cover zero divisors and the signed minimum divided by −1.

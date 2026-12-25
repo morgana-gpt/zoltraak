@@ -318,3 +318,32 @@ cargo test --locked --no-default-features --test dag --test dispatch
 ```
 
 For changes to the controller itself, follow the [controller checks](CONTROLLER.md#running-the-two-transaction-example).
+
+## Osaka registry checks
+
+The [opcode registry](src/opcodes/mod.rs) reserves the actual instruction bytes.
+Unassigned Osaka bytes and INVALID share one fault body. Valid instructions
+waiting for a backend or controller interface stay out of this registry.
+Compose it with a runner using IDs above 255.
+
+The three-gas binary group shares one underflow path and one gas failure
+path. Only a successful instruction needs to distinguish the operation.
+The decision tree examines bits that separate the remaining candidates.
+The selected leaf constrains the full opcode byte. A wrong hint cannot change
+the instruction. DUP and SWAP each use one relation per outcome for all
+sixteen depths. Their low nibble supplies the stack distance. Byte memory
+and calldata add the controller's own decisions to the path.
+
+Run the [path tests](tests/osaka.rs) and the separate straight-line
+[word circuit tests](../../examples/evm_words/tests/words.rs) from the repository root.
+
+```sh
+cargo test --locked --manifest-path component-libraries/evm/Cargo.toml --test osaka
+cargo xtask codegen evm_words
+cargo test --locked --manifest-path examples/evm_words/Cargo.toml
+```
+
+The word harness runs the arithmetic used by opcode bodies through WG1,
+WG2 and local constraint checks. It compares results against a native
+integer implementation. The registry tests preview complete paths,
+including helper branches. They do not execute the branching runner.

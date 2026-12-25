@@ -1,0 +1,17 @@
+[package]
+name = "evm-words"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dev-dependencies]
+program = { package = "evm_words-program", path = "program" }
+rcs = { path = "../..", default-features = false }
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm_words-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/evm_words-wg2-witness" }
+affine-kernels = { path = "../../.local/evm_words-affine-kernels", features = ["extract"] }
+ruint = { version = "1.21", default-features = false }
+
+[[test]]
+name = "vspark"
+path = "../common/vspark.rs"
