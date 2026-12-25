@@ -161,6 +161,38 @@ fn byte_paths() {
 }
 
 #[test]
+fn exit_routes_root_call_and_creation() {
+    #[component(wtns_inputs = evm::HOT_WIDTHS)]
+    fn finish(b: &mut Builder<Fixture>) {
+        let mut ctx = Context::receive(b);
+        let byte = ctx.b.constant(26, &[1]);
+        let output = ctx.paid_range(byte, byte);
+        ctx.finish_frame(
+            Outcome::Success,
+            Some(output),
+            Fixture::exit,
+            |ctx, code| {
+                assert!(code.is_some());
+                let fee = ctx.b.constant(32, &[200]);
+                ctx.try_charge(fee)
+            },
+        );
+        b.wtns_return([]);
+    }
+    component_registry!(EXITS: [finish = 260, ...common::RUNNER, ...evm::RESOURCES]);
+    for (path, target) in [
+        (&[true][..], 258),           // root
+        (&[false, false], 256),       // CALL
+        (&[false, true, false], 256), // CREATE
+        (&[false, true, true], 256),  // deposit failed
+    ] {
+        let c = EXITS.target(finish::ID).preview(&Fixture, path).unwrap();
+        let dispatch = c.permutation[0].tuples.last().unwrap();
+        assert_eq!(c.expression(dispatch[1].expression).constant, [target]);
+    }
+}
+
+#[test]
 fn preview_opcode_paths() {
     let check_handoff = |c: &BuiltComponent, id| {
         let call = c.permutation[0].tuples.last().unwrap();

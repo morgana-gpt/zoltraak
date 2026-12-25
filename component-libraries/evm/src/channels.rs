@@ -7,8 +7,8 @@ use rcs::dsl::build::{Builder, Config, helpers, primitives::*, scoped};
 #[repr(u8)]
 pub(crate) enum Channel {
     Call = 1,          // dispatch ID, arguments including hot transfers, results
-    Parent = 3,        // child birth, suspended hot context
-    Frame,             // birth, last access, call parameters, parent and child RAM views
+    Parent = 3,        // child birth, remaining hot lanes, output window and kind
+    Frame,             // birth, last access, call parameters, RAM views and byte ranges
     Scratch,           // transaction, dense address, last access, word
     ScratchBoundary,   // transaction, final clock, ordered address cursor
     Code,              // image, index, last access, immutable word
@@ -18,6 +18,7 @@ pub(crate) enum Channel {
     Undo,              // write timestamp, predecessor, key, old value
     Rewind,            // transaction, frame mark, clock, next write
     Release,           // transaction, next committed write
+    Copy,              // time, parent depth, births, source, destination, remaining bytes
 }
 
 impl Channel {

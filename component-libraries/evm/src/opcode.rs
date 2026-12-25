@@ -14,13 +14,15 @@ pub trait OpcodeRunner: CallConvention {
     /// STOP. The caller computes the PC and validates any taken jump.
     /// See [`crate::CodeReader`] for the intended read interface.
     fn next_at(ctx: Context<Self>, pc: Wire);
-    /// Bind the output to the retiring frame before leaving or settling it.
+    /// Delegate to [`Context::finish_frame`] with root and code deposit handlers.
     /// None means empty output. Fault always supplies None.
     fn exit(ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>);
 
     /// Authenticate the current frame's (byte base, byte length), both 32 bits.
     /// An absent buffer has length zero. Bind these to the same source as data_word.
-    fn data_bounds(ctx: &mut Context<Self>, kind: DataKind) -> (Wire, Wire);
+    fn data_bounds(ctx: &mut Context<Self>, kind: DataKind) -> (Wire, Wire) {
+        ctx.frame_bounds(kind)
+    }
 
     /// Raw backing word at a 32-bit absolute word index, lowest address first.
     /// Override for transaction input and any buffers backed by other resources.

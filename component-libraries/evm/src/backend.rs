@@ -19,6 +19,11 @@ pub(crate) struct Cell {
 }
 
 impl Cell {
+    pub(crate) fn touch(&mut self, time: u64, born: u64) -> Self {
+        let value = if self.time < born { [0; 4] } else { self.word };
+        self.replace(time, value)
+    }
+
     #[inline]
     pub fn replace(&mut self, time: u64, word: Word) -> Self {
         assert!(self.time < time, "non-increasing cell timestamp");
@@ -92,8 +97,8 @@ pub(crate) struct Frame {
     pub account: Address,
     pub caller: Address,
     pub value: Word,
-    pub parent_memory: U<61>,
-    pub child_memory: U<61>,
+    pub parent_memory: U<113>,
+    pub child_memory: U<113>,
 }
 
 /// State belongs to a producer. Frame exit retains the backing arrays.
@@ -103,7 +108,7 @@ pub struct Coordinator {
     pub(crate) tx: u32,
     pub(crate) levels: Vec<Level>,
     pub(crate) frames: Vec<Frame>,
-    pub(crate) parents: Vec<[u64; 4]>,
+    pub(crate) parents: Vec<([u64; 4], U<54>)>,
     pub(crate) code: Vec<Vec<Cell>>,
     pub(crate) slots: HashMap<Key, Cell>,
     pub(crate) transient: Vec<Key>,

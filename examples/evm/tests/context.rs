@@ -113,11 +113,40 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
     assert_ne!(component_index(witness::id!(keccak)), witness::id!(keccak));
     assert_eq!(count(witness::id!(workers::restore_slot)), 5);
     assert_eq!(count(witness::id!(workers::release_slot)), 3);
-    assert_eq!(count(witness::id!(workers::close_scratch)), 5);
+    assert_eq!(count(witness::id!(workers::close_scratch)), 14);
+    assert_eq!(count(witness::id!(workers::copy_chunk)), 7);
     assert_eq!(count(witness::id!(workers::close_transient)), 2);
     let result = write(&records, 1);
     assert_eq!(result.images, write(&records, 4).images);
     assert!(valid(&build(), &result, program::PUBLIC_INPUTS));
+}
+
+#[test]
+fn suspended_destination_and_return_policy_are_authenticated() {
+    let built = build();
+    let (mut records, []) = witness::generate();
+    let root = component_index(witness::id!(program::root));
+    let pos = records.iter().position(|r| r.component == root).unwrap();
+    let mut advice = records[pos].advice().to_vec();
+    // The outer CALL in tx 1 requests two bytes at offset two.
+    let saved = 2 | (2 << 26) | (1 << 52);
+    let index = advice.iter().position(|&v| v == saved).unwrap();
+    for forged in [
+        saved ^ 1,
+        saved ^ (1 << 26),
+        saved ^ (1 << 52),
+        saved ^ (3 << 52),
+    ] {
+        advice[index] = forged;
+        records[pos] = Instance::new(root, records[pos].inputs(), &advice);
+        let result = write(&records, 1);
+        assert!(!valid(&built, &result, program::PUBLIC_INPUTS));
+        if forged >> 52 != 1 {
+            let r = &result.components[root];
+            let row = &result.images.witness[r.base.witness..][..r.stride.witness];
+            assert!(!built.components[root].satisfies(row));
+        }
+    }
 }
 
 #[test]
@@ -155,7 +184,7 @@ fn shared_continuation_accepts_exactly_its_ids_and_receipts_preserve_them() {
     let built = build();
     let (mut records, []) = witness::generate();
     let index = component_index(witness::id!(program::resume));
-    assert_eq!(built.components.len(), 8);
+    assert_eq!(built.components.len(), 9);
     assert_eq!(built.component_ids(index).primary(), 8);
     assert_ne!(index, 8);
     let pos = records.iter().position(|r| r.component == index).unwrap();
@@ -218,6 +247,11 @@ fn a_false_undo_or_a_missing_boundary_cannot_balance() {
         (witness::id!(workers::release_slot), 1),    // previous write
         (witness::id!(workers::close_transient), 8), // account
         (witness::id!(workers::close_scratch), 3),   // final timestamp
+        (witness::id!(workers::copy_chunk), 3),      // child birth
+        (witness::id!(workers::copy_chunk), 5),      // destination
+        (witness::id!(workers::copy_chunk), 6),      // byte count
+        (witness::id!(workers::copy_chunk), 8),      // source word
+        (witness::id!(workers::copy_chunk), 13),     // prior destination word
         (witness::id!(keccak), 0),                   // backend input
         (witness::id!(program::resume), 1),          // parent code location
     ] {

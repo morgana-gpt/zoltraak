@@ -34,12 +34,7 @@ pub fn read_scratch<S: EvmState>(
     born: U<40>,
 ) -> (U<40>, U<256>) {
     let cell = s.evm().scratch(addr);
-    let value = if cell.time < born.words()[0] {
-        [0; 4]
-    } else {
-        cell.word
-    };
-    let old = cell.replace(step.words()[0], value);
+    let old = cell.touch(step.words()[0], born.words()[0]);
     (U::from_words([old.time]), U::from_words(old.word))
 }
 
@@ -193,7 +188,7 @@ pub fn open_frame<S: EvmState>(
     account: Address,
     caller: Address,
     value: U<256>,
-    parent_memory: U<61>,
+    parent_memory: U<113>,
 ) {
     let state = s.evm();
     assert!(state.frames.len() < 1024, "call depth exceeded");
@@ -207,7 +202,7 @@ pub fn open_frame<S: EvmState>(
         caller,
         value: value.words(),
         parent_memory,
-        child_memory: U::from_words([0]),
+        child_memory: U::from_words([0, 0]),
     });
 }
 
@@ -217,7 +212,7 @@ pub fn frame_info<S: EvmState>(
     born: u64,
     step: U<40>,
     retire: bool,
-) -> (U<40>, Address, Address, U<256>, U<61>, U<61>) {
+) -> (U<40>, Address, Address, U<256>, U<113>, U<113>) {
     let frames = &mut s.evm().frames;
     let frame = if retire {
         frames.pop().unwrap()
@@ -239,23 +234,89 @@ pub fn frame_info<S: EvmState>(
 }
 
 #[advice(ordered)]
-pub fn returned<S: EvmState>(s: &mut S, child_memory: U<61>) {
+pub fn returned<S: EvmState>(s: &mut S, child_memory: U<113>) {
     s.evm().frames.last_mut().unwrap().child_memory = child_memory;
 }
 
 #[advice(ordered)]
-pub fn suspend<S: EvmState>(s: &mut S, birth: u64, location: u64, counters: u64, identity: U<59>) {
-    s.evm()
-        .parents
-        .push([birth, location, counters, identity.words()[0]]);
+pub fn suspend<S: EvmState>(
+    s: &mut S,
+    birth: u64,
+    location: u64,
+    counters: u64,
+    identity: U<59>,
+    continuation: U<54>,
+) {
+    s.evm().parents.push((
+        [birth, location, counters, identity.words()[0]],
+        continuation,
+    ));
 }
 
 #[advice(ordered)]
-pub fn resume<S: EvmState>(s: &mut S, birth: u64) -> (u64, u64, U<59>) {
-    let [at, location, counters, identity] =
+pub fn resume<S: EvmState>(s: &mut S, birth: u64) -> (u64, u64, U<59>, U<54>) {
+    let ([at, location, counters, identity], continuation) =
         s.evm().parents.pop().expect("cannot resume outside a call");
     assert_eq!(at, birth);
-    (location, counters, U::from_words([identity]))
+    (location, counters, U::from_words([identity]), continuation)
+}
+
+#[advice(ordered)]
+pub fn copy_return<S: EvmState + SpawnExt<64>>(
+    s: &mut S,
+    target: U<64>,
+    time: u64,
+    source: U<26>,
+    destination: U<26>,
+    count: U<26>,
+) -> U<40> {
+    use rcs::dsl::build::uint::{from_bytes, to_bytes};
+    let frames = &s.evm().frames;
+    let depth = frames.len() - 1;
+    let parent = frames[depth].born & LOCAL_MASK;
+    let child = frames[depth].child_memory.words()[0] & LOCAL_MASK;
+    let mut step = time & LOCAL_MASK;
+    let mut src = source.words()[0] as usize;
+    let mut dst = destination.words()[0] as usize;
+    let mut left = count.words()[0] as usize;
+    while left != 0 {
+        assert!(step + 2 < TICK_LIMIT, "copy clock overflow");
+        let (i, j) = (src % 32, dst % 32);
+        let n = left.min(32 - i).min(32 - j);
+        let read = s.evm().scratch(Bank::Ram.pack(depth + 1, src / 32) as u32);
+        let a = read.touch(step + 1, child);
+        let bytes = to_bytes::<32>(&read.word);
+        let write = s.evm().scratch(Bank::Ram.pack(depth, dst / 32) as u32);
+        let b = write.touch(step + 2, parent);
+        let mut word = to_bytes::<32>(&write.word);
+        word[j..j + n].copy_from_slice(&bytes[i..i + n]);
+        write.word = from_bytes(&word);
+        let now = (time & !LOCAL_MASK) | step;
+        issue::<17>(
+            s,
+            target,
+            &[
+                &[
+                    now,
+                    depth as u64,
+                    parent,
+                    child,
+                    src as u64,
+                    dst as u64,
+                    left as u64,
+                ],
+                &[a.time],
+                &a.word,
+                &[b.time],
+                &b.word,
+            ],
+        );
+        step += 2;
+        src += n;
+        dst += n;
+        left -= n;
+    }
+    U::from_words([step])
 }
 
 #[advice(ordered)]

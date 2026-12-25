@@ -48,7 +48,7 @@ impl Bank {
     const INDEX_BITS: usize = 21;
     const DEPTH_SHIFT: usize = Self::INDEX_BITS + 1;
 
-    fn address(self, b: &mut Builder<impl Config>, depth: Wire, index: Wire) -> Wire {
+    pub(crate) fn address(self, b: &mut Builder<impl Config>, depth: Wire, index: Wire) -> Wire {
         let bit = b.constant(1, &[self as u64]);
         let index = b.apply(zero_ext_high, (index, Self::INDEX_BITS));
         join_words(b, &[index, bit, depth])
@@ -71,6 +71,12 @@ impl Bank {
             (address & (bit - 1)) as usize,
         )
     }
+}
+
+pub(crate) fn ram_value(b: &mut Builder<impl Config>, prev: Wire, born: Wire, raw: Wire) -> Wire {
+    let (_, stale) = overflowing_sub(b, prev, born);
+    let empty = zero(b, 256);
+    select(b, stale, empty, raw)
 }
 
 impl<C: Config> Context<'_, '_, C> {
@@ -115,11 +121,7 @@ impl<C: Config> Context<'_, '_, C> {
         Channel::Scratch.receive(b, &[time.tx, addr, prev, raw]);
         let value = match bank {
             Bank::Stack => raw,
-            Bank::Ram => {
-                let (_, stale) = overflowing_sub(b, prev, birth);
-                let empty = zero(b, 256);
-                select(b, stale, empty, raw)
-            }
+            Bank::Ram => ram_value(b, prev, birth, raw),
         };
         let new = if let Some(new) = update(b, value) {
             hints::patch_scratch::apply(b, [addr, time.step, width(new, 256)]);

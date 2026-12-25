@@ -8,6 +8,7 @@ extern crate self as evm;
 mod backend;
 mod boundary;
 pub mod bytes;
+mod calls;
 mod channels;
 mod code;
 mod frames;

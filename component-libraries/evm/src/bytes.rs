@@ -8,6 +8,7 @@ use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*
 pub struct MemoryRange {
     offset: Wire,
     length: Wire,
+    frame: Wire,
 }
 
 impl MemoryRange {
@@ -17,9 +18,18 @@ impl MemoryRange {
     pub fn byte_len(&self) -> Wire {
         self.length
     }
+
+    pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Wire {
+        let frame = ctx.frame_id();
+        equal(ctx.b, self.frame, frame);
+        // Both constructors prove that the exclusive end fits in 26 bits.
+        let base = low(ctx.b, self.offset, 26);
+        let len = low(ctx.b, self.length, 26);
+        ctx.b.apply(join, (base, len))
+    }
 }
 
-fn is_zero(b: &mut Builder<impl Config>, x: Wire) -> Wire {
+pub(crate) fn is_zero(b: &mut Builder<impl Config>, x: Wire) -> Wire {
     let one = b.constant(1, &[1]);
     let unit = b.apply(zero_ext_high, (one, x.bits()));
     overflowing_sub(b, x, unit).1
@@ -45,6 +55,23 @@ fn window(b: &mut Builder<impl Config>, first: Wire, second: Wire, lane: Wire) -
 }
 
 impl<C: Config> Context<'_, '_, C> {
+    /// For straight-line components with an already paid extent. Both arguments
+    /// are 26-bit byte counts. Use try_memory_range for fallible stack operands.
+    pub fn paid_range(&mut self, offset: Wire, length: Wire) -> MemoryRange {
+        let b = &mut *self.b;
+        let empty = is_zero(b, width(length, 26));
+        let clear = zero(b, 26);
+        let offset = select(b, empty, clear, width(offset, 26));
+        let end = checked_add(b, offset, length);
+        let paid = b.apply(zero_ext_low, (self.hot.words, 26));
+        at_most(b, end, paid);
+        MemoryRange {
+            offset: b.apply(zero_ext_high, (offset, 256)),
+            length: b.apply(zero_ext_high, (length, 256)),
+            frame: self.hot.frame_id(b),
+        }
+    }
+
     /// Check non-wrapping offset + length and charge expansion only. The single
     /// decision is true on success. Failure leaves both registers untouched.
     pub fn try_memory_range(&mut self, offset: Wire, length: Wire) -> Option<MemoryRange> {
@@ -74,7 +101,11 @@ impl<C: Config> Context<'_, '_, C> {
         }
         self.hot.words = words;
         self.hot.gas = low(b, remaining, 32);
-        Some(MemoryRange { offset, length })
+        Some(MemoryRange {
+            offset,
+            length,
+            frame: self.hot.frame_id(b),
+        })
     }
 
     fn address(&mut self, offset: Wire, size: u64) -> Option<(Wire, Wire)> {

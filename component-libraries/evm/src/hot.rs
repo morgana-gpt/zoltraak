@@ -132,6 +132,13 @@ impl Hot {
     pub fn depth(&self) -> Wire {
         self.depth
     }
+    pub(crate) fn frame_id(&self, b: &mut Builder<impl Config>) -> Wire {
+        Clock {
+            tx: self.clock.tx,
+            step: self.born,
+        }
+        .full(b)
+    }
     pub fn frame_start(&self) -> Wire {
         self.born
     }
@@ -169,6 +176,12 @@ pub struct Context<'a, 'cfg, C: Config> {
 impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     pub fn hot(&self) -> &Hot {
         &self.hot
+    }
+
+    /// The stable key of the frame and its suspended parent record.
+    /// Siblings can reuse a depth. Each has a distinct birth timestamp.
+    pub fn frame_id(&mut self) -> Wire {
+        self.hot.frame_id(self.b)
     }
 
     pub fn set_instruction(&mut self, pc: Wire, opcode: Wire) {

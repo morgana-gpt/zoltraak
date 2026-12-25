@@ -1,7 +1,7 @@
 //! Two transactions exercising the context library without any opcode logic.
 use evm::{
-    Boundary, Catalog, Context, Coordinator, Evm, FrameInfo, Frames, Kv, Outcome, Ram, Rom, Slot,
-    Stack, Table,
+    Boundary, Catalog, Context, Coordinator, DataKind, Evm, FrameInfo, Frames, Kv, MemoryRange,
+    Outcome, Ram, Rom, Slot, Stack, Table,
 };
 use rcs::dsl::build::{custom::keccak, primitives::*, *};
 
@@ -139,13 +139,16 @@ pub fn root(b: &mut Builder<Evm>) {
     let nine = word(ctx.b, 9);
     ctx.set(f.storage, eight);
     ctx.set(f.local, nine);
-    let pc = ctx.b.constant(32, &[78]);
+    let pc = ctx.b.constant(32, &[77]);
     let opcode = ctx.b.constant(8, &[63]);
     ctx.set_instruction(pc, opcode);
 
     // A successful grandchild installs a code handle. Reverting the child
     // must undo both levels, including the transient write.
-    ctx.enter(f.second, f.budget, f.child);
+    let input = range(&mut ctx, 0, 1);
+    let output = range(&mut ctx, 2, 2);
+    ctx.enter_call(f.second, f.budget, f.child, input, output);
+    bounds(&mut ctx, DataKind::Calldata, 0, 1);
     let from_parent = ctx.load_parent_word(index);
     expect(ctx.b, from_parent, 0x42);
     let nested = ctx.frame_info();
@@ -156,16 +159,23 @@ pub fn root(b: &mut Builder<Evm>) {
     ctx.push(dirty);
     ctx.set(f.storage, dirty);
     let inner_gas = ctx.b.constant(32, &[1_000]);
-    ctx.enter(f.second, inner_gas, f.child);
+    ctx.enter_create(f.second, inner_gas, f.child);
+    bounds(&mut ctx, DataKind::Calldata, 0, 0);
     let thirteen = word(ctx.b, 13);
     let code = word(ctx.b, 2);
     ctx.set(f.storage, thirteen);
     ctx.set(f.binding, code);
     ctx.set(f.local, thirteen);
-    ctx.leave(Outcome::Success);
+    ctx.leave_create(Outcome::Success, None);
+    let created = ctx.pop();
+    let address = ctx.b.apply(zero_ext_high, (f.child.account, 256));
+    ctx.b.assert_and(created, created, address);
+    bounds(&mut ctx, DataKind::Returndata, 0, 0);
     let value = ctx.get(f.storage);
     expect(ctx.b, value, 13);
-    ctx.leave(Outcome::Revert);
+    let bytes = range(&mut ctx, 63, 5);
+    ctx.leave_call(Outcome::Revert, Some(bytes));
+    status(&mut ctx, 0);
     ctx.dispatch_opcode();
     b.wtns_return([]);
 }
@@ -192,6 +202,7 @@ pub fn resume(b: &mut Builder<Evm>) {
     }
 
     let reverted = ctx.load_child_word(f.third);
+    bounds(&mut ctx, DataKind::Returndata, 63, 5);
     let dirty = ctx.b.constant(256, &[u64::MAX; 4]);
     ctx.b.assert_and(reverted, reverted, dirty);
 
@@ -221,13 +232,15 @@ pub fn resume(b: &mut Builder<Evm>) {
     expect(ctx.b, top, 0x42);
     let zero = ctx.b.constant(21, &[0]);
     let memory = ctx.load(zero);
-    expect(ctx.b, memory, 0x42);
+    // Only the first two of the five revert bytes were copied (00 ff).
+    expect(ctx.b, memory, 0xff00_0042);
     let remaining = ctx.settle(Outcome::Success);
     expect(b, remaining, 3_453);
 
     // Persistent state crosses the boundary. Transient state starts empty.
     let tx = b.constant(24, &[2]);
     let mut ctx = Context::begin(b, tx, f.first, f.gas, f.root);
+    check_continuations(&mut ctx, &f);
     let current = ctx.get(f.storage);
     let fresh = ctx.get(f.local);
     expect(ctx.b, current, 17);
@@ -246,6 +259,81 @@ pub fn resume(b: &mut Builder<Evm>) {
     expect(b, final_value, 17);
     expect(b, final_code, 1);
     b.wtns_return([]);
+}
+
+fn range(ctx: &mut Context<Evm>, base: u64, length: u64) -> MemoryRange {
+    let base = ctx.b.constant(26, &[base]);
+    let length = ctx.b.constant(26, &[length]);
+    ctx.paid_range(base, length)
+}
+
+fn bounds(ctx: &mut Context<Evm>, kind: DataKind, start: u64, len: u64) {
+    let (base, size) = ctx.frame_bounds(kind);
+    expect(ctx.b, base, start);
+    expect(ctx.b, size, len);
+}
+
+fn status(ctx: &mut Context<Evm>, expected: u64) {
+    let result = ctx.pop();
+    expect(ctx.b, result, expected);
+}
+
+fn check_continuations(ctx: &mut Context<Evm>, f: &Fixture) {
+    ctx.grow_memory(f.extent);
+    let indexes = [0, 1, 2].map(|i| ctx.b.constant(21, &[i]));
+    for i in indexes {
+        let initial = ctx.b.constant(256, &[0xaaaa_aaaa_aaaa_aaaa; 4]);
+        ctx.store(i, initial);
+    }
+    let input = range(ctx, 7, 34);
+    let output = range(ctx, 30, 60);
+    ctx.enter_call(f.second, f.budget, f.child, input, output);
+    bounds(ctx, DataKind::Calldata, 7, 34);
+    ctx.grow_memory(f.extent);
+    for (i, byte) in indexes.into_iter().zip([0x11, 0x22, 0x33]) {
+        let value = ctx.b.constant(256, &[u64::from_le_bytes([byte; 8]); 4]);
+        ctx.store(i, value);
+    }
+    let bytes = range(ctx, 31, 35);
+    ctx.leave_call(Outcome::Success, Some(bytes));
+    status(ctx, 1);
+    bounds(ctx, DataKind::Returndata, 31, 35);
+    let mut expected = [0xaa; 96];
+    expected[30] = 0x11;
+    expected[31..63].fill(0x22);
+    expected[63..65].fill(0x33);
+    for (i, bytes) in indexes.into_iter().zip(expected.chunks_exact(32)) {
+        let actual = ctx.load(i);
+        let wanted = ctx.b.constant(256, &uint::from_bytes::<4>(bytes));
+        ctx.b.assert_and(actual, actual, wanted);
+    }
+
+    // A zero-capacity destination still exposes the entire return buffer.
+    let input = range(ctx, 0, 0);
+    let output = range(ctx, 0, 0);
+    ctx.enter_call(f.second, f.budget, f.child, input, output);
+    ctx.grow_memory(f.extent);
+    let bytes = range(ctx, 0, 32);
+    ctx.leave_call(Outcome::Success, Some(bytes));
+    status(ctx, 1);
+    bounds(ctx, DataKind::Returndata, 0, 32);
+    ctx.call_without_child(false);
+    status(ctx, 0);
+    bounds(ctx, DataKind::Returndata, 0, 0);
+    ctx.enter_create(f.second, f.budget, f.child);
+    ctx.grow_memory(f.extent);
+    let reason = range(ctx, 1, 8);
+    ctx.leave_create(Outcome::Revert, Some(reason));
+    status(ctx, 0);
+    bounds(ctx, DataKind::Returndata, 1, 8);
+    let input = range(ctx, 0, 0);
+    let output = range(ctx, 0, 32);
+    ctx.enter_call(f.second, f.budget, f.child, input, output);
+    ctx.leave_call(Outcome::Fault, None);
+    status(ctx, 0);
+    bounds(ctx, DataKind::Returndata, 0, 0);
+    let gas = ctx.hot().gas();
+    expect(ctx.b, gas, 197_964);
 }
 
 // Synthetic IDs exercise a shared continuation without implementing opcodes.
