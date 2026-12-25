@@ -1,3 +1,4 @@
+mod bls;
 #[path = "../../common/evm.rs"]
 mod checks;
 mod curves;

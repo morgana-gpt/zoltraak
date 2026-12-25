@@ -1,11 +1,60 @@
-//! Shared affine point arithmetic for the three 256-bit precompile curves.
+//! Shared affine point arithmetic over a prime field or its quadratic extension.
 //! All use a = 0 or a = -3 and nonzero b. Only (0,0) encodes infinity.
-use super::modular::{below, divide, minus, plus, times};
+use super::modular::{below, canonical, divide, minus, plus, times};
 use super::*;
 use crate::{Clock, Clocked, TailOnly, bytes::is_zero, opcodes::word::leading_zeros_and_exp_cost};
 use rcs::dsl::build::{CallConvention, Dag, component_registry, id};
 
-component_registry!(pub CURVES: [validate, add, scalar_start, scalar_step, scalar_done]);
+component_registry!(pub CURVES: [...short::STEPS]);
+
+struct Operations {
+    validate: Wire,
+    add: Wire,
+    start: Wire,
+    step: Wire,
+    done: Wire,
+}
+
+// A coordinate uses one base-field lane, or two for a twist. The
+// interface shape determines which arithmetic and workers are linked.
+// The two scalar lanes are always 256 bits.
+macro_rules! group {
+    ($name:ident,$p:literal,$n:literal)=>{
+        pub mod $name {
+            use super::*;
+            component_registry!(pub STEPS: [validate, add, scalar_start, scalar_step, scalar_done]);
+            pub(super) fn operations()->Operations{
+                Operations {validate:id!(validate), add:id!(add), start:id!(scalar_start), step:id!(scalar_step), done:id!(scalar_done)}
+            }
+            #[component(wtns_inputs=[$n,$n,$p,1,$n,64])]
+            pub fn validate(b:&mut Builder){super::validate(b);}
+            #[component(wtns_inputs=[$n,$n,$n,$n,$p,1,64])]
+            pub fn add(b:&mut Builder){super::add(b);}
+            #[component(wtns_inputs=[$p,1,256,$n,$n,256,$n,$n,64,40])]
+            pub fn scalar_start(b:&mut Builder){super::scalar_start(b);}
+            const STEP:[usize;15]=[$p,1,$n,$n,$n,$n,$n,$n,256,256,$n,$n,9,64,40];
+            #[component(wtns_inputs=STEP)]
+            pub fn scalar_step(b:&mut Builder){super::scalar_step(b);}
+            #[component(wtns_inputs=STEP)]
+            pub fn scalar_done(b:&mut Builder){super::scalar_done(b);}
+        }
+    }
+}
+
+group!(short, 256, 256);
+group!(bn2, 256, 512);
+group!(bls1, 512, 512);
+group!(bls2, 512, 1024);
+
+fn operations(p: Wire, x: Wire) -> Operations {
+    match (p.bits(), x.bits()) {
+        (256, 256) => short::operations(),
+        (256, 512) => bn2::operations(),
+        (512, 512) => bls1::operations(),
+        (512, 1024) => bls2::operations(),
+        _ => unreachable!(),
+    }
+}
 
 pub(super) type Point = [Wire; 2];
 
@@ -32,7 +81,7 @@ impl Curve {
         [x, y]: Point,
     ) -> Wire {
         call.call_tail_only(
-            id!(validate),
+            operations(self.p, x).validate,
             &[x, y, self.p, self.minus_three, self.constant],
             [1],
         )[0]
@@ -58,15 +107,16 @@ impl Curve {
         [u, v]: Point,
     ) -> Point {
         call.call_clocked(
-            id!(scalar_start),
+            operations(self.p, x).start,
             &[self.p, self.minus_three, s, x, y, t, u, v],
-            [256, 256],
+            [x.bits(); 2],
         )
     }
 
-    pub fn rhs(self, b: &mut Builder<impl Config>, x: Wire) -> Wire {
+    pub fn rhs(self, b: &mut Builder<impl CallConvention>, x: Wire) -> Wire {
         let xx = times(b, x, x, self.p);
-        let three = b.constant(256, &[3, 0, 0, 0]);
+        let three = b.constant(2, &[3]);
+        let three = b.apply(zero_ext_high, (three, x.bits()));
         let shifted = minus(b, xx, three, self.p);
         let factor = select(b, self.minus_three, shifted, xx);
         let term = times(b, x, factor, self.p);
@@ -76,16 +126,15 @@ impl Curve {
 
 // Validity includes infinity. Signature callers reject it separately.
 // Reject coordinates outside the field before the first reduction.
-#[component(wtns_inputs=[256,256,256,1,256,64])]
-pub fn validate(b: &mut Builder) {
+fn validate(b: &mut Builder<impl CallConvention>) {
     let [x, y, p, minus_three, constant] = std::array::from_fn(|i| b.wtns_input(i));
     let curve = Curve {
         p,
         minus_three,
         constant,
     };
-    let x_ok = below(b, x, p);
-    let y_ok = below(b, y, p);
+    let x_ok = canonical(b, x, p);
+    let y_ok = canonical(b, y, p);
     let canonical = b.and(x_ok, y_ok);
     let empty = infinity(b, [x, y]);
     let valid = if !b.branch(canonical) {
@@ -100,15 +149,14 @@ pub fn validate(b: &mut Builder) {
     TailOnly::receive(b).reply([valid]);
 }
 
-#[component(wtns_inputs=[256,256,256,256,256,1,64])]
-pub fn add(b: &mut Builder) {
+fn add(b: &mut Builder<impl CallConvention>) {
     let [x, y, u, v, p, minus_three] = std::array::from_fn(|i| b.wtns_input(i));
     let sum = combine(b, p, minus_three, [x, y], [u, v]);
     TailOnly::receive(b).reply(sum);
 }
 
 fn combine(
-    b: &mut Builder<impl Config>,
+    b: &mut Builder<impl CallConvention>,
     p: Wire,
     minus_three: Wire,
     [x, y]: Point,
@@ -125,14 +173,14 @@ fn combine(
     let same_x = same(b, x, u);
     let (numerator, denominator) = if b.branch(same_x) {
         let same_y = same(b, y, v);
-        let z = zero(b, 256);
+        let z = zero(b, x.bits());
         let nonzero = below(b, z, y);
         let tangent = b.and(same_y, nonzero);
         if !b.branch(tangent) {
-            return [zero(b, 256); 2];
+            return [zero(b, x.bits()); 2];
         }
         let square = times(b, x, x, p);
-        let one = b.apply(zero_ext_high, (minus_three, 256));
+        let one = b.apply(zero_ext_high, (minus_three, x.bits()));
         let base = minus(b, square, one, p);
         let twice = plus(b, base, base, p);
         (plus(b, twice, base, p), plus(b, y, y, p))
@@ -155,11 +203,10 @@ fn add_points<'cfg, C: CallConvention + 'cfg>(
     [x, y]: Point,
     [u, v]: Point,
 ) -> Point {
-    call.call_tail_only(id!(add), &[x, y, u, v, p, a], [256, 256])
+    call.call_tail_only(operations(p, x).add, &[x, y, u, v, p, a], [x.bits(); 2])
 }
 
-#[component(wtns_inputs=[256,1,256,256,256,256,256,256,64,40])]
-pub fn scalar_start(b: &mut Builder) {
+fn scalar_start(b: &mut Builder<impl CallConvention>) {
     let [p, a, s, x, y, t, u, v] = std::array::from_fn(|i| b.wtns_input(i));
     let mut call = Clocked::receive(b);
     let [h, k] = add_points(&mut call, p, a, [x, y], [u, v]);
@@ -174,26 +221,26 @@ pub fn scalar_start(b: &mut Builder) {
     let shift = b.apply(split, (clz, 8)).0;
     let s = shl(b, s, shift);
     let t = shl(b, t, shift);
-    let z = zero(b, 256);
-    let start = scalar_target(b, n);
-    call.forward(start, &[p, a, x, y, u, v, h, k, s, t, z, z, n], [256, 256]);
+    let z = zero(b, x.bits());
+    let start = scalar_target(b, p, x, n);
+    call.forward(
+        start,
+        &[p, a, x, y, u, v, h, k, s, t, z, z, n],
+        [x.bits(); 2],
+    );
 }
 
-const STEP: [usize; 15] = [
-    256, 1, 256, 256, 256, 256, 256, 256, 256, 256, 256, 256, 9, 64, 40,
-];
-
-fn scalar_target(b: &mut Builder<impl Config>, n: Wire) -> Wire {
+fn scalar_target(b: &mut Builder<impl Config>, p: Wire, x: Wire, n: Wire) -> Wire {
+    let ops = operations(p, x);
     let done = is_zero(b, n);
-    select(b, done, id!(scalar_done), id!(scalar_step))
+    select(b, done, ops.done, ops.step)
 }
 
-#[component(wtns_inputs=STEP)]
-pub fn scalar_step(b: &mut Builder) {
+fn scalar_step(b: &mut Builder<impl CallConvention>) {
     let [p, a, x, y, u, v, h, k, s, t, rx, ry, n] = std::array::from_fn(|i| b.wtns_input(i));
     let high_s = b.apply(broadcast, (s, 255, 1));
     let high_t = b.apply(broadcast, (t, 255, 1));
-    let z = zero(b, 256);
+    let z = zero(b, x.bits());
     let first = choose_point(b, high_s, [x, y], [z; 2]);
     let second = choose_point(b, high_s, [h, k], [u, v]);
     let addend = choose_point(b, high_t, second, first);
@@ -209,16 +256,13 @@ pub fn scalar_step(b: &mut Builder) {
     let t = call.b.apply(shift_up, (t, 1));
     let one = call.b.constant(9, &[1]);
     let left = checked_sub(call.b, n, one);
-    let target = scalar_target(call.b, left);
-    call.forward(
-        target,
-        &[p, a, x, y, u, v, h, k, s, t, rx, ry, left],
-        [256, 256],
-    );
+    let done = is_zero(call.b, left);
+    let again = call.b.apply(not, done);
+    let next = [p, a, x, y, u, v, h, k, s, t, rx, ry, left];
+    call.finish_loop(again, &next, (operations(p, x).done, &next), [x.bits(); 2]);
 }
 
-#[component(wtns_inputs=STEP)]
-pub fn scalar_done(b: &mut Builder) {
+fn scalar_done(b: &mut Builder<impl CallConvention>) {
     let n = b.wtns_input(12);
     let clear = zero(b, 9);
     equal(b, n, clear);

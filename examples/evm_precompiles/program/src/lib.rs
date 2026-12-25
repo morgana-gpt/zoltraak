@@ -39,7 +39,7 @@ impl OpcodeRunner for Runner {
     }
 }
 
-pub const WORDS: usize = 8;
+pub const WORDS: usize = 20;
 pub const START: usize = 5;
 pub const OFFSET: usize = 11;
 pub const GUARD: u64 = 0xabab_abab_abab_abab;
@@ -48,6 +48,15 @@ fn target(b: &mut Builder<Runner>, address: Wire) -> Wire {
     let choices = [
         (Precompile::Identity, id!(precompile::identity)),
         (Precompile::ModExp, id!(precompile::modexp::modexp)),
+        (Precompile::BlsG1Add, id!(precompile::bls::g1add)),
+        (Precompile::BlsG2Add, id!(precompile::bls::g2add)),
+        (Precompile::BlsG1Msm, id!(precompile::bls::g1msm)),
+        (Precompile::BlsG2Msm, id!(precompile::bls::g2msm)),
+        (Precompile::BlsMapFpToG1, id!(precompile::bls::map::map_fp)),
+        (
+            Precompile::BlsMapFp2ToG2,
+            id!(precompile::bls::map::map_fp2),
+        ),
         (Precompile::Sha256, id!(precompile::digest::sha256)),
         (Precompile::Ripemd160, id!(precompile::digest::ripemd160)),
         (Precompile::Blake2F, id!(precompile::blake2::blake2f)),
@@ -74,7 +83,16 @@ fn target(b: &mut Builder<Runner>, address: Wire) -> Wire {
     target
 }
 
-#[component(unconstr_inputs = [16,32,26,26,256,256,256,256,256,256,256,256])]
+const INPUT_WIDTHS: [usize; WORDS + 4] = {
+    let mut widths = [256; WORDS + 4];
+    widths[0] = 16;
+    widths[1] = 32;
+    widths[2] = 26;
+    widths[3] = 26;
+    widths
+};
+
+#[component(unconstr_inputs = INPUT_WIDTHS)]
 pub fn run(b: &mut Builder<Runner>) {
     let [address, gas, n, window] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let input: [Wire; WORDS] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(4 + i)));
@@ -96,7 +114,8 @@ pub fn run(b: &mut Builder<Runner>) {
     };
     let tx = b.constant(24, &[1]);
     let code = b.constant(32, &[1]);
-    let cost = b.constant(32, &[6 * WORDS as u64]);
+    let words = 2 * WORDS as u64;
+    let cost = b.constant(32, &[3 * words + words * words / 512]);
     let budget = checked_add(b, cost, gas);
     let mut ctx = Context::begin(b, tx, code, budget, parent);
     let size = ctx.b.constant(21, &[2 * WORDS as u64]);
@@ -139,6 +158,7 @@ impl Program for Target {
     fn build() -> BuiltProgram {
         component_registry!(run, returned, precompile::identity, precompile::input_block,
             ...precompile::modexp::MODEXP,
+            ...precompile::bls::BLS,
             ...precompile::digest::DIGESTS, ...precompile::blake2::BLAKE2,
             ...precompile::curve::CURVES, precompile::bn254::ecadd, precompile::bn254::ecmul,
             ...precompile::signature::SIGNATURES, custom::keccak, custom::mul256, ...evm::keccak::HASHING,

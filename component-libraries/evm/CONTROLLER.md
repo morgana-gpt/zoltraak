@@ -117,6 +117,12 @@ and a guarded copy window. A block runner must supply the full address map.
 | 0x06 | `bn254::ecadd` | 150 |
 | 0x07 | `bn254::ecmul` | 6000 |
 | 0x09 | `blake2::blake2f` from `blake2::BLAKE2` | One per round |
+| 0x0b | `bls::g1add` from `bls::BLS` | 375 |
+| 0x0c | `bls::g1msm` from `bls::BLS` | Discounted 12000 per pair |
+| 0x0d | `bls::g2add` from `bls::BLS` | 600 |
+| 0x0e | `bls::g2msm` from `bls::BLS` | Discounted 22500 per pair |
+| 0x10 | `bls::map::map_fp` from `bls::BLS` | 5500 |
+| 0x11 | `bls::map::map_fp2` from `bls::BLS` | 23800 |
 | 0x100 | `signature::p256verify` from `signature::SIGNATURES` | 6900 |
 
 [BN254](src/precompile/bn254.rs) and the [signature handlers](src/precompile/signature.rs)
@@ -144,6 +150,26 @@ remainder. A zero modulus returns exactly the declared number of zero bytes.
 Include `input_block` for the fixed-width curve and BLAKE2F arguments.
 It reads up to four words from a zero-padded calldata view. Sharing this
 step keeps the RAM alignment branches out of the callers' return paths.
+
+[BLS12-381](src/precompile/bls.rs) uses the 512-bit product and remainder
+workers from MODEXP. Pure arithmetic uses synchronous calls. Only loops
+and memory accesses need the controller clock. The G1 and G2 components
+share the scalar traversal and addition formulas. A G2 coordinate packs
+two canonical residues, with the real coefficient first in calldata.
+Addition checks the curve equation. Each finite MSM point also has to
+vanish when multiplied by the subgroup order, even if its scalar is zero.
+The [batch parser](src/precompile/batch.rs) verifies the complete input
+length and looks up the EIP-2537 rate with a constrained one-hot index.
+
+The [field maps](src/precompile/bls/map.rs) apply simplified SWU, the
+isogeny and cofactor clearing. A non-square branch proves that the
+first candidate is nonzero and becomes a square when multiplied by
+the specified non-residue. The map checks the root sign before the
+isogeny. The G2 cofactor calculation uses RFC 9380 section G.3.
+
+Scalar bits, MSM terms, BLAKE2F rounds and MODEXP limbs use DSL loops
+so the WG1 call stack stays bounded as the input grows. Each iteration
+still produces its own constrained record.
 
 [SHA-256 and RIPEMD-160](src/precompile/digest.rs) share a 64-byte
 traversal. For n bytes, block floor(n / 64) contains the delimiter and

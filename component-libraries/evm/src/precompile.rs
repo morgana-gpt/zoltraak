@@ -9,7 +9,9 @@ use rcs::dsl::build::{
     Builder, Config, U, advice, component, helpers::*, id, primitives::*, scoped,
 };
 
+pub mod batch;
 pub mod blake2;
+pub mod bls;
 pub mod bn254;
 pub mod curve;
 pub mod digest;
@@ -127,10 +129,20 @@ where
 
 impl<C: OpcodeRunner> Context<'_, '_, C> {
     fn input_words<const N: usize>(&mut self) -> [Wire; N] {
+        let start = zero(self.b, 26);
+        self.input_at(start)
+    }
+
+    fn input_at<const N: usize>(&mut self, offset: Wire) -> [Wire; N] {
         let [_, a, c, d] = self.hot.pack(self.b);
         let mut result = [a; N];
         for (i, chunk) in result.chunks_mut(4).enumerate() {
-            let start = self.b.constant(26, &[128 * i as u64]);
+            let start = if i == 0 {
+                offset
+            } else {
+                let delta = self.b.constant(26, &[128 * i as u64]);
+                checked_add(self.b, offset, delta)
+            };
             let block = self.call_clocked(id!(input_block), &[a, c, d, start], [256; 4]);
             chunk.copy_from_slice(&block[..chunk.len()]);
         }

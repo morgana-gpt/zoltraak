@@ -57,7 +57,7 @@ pub fn power(b: &mut Builder) {
         let mut call = Clocked::receive(b);
         // Reduce the unrestricted base before the first squaring. Since
         // p >= 2, the other factor 1 is already a canonical residue.
-        let [base] = call.call_clocked(residue, &[base, one, p], [bits]);
+        let [base] = call.b.call_sync(residue, &[base, one, p], [bits]);
         let [value] = call.call_clocked(word, &[one, base, p, exp], [bits]);
         let result = if bits == MAX_BITS {
             value
@@ -71,7 +71,7 @@ pub fn power(b: &mut Builder) {
 
 // Process low words first. The last word needs only its significant bits.
 // In particular a zero exponent returns one without any bit iterations.
-fn word_step(b: &mut Builder<impl CallConvention>, bit: Wire, word: Wire) {
+fn word_step(b: &mut Builder<impl CallConvention>, bit: Wire, exit: Wire) {
     let [acc, x, p, e] = std::array::from_fn(|i| b.wtns_input(i));
     let bits = p.bits();
     let (lo, hi) = b.apply(split, (e, 256));
@@ -82,15 +82,13 @@ fn word_step(b: &mut Builder<impl CallConvention>, bit: Wire, word: Wire) {
     let count = select(b, last, significant, full);
     let mut call = Clocked::receive(b);
     let [acc, x] = call.call_clocked(bit, &[acc, x, p, lo, count], [bits, bits]);
-    if call.b.branch(last) {
-        call.reply([acc]);
-    } else {
-        let e = call.b.apply(zero_ext_high, (hi, MAX_BITS));
-        call.forward(word, &[acc, x, p, e], [bits]);
-    }
+    let more = call.b.apply(not, last);
+    let e = call.b.apply(zero_ext_high, (hi, MAX_BITS));
+    let next = [acc, x, p, e];
+    call.finish_loop(more, &next, (exit, &next), [bits]);
 }
 
-fn bit_step(b: &mut Builder<impl CallConvention>, residue: Wire, bit: Wire) {
+fn bit_step(b: &mut Builder<impl CallConvention>, residue: Wire, exit: Wire) {
     let [acc, x, p, e, n] = std::array::from_fn(|i| b.wtns_input(i));
     let bits = p.bits();
     let done = is_zero(b, n);
@@ -101,14 +99,17 @@ fn bit_step(b: &mut Builder<impl CallConvention>, residue: Wire, bit: Wire) {
     let left = checked_sub(b, n, one);
     let set = b.apply(split, (e, 1)).0;
     let e = b.apply(shift_down, (e, 1));
-    let mut call = Clocked::receive(b);
-    let [square] = call.call_clocked(residue, &[x, x, p], [bits]);
+    let call = Clocked::receive(b);
+    let [square] = call.b.call_sync(residue, &[x, x, p], [bits]);
     let result = if call.b.branch(set) {
-        call.call_clocked(residue, &[acc, x, p], [bits])[0]
+        call.b.call_sync(residue, &[acc, x, p], [bits])[0]
     } else {
         acc
     };
-    call.forward(bit, &[result, square, p, e, left], [bits, bits]);
+    let last = is_zero(call.b, left);
+    let more = call.b.apply(not, last);
+    let next = [result, square, p, e, left];
+    call.finish_loop(more, &next, (exit, &next), [bits, bits]);
 }
 
 // For base B=2^(N/2), xy = ll + B*(lh+hl) + B²*hh. The sum fits
@@ -119,16 +120,14 @@ fn product_step(b: &mut Builder<impl CallConvention>, lower: Option<Wire>) {
     let m = n / 2;
     let (a, d) = b.apply(split, (x, m));
     let (u, v) = b.apply(split, (y, m));
-    let mut call = Clocked::receive(b);
     let [ll, lh, hl, hh] = [(a, u), (a, v), (d, u), (d, v)].map(|(x, y)| {
         if let Some(lower) = lower {
-            call.call_clocked(lower, &[x, y], [n])[0]
+            b.call_sync(lower, &[x, y], [n])[0]
         } else {
-            let pair = call.b.mul256(id!(mul256), x, y);
-            call.b.apply(join, pair)
+            let pair = b.mul256(id!(mul256), x, y);
+            b.apply(join, pair)
         }
     });
-    let b = &mut *call.b;
     let (low, carry) = b.apply(split, (ll, m));
     let top = b.apply(join, (carry, hh));
     let mixed = overflowing_add(b, lh, hl);
@@ -136,7 +135,7 @@ fn product_step(b: &mut Builder<impl CallConvention>, lower: Option<Wire>) {
     let mixed = b.apply(zero_ext_high, (mixed, n + m));
     let sum = checked_add(b, top, mixed);
     let full = b.apply(join, (low, sum));
-    call.reply([full]);
+    b.wtns_return([full]);
 }
 
 // Obtain a quotient for a double-width dividend. Work on the limbs to
@@ -157,38 +156,47 @@ pub fn wide_quotient<const N: usize, const M: usize>(n: U<N>, d: U<M>) -> U<M> {
 fn residue_step(b: &mut Builder<impl CallConvention>, product: Wire) {
     let [x, y, p] = std::array::from_fn(|i| b.wtns_input(i));
     let n = p.bits();
-    let mut call = Clocked::receive(b);
-    let [xy] = call.call_clocked(product, &[x, y], [2 * n]);
-    let [q] = wide_quotient::apply(call.b, [xy, p]);
-    let q = call.b.to_wtns(q);
-    let [qp] = call.call_clocked(product, &[q, p], [2 * n]);
-    let (lo, hi) = call.b.apply(split, (qp, n));
-    let r = division::checked_residual(call.b, xy, [lo, hi], p);
-    call.reply([r]);
+    let [xy] = b.call_sync(product, &[x, y], [2 * n]);
+    let [q] = wide_quotient::apply(b, [xy, p]);
+    let q = b.to_wtns(q);
+    let [qp] = b.call_sync(product, &[q, p], [2 * n]);
+    let (lo, hi) = b.apply(split, (qp, n));
+    let r = division::checked_residual(b, xy, [lo, hi], p);
+    b.wtns_return([r]);
 }
 
 macro_rules! steps {
     ($n:literal) => {
         #[component(wtns_inputs=[$n,$n,$n,8192,64,40])]
         pub fn word(b: &mut Builder) {
-            word_step(b, id!(bit), id!(word));
+            word_step(b, id!(bit), id!(word_done));
+        }
+        #[component(wtns_inputs=[$n,$n,$n,8192,64,40])]
+        pub fn word_done(b: &mut Builder) {
+            let result = b.wtns_input(0);
+            Clocked::receive(b).reply([result]);
         }
         #[component(wtns_inputs=[$n,$n,$n,256,9,64,40])]
         pub fn bit(b: &mut Builder) {
-            bit_step(b, id!(residue), id!(bit));
+            bit_step(b, id!(residue), id!(bit_done));
+        }
+        #[component(wtns_inputs=[$n,$n,$n,256,9,64,40])]
+        pub fn bit_done(b: &mut Builder) {
+            let result = [b.wtns_input(0), b.wtns_input(1)];
+            Clocked::receive(b).reply(result);
         }
     };
 }
 
 pub mod w256 {
     use super::*;
-    component_registry!(pub STEPS:[word,bit,residue]);
+    component_registry!(pub STEPS:[word,word_done,bit,bit_done,residue]);
     steps!(256);
-    #[component(wtns_inputs=[256,256,256,64,40])]
+    #[component(wtns_inputs=[256,256,256])]
     pub fn residue(b: &mut Builder) {
         let [x, y, p] = std::array::from_fn(|i| b.wtns_input(i));
         let value = modular::times(b, x, y, p);
-        Clocked::receive(b).reply([value]);
+        b.wtns_return([value]);
     }
 }
 
@@ -196,11 +204,11 @@ macro_rules! wider{
     ($name:ident,$n:literal,$lower:expr)=>{
         pub mod $name{
             use super::*;
-            component_registry!(pub STEPS:[word,bit,product,residue]);
+            component_registry!(pub STEPS:[word,word_done,bit,bit_done,product,residue]);
             steps!($n);
-            #[component(wtns_inputs=[$n,$n,64,40])]
+            #[component(wtns_inputs=[$n,$n])]
             pub fn product(b:&mut Builder){product_step(b,$lower);}
-            #[component(wtns_inputs=[$n,$n,$n,64,40])]
+            #[component(wtns_inputs=[$n,$n,$n])]
             pub fn residue(b:&mut Builder){residue_step(b,id!(product));}
         }
     };

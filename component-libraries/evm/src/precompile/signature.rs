@@ -131,7 +131,7 @@ pub fn root_hint(t: U<256>) -> U<256> {
 
 // p = 3 mod 4. For t != 0 exactly one of t and -t has a square root.
 // The invalid path therefore also needs a witness. Zero is a square.
-fn lift(b: &mut Builder<impl Config>, curve: Curve, x: Wire, parity: Wire) -> (Wire, Wire) {
+fn lift(b: &mut Builder<impl CallConvention>, curve: Curve, x: Wire, parity: Wire) -> (Wire, Wire) {
     let p = curve.p;
     let t = curve.rhs(b, x);
     let [root] = root_hint::apply(b, [t]);

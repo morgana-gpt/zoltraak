@@ -14,7 +14,7 @@ mod gas;
 const MAX_BITS: usize = 8192;
 
 component_registry!(pub MODEXP: [
-    modexp, piece, read, write, ...arithmetic::ARITHMETIC
+    modexp, piece, read, read_done, write, write_done, ...arithmetic::ARITHMETIC
 ]);
 
 #[component(wtns_inputs=HOT_WIDTHS)]
@@ -111,11 +111,15 @@ pub fn read(b: &mut Builder) {
     let [lo] = call.call_clocked(id!(piece), &[a, c, d, start, bytes], [256]);
     let high = call.b.apply(split, (acc, MAX_BITS - 256)).0;
     let result = call.b.apply(join, (lo, high));
-    if call.b.branch(done) {
-        call.reply([result]);
-    } else {
-        call.forward(id!(read), &[a, c, d, next, left, result], [MAX_BITS]);
-    }
+    let more = call.b.apply(not, done);
+    let next = [a, c, d, next, left, result];
+    call.finish_loop(more, &next, (id!(read_done), &next), [MAX_BITS]);
+}
+
+#[component(wtns_inputs=[64,64,59,12,11,8192,64,40])]
+pub fn read_done(b: &mut Builder) {
+    let value = b.wtns_input(5);
+    Clocked::receive(b).reply([value]);
 }
 
 #[component(wtns_inputs=[64,64,59,21,8192,64,40])]
@@ -128,12 +132,16 @@ pub fn write(b: &mut Builder) {
     let mut call = Clocked::receive(b);
     call.with_memory([a, c, d], |ctx| ctx.store(index, raw));
     let done = is_zero(call.b, index);
-    if call.b.branch(done) {
-        let z = zero(call.b, rest.bits());
-        equal(call.b, rest, z);
-        call.reply([]);
-    } else {
-        let next = call.b.apply(zero_ext_high, (rest, MAX_BITS));
-        call.forward(id!(write), &[a, c, d, index, next], []);
-    }
+    let more = call.b.apply(not, done);
+    let rest = call.b.apply(zero_ext_high, (rest, MAX_BITS));
+    let next = [a, c, d, index, rest];
+    call.finish_loop(more, &next, (id!(write_done), &next), []);
+}
+
+#[component(wtns_inputs=[64,64,59,21,8192,64,40])]
+pub fn write_done(b: &mut Builder) {
+    let rest = b.wtns_input(4);
+    let z = zero(b, MAX_BITS);
+    equal(b, rest, z);
+    Clocked::receive(b).reply([]);
 }

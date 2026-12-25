@@ -85,16 +85,16 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
 
 fn target(b: &mut Builder<impl Config>, rounds: Wire) -> Wire {
     let empty = is_zero(b, rounds);
-    select(b, empty, id!(done), id!(schedule))
+    select(b, empty, id!(done), id!(round))
 }
 
 const STEP: [usize; 5] = [1024, 1024, 4, 32, 64];
 
 // Split off the affine permutation so all ten orders reuse one mixing
 // circuit. A single equality authenticates all four advised phase bits.
-#[component(wtns_inputs=STEP)]
+#[component(wtns_inputs=[1024,4])]
 pub fn schedule(b: &mut Builder) {
-    let [v, m, phase, left] = std::array::from_fn(|i| b.wtns_input(i));
+    let [m, phase] = std::array::from_fn(|i| b.wtns_input(i));
     let mut n = 0;
     for bit in (0..4).rev() {
         if (n | (1 << bit)) < 10 {
@@ -109,7 +109,7 @@ pub fn schedule(b: &mut Builder) {
     let next = b.constant(4, &[((n + 1) % 10) as u64]);
     let lanes = lanes(m, b);
     let shuffled = join_words(b, &SIGMA[n].map(|i| lanes[i]));
-    TailOnly::receive(b).forward(id!(round), &[v, m, next, left, shuffled], [1024]);
+    b.wtns_return([shuffled, next]);
 }
 
 fn lanes(mut state: Wire, b: &mut Builder<impl Config>) -> [Wire; 16] {
@@ -141,9 +141,10 @@ fn mix(b: &mut Builder, words: [Wire; 4], x: Wire, y: Wire) -> [Wire; 4] {
     [a, w, c, d]
 }
 
-#[component(wtns_inputs=[1024,1024,4,32,1024,64])]
+#[component(wtns_inputs=STEP)]
 pub fn round(b: &mut Builder) {
-    let [state, m, phase, left, shuffled] = std::array::from_fn(|i| b.wtns_input(i));
+    let [state, m, phase, left] = std::array::from_fn(|i| b.wtns_input(i));
+    let [shuffled, phase] = b.call_sync(id!(schedule), &[m, phase], [1024, 4]);
     let mut v = lanes(state, b);
     let msg = lanes(shuffled, b);
     for diagonal in 0..2 {
@@ -159,8 +160,10 @@ pub fn round(b: &mut Builder) {
     let state = join_words(b, &v);
     let one = b.constant(32, &[1]);
     let remaining = checked_sub(b, left, one);
-    let next = target(b, remaining);
-    TailOnly::receive(b).forward(next, &[state, m, phase, remaining], [1024]);
+    let empty = is_zero(b, remaining);
+    let again = b.apply(not, empty);
+    let next = [state, m, phase, remaining];
+    TailOnly::receive(b).finish_loop(again, &next, (id!(done), &next), [1024]);
 }
 
 #[component(wtns_inputs=STEP)]
