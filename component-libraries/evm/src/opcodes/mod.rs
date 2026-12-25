@@ -44,6 +44,7 @@ component_registry!(pub OPCODES: [
     jumpdest = 0x5b, tload = 0x5c, tstore = 0x5d,
     push = 0x60..=0x7f,
     dup = 0x80..=0x8f, swap = 0x90..=0x9f,
+    log = 0xa0..=0xa4,
     creation::create = 0xf0, creation::create2 = 0xf5,
     message::call = 0xf1, message::callcode = 0xf2, message::delegatecall = 0xf4, message::staticcall = 0xfa,
     finish = 0xf3, finish = 0xfd,
@@ -368,6 +369,38 @@ pub fn store(mut ctx: Context) -> Handoff {
     if !ok {
         return ctx.exit(Outcome::Fault);
     }
+    ctx.next()
+}
+
+#[opcode]
+pub fn log(mut ctx: Context) -> Handoff {
+    if ctx.b.branch(ctx.hot().read_only()) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let count = ctx.b.apply(split, (ctx.hot().opcode(), 3)).0;
+    let n = ctx.b.apply(zero_ext_high, (count, 11));
+    let two = ctx.b.constant(11, &[2]);
+    let required = checked_add(ctx.b, n, two);
+    let (_, short) = overflowing_sub(ctx.b, ctx.hot().height(), required);
+    if ctx.b.branch(short) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let dst = ctx.pop();
+    let len = ctx.pop();
+    let Some(range) = ctx.try_memory_range(dst, len) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    let n = (instruction(&mut ctx, &[0xa0, 0xa1, 0xa2, 0xa3, 0xa4]) - 0xa0) as usize;
+    // Expansion already proved the full length fits in 26 bits.
+    let bytes = ctx.b.apply(split, (len, 32)).0;
+    let data = ctx.b.apply(shift_up, (bytes, 3));
+    let base = ctx.b.constant(32, &[375 * (1 + n as u64)]);
+    let fee = checked_add(ctx.b, data, base);
+    if !ctx.try_charge(fee) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let topics: Vec<_> = (0..n).map(|_| ctx.pop()).collect();
+    ctx.emit_log(range, &topics);
     ctx.next()
 }
 

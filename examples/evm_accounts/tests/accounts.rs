@@ -17,6 +17,7 @@ fn digest(code: &[u8]) -> Word {
 
 #[derive(Default)]
 struct Case {
+    mutable: bool,
     present: bool,
     nonce: u64,
     balance: Word,
@@ -48,6 +49,7 @@ impl Case {
         for field in [self.balance, self.hash, self.dst, self.src, self.len] {
             inputs.extend(field);
         }
+        inputs.push(self.mutable as u64);
         let mut state = Coordinator::default();
         state.supply_code(op.to_vec());
         if let Some(code) = advice {
@@ -297,4 +299,117 @@ fn environment_scalars_and_index_bounds() {
     let (w, mut st) = Case::default().execute(&[0x32], 2, None, &success(0, 6, [1, 2, 3, 0]));
     st.left[1][4] ^= 1;
     assert!(!checks::balanced(&p, &w, st.left, st.right));
+}
+
+fn ram_word(i: usize) -> u64 {
+    u64::from_le_bytes(std::array::from_fn(|j| (8 * i + j) as u8))
+}
+
+#[test]
+fn logs_bind_topics_emitter_and_exact_memory() {
+    let p = checks::build();
+    for n in 0..=4u64 {
+        let op = [0xa0 + n as u8];
+        Case::default().check(&p, &op, 100_000, None, FAULT);
+        for (offset, len) in [(0, 0), (31, 1), (0, 32), (1, 33), (31, 65), (159, 65)] {
+            let end: usize = offset + len;
+            let growth = end.div_ceil(32).saturating_sub(WORDS);
+            let fee = 375 * (1 + n) + 8 * len as u64 + 3 * growth as u64;
+            let case = Case {
+                mutable: true,
+                dst: if len == 0 {
+                    [u64::MAX; 4]
+                } else {
+                    word(offset as u64)
+                },
+                len: word(len as u64),
+                ..Case::default()
+            };
+            let top = if n == 4 {
+                OPERAND
+            } else {
+                [10 + n, 11 + n, 12 + n, 13 + n]
+            };
+            let mut out = success(0, 5 - n, top);
+            out[3] += growth as u64;
+            for (i, lane) in out[8..].iter_mut().enumerate() {
+                *lane = ram_word(i);
+            }
+            let (w, mut st) = case.execute(&op, fee, None, &out);
+            st.left.push(vec![0x1003, 0x1000, 0, 0, n, len as u64]);
+            for i in 0..n {
+                st.left
+                    .push(vec![0x1010 + i, 10 + i, 11 + i, 12 + i, 13 + i]);
+            }
+            for i in 0..len.div_ceil(32) {
+                let mut chunk = vec![0x1020 + i as u64];
+                for j in 0..4 {
+                    let bytes = std::array::from_fn(|k| {
+                        let pos = offset + 32 * i + 8 * j + k;
+                        if pos < end && pos < WORDS * 32 {
+                            pos as u8
+                        } else {
+                            0
+                        }
+                    });
+                    chunk.push(u64::from_le_bytes(bytes));
+                }
+                st.left.push(chunk);
+            }
+            assert!(
+                checks::balanced(&p, &w, st.left.clone(), vec![]),
+                "LOG{n} offset={offset} len={len}"
+            );
+            case.check(&p, &op, fee - 1, None, FAULT);
+            if n == 4 && offset == 31 && len == 65 {
+                for (row, lane) in [(2, 1), (2, 4), (2, 5), (3, 1), (7, 1), (9, 4)] {
+                    let mut changed = st.left.clone();
+                    changed[row][lane] ^= 1;
+                    assert!(!checks::balanced(&p, &w, changed, vec![]));
+                }
+                #[cfg(feature = "proof")]
+                {
+                    use rcs::{
+                        Verifier,
+                        verifier::{Profile, pack_wg2},
+                    };
+                    let key = Verifier::vspark(&p, Profile::default()).unwrap();
+                    let (header, words) =
+                        pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+                    let proof = key.prove_owned(&st, &header, words).unwrap();
+                    key.verify(&st, &header, &proof).unwrap();
+                    st.left[7][1] ^= 1;
+                    assert!(key.verify(&st, &header, &proof).is_err());
+                }
+            }
+        }
+    }
+    for (dst, len) in [([u64::MAX; 4], word(1)), (word(0), [0, 0, 0, 1])] {
+        Case {
+            mutable: true,
+            dst,
+            len,
+            ..Case::default()
+        }
+        .check(&p, &[0xa0], 100_000, None, FAULT);
+    }
+}
+
+#[test]
+fn logs_follow_the_parent_journal_and_capture_data_before_reuse() {
+    let p = checks::build();
+    for (flag, count, owner, value) in [(0, 2, 11, 0xaabb), (1, 1, 12, 0xccdd)] {
+        let (records, []) = witness::wg1_at::<0>(
+            &mut program::State::default(),
+            witness::id!(program::nested_logs),
+            &[flag],
+        );
+        let w = checks::write(&records, 2);
+        let mut row = vec![0x1040, flag, count, owner];
+        row.extend(word(value));
+        row.extend(word(value));
+        assert!(checks::balanced(&p, &w, vec![row.clone()], vec![]));
+        row[2] ^= 1;
+        assert!(!checks::balanced(&p, &w, vec![row], vec![]));
+    }
 }

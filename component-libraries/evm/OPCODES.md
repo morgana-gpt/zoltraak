@@ -573,6 +573,9 @@ Use `build` to compile all paths and `preview` to inspect just one.
 The [account runner](../../examples/evm_accounts/program/src/lib.rs) executes
 BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY and the twelve
 [environment instructions](src/opcodes/environment.rs) in a static frame.
+The writable fixture executes one LOG0–LOG4 and exposes its receipt, with
+up to 96 bytes of data. This bound applies only to the fixture. Separate
+tests check child success followed by parent revert and sibling RAM reuse.
 It takes a public account catalogue and program digest, with fixed block
 and transaction fields for the [boundary tests](../../examples/evm_accounts/tests/accounts.rs). The tests
 provide the matching bytecode and check final gas, stack height, top word,
@@ -586,8 +589,8 @@ observe the stored [delegation indicator](https://eips.ethereum.org/EIPS/eip-770
 when one is present.
 
 Run the [tests](../../examples/evm_accounts/tests/accounts.rs) from the
-repository root. The proof feature adds an EXTCODECOPY proof and a negative
-verification check with one changed output byte.
+repository root. The proof feature adds EXTCODECOPY and LOG4 proofs.
+Changing a copied byte or a receipt data byte must invalidate verification.
 
 ```sh
 cargo xtask codegen evm_accounts

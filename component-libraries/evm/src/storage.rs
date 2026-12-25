@@ -17,17 +17,18 @@ pub(crate) type SlotDomain = U<DOMAIN_BITS>;
 pub(crate) type LocalCursor = U<CURSOR_BITS>;
 
 #[repr(u8)]
-enum Local {
+pub(crate) enum Local {
     Transient = 0,
     WarmAccount = 1,
     Written = 2,
     Original = 3,
     WarmSlot = 4,
     Refund = 5,
+    Log = 6,
 }
 
 impl Local {
-    fn domain(self, b: &mut Builder<impl Config>, tx: Wire) -> Wire {
+    pub(crate) fn domain(self, b: &mut Builder<impl Config>, tx: Wire) -> Wire {
         let kind = b.constant(KIND_BITS, &[self as u64]);
         b.apply(join, (tx, kind))
     }
@@ -227,7 +228,13 @@ impl<C: Config> Context<'_, '_, C> {
         word
     }
 
-    fn write_key(&mut self, domain: Wire, account: Wire, index: Wire, value: Wire) -> Wire {
+    pub(crate) fn write_key(
+        &mut self,
+        domain: Wire,
+        account: Wire,
+        index: Wire,
+        value: Wire,
+    ) -> Wire {
         let clock = self.tick();
         let b = &mut *self.b;
         let time = clock.full(b);

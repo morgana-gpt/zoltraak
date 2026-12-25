@@ -1,4 +1,4 @@
-//! Execute account and environment opcodes from sealed bytecode in a static frame. The
+//! Execute account, environment and log opcodes from sealed bytecode. The
 //! catalogue, operand stack and gas are public test inputs. The caller
 //! supplies code by digest and checks stack, gas and memory at STOP.
 use evm::{
@@ -6,13 +6,13 @@ use evm::{
     OpcodeRunner, Outcome, Precompile, Ram, Stack, Table,
     bytes::copy,
     code, keccak as hash,
-    opcodes::{environment::ENVIRONMENT, external::ACCOUNTS, pop, stop},
+    opcodes::{environment::ENVIRONMENT, external::ACCOUNTS, log, pop, stop},
     workers,
 };
 use rcs::dsl::build::{
     custom::keccak,
-    helpers::{checked_add, select},
-    primitives::zero_ext_high,
+    helpers::{checked_add, overflowing_sub, select},
+    primitives::{not, zero_ext_high},
     *,
 };
 
@@ -43,7 +43,10 @@ impl OpcodeRunner for Runner {
     fn exit(ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
         assert!(output.is_none());
         match outcome {
-            Outcome::Success => ctx.dispatch(id!(success)),
+            Outcome::Success => {
+                let target = select(ctx.b, ctx.hot().read_only(), id!(success), id!(receipt));
+                ctx.dispatch(target)
+            }
             Outcome::Fault => ctx.dispatch(id!(fault)),
             Outcome::Revert => unreachable!(),
         }
@@ -96,7 +99,7 @@ fn environment(b: &mut Builder<Runner>, tx: AffineUN) {
 
 // A fixed, fully observed RAM prefix makes short and unaligned writes
 // visible. Gas is the balance immediately before instruction dispatch.
-#[component(unconstr_inputs=[256,32,1,1,64,256,256,256,256,256])]
+#[component(unconstr_inputs=[256,32,1,1,64,256,256,256,256,256,1])]
 pub fn run(b: &mut Builder<Runner>) {
     let [
         program,
@@ -109,10 +112,14 @@ pub fn run(b: &mut Builder<Runner>) {
         dst,
         src,
         len,
+        mutable,
     ] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let tag = b.constant(64, &[0x1000]);
     let [g, w, p] = [gas, warm, present].map(|v| b.apply(zero_ext_high, (v, 64)));
-    b.right(&[tag, program, g, w, p, nonce, balance, digest, dst, src, len]);
+    let mode = b.apply(zero_ext_high, (mutable, 64));
+    b.right(&[
+        tag, program, g, w, p, nonce, balance, digest, dst, src, len, mode,
+    ]);
     let [owner, other] = addresses(b);
     let own = b.constant(256, &OWNER_BALANCE);
     let zero = b.constant(256, &[0; 4]);
@@ -132,7 +139,7 @@ pub fn run(b: &mut Builder<Runner>) {
         account: owner,
         caller: other,
         value: zero,
-        read_only: b.constant(1, &[1]),
+        read_only: b.apply(not, mutable),
     };
     let tx = b.constant(24, &[1]);
     environment(b, tx);
@@ -149,11 +156,26 @@ pub fn run(b: &mut Builder<Runner>) {
     let guard = ctx.b.constant(256, &[GUARD; 4]);
     for i in 0..WORDS {
         let index = ctx.b.constant(21, &[i as u64]);
-        ctx.store(index, guard);
+        let limbs: [u64; 4] = std::array::from_fn(|j| {
+            u64::from_le_bytes(std::array::from_fn(|k| (32 * i + 8 * j + k) as u8))
+        });
+        let data = ctx.b.constant(256, &limbs);
+        let word = select(ctx.b, mutable, data, guard);
+        ctx.store(index, word);
     }
     let address = ctx.b.constant(256, &OPERAND);
-    for x in [address, len, src, dst, address] {
-        ctx.push(x);
+    if ctx.b.branch(mutable) {
+        ctx.push(address);
+        for i in (0..4).rev() {
+            let topic = ctx.b.constant(256, &[10 + i, 11 + i, 12 + i, 13 + i]);
+            ctx.push(topic);
+        }
+        ctx.push(len);
+        ctx.push(dst);
+    } else {
+        for x in [address, len, src, dst, address] {
+            ctx.push(x);
+        }
     }
     let pc = ctx.b.constant(32, &[0]);
     Runner::next_at(ctx, pc);
@@ -167,6 +189,62 @@ fn close(b: &mut Builder<Runner>) {
         b.close_slot(k);
     }
     code::close_images(b);
+    b.wtns_return([]);
+}
+
+#[component(wtns_inputs=HOT_WIDTHS)]
+pub fn receipt(b: &mut Builder<Runner>) {
+    let mut ctx = Context::receive(b);
+    // This fixture expects one event of at most 96 bytes. The opcode
+    // itself has only the EVM gas and memory bounds.
+    let count = ctx.log_count();
+    let one = ctx.b.constant(32, &[1]);
+    ctx.b.assert_and(count, count, one);
+    let first = ctx.b.constant(32, &[0]);
+    let (emitter, topics, bytes) = {
+        let log = ctx.log_at(first);
+        (log.emitter(), log.topic_count(), log.byte_len())
+    };
+    let tag = ctx.b.constant(64, &[0x1003]);
+    let address = ctx.b.apply(zero_ext_high, (emitter, 192));
+    let [n, len] = [topics, bytes].map(|v| ctx.b.apply(zero_ext_high, (v, 64)));
+    ctx.b.right(&[tag, address, n, len]);
+    for i in 0..4 {
+        let index = ctx.b.constant(3, &[i]);
+        let (_, inside) = overflowing_sub(ctx.b, index, topics);
+        if !ctx.b.branch(inside) {
+            break;
+        }
+        let pos = ctx.b.constant(32, &[i]);
+        let topic = ctx.log_at(first).topic(pos);
+        let tag = ctx.b.constant(64, &[0x1010 + i]);
+        ctx.b.right(&[tag, topic]);
+    }
+    ctx.dispatch(id!(payload));
+    b.wtns_return([]);
+}
+
+#[component(wtns_inputs=HOT_WIDTHS)]
+pub fn payload(b: &mut Builder<Runner>) {
+    let mut ctx = Context::receive(b);
+    let first = ctx.b.constant(32, &[0]);
+    let len = ctx.log_at(first).byte_len();
+    let limit = ctx.b.constant(26, &[96]);
+    let (_, overflow) = overflowing_sub(ctx.b, limit, len);
+    let clear = ctx.b.constant(1, &[0]);
+    ctx.b.assert_and(overflow, overflow, clear);
+    for i in 0..3 {
+        let offset = ctx.b.constant(26, &[32 * i]);
+        let (_, inside) = overflowing_sub(ctx.b, offset, len);
+        if !ctx.b.branch(inside) {
+            break;
+        }
+        let pos = ctx.b.constant(32, &[i]);
+        let data = ctx.log_at(first).data_word(pos);
+        let tag = ctx.b.constant(64, &[0x1020 + i]);
+        ctx.b.right(&[tag, data]);
+    }
+    ctx.dispatch(id!(success));
     b.wtns_return([]);
 }
 
@@ -196,6 +274,84 @@ pub fn fault(b: &mut Builder<Runner>) {
     close(b);
 }
 
+// The grandchild's log survives its own successful return. A reverting
+// parent must still erase it, and a sibling can reuse both ordinal and RAM.
+#[component(unconstr_inputs=[1])]
+pub fn nested_logs(b: &mut Builder<Runner>) {
+    let revert = b.to_wtns(b.unconstr_input(0));
+    let tx = b.constant(24, &[1]);
+    let code = b.constant(32, &[1]);
+    let gas = b.constant(32, &[5000]);
+    let child_gas = b.constant(32, &[2000]);
+    let call_gas = b.constant(32, &[1000]);
+    let root = b.constant(160, &[10, 0, 0]);
+    let child = b.constant(160, &[11, 0, 0]);
+    let sibling = b.constant(160, &[12, 0, 0]);
+    let zero = b.constant(256, &[0; 4]);
+    let first = b.constant(32, &[0]);
+    let word = b.constant(21, &[0]);
+    let size = b.constant(21, &[1]);
+    let base = b.constant(26, &[0]);
+    let len = b.constant(26, &[2]);
+    let info = FrameInfo {
+        account: root,
+        caller: root,
+        value: zero,
+        read_only: b.constant(1, &[0]),
+    };
+    let mut ctx = Context::begin(b, tx, code, gas, info);
+    ctx.enter(code, child_gas, info);
+    ctx.enter(
+        code,
+        call_gas,
+        FrameInfo {
+            account: child,
+            ..info
+        },
+    );
+    let old = ctx.b.constant(256, &[0xaabb, 0, 0, 0]);
+    ctx.grow_memory(size);
+    ctx.store(word, old);
+    let range = ctx.paid_range(base, len);
+    ctx.emit_log(range, &[old]);
+    ctx.leave(Outcome::Success);
+    if ctx.b.branch(revert) {
+        ctx.leave(Outcome::Revert);
+    } else {
+        ctx.leave(Outcome::Success);
+    }
+    ctx.enter(
+        code,
+        child_gas,
+        FrameInfo {
+            account: sibling,
+            ..info
+        },
+    );
+    let new = ctx.b.constant(256, &[0xccdd, 0, 0, 0]);
+    ctx.grow_memory(size);
+    ctx.store(word, new);
+    let range = ctx.paid_range(base, len);
+    ctx.emit_log(range, &[new]);
+    ctx.store(word, zero);
+    ctx.leave(Outcome::Success);
+    let count = ctx.log_count();
+    let mut log = ctx.log_at(first);
+    let emitter = log.emitter();
+    let topic = log.topic(first);
+    let data = log.data_word(first);
+    ctx.settle(Outcome::Success);
+    let tag = b.constant(64, &[0x1040]);
+    let [flag, n, source] = [revert, count, emitter].map(|v| {
+        if v.bits() > 64 {
+            b.apply(rcs::dsl::build::primitives::split, (v, 64)).0
+        } else {
+            b.apply(zero_ext_high, (v, 64))
+        }
+    });
+    b.right(&[tag, flag, n, source, topic, data]);
+}
+
 component_registry!(pub COMPONENTS: [
     ...ACCOUNTS, ...ENVIRONMENT, stop = 0, pop = 0x50, run = 256, success = 257, fault = 258,
     workers::restore_slot = 259, workers::release_slot = 260,
@@ -204,6 +360,9 @@ component_registry!(pub COMPONENTS: [
     hash::buffer = 266, hash::absorb = 267,
     code::advice_step = 268, code::seal = 269,
     code::history::close_step = 270, code::history::closed = 271,
+    log = 0xa0..=0xa4, evm::logs::data_step = 272,
+    hash::read_one = 273, hash::read_two = 274, receipt = 275, payload = 276,
+    nested_logs = 277,
 ]);
 
 /// The default WG1 invocation executes an empty image (implicit STOP).
@@ -225,12 +384,12 @@ pub struct Target;
 impl Program for Target {
     type Config = Runner;
     type State = State;
-    type Inputs = [u64; 28];
+    type Inputs = [u64; 29];
     fn build() -> BuiltProgram {
         COMPONENTS.target(run::ID).build(&Runner).unwrap()
     }
     fn inputs() -> Self::Inputs {
-        let mut inputs = [0; 28];
+        let mut inputs = [0; 29];
         inputs[..4].copy_from_slice(&evm::account::EMPTY_CODE_HASH);
         inputs
     }

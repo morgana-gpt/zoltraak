@@ -21,6 +21,7 @@ component_registry!(PREVIEW: [
  mul256 = 260, arithmetic::power = 261, arithmetic::power_done = 262,
     copy::mcopy_step = 270, copy::calldata_step = 271, copy::returndata_step = 272,
     copy::rom_step = 273, copy::copy_done = 274, copy::image_step = 275,
+    evm::logs::data_step = 276,
     keccak = 280, hash::buffer = 281, hash::absorb = 282,
     hash::hash_step = 283, hash::hash_done = 284, hash::read_one = 285, hash::read_two = 286,
 ]);
@@ -193,7 +194,7 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xf0..=0xf5|0xfa|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0xa4|0xf0..=0xf5|0xfa|0xfd);
         if matches!(byte, 0x32 | 0x3a | 0x41..=0x46 | 0x48 | 0x4a) {
             assert_eq!(handler, Some(opcodes::environment::scalar::ID));
         }
@@ -729,5 +730,26 @@ fn environment_reads_only_index_in_bounds() {
         faults(id);
         path(id, &[false, false, false], NEXT, (4, 4));
         path(id, &[false, false, true], NEXT, (5, 5));
+    }
+}
+
+#[test]
+fn logs_share_static_stack_and_expansion_guards() {
+    let id = opcodes::log::ID;
+    transfer(id, &[true], Some(FAULT));
+    transfer(id, &[false, true], Some(FAULT));
+    transfer(id, &[false, false, false], Some(FAULT));
+    let ops = [0xa0, 0xa1, 0xa2, 0xa3, 0xa4];
+    for op in ops {
+        let mut path = choices(&ops, op);
+        path.insert(2, true);
+        for (tail, target) in [
+            (&[true][..], FAULT),
+            (&[false, true], NEXT),
+            (&[false, false], NEXT),
+        ] {
+            let c = transfer(id, &[&path[..], tail].concat(), Some(target));
+            assert_opcode(&c, op);
+        }
     }
 }

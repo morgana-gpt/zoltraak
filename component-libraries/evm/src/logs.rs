@@ -1,0 +1,154 @@
+//! A transaction's log list is ordinary journaled data. Owner zero holds
+//! the length. One-based owners hold a header, up to four topics, then
+//! successive words of the captured data. Rewind also restores the length.
+use crate::{
+    Clock, Clocked, Context, Frames, MemoryRange, Wire,
+    account::narrow,
+    bytes::{copy::copy_done, is_zero},
+    channels::*,
+    keccak::{paid, read_paid, take_word},
+    storage::Local,
+};
+use rcs::dsl::build::{
+    Builder, CallConvention, Config, Dag, component, helpers::checked_add, id, primitives::*,
+};
+
+const DATA: u64 = 5;
+
+fn field(b: &mut Builder<impl Config>, index: u64) -> Wire {
+    b.constant(32, &[index])
+}
+
+impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
+    fn log_key(&mut self, entry: Wire, field: Wire) -> (Wire, Wire, Wire) {
+        let domain = Local::Log.domain(self.b, self.hot.transaction());
+        let owner = self.b.apply(zero_ext_high, (width(entry, 32), 160));
+        let index = self.b.apply(zero_ext_high, (width(field, 32), 256));
+        (domain, owner, index)
+    }
+
+    fn write_log(&mut self, entry: Wire, field: Wire, value: Wire) {
+        let (domain, owner, index) = self.log_key(entry, field);
+        self.write_key(domain, owner, index, value);
+    }
+
+    fn read_log(&mut self, entry: Wire, field: Wire) -> Wire {
+        let (domain, owner, index) = self.log_key(entry, field);
+        self.read_key(domain, owner, index)
+    }
+
+    /// Number of currently live logs. Bind the final list at successful
+    /// root exit, before settlement closes transaction-local histories.
+    pub fn log_count(&mut self) -> Wire {
+        let zero = zero(self.b, 32);
+        let value = self.read_log(zero, zero);
+        narrow(self.b, value, 32)
+    }
+
+    /// Receipt access uses zero-based ordinals and proves membership.
+    pub fn log_at(&mut self, ordinal: Wire) -> Log<'_, 'a, 'cfg, C> {
+        let count = self.log_count();
+        before(self.b, width(ordinal, 32), count);
+        let entry = bump(self.b, ordinal);
+        let header = field(self.b, 0);
+        let packed = self.read_log(entry, header);
+        let (emitter, high) = self.b.apply(split, (packed, 160));
+        let (topics, high) = self.b.apply(split, (high, 3));
+        let length = self.b.apply(split, (high, 26)).0;
+        Log {
+            ctx: self,
+            entry,
+            emitter,
+            topics,
+            length,
+        }
+    }
+}
+
+impl<C: CallConvention> Context<'_, '_, C> {
+    /// Append the exact range from the emitting frame. The opcode pays
+    /// for expansion, bytes and topics. Capture data before RAM is reused.
+    pub fn emit_log(&mut self, range: MemoryRange, topics: &[Wire]) {
+        assert!(topics.len() <= 4);
+        let writable = zero(self.b, 1);
+        equal(self.b, writable, self.hot.read_only());
+        let account = self.frame_info().account;
+        let [a, b, c, start, length] = paid(self, range);
+        let count = self.log_count();
+        let entry = bump(self.b, count);
+        let value = self.b.apply(zero_ext_high, (entry, 256));
+        let counter = field(self.b, 0);
+        self.write_log(counter, counter, value);
+        let n = self.b.constant(3, &[topics.len() as u64]);
+        let packed = join_words(self.b, &[account, n, length]);
+        let header = self.b.apply(zero_ext_high, (packed, 256));
+        self.write_log(entry, counter, header);
+        for (i, &topic) in topics.iter().enumerate() {
+            let slot = field(self.b, 1 + i as u64);
+            self.write_log(entry, slot, width(topic, 256));
+        }
+        let empty = is_zero(self.b, length);
+        if !self.b.branch(empty) {
+            let first = field(self.b, DATA);
+            self.call_clocked(id!(data_step), &[a, b, c, start, length, entry, first], []);
+        }
+    }
+}
+
+#[component(wtns_inputs = [64,64,59,26,26,32,32,64,40])]
+pub fn data_step(b: &mut Builder) {
+    let [a, c, d, start, left, entry, slot] = std::array::from_fn(|i| b.wtns_input(i));
+    let (n, rest) = take_word(b, left);
+    let mut call = Clocked::receive(b);
+    let hot = [a, c, d];
+    let chunk = read_paid(&mut call, hot, start, n);
+    call.with_memory(hot, |ctx| ctx.write_log(entry, slot, chunk.word()));
+    let bytes = call.b.apply(zero_ext_high, (n, 26));
+    let next = checked_add(call.b, start, bytes);
+    let index = bump(call.b, slot);
+    let empty = is_zero(call.b, rest);
+    let more = call.b.apply(not, empty);
+    let args = [a, c, d, next, rest, entry, index];
+    call.finish_loop(more, &args, (id!(copy_done), &[]), []);
+}
+
+/// A receipt reader borrows the current cursor. All topic and data indices
+/// are 32 bits. Unused high bytes of the last data word are constrained zero.
+pub struct Log<'r, 'a, 'cfg, C: Config> {
+    ctx: &'r mut Context<'a, 'cfg, C>,
+    entry: Wire,
+    emitter: Wire,
+    topics: Wire,
+    length: Wire,
+}
+
+impl<C: Config> Log<'_, '_, '_, C> {
+    pub fn emitter(&self) -> Wire {
+        self.emitter
+    }
+    pub fn topic_count(&self) -> Wire {
+        self.topics
+    }
+    pub fn byte_len(&self) -> Wire {
+        self.length
+    }
+
+    pub fn topic(&mut self, i: Wire) -> Wire {
+        let n = self.ctx.b.apply(zero_ext_high, (self.topics, 32));
+        before(self.ctx.b, width(i, 32), n);
+        let slot = bump(self.ctx.b, i);
+        self.ctx.read_log(self.entry, slot)
+    }
+
+    pub fn data_word(&mut self, i: Wire) -> Wire {
+        // Widen before multiplying to prevent high indices from wrapping.
+        let i = width(i, 32);
+        let wide = self.ctx.b.apply(zero_ext_high, (i, 37));
+        let offset = self.ctx.b.apply(shift_up, (wide, 5));
+        let len = self.ctx.b.apply(zero_ext_high, (self.length, 37));
+        before(self.ctx.b, offset, len);
+        let first = field(self.ctx.b, DATA);
+        let slot = checked_add(self.ctx.b, i, first);
+        self.ctx.read_log(self.entry, slot)
+    }
+}

@@ -17,6 +17,7 @@ mod environment;
 mod frames;
 mod hot;
 pub mod keccak;
+pub mod logs;
 mod memory;
 mod opcode;
 mod precompile;

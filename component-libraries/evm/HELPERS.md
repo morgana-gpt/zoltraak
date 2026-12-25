@@ -34,7 +34,7 @@ executes branching handlers from sealed code through both witness passes.
 | Preview | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). The application supplies precompile handlers and root settlement. |
 | Needs state and controller | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | Ready | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
-| Needs controller | LOG0–LOG4 | [Consume an exact paid range](#hashing-and-logs). Logs also need a transaction output. |
+| Ready | LOG0–LOG4 | [Capture a paid memory range](#hashing-and-logs) and expose committed events to the receipt writer. |
 
 ## Guards and gas
 
@@ -176,10 +176,17 @@ Call `finish(b)` for bytes with the first byte low, or `finish_stack(b)`
 for the big-endian integer. Both use Ethereum legacy Keccak padding.
 See the [direct fixtures](../../examples/evm_code/program/src/lib.rs).
 
-- Proposed `ctx.emit_log(range, topics)` binds emitter, ordered topics and bytes to
-  transaction output. Discard reverted logs, including successful nested
-  logs under a reverting ancestor. Check [static restrictions](https://eips.ethereum.org/EIPS/eip-214)
-  before emission.
+Register [logs::data_step](src/logs.rs), the two paid read workers and
+`copy::copy_done` alongside the LOG opcodes. `ctx.emit_log(range, topics)`
+captures the emitter, topics in pop order and exact memory bytes. The
+controller journals the count and contents. A reverting ancestor also
+discards successful descendants' logs. Check [static restrictions](https://eips.ethereum.org/EIPS/eip-214)
+before emission.
+
+On root success, read `ctx.log_count()` and `ctx.log_at(i)` before settlement.
+Bind the emitter, topic count, topics, byte length and data to the receipt.
+Indices start at zero. Data words store the first byte low and zero-pad only
+the final partial word. A reverting or faulting root has an empty list.
 
 ## Word arithmetic
 
