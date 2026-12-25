@@ -6,7 +6,7 @@ use evm::{
 };
 use rcs::dsl::build::{custom::mul256, *};
 
-component_registry!(PREVIEW: [...OPCODES, mul256 = 260, arithmetic::power = 261]);
+component_registry!(PREVIEW: [...OPCODES, mul256 = 260, arithmetic::power = 261, arithmetic::power_done = 262]);
 use std::cell::RefCell;
 
 const NEXT: u64 = 256;
@@ -230,64 +230,52 @@ fn product_and_modular_paths_use_only_the_required_full_width_ports() {
 }
 
 #[test]
-fn exp_charges_after_reading_the_exponent_and_recurses_on_one_shared_id() {
+fn exp_spends_one_ticket_and_forwards_it_unchanged_to_the_reply() {
     let exp = arithmetic::exp::ID;
     path(exp, &[true], FAULT, (1, 1));
     path(exp, &[false, true], FAULT, (3, 3));
-    path(exp, &[false, false, true], NEXT, (4, 4));
-    let c = path(exp, &[false, false, false], NEXT, (5, 4));
-    let check_power = |c: &BuiltComponent, side: usize, index: usize| {
-        let call = &c.permutation[side].tuples[index];
-        assert!(
-            call.iter()
-                .map(|x| x.expression.bits())
-                .eq([8, 64, 256, 256, 8, 256])
-        );
-        assert_eq!(
-            c.expression(call[0].expression).constant,
-            [u64::from(Evm::CALL_TAG)]
-        );
-        assert_eq!(c.expression(call[1].expression).constant, [261]);
-    };
-    check_power(&c, 0, 2);
-    let power = |route: &[bool]| {
+    let caller = path(exp, &[false, false], NEXT, (5, 5));
+    let preview = |id| {
         PREVIEW
-            .target(arithmetic::power::ID)
-            .preview(&Inspect::default(), route)
+            .target(id)
+            .preview(&Inspect::default(), &[])
             .unwrap()
     };
-    let leaf = power(&[true]);
-    check_power(&leaf, 1, 0);
-    assert!(leaf.permutation[0].tuples.is_empty());
-    let receipt = &leaf.permutation[1].tuples[0];
-    assert_eq!(receipt[2].expression, receipt[5].expression); // returns the base
-    // Force a terminal hint. Every exponent bit and every count bit is bound.
-    let inputs: Vec<_> = leaf.witnesses().collect();
-    assert_eq!(inputs.len(), 3);
-    let mut w = vec![0; leaf.witness.stride_words];
-    let one = leaf.witness.bit_offset(inputs[1].location, 0);
-    w[one / 64] = 1 << (one % 64);
-    assert!(leaf.satisfies(&w));
-    for input in &inputs[1..] {
-        for bit in 0..input.expression.bits() {
-            let pos = leaf.witness.bit_offset(input.location, bit);
-            w[pos / 64] ^= 1 << (pos % 64);
-            assert!(!leaf.satisfies(&w));
-            w[pos / 64] ^= 1 << (pos % 64);
+    let step = preview(arithmetic::power::ID);
+    let exit = preview(arithmetic::power_done::ID);
+    assert_eq!(step.permutation.each_ref().map(|s| s.tuples.len()), [2, 1]);
+    assert_eq!(exit.permutation.each_ref().map(|s| s.tuples.len()), [1, 1]);
+    let check = |c: &BuiltComponent, side: usize, i: usize, reply: bool| {
+        let msg = &c.permutation[side].tuples[i];
+        let tag = if reply { 2 } else { u64::from(Evm::CALL_TAG) };
+        assert_eq!(c.expression(msg[0].expression).constant, [tag]);
+        let mut widths = vec![8, 64];
+        if reply {
+            widths.extend([40, 256]);
+        } else {
+            widths.extend(arithmetic::POWER_INPUTS);
         }
-    }
-    for odd in [false, true] {
-        let c = power(&[false, odd]);
-        check_power(&c, 1, 0);
-        check_power(&c, 0, 0);
-        let calls = &c.permutation[0].tuples;
-        assert_eq!(calls.len(), 2 + usize::from(odd));
-        for call in &calls[1..] {
-            assert_eq!(
-                c.expression(call[1].expression).constant,
-                [OPCODES.len() as u64]
-            );
-        }
+        assert!(msg.iter().map(|x| x.expression.bits()).eq(widths));
+        msg[if reply { 1 } else { msg.len() - 1 }].expression
+    };
+    // Two stack pops precede the call and receive. The reply is independent
+    // of which target (step or immediate exit) the first call selects.
+    assert_eq!(check(&caller, 0, 2, false), check(&caller, 1, 2, true));
+    assert_eq!(check(&step, 1, 0, false), check(&step, 0, 1, false));
+    assert_eq!(check(&exit, 1, 0, false), check(&exit, 0, 0, true));
+    let mul = &step.permutation[0].tuples[0];
+    assert_eq!(
+        step.expression(mul[1].expression).constant,
+        [OPCODES.len() as u64]
+    );
+    let inputs: Vec<_> = exit.witnesses().collect();
+    let mut w = vec![0; exit.witness.stride_words];
+    assert!(exit.satisfies(&w));
+    for bit in 0..9 {
+        let pos = exit.witness.bit_offset(inputs[3].location, bit);
+        w[pos / 64] ^= 1 << (pos % 64);
+        assert!(!exit.satisfies(&w));
+        w[pos / 64] ^= 1 << (pos % 64);
     }
 }
 

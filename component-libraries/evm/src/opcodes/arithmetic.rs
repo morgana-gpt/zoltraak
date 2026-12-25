@@ -1,15 +1,16 @@
-use super::{below_hint, division, instruction, operands, stack_word, word};
+use super::{division, instruction, operands, stack_word, word};
 use crate::{
-    Context, Handoff, Outcome, Stack, Wire,
+    Clock, Context, Handoff, Outcome, Stack, TailOnly, Wire,
+    bytes::is_zero,
     channels::{equal, zero},
     opcode,
 };
 use rcs::dsl::build::{
-    Builder, Config, Dag, component,
+    Builder, CallConvention, Dag, component,
     custom::mul256,
-    helpers::{broadcast, checked_sub},
+    helpers::{broadcast, checked_sub, select, shl},
     id,
-    primitives::{not, shift_down, split},
+    primitives::{not, shift_up, split, zero_ext_low},
 };
 
 pub const BINARY: &[u8] = &[
@@ -77,49 +78,73 @@ pub fn exp(mut ctx: Context) -> Handoff {
     if !ctx.try_charge(gas) {
         return ctx.exit(Outcome::Fault);
     }
-    // clz == 256 exactly for exponent zero. Otherwise 255 − clz is
-    // the number of squarings below the leading one.
-    let (low, empty) = ctx.b.apply(split, (clz, 8));
-    let result = if ctx.b.branch(empty) {
-        ctx.b.constant(256, &[1, 0, 0, 0])
-    } else {
-        let steps = ctx.b.apply(not, low);
-        let [value] = ctx.b.call_sync(id!(power), &[base, exponent, steps], [256]);
-        value
-    };
+    let result = exponentiate(&mut ctx, base, exponent, clz);
     ctx.push(result);
     ctx.next()
 }
 
-/// One recursive component for every nonzero exponent. The authenticated
-/// eight-bit step count strictly decreases on every recursive edge.
-#[component(wtns_inputs = [256, 256, 8])]
-pub fn power(b: &mut Builder) {
-    let [base, exponent, steps] = std::array::from_fn(|i| b.wtns_input(i));
-    if below_hint(b, steps, 1) {
-        let one = b.constant(256, &[1, 0, 0, 0]);
-        equal(b, exponent, one);
-        b.wtns_return([base]);
-        return;
-    }
-    let one = b.constant(8, &[1]);
-    let next = checked_sub(b, steps, one);
-    let half = b.apply(shift_down, (exponent, 1));
-    let [child] = b.call_sync(id!(power), &[base, half, next], [256]);
-    let bit = b.apply(broadcast, (exponent, 0, 1));
-    let odd = b.branch(bit);
-    let result = power_step(b, base, child, odd);
-    b.wtns_return([result]);
+// The exit accepts the same state as a step. Only the target ID changes
+// at the loop boundary, so forwarding the payload needs no selection gates.
+pub const POWER_INPUTS: [usize; 5] = [256, 256, 255, 9, 64];
+
+/// Use the constrained leading-zero count from EXP gas accounting. Exponent
+/// zero seeds 1 (including 0^0). Zero and one both go straight to the exit.
+pub fn exponentiate(
+    ctx: &mut Context<impl CallConvention>,
+    base: Wire,
+    exponent: Wire,
+    clz: Wire,
+) -> Wire {
+    let b = &mut *ctx.b;
+    let (shift, empty) = b.apply(split, (clz, 8));
+    let one = b.constant(256, &[1, 0, 0, 0]);
+    let acc = select(b, empty, one, base);
+    let aligned = shl(b, exponent, shift);
+    let (bits, _) = b.apply(split, (aligned, 255));
+    let squares = b.apply(not, shift);
+    let none = zero(b, 8);
+    let squares = select(b, empty, none, squares);
+    let work = b.apply(zero_ext_low, (squares, 9));
+    let done = is_zero(b, squares);
+    let target = select(b, done, id!(power_done), id!(power));
+    let [value] = ctx.call_tail_only(target, &[acc, base, bits, work], [256]);
+    value
 }
 
-/// x^(2k) = (x^k)^2, with one more multiplication for odd powers.
-pub fn power_step(b: &mut Builder<impl Config>, base: Wire, child: Wire, odd: bool) -> Wire {
-    let square = b.mul256(id!(mul256), child, child).0;
-    if odd {
-        b.mul256(id!(mul256), square, base).0
-    } else {
-        square
-    }
+/// Read the remaining bits from most to least significant. The counter is
+/// twice the remaining squares plus one if the last square needs a multiply.
+/// Each iteration spends exactly one BitZ call and strictly decreases it.
+#[component(wtns_inputs = POWER_INPUTS)]
+pub fn power(b: &mut Builder) {
+    let [acc, base, bits, work] = std::array::from_fn(|i| b.wtns_input(i));
+    let (pending, _) = b.apply(split, (work, 1));
+    let factor = select(b, pending, base, acc);
+    let result = b.mul256(id!(mul256), acc, factor).0;
+
+    // A square consumes a bit. For a zero bit it skips the multiply too.
+    let bit = b.apply(broadcast, (bits, 254, 1));
+    let shifted = b.apply(shift_up, (bits, 1));
+    let bits = select(b, pending, bits, shifted);
+    let square = b.apply(not, pending);
+    let clear = b.apply(not, bit);
+    let skip = b.and(square, clear);
+    let one = b.constant(9, &[1]);
+    let two = b.constant(9, &[2]);
+    let cost = select(b, skip, two, one);
+    let left = checked_sub(b, work, cost);
+    let done = is_zero(b, left);
+    let again = b.apply(not, done);
+    let next = [result, base, bits, left];
+    TailOnly::receive(b).finish_loop(again, &next, (id!(power_done), &next), [256]);
+}
+
+#[component(wtns_inputs = POWER_INPUTS)]
+pub fn power_done(b: &mut Builder) {
+    let result = b.wtns_input(0);
+    let work = b.wtns_input(3);
+    let clear = zero(b, 9);
+    equal(b, work, clear);
+    TailOnly::receive(b).reply([result]);
 }
 
 #[opcode]

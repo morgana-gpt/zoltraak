@@ -1,9 +1,10 @@
-//! Straight-line harness for the word circuits used by the Osaka paths.
+//! Direct WG1 harness for the word circuits used by the Osaka paths.
 //! No control-flow decisions or simulated runner services in this fixture.
+pub use evm::opcodes::arithmetic::{power, power_done};
 use evm::{
     Context, Evm, HOT_WIDTHS,
     opcodes::{
-        arithmetic::{BINARY, power_step},
+        arithmetic::{BINARY, exponentiate},
         division, dup_operand, gas, swap_operand, word,
     },
 };
@@ -123,20 +124,25 @@ pub fn short_product(b: &mut Builder<Evm>) {
 
 #[component(unconstr_inputs = [256, 256])]
 pub fn powers(b: &mut Builder<Evm>) {
-    let [base, child] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
-    let [even, odd] = b.call_sync(id!(power_pair), &[base, child], [256, 256]);
-    b.right(&[base, child, even, odd]);
-    b.unconstr_return([even, odd]);
+    let [base, exponent] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
+    let mut hot = HOT_WIDTHS.map(|bits| b.constant(bits, &[0]));
+    hot[0] = b.constant(64, &[(7 << 40) | 19]);
+    let args = [hot[0], hot[1], hot[2], hot[3], base, exponent];
+    let [result] = b.call_sync(id!(power_entry), &args, [256]);
+    b.right(&[base, exponent, result]);
+    b.unconstr_return([result]);
 }
 
-// Exercise both arithmetic leaves through an authenticated synchronous
-// call. The recursive decisions themselves are covered by path previews.
-#[component(wtns_inputs = [256, 256])]
-pub fn power_pair(b: &mut Builder<Evm>) {
-    let [base, child] = [0, 1].map(|i| b.wtns_input(i));
-    let even = power_step(b, base, child, false);
-    let odd = power_step(b, base, child, true);
-    b.wtns_return([even, odd]);
+// Supply the hot context directly so the real loop can run without the
+// scheduler, stack or opcode dispatch.
+#[component(wtns_inputs = [64, 64, 64, 59, 256, 256])]
+pub fn power_entry(b: &mut Builder<Evm>) {
+    let base = b.wtns_input(4);
+    let exponent = b.wtns_input(5);
+    let (clz, _) = word::leading_zeros_and_exp_cost(b, exponent);
+    let mut ctx = Context::receive(b);
+    let value = exponentiate(&mut ctx, base, exponent, clz);
+    ctx.b.wtns_return([value]);
 }
 
 pub struct Target;
@@ -159,7 +165,9 @@ impl Program for Target {
             reductions = 303,
             short_product = 304,
             powers = 305,
-            power_pair = 306
+            power_entry = 306,
+            power = 307,
+            power_done = 308
         )
         .target(words::ID)
         .build(&Evm)

@@ -109,7 +109,7 @@ fn reductions(p: &BuiltProgram, x: U256, y: U256, d: U256) -> (writer::Witness, 
 }
 
 #[test]
-fn signed_and_unsigned_reductions_and_both_exp_steps() {
+fn signed_and_unsigned_reductions() {
     let p = program();
     let min = U256::ONE << 255_usize;
     let max = U256::MAX;
@@ -125,13 +125,6 @@ fn signed_and_unsigned_reductions_and_both_exp_steps() {
         max,
     ] {
         for y in [one, two, min, max - two, max] {
-            run::<8>(
-                &p,
-                witness::id!(program::powers),
-                &[x, y],
-                &[y * y, y * y * x],
-                3,
-            );
             let high = (U512::from(x) * U512::from(y)) >> 256_usize;
             for d in [two, min - one, min, max] {
                 reductions(&p, x, y, d);
@@ -198,24 +191,58 @@ fn mixed_generated_witness_verifies_and_binds_the_product() {
 }
 
 #[test]
-#[cfg(feature = "proof")]
-fn synchronous_exp_steps_verify_with_a_partial_bitz_batch() {
+fn exp_forward_loop_uses_one_ticket_and_only_the_needed_products() {
     let p = program();
+    let step = witness::component_index(witness::id!(program::power));
+    let exit = witness::component_index(witness::id!(program::power_done));
+    let entry = witness::component_index(witness::id!(program::power_entry));
     let base = U256::MAX - U256::from(8);
-    let child = base * base;
-    let square = child * child;
-    let batch = run::<8>(
-        &p,
-        witness::id!(program::powers),
-        &[base, child],
-        &[square, square * base],
-        3,
-    );
-    assert_eq!(
-        batch.0.components[witness::component_index(witness::id!(program::power_pair))].count,
-        1
-    );
-    prove(&p, batch);
+    for (x, exponent) in [
+        (U256::ZERO, U256::ZERO),
+        (base, U256::ZERO),
+        (base, U256::ONE),
+        (base, U256::from(2)),
+        (base, U256::from(3)),
+        (base, U256::ONE << 255_usize),
+        (base, U256::from_limbs([0x21, 0, 1 << 60, 0xa501])),
+        (base, U256::MAX),
+    ] {
+        let count = exponent.bit_len().saturating_sub(1) + exponent.count_ones().saturating_sub(1);
+        let batch = run::<4>(
+            &p,
+            witness::id!(program::powers),
+            &[x, exponent],
+            &[x.wrapping_pow(exponent)],
+            count,
+        );
+        let w = &batch.0;
+        for (id, expected) in [(entry, 1), (step, count), (exit, 1)] {
+            let c = &p.components[id];
+            let frames = &w.components[id];
+            assert_eq!(frames.count, expected);
+            for i in 0..expected {
+                let start = frames.base.witness + i * frames.stride.witness;
+                let row = &w.images.witness[start..][..frames.stride.witness];
+                assert!(c.satisfies(row));
+                if id == entry {
+                    continue;
+                }
+                let inputs = &c.permutation[1].tuples[0];
+                let ticket = c.evaluate(inputs.last().unwrap().expression, row);
+                assert_eq!(ticket, [(7 << 40) | 20]);
+                if id == exit {
+                    let reply = &c.permutation[0].tuples[0];
+                    assert_eq!(c.evaluate(reply[1].expression, row), ticket);
+                    assert_eq!(c.evaluate(reply[2].expression, row), [20]);
+                    assert_eq!(c.evaluate(reply[3].expression, row), &batch.1[8..]);
+                }
+            }
+        }
+        // The public tuple contains base, exponent and result. prove() also
+        // flips a bit in each of these words and requires rejection.
+        #[cfg(feature = "proof")]
+        prove(&p, batch);
+    }
 }
 
 #[test]

@@ -177,28 +177,26 @@ same three terminal methods. If an outer loop resumes after a nested
 ticketed call, make the outer loop clocked. The inner loop can still use
 `TailOnly` when it needs no ticks. See the [nested example](../../tests/wg1/loops.rs).
 
-### EXP loop handoff
+### EXP loop
 
-Migrate [`exp` and `power`](src/opcodes/arithmetic.rs#L72) to `ctx.call_tail_only`.
-The current implementation squares on the way back from a recursive
-`call_sync`. Move that work into the forward step before calling `finish_loop`.
+[EXP](src/opcodes/arithmetic.rs) uses the same leading-zero count for gas
+and for aligning the exponent. The leading one seeds the accumulator with
+the base. Exponents zero and one go directly to the exit with one and the
+base respectively. All paths use one ticket and one reply.
 
-1. Preserve the operand order, stack faults, gas calculation and zero
-   exponent case, including 0⁰. Exponent one can return the base directly.
-2. One option is to seed the accumulator with the base and scan the remaining
-   exponent bits from most to least significant. Constrain the count, next
-   bit and termination. Reuse `power_step` to square and multiply by the
-   base only for a set bit. Keep the existing BitZ multiplication count.
-3. Register a separate exit and update [path tests](tests/osaka.rs) for
-   the call, step and exit. Keep the ticket unchanged throughout. Use the
-   helpers for every call and reply. Leave ordinary non-loop calls alone.
-4. Update the [word harness](../../examples/evm_words/program/src/lib.rs)
-   and [proof tests](../../examples/evm_words/tests/bitz.rs). Cover zero,
-   one, a lone high bit, mixed bits and all ones. Check a changed result
-   fails verification. Run the [registry and proof checks](#osaka-registry-checks).
+Each loop row contains one BitZ multiplication. Its nine-bit counter equals
+twice the number of remaining squares plus a pending multiply bit. An even
+counter selects a square and consumes the next exponent bit, most significant
+first. A set bit schedules a multiply by the base on the next row. A clear
+bit skips that row. An odd counter selects the pending multiply without
+consuming another bit. Every step decreases the counter by one or two, and
+the exit checks that it reached zero.
 
-Branching components still use path previews. Exercise executable paths in
-direct WG1. Scheduled opcode execution and DAG lowering remain controller work.
+The step and exit accept identical tuples. The loop changes only the target
+ID when forwarding the final state. The reply carries the original ticket,
+its low 40 bits and the result. The [word harness](../../examples/evm_words/program/src/lib.rs)
+runs this loop through direct WG1. See [proof tests](../../examples/evm_words/tests/bitz.rs)
+for full-width cases, multiplication counts and changes to public results.
 
 ## Byte memory
 
@@ -434,18 +432,17 @@ The [opcode registry](src/opcodes/mod.rs) reserves the actual instruction bytes.
 Unassigned Osaka bytes and INVALID share one fault body. Valid instructions
 waiting for a backend or controller interface stay out of this registry.
 Compose it with a runner using IDs above 255. Assign unique IDs to the
-BitZ multiplier and EXP helper too, as in the [registry tests](tests/osaka.rs).
+BitZ multiplier, EXP step and exit too, as in the [registry tests](tests/osaka.rs).
 
 ```rust
-use evm::opcodes::{OPCODES, arithmetic::power};
+use evm::opcodes::{OPCODES, arithmetic::{power, power_done}};
 use rcs::dsl::build::{component_registry, custom::mul256};
-component_registry!(HANDLERS: [...OPCODES, mul256 = 260, power = 261]);
+component_registry!(HANDLERS: [...OPCODES, mul256 = 260, power = 261, power_done = 262]);
 ```
 
 Enable the `bitz` feature of `rcs` for programs proving these multiplications.
-EXP calls one recursive component synchronously. Executing that loop with
-the controller requires support for synchronous calls in scheduled WG1
-as well as branching.
+Executing the complete EXP opcode with the controller requires scheduled
+WG1 support for returning helpers and branching.
 
 The three-gas binary group shares one underflow path and one gas failure
 path. Only a successful instruction needs to distinguish the operation.
@@ -455,7 +452,7 @@ the instruction. DUP and SWAP each use one relation per outcome for all
 sixteen depths. Their low nibble supplies the stack distance. Byte memory
 and calldata add the controller's own decisions to the path.
 
-Run the [path tests](tests/osaka.rs) and the separate straight-line
+Run the [path tests](tests/osaka.rs) and the separate direct WG1
 [word circuit tests](../../examples/evm_words/tests/words.rs) from the repository root.
 
 ```sh

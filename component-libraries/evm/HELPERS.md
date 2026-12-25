@@ -28,7 +28,7 @@ PUSH instructions, CODESIZE, JUMP and JUMPI without waiting for bulk copies.
 | Ready | MLOAD, MSTORE, MSTORE8, CALLDATALOAD, CALLDATASIZE, RETURNDATASIZE | Use [checked byte helpers](OPCODES.md#byte-memory). Root calldata needs a real runner binding. |
 | Ready | ADDRESS, CALLER, CALLVALUE, TLOAD, TSTORE | Use the executing account. Branch to fault for [static TSTORE](https://eips.ethereum.org/EIPS/eip-1153). |
 | Ready | STOP, RETURN, REVERT, INVALID | Use the [exit helpers](OPCODES.md#returning-a-slice). The registry also needs a fault handler for unassigned bytes. |
-| Ready | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Register [Mul256 and the recursive EXP helper](OPCODES.md#osaka-registry-checks). See [wide arithmetic](#word-arithmetic). |
+| Ready | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Register [Mul256 and the EXP loop](OPCODES.md#osaka-registry-checks). See [wide arithmetic](#word-arithmetic). |
 | Needs controller | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](#copying-bytes) with distinct source rules. |
 | Needs runner | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY also needs range copying. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
@@ -214,8 +214,6 @@ when an instruction only consumes the low word.
   costs [5 gas](https://raw.githubusercontent.com/ethereum/execution-specs/master/src/ethereum/forks/osaka/vm/gas.py)
   and pushes the zero-extended count. EXP uses `32 - floor(clz256(x) / 8)`
   significant exponent bytes. Exponent zero gives one, including for 0⁰.
-  For a nonzero exponent the [power helper](src/opcodes/arithmetic.rs)
-  currently recurses through `call_sync` with a decreasing count of squarings.
-  See the [EXP loop handoff](OPCODES.md#exp-loop-handoff) for the migration.
-  The leaf returns the base. Each parent squares the result and multiplies
-  by the base once more when the exponent is odd.
+  For a positive exponent the [EXP loop](OPCODES.md#exp-loop) spends
+  one square per bit below the leading one and one additional multiply
+  per set bit below it. The exit returns a single authenticated reply.
