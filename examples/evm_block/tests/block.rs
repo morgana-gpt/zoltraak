@@ -178,6 +178,8 @@ enum Case {
     Empty,
     System,
     Requests,
+    Mainnet,
+    BlobLimit,
     Authorization,
     Environment,
     Messages,
@@ -189,6 +191,7 @@ enum Alter {
     Transactions,
     Receipts,
     Gas,
+    BlobGas,
     State,
     Bloom,
     Requests,
@@ -196,13 +199,15 @@ enum Alter {
 }
 
 fn fixture(case: Case, alter: Alter) -> Input {
-    if case == Case::Requests {
-        assert_eq!(alter, Alter::None);
-        return request_fixture();
+    if alter != Alter::None {
+        assert_eq!(case, Case::Messages);
     }
-    if case == Case::System {
-        assert_eq!(alter, Alter::None);
-        return system_fixture();
+    match case {
+        Case::System => return system_fixture(),
+        Case::Requests => return request_fixture(),
+        Case::Mainnet => return mainnet_fixture(),
+        Case::BlobLimit => return blob_limit_fixture(),
+        _ => {}
     }
     let key = SigningKey::from_slice(&[0x37; 32]).unwrap();
     let pubkey = key.verifying_key().to_encoded_point(false);
@@ -321,8 +326,8 @@ fn fixture(case: Case, alter: Alter) -> Input {
             let mut bits = [0u8; 256];
             let mut logs = vec![];
             if to == Some(LOGGER) {
-                for pair in keccak256(LOGGER)[..6].chunks_exact(2) {
-                    let bit = u16::from_be_bytes(pair.try_into().unwrap()) as usize & 2047;
+                for &pair in keccak256(LOGGER)[..6].as_chunks::<2>().0 {
+                    let bit = u16::from_be_bytes(pair) as usize & 2047;
                     bits[255 - bit / 8] |= 1 << (bit % 8);
                 }
                 bloom = bits;
@@ -390,6 +395,7 @@ fn fixture(case: Case, alter: Alter) -> Input {
         Alter::Transactions => child.transactions[0] ^= 1,
         Alter::Receipts => child.receipts[0] ^= 1,
         Alter::Gas => child.used += 1,
+        Alter::BlobGas => child.blob_gas += 1 << 17,
         Alter::State => child.state[0] ^= 1,
         Alter::Bloom => child.bloom[0] ^= 1,
         Alter::Requests => child.requests[0] ^= 1,
@@ -445,6 +451,8 @@ fn stateless_execution() {
             Case::Deployment,
             Case::System,
             Case::Requests,
+            Case::Mainnet,
+            Case::BlobLimit,
             Case::Authorization,
             Case::Environment,
         ] {
@@ -461,6 +469,7 @@ fn header_must_commit_to_execution() {
             Alter::Transactions,
             Alter::Receipts,
             Alter::Gas,
+            Alter::BlobGas,
             Alter::State,
             Alter::Bloom,
             Alter::Requests,
@@ -475,26 +484,62 @@ fn header_must_commit_to_execution() {
 #[test]
 fn proof_binds_both_headers() {
     checks::generated(|| {
-        let input = fixture(Case::Messages, Alter::None);
-        let mut parent = keccak256(input.witness.headers.last().unwrap()).0;
-        let mut child = keccak256(&input.header).0;
         let key = evm_block::Key::build().unwrap();
-        let block = key.prove(parent, child, input, 2).unwrap();
-        let wire = serde_json::to_vec(&block).unwrap();
-        let mut proof: evm_block::BlockProof = serde_json::from_slice(&wire).unwrap();
-        key.verify(parent, child, &proof).unwrap();
-        parent[0] ^= 1;
-        assert!(key.verify(parent, child, &proof).is_err());
-        parent[0] ^= 1;
-        child[31] ^= 1;
-        assert!(key.verify(parent, child, &proof).is_err());
-        child[31] ^= 1;
-        proof.proof[0] ^= 1;
-        assert!(key.verify(parent, child, &proof).is_err());
-        proof.proof[0] ^= 1;
-        proof.counts.fill(0);
-        assert!(key.verify(parent, child, &proof).is_err());
+        for case in [Case::Messages, Case::Mainnet, Case::BlobLimit] {
+            let input = fixture(case, Alter::None);
+            let mut parent = keccak256(input.witness.headers.last().unwrap()).0;
+            let mut child = keccak256(&input.header).0;
+            let block = key.prove(parent, child, input, 2).unwrap();
+            let wire = serde_json::to_vec(&block).unwrap();
+            let mut proof: evm_block::BlockProof = serde_json::from_slice(&wire).unwrap();
+            key.verify(parent, child, &proof).unwrap();
+            parent[0] ^= 1;
+            assert!(key.verify(parent, child, &proof).is_err());
+            parent[0] ^= 1;
+            child[31] ^= 1;
+            assert!(key.verify(parent, child, &proof).is_err());
+            child[31] ^= 1;
+            proof.proof[0] ^= 1;
+            assert!(key.verify(parent, child, &proof).is_err());
+            proof.proof[0] ^= 1;
+            proof.counts.fill(0);
+            assert!(key.verify(parent, child, &proof).is_err());
+        }
     });
+}
+
+fn recorded(raw: &[u8], json: &[u8], parent: B256, child: B256) -> Input {
+    let mut witness = evm_block::decode_witness(json).unwrap();
+    witness.codes.reverse();
+    witness.state.reverse();
+    let input = Input::from_rlp(raw, witness).unwrap();
+    assert_eq!(keccak256(input.witness.headers.last().unwrap()), parent);
+    assert_eq!(keccak256(&input.header), child);
+    input
+}
+
+// Ethereum mainnet 26,709,514. One legacy transfer and 16 withdrawals.
+// The opening includes just the parent, four system contracts and the
+// union of the pre-state paths for seven accounts and eleven storage keys.
+fn mainnet_fixture() -> Input {
+    recorded(
+        include_bytes!("data/26709514.rlp"),
+        include_bytes!("data/26709514.json"),
+        alloy_primitives::b256!("14b2a08dbe0bb58a485df8214987f17509aa41d5ac1bfa26bbb1e2ca565587ca"),
+        alloy_primitives::b256!("86adbd05a6b25c34f47d07b0c7712b4c7d89a01da0f019fd02505ae700a9fc4f"),
+    )
+}
+
+// Constructed with execution-specs BPO2 at a7c0f8f66608c9c4d0f0a77a03abfdb3754adb58.
+// At the activation timestamp, four signed type 3 envelopes use 6+6+6+3
+// blobs. The reserve rule raises excess from 24,000,000 to 24,305,834.
+fn blob_limit_fixture() -> Input {
+    recorded(
+        include_bytes!("data/blob-limit.rlp"),
+        include_bytes!("data/blob-limit.json"),
+        alloy_primitives::b256!("d56006843b38dbd93a531678caf388e7cfc3ac781fb97e17ff6ac79c3ec26ac3"),
+        alloy_primitives::b256!("c77ab212cf7fd454ef84a6d5db351fec0d745f4037becd04585f29285838b907"),
+    )
 }
 
 // Ethereum execution-specs Osaka at a7c0f8f66608c9c4d0f0a77a03abfdb3754adb58
@@ -502,19 +547,12 @@ fn proof_binds_both_headers() {
 // enqueue a consolidation, and emit a synthetic deposit event. The withdrawal
 // call also includes a storage access list. No post-state nodes are supplied.
 fn request_fixture() -> Input {
-    let mut witness = evm_block::decode_witness(include_bytes!("data/requests.json")).unwrap();
-    witness.codes.reverse();
-    witness.state.reverse();
-    let input = Input::from_rlp(include_bytes!("data/requests.rlp"), witness).unwrap();
-    assert_eq!(
-        keccak256(input.witness.headers.last().unwrap()),
-        alloy_primitives::b256!("66addafd2a96c824dee60b8077b57846097c8a308097527ce06981e8366b0209")
-    );
-    assert_eq!(
-        keccak256(&input.header),
-        alloy_primitives::b256!("3695648739c4d3b10d37c5237cafcae2383758ece566939c85800f60814d8295")
-    );
-    input
+    recorded(
+        include_bytes!("data/requests.rlp"),
+        include_bytes!("data/requests.json"),
+        alloy_primitives::b256!("66addafd2a96c824dee60b8077b57846097c8a308097527ce06981e8366b0209"),
+        alloy_primitives::b256!("3695648739c4d3b10d37c5237cafcae2383758ece566939c85800f60814d8295"),
+    )
 }
 
 #[test]

@@ -21,18 +21,28 @@ availability and later fork rules are outside this execution proof.
 
 ## Reproduce the request block
 
-Run from the repository root on a host with the RS64 GFNI prover. Code
-generation compiles two large Rust crates. Use one build job to limit peak
-memory on smaller builders. Keep the generated crates paired with this checkout.
+Run from the repository root on a host with the RS64 GFNI prover. Keep the
+generated crates paired with this checkout. For a functional replay on a
+64 GiB host, these commands limit build concurrency and disable optimization
+in the two large generated witness crates. The prover and verifier retain
+release optimization. Use the normal release profile for benchmarks.
 
 ```sh
 export RUSTFLAGS="-C target-cpu=native"
 export CARGO_BUILD_JOBS=1
+export CARGO_PROFILE_RELEASE_LTO=false
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 cargo xtask codegen evm_block
 manifest=examples/evm_block/Cargo.toml
-cargo test --locked --manifest-path "$manifest" --release --features proof --test block -- --test-threads=1
-cargo build --locked --manifest-path "$manifest" --release --features proof
+block_cargo() {
+    cargo --config 'profile.release.package.zoltraak-wg1-witness.opt-level=0' \
+          --config 'profile.release.package.zoltraak-wg1-witness.codegen-units=128' \
+          --config 'profile.release.package.zoltraak-wg2-witness.opt-level=0' \
+          --config 'profile.release.package.zoltraak-wg2-witness.codegen-units=128' "$@"
+}
+block_cargo test --locked --manifest-path "$manifest" --release --features proof --test block -- --test-threads=1
+block_cargo build --locked --manifest-path "$manifest" --release --features proof
 ```
 
 The following commands use a fresh output directory. The prover verifies
@@ -55,6 +65,32 @@ execution-specs Osaka at revision `a7c0f8f66608c9c4d0f0a77a03abfdb3754adb58`
 computed and checked the header. Gas used is 330006. The three request streams,
 including their type bytes, contain 193, 77 and 117 bytes in consensus order.
 This is a constructed test block.
+
+The tests also replay `blob-limit.rlp` with `blob-limit.json`. This constructed
+block lands at the second blob parameter update. Four signed type 3
+transactions use all 21 blobs. The parent used seven blobs and its base fee
+triggers the reserve rule, raising excess blob gas from 24,000,000 to
+24,305,834. The input carries the versioned hashes used by execution.
+
+## Reproduce Ethereum mainnet block 26,709,514
+
+This block contains one signed legacy transfer using 21,000 gas and 16
+withdrawals. Its 1,317-byte RLP and pre-state witness are included for
+offline replay. The witness contains the parent header, four system contract
+bytecodes and 90 distinct trie nodes covering seven accounts and eleven
+storage slots. The fixture was assembled from the public block, parent
+header, `eth_getProof` and `eth_getCode`. Ethereum execution-specs and a
+separate trie update reproduced the child state root.
+
+With the same executable and data directory as above, run
+
+```sh
+parent=0x14b2a08dbe0bb58a485df8214987f17509aa41d5ac1bfa26bbb1e2ca565587ca
+child=0x86adbd05a6b25c34f47d07b0c7712b4c7d89a01da0f019fd02505ae700a9fc4f
+out=$(mktemp -d)
+"$exe" prove "$parent" "$child" "$data/26709514.rlp" "$data/26709514.json" "$out/block.json"
+"$exe" verify "$parent" "$child" "$out/block.json"
+```
 
 ## Prover inputs
 
