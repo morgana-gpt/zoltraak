@@ -5,14 +5,14 @@ use super::*;
 use crate::bytes::swap_bytes;
 use rcs::dsl::build::Dag;
 
-const MODULUS: crate::Word = [
+pub(super) const MODULUS: crate::Word = [
     0x3c20_8c16_d87c_fd47,
     0x9781_6a91_6871_ca8d,
     0xb850_45b6_8181_585d,
     0x3064_4e72_e131_a029,
 ];
 
-fn group(b: &mut Builder<impl Config>) -> Curve {
+pub(super) fn group(b: &mut Builder<impl Config>) -> Curve {
     Curve {
         p: b.constant(256, &MODULUS),
         minus_three: zero(b, 1),

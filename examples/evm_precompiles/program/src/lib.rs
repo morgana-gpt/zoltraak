@@ -4,12 +4,7 @@ use evm::{
     Context, Coordinator, Evm, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome,
     Precompile, Ram, Stack, precompile,
 };
-use rcs::dsl::build::{
-    AffineUN as Wire,
-    helpers::{checked_add, select},
-    primitives::zero_ext_high,
-    *,
-};
+use rcs::dsl::build::{AffineUN as Wire, helpers::checked_add, primitives::zero_ext_high, *};
 
 pub struct Runner;
 
@@ -30,54 +25,20 @@ impl CallConvention for Runner {
 }
 
 impl OpcodeRunner for Runner {
-    fn precompile_id(_: &mut Builder<Self>, _: Precompile) -> Wire {
-        unreachable!("the fixture calls a constrained subset directly")
-    }
     fn exit(mut ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
         ctx.leave_call(outcome, output);
         ctx.dispatch(id!(returned));
     }
 }
 
-pub const WORDS: usize = 20;
+pub const WORDS: usize = 25;
 pub const START: usize = 5;
 pub const OFFSET: usize = 11;
 pub const GUARD: u64 = 0xabab_abab_abab_abab;
 
 fn target(b: &mut Builder<Runner>, address: Wire) -> Wire {
-    let choices = [
-        (Precompile::Identity, id!(precompile::identity)),
-        (Precompile::ModExp, id!(precompile::modexp::modexp)),
-        (Precompile::BlsG1Add, id!(precompile::bls::g1add)),
-        (Precompile::BlsG2Add, id!(precompile::bls::g2add)),
-        (Precompile::BlsG1Msm, id!(precompile::bls::g1msm)),
-        (Precompile::BlsG2Msm, id!(precompile::bls::g2msm)),
-        (Precompile::BlsMapFpToG1, id!(precompile::bls::map::map_fp)),
-        (
-            Precompile::BlsMapFp2ToG2,
-            id!(precompile::bls::map::map_fp2),
-        ),
-        (Precompile::Sha256, id!(precompile::digest::sha256)),
-        (Precompile::Ripemd160, id!(precompile::digest::ripemd160)),
-        (Precompile::Blake2F, id!(precompile::blake2::blake2f)),
-        (Precompile::Bn254Add, id!(precompile::bn254::ecadd)),
-        (Precompile::Bn254Mul, id!(precompile::bn254::ecmul)),
-        (Precompile::EcRecover, id!(precompile::signature::ecrecover)),
-        (
-            Precompile::P256Verify,
-            id!(precompile::signature::p256verify),
-        ),
-    ];
-    let mut valid = b.constant(1, &[0]);
-    let mut target = b.constant(64, &[0]);
-    for (which, destination) in choices {
-        let required = b.constant(16, &[which as u64]);
-        let delta = b.apply(primitives::xor, (address, required));
-        let one = b.constant(16, &[1]);
-        let matched = helpers::overflowing_sub(b, delta, one).1;
-        target = select(b, matched, destination, target);
-        valid = b.apply(primitives::xor, (valid, matched));
-    }
+    let address = b.apply(zero_ext_high, (address, 160));
+    let (valid, target) = Precompile::dispatch(b, address);
     let one = b.constant(1, &[1]);
     b.assert_and(valid, valid, one);
     target
@@ -156,12 +117,8 @@ impl Program for Target {
     type State = Coordinator;
     type Inputs = [u64; 4 + WORDS * 4];
     fn build() -> BuiltProgram {
-        component_registry!(run, returned, precompile::identity, precompile::input_block,
-            ...precompile::modexp::MODEXP,
-            ...precompile::bls::BLS,
-            ...precompile::digest::DIGESTS, ...precompile::blake2::BLAKE2,
-            ...precompile::curve::CURVES, precompile::bn254::ecadd, precompile::bn254::ecmul,
-            ...precompile::signature::SIGNATURES, custom::keccak, custom::mul256, ...evm::keccak::HASHING,
+        component_registry!(run, returned, ...precompile::PRECOMPILES,
+            custom::keccak, custom::mul256, ...evm::keccak::HASHING,
             ...evm::RESOURCES, ...evm::COPIES)
         .target(run::ID)
         .build(&Runner)

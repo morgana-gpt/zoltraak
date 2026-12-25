@@ -3,6 +3,7 @@ mod bls;
 mod checks;
 mod curves;
 mod modexp;
+mod pairing;
 
 use evm::{Coordinator, Precompile};
 use program::{GUARD, OFFSET, START, WORDS};

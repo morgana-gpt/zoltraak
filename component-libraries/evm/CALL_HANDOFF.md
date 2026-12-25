@@ -87,14 +87,11 @@ Check all 160 bits against the [Osaka addresses](https://raw.githubusercontent.c
 They are 0x01 through 0x11 plus 0x100. Check membership before the empty-code
 shortcut. Use the same constrained comparisons for the route and the handler.
 
-Add this hook to [OpcodeRunner](src/opcode.rs) in the call implementation.
+The default [OpcodeRunner](src/opcode.rs) resolves the handler in the active registry.
 `Precompile` is a closed Rust enum with one variant per [Osaka handler](https://raw.githubusercontent.com/ethereum/execution-specs/master/src/ethereum/forks/osaka/vm/precompiled_contracts/mapping.py).
-The runner maps each variant to a distinct single-ID continuation above 255
-using `id!(handler)`. A precompile address is independent of its component ID.
-
-```rust
-fn precompile_id(b: &mut Builder<Self>, which: Precompile) -> Wire;
-```
+The [address map](src/precompile.rs) binds each variant to a distinct
+continuation above 255 in `evm::EXECUTION`. A precompile address is
+independent of its component ID.
 
 Select among the runner's constant 64-bit IDs using the address comparisons.
 Take one constrained precompile branch. No component ID comes from advice.
@@ -105,11 +102,11 @@ the ordinary four hot lanes. Use `#[component(wtns_inputs = evm::HOT_WIDTHS)]`,
 
 Read `ctx.calldata()`. Charge the handler's gas once. Put the complete output
 in fresh child RAM with a checked length, without billing EVM expansion for
-this internal buffer. Add a dedicated controller helper for that operation.
+this internal buffer. Use `ctx.precompile_output(length)` for that operation.
 Pass its range to `C::exit` and let the saved CALL continuation copy the
 prefix and preserve full returndata. A child fault returns no bytes and no gas.
-Use synthetic observation handlers in preview tests. Keep unsupported
-handlers unavailable for proving. Do not give them success or fault stubs.
+The [preview tests](tests/osaka.rs) link the same handlers as the
+[child-call tests](../../examples/evm_precompiles/tests/precompiles.rs).
 
 ## CREATE and CREATE2
 

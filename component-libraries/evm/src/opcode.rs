@@ -10,7 +10,9 @@ use rcs::dsl::build::{
 /// The two consuming methods must transfer or settle the cursor on every path.
 pub trait OpcodeRunner: CallConvention {
     /// Map each Osaka address to a distinct single-ID handler above 255 via id!(handler).
-    fn precompile_id(b: &mut Builder<Self>, which: crate::Precompile) -> Wire;
+    fn precompile_id(_: &mut Builder<Self>, which: crate::Precompile) -> Wire {
+        rcs::dsl::registry::component_word(which.handler())
+    }
 
     /// Fetch the byte at this exact 32-bit PC in the current sealed image,
     /// set (PC, opcode) and dispatch once. Fallthrough past the end fetches

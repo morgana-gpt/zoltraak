@@ -54,8 +54,8 @@ The opcode macro handles receipt and return for opcode bodies.
 
 ## Runner contract
 
-The program supplies instruction fetch, external transaction input,
-precompile continuations and root settlement. Its configuration implements [`Config`](../../src/dsl/build/mod.rs#L65),
+The program supplies external transaction input and root settlement.
+Its configuration implements [`Config`](../../src/dsl/build/mod.rs#L65),
 [`CallConvention`](../../src/dsl/build/program.rs#L34) and
 [`OpcodeRunner`](src/opcode.rs#L11). Follow the [fixture's delegation](tests/common/mod.rs#L13)
 to `Evm::accept` and `Evm::call_tuple`. The latter encodes the tag, target,
@@ -63,7 +63,7 @@ arguments and results in that order. The runner owns the following hooks.
 
 | Hook | Required behavior |
 | --- | --- |
-| [`precompile_id(b, which)`](src/opcode.rs#L13) | Map every [Osaka handler](src/precompile.rs) to a different constant `id!(handler)` above 255. Handler code is a separate assignment. |
+| [`precompile_id(b, which)`](src/opcode.rs#L13) | Defaults to the [Osaka address map](src/precompile.rs) linked in `EXECUTION`. The handler IDs are constants above 255. |
 | [`next_at(ctx, pc)`](src/opcode.rs#L19) | Authenticate the byte at this exact 32-bit PC in the current image. Call `set_instruction` and `dispatch_opcode` once. Sequential fetch past the end gives STOP. |
 | [`exit(ctx, outcome, output)`](src/opcode.rs#L27) | Use [`ctx.finish_frame(outcome, output, settle_root, Context::deposit_code)`](src/calls.rs#L183). The controller resumes the parent via `next_at` at the saved PC. |
 | [`data_bounds(ctx, kind)`](src/opcode.rs#L31) | Defaults to [`ctx.frame_bounds(kind)`](src/frames.rs#L133), an authenticated 32-bit byte base and length. Root calldata defaults to empty. Override both data hooks together for transaction input. |
@@ -96,16 +96,17 @@ Handlers consume the ordinary hot lanes, read `ctx.calldata()`, and pay
 their own gas. Reserve the full result with `ctx.precompile_output(length)`
 using a 26-bit byte length, fill its words with `Ram::store` and pass the
 range to the runner exit. This buffer incurs no EVM expansion charge.
-The parent already paid for its output window. Test observation handlers
-are only for path previews.
+The parent already paid for its output window.
 
 ### Precompile handlers
 
 The [child-call fixture](../../examples/evm_precompiles/program/src/lib.rs)
 uses a static child and an unaligned slice of parent RAM. Its entry
-constrains the address to the set under test. The runner calls
+uses the same address map as the CALL family. The runner calls
 `leave_call` on exit and exposes the full return length, gas, CALL result
-and a guarded copy window. A block runner must supply the full address map.
+and a guarded copy window. The fixture links `precompile::PRECOMPILES`
+with the memory, Keccak and integer multiplication workers. A bytecode
+runner gets all of these from `evm::EXECUTION`.
 
 | Address | Component or bundle under `evm::precompile` | Gas |
 | --- | --- | --- |
@@ -116,11 +117,14 @@ and a guarded copy window. A block runner must supply the full address map.
 | 0x05 | `modexp::modexp` from `modexp::MODEXP` | EIP-7883, minimum 500 |
 | 0x06 | `bn254::ecadd` | 150 |
 | 0x07 | `bn254::ecmul` | 6000 |
+| 0x08 | `pairing::bn_pairing` | 45000 + 34000 per pair |
 | 0x09 | `blake2::blake2f` from `blake2::BLAKE2` | One per round |
+| 0x0a | `pairing::kzg::evaluate` | 50000 |
 | 0x0b | `bls::g1add` from `bls::BLS` | 375 |
 | 0x0c | `bls::g1msm` from `bls::BLS` | Discounted 12000 per pair |
 | 0x0d | `bls::g2add` from `bls::BLS` | 600 |
 | 0x0e | `bls::g2msm` from `bls::BLS` | Discounted 22500 per pair |
+| 0x0f | `pairing::bls_pairing` | 37700 + 32600 per pair |
 | 0x10 | `bls::map::map_fp` from `bls::BLS` | 5500 |
 | 0x11 | `bls::map::map_fp2` from `bls::BLS` | 23800 |
 | 0x100 | `signature::p256verify` from `signature::SIGNATURES` | 6900 |
@@ -135,7 +139,8 @@ callers of `signature::signer` apply their own low-s rules.
 
 Invalid BN254 inputs consume the child gas and fault. Invalid signatures
 return successfully with empty output. P256VERIFY requires exactly 160 bytes.
-BN254 and ECRECOVER use right-zero padding and ignore excess bytes.
+BN254 addition, multiplication and ECRECOVER use right-zero padding
+and ignore excess bytes.
 
 [MODEXP](src/precompile/modexp.rs) checks each 256-bit length against
 1024 before computing any offsets. Osaka charges for the high 32 bytes
@@ -167,7 +172,19 @@ first candidate is nonzero and becomes a square when multiplied by
 the specified non-residue. The map checks the root sign before the
 isogeny. The G2 cofactor calculation uses RFC 9380 section G.3.
 
-Scalar bits, MSM terms, BLAKE2F rounds and MODEXP limbs use DSL loops
+The [pairing handlers](src/precompile/pairing.rs) share an optimal Ate
+loop and a product check over a degree-12 extension. BN254 accepts an
+empty product and reads the imaginary coefficient first. BLS12-381
+requires at least one pair and reads the real coefficient first. Both
+validate the other point even when one point is infinity. A valid
+nonidentity product returns a zero word. Malformed input faults.
+
+[Point evaluation](src/precompile/pairing/kzg.rs) checks the versioned
+commitment hash, both scalar bounds and both compressed points. It
+uses the BLS product check with the fixed Ethereum setup points G₂
+and sG₂. Success returns 4096 and the scalar modulus in two words.
+
+Scalar bits, MSM terms, pairing steps, BLAKE2F rounds and MODEXP limbs use DSL loops
 so the WG1 call stack stays bounded as the input grows. Each iteration
 still produces its own constrained record.
 

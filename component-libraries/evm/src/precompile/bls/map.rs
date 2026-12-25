@@ -83,6 +83,29 @@ fn root(b: &mut Builder<impl CallConvention>, t: Wire, p: Wire) -> Wire {
     y
 }
 
+// z is a known non-square. A failed decompression is observable,
+// so the non-square case must also be proved.
+pub(in crate::precompile) fn try_root(
+    b: &mut Builder<impl CallConvention>,
+    value: Wire,
+    z: Wire,
+    p: Wire,
+) -> Option<Wire> {
+    let [candidate, root_hint] = square_root::apply(b, [value]);
+    if b.decide(candidate) {
+        let y = b.to_wtns(root_hint);
+        constrain_root(b, value, y, p);
+        Some(y)
+    } else {
+        let empty = is_zero(b, value);
+        let false_bit = zero(b, 1);
+        equal(b, empty, false_bit);
+        let witness = times(b, z, value, p);
+        root(b, witness, p);
+        None
+    }
+}
+
 fn sign(b: &mut Builder<impl Config>, v: Wire) -> Wire {
     let low = b.apply(split, (v, 1)).0;
     if v.bits() == 512 {
@@ -130,18 +153,9 @@ fn swu(b: &mut Builder<impl CallConvention>, extension: bool) {
     let top = times(b, c, factor, p);
     let first = divide(b, top, bottom, p);
     let value = rhs(b, first, a, c, p);
-    let [candidate, root_hint] = square_root::apply(b, [value]);
-    let (x, y) = if b.decide(candidate) {
-        let y = b.to_wtns(root_hint);
-        constrain_root(b, value, y, p);
+    let (x, y) = if let Some(y) = try_root(b, value, z, p) {
         (first, y)
     } else {
-        // For nonzero value exactly one of value and z*value is a square.
-        let empty = is_zero(b, value);
-        let false_bit = zero(b, 1);
-        equal(b, empty, false_bit);
-        let witness = times(b, z, value, p);
-        root(b, witness, p);
         let second = times(b, t, first, p);
         let target = rhs(b, second, a, c, p);
         (second, root(b, target, p))
@@ -202,7 +216,11 @@ fn conjugate(b: &mut Builder<impl Config>, x: Wire, p: Wire) -> Wire {
     b.apply(join, (re, im))
 }
 
-fn negative(b: &mut Builder<impl Config>, [x, y]: Point, p: Wire) -> Point {
+pub(in crate::precompile) fn negative(
+    b: &mut Builder<impl Config>,
+    [x, y]: Point,
+    p: Wire,
+) -> Point {
     let zero = zero(b, y.bits());
     [x, minus(b, zero, y, p)]
 }

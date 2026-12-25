@@ -49,9 +49,6 @@ fn reverted(b: &mut Builder<Fixture>) {
 component_registry!(pub RUNNER: [fetch = 256, fault = 257, success = 258, reverted = 259]);
 
 impl OpcodeRunner for Fixture {
-    fn precompile_id(_: &mut Builder<Self>, _: evm::Precompile) -> AffineUN {
-        unreachable!("no CALL handlers in this isolated registry")
-    }
     fn next_at(mut ctx: Context<Self>, pc: AffineUN) {
         let opcode = ctx.hot().opcode();
         ctx.set_instruction(pc, opcode);

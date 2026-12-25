@@ -43,13 +43,32 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, sha: bool) {
     let state = join_words(ctx.b, &words);
     let [digest] = ctx.call_clocked(id!(step), &[a, c, d, variant, len, first, state], [256]);
     let raw = if sha {
-        let words = unpack::<8>(ctx.b, digest).map(|x| ctx.b.apply(swap32, x));
-        join_words(ctx.b, &words)
+        sha_bytes(ctx.b, digest)
     } else {
         let low = ctx.b.apply(split, (digest, 160)).0;
         ctx.b.apply(zero_ext_low, (low, 256))
     };
     ctx.finish_words([raw]);
+}
+
+fn sha_bytes(b: &mut Builder<impl Config>, digest: Wire) -> Wire {
+    let words = unpack::<8>(b, digest).map(|x| b.apply(swap32, x));
+    join_words(b, &words)
+}
+
+/// EIP-4844 hashes exactly one compressed G1 point. The caller supplies
+/// the raw bytes, first byte low. Return the versioned hash as a number.
+pub(super) fn versioned_hash<C: OpcodeRunner>(ctx: &mut Context<C>, commitment: Wire) -> Wire {
+    let words = sha::IV.map(|x| ctx.b.constant(32, &[x.into()]));
+    let init = join_words(ctx.b, &words);
+    let tail = ctx.b.constant(128, &[0x80, 384_u64.swap_bytes()]);
+    let block = ctx.b.apply(join, (width(commitment, 384), tail));
+    let [digest] = ctx.call_tail_only(id!(sha::compress), &[init, block], [256]);
+    let raw = sha_bytes(ctx.b, digest);
+    let suffix = ctx.b.apply(split, (raw, 8)).1;
+    let version = ctx.b.constant(8, &[1]);
+    let bytes = ctx.b.apply(join, (version, suffix));
+    ctx.b.apply(crate::bytes::swap_bytes, bytes)
 }
 
 // Block n/64 gets the delimiter, block (n+8)/64 gets the length. The

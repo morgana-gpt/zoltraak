@@ -7,11 +7,8 @@ use evm::{
 };
 use rcs::dsl::build::*;
 
+use evm::EXECUTION as PREVIEW;
 use std::{cell::RefCell, sync::LazyLock};
-#[path = "common/handlers.rs"]
-mod handlers;
-
-component_registry!(PREVIEW: [...evm::EXECUTION, ...handlers::HANDLERS]);
 
 // Observation tags are outside the space used by this registry.
 const NEXT: u64 = 1 << 32;
@@ -46,9 +43,6 @@ impl<const FETCH: bool> CallConvention for Observe<FETCH> {
 }
 
 impl OpcodeRunner for Inspect {
-    fn precompile_id(_: &mut Builder<Self>, which: evm::Precompile) -> AffineUN {
-        handlers::target(which)
-    }
     fn next_at(mut ctx: Context<Self>, pc: AffineUN) {
         ctx.set_instruction(pc, ctx.hot().opcode());
         let target = ctx.b.constant(64, &[NEXT]);
@@ -70,9 +64,6 @@ impl OpcodeRunner for Inspect {
 }
 
 impl OpcodeRunner for Observe<true> {
-    fn precompile_id(_: &mut Builder<Self>, which: evm::Precompile) -> AffineUN {
-        handlers::target(which)
-    }
     fn exit(_: Context<Self>, _: Outcome, _: Option<MemoryRange>) {
         unreachable!("only the successful fallthrough is previewed")
     }
@@ -659,11 +650,15 @@ fn call_previews_keep_delegation_and_direct_precompiles_distinct() {
             transfer(id, &path, target);
         }
     }
-    for id in handlers::HANDLERS.symbols::<{ handlers::HANDLERS.len() }>() {
-        PREVIEW
-            .target(id)
-            .preview(&Inspect::default(), &[])
-            .unwrap();
+}
+
+#[test]
+fn all_precompile_addresses_resolve_to_distinct_execution_handlers() {
+    use rcs::dsl::registry::ComponentId;
+    let mut ids = std::collections::BTreeSet::new();
+    for which in evm::Precompile::ALL {
+        let id = PREVIEW.id(ComponentId::new(which.handler()));
+        assert!(id > 255 && ids.insert(id), "{which:?} assigned {id}");
     }
 }
 

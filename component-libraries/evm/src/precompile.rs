@@ -17,6 +17,7 @@ pub mod curve;
 pub mod digest;
 pub mod modexp;
 pub mod modular;
+pub mod pairing;
 pub mod signature;
 
 #[doc(hidden)]
@@ -47,21 +48,47 @@ fn ror(b: &mut Builder<impl Config>, x: Wire, n: usize) -> Wire {
 }
 
 macro_rules! addresses {
-    ($($v:ident = $a:literal),+ $(,)?) => {
+    ($($v:ident = $a:literal => $($handler:ident)::+),+ $(,)?) => {
         #[repr(u16)]
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub enum Precompile { $($v = $a),+ }
         impl Precompile {
             pub const ALL: [Self;18] = [$(Self::$v),+];
+
+            /// Resolve the same handler symbol in a standalone program or a full EVM.
+            pub const fn handler(self) -> &'static str {
+                match self { $(Self::$v => $($handler)::+::ID),+ }
+            }
         }
     };
 }
 addresses! {
-    EcRecover=1,Sha256=2,Ripemd160=3,Identity=4,ModExp=5,
-    Bn254Add=6,Bn254Mul=7,Bn254Pairing=8,Blake2F=9,PointEvaluation=10,
-    BlsG1Add=11,BlsG1Msm=12,BlsG2Add=13,BlsG2Msm=14,BlsPairing=15,
-    BlsMapFpToG1=16,BlsMapFp2ToG2=17,P256Verify=0x100
+    EcRecover = 1 => signature::ecrecover,
+    Sha256 = 2 => digest::sha256,
+    Ripemd160 = 3 => digest::ripemd160,
+    Identity = 4 => identity,
+    ModExp = 5 => modexp::modexp,
+    Bn254Add = 6 => bn254::ecadd,
+    Bn254Mul = 7 => bn254::ecmul,
+    Bn254Pairing = 8 => pairing::bn_pairing,
+    Blake2F = 9 => blake2::blake2f,
+    PointEvaluation = 10 => pairing::kzg::evaluate,
+    BlsG1Add = 11 => bls::g1add,
+    BlsG1Msm = 12 => bls::g1msm,
+    BlsG2Add = 13 => bls::g2add,
+    BlsG2Msm = 14 => bls::g2msm,
+    BlsPairing = 15 => pairing::bls_pairing,
+    BlsMapFpToG1 = 16 => bls::map::map_fp,
+    BlsMapFp2ToG2 = 17 => bls::map::map_fp2,
+    P256Verify = 0x100 => signature::p256verify,
 }
+
+rcs::dsl::build::component_registry!(pub PRECOMPILES: [
+    identity,input_block,...modexp::MODEXP,...bls::BLS,...pairing::PAIRING,
+    pairing::kzg::evaluate,pairing::kzg::decompress,pairing::kzg::verify,
+    ...digest::DIGESTS,...blake2::BLAKE2,...curve::CURVES,
+    bn254::ecadd,bn254::ecmul,...signature::SIGNATURES
+]);
 
 impl Precompile {
     /// Both membership and target use the same mutually exclusive equalities.

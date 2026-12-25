@@ -514,9 +514,10 @@ All 149 non-INVALID instructions have handlers. The 106 unassigned Osaka
 bytes and INVALID share one fault body.
 Use [`evm::EXECUTION`](src/lib.rs) in a bytecode runner. It includes the
 opcode registry, resource and [copy workers](#copying-a-runtime-byte-range),
-code loading and closure, log data, EXP, Keccak and BitZ. The registry
-assigns free IDs above 255 to helpers. The runner supplies its root,
-settlement and [precompile handlers](CALL_HANDOFF.md#precompile-dispatch-contract).
+code loading and closure, log data, EXP, Keccak, BitZ and all 18
+[precompile handlers](CONTROLLER.md#precompile-handlers). The registry
+assigns free IDs above 255 to helpers. The runner supplies its root and
+settlement.
 
 ```rust
 use rcs::dsl::build::component_registry;

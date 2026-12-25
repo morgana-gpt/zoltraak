@@ -3,7 +3,7 @@
 //! supplies code by digest and checks stack, gas and memory at STOP.
 use evm::{
     Boundary, Catalog, Context, Coordinator, Evm, FrameInfo, Frames, HOT_WIDTHS, MemoryRange,
-    OpcodeRunner, Outcome, Precompile, Ram, Stack, Table,
+    OpcodeRunner, Outcome, Ram, Stack, Table,
     bytes::copy,
     code, keccak as hash,
     opcodes::{environment::ENVIRONMENT, external::ACCOUNTS, log, pop, stop},
@@ -37,9 +37,6 @@ impl CallConvention for Runner {
     }
 }
 impl OpcodeRunner for Runner {
-    fn precompile_id(_: &mut Builder<Self>, _: Precompile) -> AffineUN {
-        unreachable!("this registry has no message calls")
-    }
     fn exit(ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
         assert!(output.is_none());
         let (regular, destruction) = match outcome {

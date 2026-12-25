@@ -54,7 +54,7 @@ use rcs::dsl::build::{
 // All 256 byte IDs are pinned by OPCODES. Workers receive free IDs from
 // the enclosing registry, alongside the runner's own entries and handlers.
 component_registry!(pub EXECUTION: [
-    ...opcodes::OPCODES, ...RESOURCES, ...COPIES, ...code::IMAGES, ...keccak::HASHING,
+    ...opcodes::OPCODES, ...precompile::PRECOMPILES, ...RESOURCES, ...COPIES, ...code::IMAGES, ...keccak::HASHING,
     opcodes::arithmetic::power, opcodes::arithmetic::power_done, logs::data_step,
     custom::keccak, custom::mul256,
 ]);
