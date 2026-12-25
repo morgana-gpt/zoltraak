@@ -370,7 +370,7 @@ pub struct State(pub Coordinator);
 impl Default for State {
     fn default() -> Self {
         let mut state = Coordinator::default();
-        state.supply_code(Vec::new());
+        state.supply_code(evm::account::EMPTY_CODE_HASH, Vec::new());
         Self(state)
     }
 }

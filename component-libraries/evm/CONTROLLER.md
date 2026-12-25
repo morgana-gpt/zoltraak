@@ -319,7 +319,9 @@ Register `evm::code::IMAGES`, `evm::keccak::HASHING` and the custom
 Call [`close_images(b)`](src/code/history.rs) **once at block end** after
 all publications and accesses, including those in reverted frames.
 
-- Queue existing code via `Coordinator::supply_code(bytes)`. Call
+- Supply each code preimage once via `Coordinator::supply_code(hash, bytes)`.
+  The hash is in EVM stack order. The coordinator also retains code produced by
+  CREATE, CREATE2 and authorization processing within the block. Call
   `ctx.load_advised_code(expected)` with the authenticated account hash.
   Each chunk feeds the scanner, ROM and [sponge](src/keccak.rs) on the same
   wires. The caller owns authentication of the expected hash.

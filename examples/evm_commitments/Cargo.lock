@@ -527,6 +527,8 @@ dependencies = [
 name = "evm"
 version = "0.1.0"
 dependencies = [
+ "alloy-rlp",
+ "keccak256",
  "rcs",
  "ruint",
 ]

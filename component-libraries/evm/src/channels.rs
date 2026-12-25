@@ -22,6 +22,7 @@ pub(crate) enum Channel {
     Copy,              // time, parent depth, births, source, destination, remaining bytes
     Executable,        // image, slot, time, digest or word, byte length or JUMPDEST mask
     IndexedLeaf,       // block trie, RLP key index, path start, child reference, byte length
+    Block,             // header commitments consumed by the completed execution
 }
 
 impl Channel {

@@ -111,6 +111,28 @@ impl Meta {
     }
 }
 
+/// Image zero marks a system call. The block runner binds its single
+/// optional calldata word directly to the authenticated header.
+pub(crate) fn system_input(ctx: &mut Context<impl Config>, has_input: bool) {
+    let empty = zero(ctx.b, 32);
+    let len = ctx.b.constant(32, &[if has_input { 32 } else { 0 }]);
+    let meta = Meta {
+        input: Buffer {
+            image: empty,
+            len: empty,
+        },
+        start: empty,
+        end: len,
+        limit: empty,
+        floor: empty,
+        blobs: empty,
+        kind: zero(ctx.b, 8),
+        creation: zero(ctx.b, 1),
+    };
+    let word = meta.encode(ctx.b);
+    ctx.publish_meta(word);
+}
+
 /// The block runner supplies a strictly increasing nonzero 24-bit transaction
 /// index and a 32-bit input image. Both budgets precede this transaction.
 pub fn execute<C: TransactionRunner>(

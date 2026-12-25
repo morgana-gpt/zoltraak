@@ -12,7 +12,8 @@ from sealed bytecode.
 The registry covers all 256 bytes, including INVALID and the unassigned
 bytes. Import [`evm::EXECUTION`](OPCODES.md#osaka-registry-checks) to link
 them with their workers and the [18 precompiles](CONTROLLER.md#precompile-handlers).
-The runner binds transaction inputs, final state and receipts.
+The [stateless block example](../../docs/review/evm-block.md) runs signed
+transactions and system calls, then checks the commitments in the child header.
 
 Check the [assignment list and helper coverage](HELPERS.md#what-can-start-now)
 before picking an instruction. Start with the [worked ADD example](OPCODES.md#first-opcode).

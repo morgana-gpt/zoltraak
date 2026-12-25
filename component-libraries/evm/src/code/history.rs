@@ -5,7 +5,7 @@ use crate::{Context, Coordinator, EvmState, Wire, Word, bytes::is_zero, channels
 use rcs::dsl::build::{
     Builder, CallConvention, Config, U, advice, component, helpers::*, id, primitives::*,
 };
-use std::collections::VecDeque;
+use std::{collections::HashMap, sync::Arc};
 
 #[derive(Clone, Copy)]
 struct Record {
@@ -18,20 +18,20 @@ struct Record {
 struct Image {
     header: Option<Record>,
     words: Vec<Record>,
-    source: Vec<u8>,
+    source: Arc<[u8]>,
 }
 
 #[derive(Default)]
 pub(crate) struct Images {
     entries: Vec<Image>,
-    advice: VecDeque<Vec<u8>>,
+    advice: HashMap<Word, Arc<[u8]>>,
 }
 
 impl Coordinator {
-    /// Queue bytes in the order in which the execution requests existing
-    /// account images. The expected digest comes from the caller separately.
-    pub fn supply_code(&mut self, bytes: Vec<u8>) {
-        self.images.advice.push_back(bytes);
+    /// Supply each account code preimage once, in any order. The key is
+    /// only a hint for WG1. Every load authenticates the actual bytes.
+    pub fn supply_code(&mut self, hash: Word, bytes: Vec<u8>) {
+        self.images.advice.insert(hash, bytes.into());
     }
 }
 
@@ -58,9 +58,13 @@ pub fn allocate<S: EvmState>(s: &mut S) -> u32 {
 }
 
 #[advice(ordered)]
-pub fn source_len<S: EvmState>(s: &mut S, id: u32) -> u32 {
+pub fn source_len<S: EvmState>(s: &mut S, id: u32, hash: U<256>) -> u32 {
     let images = &mut s.evm().images;
-    let data = images.advice.pop_front().expect("missing code advice");
+    let data = images
+        .advice
+        .get(&hash.words())
+        .expect("missing code preimage")
+        .clone();
     let len = data.len().try_into().unwrap();
     images.image(id).source = data;
     len
@@ -80,7 +84,8 @@ pub fn source_word<S: EvmState>(s: &mut S, id: u32, index: u32) -> U<256> {
 
 #[advice(ordered)]
 pub fn publish<S: EvmState>(s: &mut S, id: u32, slot: u32, time: u64, data: U<256>, extra: u32) {
-    let image = s.evm().images.image(id);
+    let images = &mut s.evm().images;
+    let image = images.image(id);
     assert!(image.header.is_none(), "code image already sealed");
     let record = Record {
         time,
@@ -89,7 +94,21 @@ pub fn publish<S: EvmState>(s: &mut S, id: u32, slot: u32, time: u64, data: U<25
     };
     if slot == 0 {
         image.header = Some(record);
-        image.source = Vec::new();
+        image.source = Arc::default();
+        // Code deposited by CREATE or EIP-7702 may be loaded later in the
+        // same block. The code hash in the account is journaled separately.
+        let Images { entries, advice } = images;
+        advice.entry(record.data).or_insert_with(|| {
+            let words = &entries[id as usize - 1].words;
+            let mut bytes = Vec::with_capacity(32 * words.len());
+            for word in words {
+                for lane in word.data {
+                    bytes.extend(lane.to_le_bytes());
+                }
+            }
+            bytes.truncate(extra as usize);
+            bytes.into()
+        });
     } else {
         assert_eq!(slot as usize, image.words.len() + 1);
         image.words.push(record);

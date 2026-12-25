@@ -203,11 +203,11 @@ impl<C: CallConvention> Context<'_, '_, C> {
         pending.progress.finish(self.b, tick, len)
     }
 
-    /// Read one queued witness, constrain its Keccak digest against the
+    /// Read a code preimage, constrain its Keccak digest against the
     /// independently supplied account hash and return its sealed image.
     pub fn load_advised_code(&mut self, expected: Wire) -> SealedImage {
         let p = Progress::new(self.b);
-        let [len] = history::source_len::apply(self.b, [p.id]);
+        let [len] = history::source_len::apply(self.b, [p.id, expected]);
         let len = self.b.to_wtns(len);
         let empty = [
             zero(self.b, 64),

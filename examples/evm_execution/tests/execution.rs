@@ -146,10 +146,10 @@ fn execute(p: &BuiltProgram, case: Case) -> (writer::Witness, Statement) {
     state::opening(&before, [recipient, coinbase, addr(4)]).seed(&mut state);
     state.supply_input(raw.clone());
     if !code.is_empty() && !create {
-        state.supply_code(code.to_vec());
+        state.supply_code(number(keccak256(code).as_slice()), code.to_vec());
     }
     if case == Delegated {
-        state.supply_code(delegated.to_vec());
+        state.supply_code(number(keccak256(delegated).as_slice()), delegated.to_vec());
     }
     let (rows, []) = witness::wg1(&mut state, &[1]);
     let w = checks::write(&rows, 2);

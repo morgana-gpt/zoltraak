@@ -11,7 +11,7 @@ pub struct Account {
 }
 
 impl Account {
-    fn fields(self, exists: bool) -> [Word; 4] {
+    pub(super) fn fields(self, exists: bool) -> [Word; 4] {
         [
             [exists as u64, 0, 0, 0],
             [self.nonce, 0, 0, 0],
@@ -74,7 +74,7 @@ impl Proof {
     /// Seed native storage once before execution. The circuit opens and
     /// closes those histories together in the corresponding terminal.
     pub fn seed(self, s: &mut Coordinator) {
-        assert!(s.trie.is_empty());
+        assert!(s.trie.is_empty() && s.prestate.is_none());
         self.open(s, U::from_words([0; 3]));
         s.trie.push(self);
     }
@@ -131,7 +131,7 @@ impl Proof {
             _ => (),
         }
     }
-    fn occupied(&self, s: &Coordinator, owner: Address) -> [bool; 2] {
+    pub(super) fn occupied(&self, s: &Coordinator, owner: Address) -> [bool; 2] {
         let final_word = |table, address, key| {
             s.slots[&Key::new(domain(table), address, U::from_words(key))].word
         };
@@ -163,7 +163,12 @@ fn pop(s: &mut impl EvmState) -> Proof {
 
 #[advice(ordered)]
 pub fn kind<S: EvmState>(s: &mut S) -> U<3> {
-    U::from_words([match s.evm().trie.last().unwrap() {
+    let state = s.evm();
+    if let Some(raw) = state.prestate.take() {
+        assert!(state.trie.is_empty());
+        state.trie.push(raw.finish(state));
+    }
+    U::from_words([match state.trie.last().unwrap() {
         Proof::Empty | Proof::Opaque { .. } => 0,
         Proof::Storage { .. } | Proof::Fresh { .. } => 1,
         Proof::Reset { .. } => unreachable!("reset only at storage root"),

@@ -6,5 +6,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [dependencies]
+alloy-rlp = { version = "0.3.15", default-features = false }
+keccak256 = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 rcs = { path = "../..", default-features = false }
 ruint = { version = "1.21", default-features = false }

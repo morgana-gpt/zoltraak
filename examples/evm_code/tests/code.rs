@@ -121,7 +121,7 @@ fn records_for_image(
     dst: [u64; 4],
 ) -> (Vec<witness::Instance>, Vec<u64>) {
     let mut state = Coordinator::default();
-    state.supply_code(bytes.to_vec());
+    state.supply_code(expected, bytes.to_vec());
     let mut args = expected.to_vec();
     args.push(pc);
     args.extend(dst);
@@ -470,7 +470,7 @@ fn exact_delegation_prefix_and_address_order() {
         let mut s = Coordinator::default();
         let mut args = vec![1 << 40, 0, 0, 0];
         args.extend(digest(&payload));
-        s.supply_code(payload);
+        s.supply_code(digest(&payload), payload);
         let (rows, out) = witness::wg1_at::<4>(&mut s, witness::id!(program::designation), &args);
         assert_eq!(out[0], (n == 23 && tag == 0xef) as u64);
         if out[0] == 1 {

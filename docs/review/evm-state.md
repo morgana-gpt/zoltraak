@@ -6,11 +6,17 @@ Repeated reads and reverted writes to a slot all end at the same terminal.
 
 ## Using the walker
 
+The [stateless block example](evm-block.md) accepts raw RLP node preimages.
+WG1 looks up each persistent key on first access. At settlement it merges
+those paths and any unchanged siblings into a structured proof. The circuit
+checks the same pair of roots for both input methods.
+
+For an explicit opening in a component test, follow these steps.
+
 1. Prepare a [structured proof](../../component-libraries/evm/src/trie/proof.rs)
    for the accounts and slots the execution will use. Include missing keys.
    A full node can run a trace first to discover the set. Supply the siblings
-   needed when deletion changes the shape of the trie. Converting raw RPC
-   proofs into this structure is outside this prototype.
+   needed when deletion changes the shape of the trie.
 2. Call `proof.seed(&mut coordinator)` before WG1 starts. This loads the
    untrusted initial words and queues the tree. Run execution with the usual
    [journaled storage](../../component-libraries/evm/src/storage.rs).

@@ -1,0 +1,423 @@
+//! WG1 adapter for a set of RLP node preimages. Load a key on its first
+//! access. At settlement, merge the revealed keys with frozen subtrees and
+//! feed the same paired trie walk as a structured opening. The circuit
+//! authenticates both roots and every access, independently of this index.
+use super::{Account, Proof};
+use crate::{
+    Coordinator, Word,
+    backend::{Cell, Key},
+    storage::{ACCOUNT_DOMAIN, FRESH_DOMAIN},
+};
+use alloy_rlp::{Header, PayloadView};
+use rcs::dsl::build::U;
+use std::collections::{BTreeMap, HashMap};
+
+type Hash = [u8; 32];
+type Path = [u8; 64];
+type Slots = HashMap<Key, Cell>;
+type Nodes = HashMap<Hash, Vec<u8>>;
+
+fn bytes(mut raw: &[u8]) -> &[u8] {
+    let data = Header::decode_bytes(&mut raw, false).expect("invalid RLP bytes");
+    assert!(raw.is_empty());
+    data
+}
+fn list(mut raw: &[u8]) -> Vec<&[u8]> {
+    let PayloadView::List(items) = Header::decode_raw(&mut raw).expect("invalid RLP node") else {
+        panic!("expected RLP list")
+    };
+    assert!(raw.is_empty());
+    items
+}
+pub(crate) fn word(data: &[u8]) -> Word {
+    let mut result = [0; 4];
+    for (i, &x) in data.iter().rev().enumerate() {
+        result[i / 8] |= u64::from(x) << (8 * (i % 8));
+    }
+    result
+}
+fn nibbles(hash: Hash) -> Path {
+    std::array::from_fn(|i| (hash[i / 2] >> (4 - 4 * (i % 2))) & 15)
+}
+fn path_word(p: Path) -> Word {
+    let h: Hash = std::array::from_fn(|i| p[2 * i] << 4 | p[2 * i + 1]);
+    word(&h)
+}
+fn account_path(address: [u64; 3]) -> Path {
+    let [a, b, c] = address;
+    let data = [
+        (c as u32).to_be_bytes().as_slice(),
+        &b.to_be_bytes(),
+        &a.to_be_bytes(),
+    ]
+    .concat();
+    nibbles(keccak256::hash(&data))
+}
+fn storage_path(key: Word) -> Path {
+    let bytes: Hash = std::array::from_fn(|i| key[3 - i / 8].to_be_bytes()[i % 8]);
+    nibbles(keccak256::hash(&bytes))
+}
+
+#[derive(Copy, Clone)]
+enum Link<'a> {
+    Empty,
+    Digest(Hash),
+    Inline(&'a [u8]),
+}
+impl<'a> Link<'a> {
+    fn root(hash: Hash) -> Self {
+        if hash == keccak256::hash(&[0x80]) {
+            Self::Empty
+        } else {
+            Self::Digest(hash)
+        }
+    }
+    fn read(encoded: &'a [u8]) -> Self {
+        match encoded {
+            [0x80] => Self::Empty,
+            [0xa0, hash @ ..] => Self::Digest(hash.try_into().unwrap()),
+            [0xc0..=0xff, ..] if encoded.len() < 32 => Self::Inline(encoded),
+            _ => panic!("invalid trie reference"),
+        }
+    }
+    fn opaque(self) -> Proof {
+        let raw = match &self {
+            Self::Empty => return Proof::Empty,
+            Self::Digest(h) => h.as_slice(),
+            Self::Inline(v) => *v,
+        };
+        let mut bytes = [0; 4];
+        for (i, &x) in raw.iter().enumerate() {
+            bytes[i / 8] |= u64::from(x) << (8 * (i % 8));
+        }
+        Proof::Opaque {
+            len: raw.len() as u8,
+            bytes,
+        }
+    }
+    fn decode(self, nodes: &'a Nodes, mut path: Path, at: usize) -> Node<'a> {
+        let data = match self {
+            Self::Empty => return Node::Empty,
+            Self::Inline(v) => v,
+            Self::Digest(h) => nodes.get(&h).expect("missing witness node"),
+        };
+        let cells = list(data);
+        match cells.as_slice() {
+            [key, value] => {
+                let key = bytes(key);
+                let tag = key[0] >> 4;
+                assert!(tag < 4 && (tag & 1 != 0 || key[0] & 15 == 0));
+                let start = 2 - (tag & 1) as usize;
+                let end = at + 2 * key.len() - start;
+                for (dst, i) in path[at..end].iter_mut().zip(start..2 * key.len()) {
+                    *dst = (key[i / 2] >> (4 - 4 * (i % 2))) & 15;
+                }
+                if tag & 2 != 0 {
+                    assert_eq!(end, 64);
+                    Node::Leaf(path, bytes(value))
+                } else {
+                    assert!(at < end && end < 64);
+                    Node::Extension(path, end, Self::read(value))
+                }
+            }
+            fields if fields.len() == 17 => {
+                assert!(at < 64 && fields[16] == [0x80]);
+                Node::Branch(cells)
+            }
+            _ => panic!("invalid trie arity"),
+        }
+    }
+}
+enum Node<'a> {
+    Empty,
+    Leaf(Path, &'a [u8]),
+    Extension(Path, usize, Link<'a>),
+    Branch(Vec<&'a [u8]>),
+}
+
+fn lookup(nodes: &Nodes, root: Hash, key: Path) -> Option<&[u8]> {
+    let mut link = Link::root(root);
+    let mut at = 0;
+    loop {
+        match link.decode(nodes, key, at) {
+            Node::Empty => return None,
+            Node::Leaf(path, value) => return (key == path).then_some(value),
+            Node::Extension(path, end, next) => {
+                if path != key {
+                    return None;
+                }
+                at = end;
+                link = next;
+            }
+            Node::Branch(children) => {
+                link = Link::read(children[key[at] as usize]);
+                at += 1;
+            }
+        }
+    }
+}
+
+struct Opened {
+    initial: Option<Account>,
+    storage: Hash,
+    slots: BTreeMap<Path, Proof>,
+    fresh: BTreeMap<Path, Proof>,
+}
+
+impl Opened {
+    fn new(data: Option<&[u8]>) -> Self {
+        let mut storage = keccak256::hash(&[0x80]);
+        let initial = data.map(|rlp| {
+            let fields = list(rlp);
+            assert_eq!(fields.len(), 4);
+            storage = bytes(fields[2]).try_into().unwrap();
+            Account {
+                nonce: alloy_rlp::decode_exact(fields[0]).unwrap(),
+                balance: word(bytes(fields[1])),
+                code_hash: word(bytes(fields[3])),
+            }
+        });
+        Self {
+            initial,
+            storage,
+            slots: BTreeMap::new(),
+            fresh: BTreeMap::new(),
+        }
+    }
+}
+
+pub(crate) struct Witness {
+    root: Hash,
+    nodes: Nodes,
+    accounts: HashMap<[u64; 3], Opened>,
+}
+
+impl Witness {
+    pub(crate) fn new(root: Hash, preimages: Vec<Vec<u8>>) -> Self {
+        let nodes = preimages
+            .into_iter()
+            .map(|data| (keccak256::hash(&data), data))
+            .collect();
+        Self {
+            root,
+            nodes,
+            accounts: HashMap::new(),
+        }
+    }
+
+    pub(crate) fn open(&mut self, key: Key, cells: &mut Slots) {
+        let address = key.account;
+        let owner = self.accounts.entry(address).or_insert_with(|| {
+            let record = Opened::new(lookup(&self.nodes, self.root, account_path(address)));
+            let fields = record
+                .initial
+                .unwrap_or_default()
+                .fields(record.initial.is_some());
+            for (i, word) in fields.into_iter().chain([[0; 4]]).enumerate() {
+                let field = Key {
+                    account: address,
+                    domain: ACCOUNT_DOMAIN,
+                    slot: [i as u64, 0, 0, 0],
+                };
+                assert!(cells.insert(field, Cell { time: 0, word }).is_none());
+            }
+            record
+        });
+        if key.domain == ACCOUNT_DOMAIN {
+            return;
+        }
+        let slot = key.slot;
+        let path = storage_path(slot);
+        let value = match key.domain {
+            0 => {
+                let initial =
+                    lookup(&self.nodes, owner.storage, path).map_or([0; 4], |v| word(bytes(v)));
+                owner.slots.insert(path, Proof::Storage { slot, initial });
+                initial
+            }
+            FRESH_DOMAIN => {
+                owner.fresh.insert(path, Proof::Fresh { slot });
+                [0; 4]
+            }
+            _ => panic!("unknown persistent table"),
+        };
+        assert!(
+            cells
+                .insert(
+                    key,
+                    Cell {
+                        time: 0,
+                        word: value
+                    }
+                )
+                .is_none()
+        );
+    }
+
+    pub(crate) fn finish(self, state: &Coordinator) -> Proof {
+        let mut leaves = BTreeMap::new();
+        for (owner, opened) in self.accounts {
+            let address = U::from_words(owner);
+            let build = |root, leaves| assemble(&self.nodes, root, leaves, state, address);
+            let original = build(opened.storage, opened.slots);
+            let storage = if opened.fresh.is_empty() {
+                original
+            } else {
+                let fresh = build(keccak256::hash(&[0x80]), opened.fresh);
+                Proof::Reset {
+                    original: Box::new(original),
+                    fresh: Box::new(fresh),
+                }
+            };
+            leaves.insert(
+                account_path(owner),
+                Proof::Account {
+                    address,
+                    initial: opened.initial,
+                    storage: Box::new(storage),
+                },
+            );
+        }
+        assemble(&self.nodes, self.root, leaves, state, U::from_words([0; 3]))
+    }
+}
+
+// A frozen subtree is already encoded at a particular depth. If an
+// insertion or deletion moves it, expose its top node so the paired walk
+// can recompute its compact path. Deeper children keep their original refs.
+struct Entry<'a> {
+    path: Path,
+    present: [bool; 2],
+    value: Value<'a>,
+}
+enum Value<'a> {
+    Known(Proof),
+    Frozen(usize, Link<'a>),
+}
+
+fn sibling(nodes: &Nodes, link: Link<'_>, path: Path, at: usize) -> Proof {
+    match link.decode(nodes, path, at) {
+        Node::Empty => Proof::Empty,
+        Node::Leaf(key, value) => Proof::Sibling {
+            path: path_word(key),
+            payload: value.to_vec(),
+        },
+        Node::Extension(p, end, next) => sibling(nodes, next, p, end),
+        Node::Branch(children) => Proof::Split {
+            path: path_word(path),
+            depth: at as u8,
+            children: Box::new(std::array::from_fn(|i| Link::read(children[i]).opaque())),
+        },
+    }
+}
+
+fn collect<'a>(
+    nodes: &'a Nodes,
+    link: Link<'a>,
+    mut prefix: Path,
+    at: usize,
+    keys: &[Path],
+    out: &mut Vec<Entry<'a>>,
+) {
+    if matches!(link, Link::Empty) {
+        return;
+    }
+    if keys.is_empty() {
+        out.push(Entry {
+            path: prefix,
+            present: [true; 2],
+            value: Value::Frozen(at, link),
+        });
+        return;
+    }
+    match link.decode(nodes, prefix, at) {
+        Node::Empty => (),
+        Node::Leaf(path, v) => {
+            if keys.binary_search(&path).is_err() {
+                let proof = Proof::Sibling {
+                    path: path_word(path),
+                    payload: v.to_vec(),
+                };
+                out.push(Entry {
+                    path,
+                    present: [true; 2],
+                    value: Value::Known(proof),
+                });
+            }
+        }
+        Node::Extension(p, end, child) => {
+            let lo = keys.partition_point(|k| k[..end] < p[..end]);
+            let hi = keys.partition_point(|k| k[..end] <= p[..end]);
+            collect(nodes, child, p, end, &keys[lo..hi], out);
+        }
+        Node::Branch(children) => {
+            let mut rest = keys;
+            for (i, child) in children.into_iter().take(16).map(Link::read).enumerate() {
+                prefix[at] = i as u8;
+                let n = rest.partition_point(|k| k[at] == i as u8);
+                collect(nodes, child, prefix, at + 1, &rest[..n], out);
+                rest = &rest[n..];
+            }
+        }
+    }
+}
+
+fn merge(nodes: &Nodes, mut entries: Vec<Entry<'_>>, start: [usize; 2]) -> Proof {
+    if entries.len() <= 1 {
+        let Some(e) = entries.pop() else {
+            return Proof::Empty;
+        };
+        return match e.value {
+            Value::Known(p) => p,
+            Value::Frozen(at, link) if [at; 2] == start => link.opaque(),
+            Value::Frozen(at, link) => sibling(nodes, link, e.path, at),
+        };
+    }
+    let first = entries[0].path;
+    let last = entries.last().unwrap().path;
+    let depth = (0..64)
+        .find(|&i| first[i] != last[i])
+        .expect("duplicate trie key");
+    let mut groups: [Vec<Entry<'_>>; 16] = Default::default();
+    let mut mask = [0u16; 2];
+    for item in entries {
+        let digit = item.path[depth] as usize;
+        for (m, on) in mask.iter_mut().zip(item.present) {
+            if on {
+                *m |= 1 << digit
+            }
+        }
+        groups[digit].push(item);
+    }
+    let next = std::array::from_fn(|i| {
+        if mask[i].count_ones() > 1 {
+            depth + 1
+        } else {
+            start[i]
+        }
+    });
+    Proof::Split {
+        path: path_word(first),
+        depth: depth as u8,
+        children: Box::new(groups.map(|g| merge(nodes, g, next))),
+    }
+}
+
+fn assemble(
+    nodes: &Nodes,
+    root: Hash,
+    leaves: BTreeMap<Path, Proof>,
+    state: &Coordinator,
+    owner: crate::Address,
+) -> Proof {
+    let mut entries = Vec::with_capacity(leaves.len());
+    let paths: Vec<_> = leaves.keys().copied().collect();
+    collect(nodes, Link::root(root), [0; 64], 0, &paths, &mut entries);
+    entries.extend(leaves.into_iter().map(|(path, proof)| Entry {
+        path,
+        present: proof.occupied(state, owner),
+        value: Value::Known(proof),
+    }));
+    entries.sort_unstable_by_key(|e| e.path);
+    merge(nodes, entries, [0, 0])
+}

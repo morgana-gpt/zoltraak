@@ -7,6 +7,7 @@ use rcs::dsl::build::{
 };
 pub mod ordered;
 pub mod proof;
+pub(crate) mod raw;
 mod rlp;
 pub use proof::{Account, Proof};
 pub use rlp::creation_address;

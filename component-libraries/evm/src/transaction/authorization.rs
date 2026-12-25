@@ -152,7 +152,21 @@ fn delegation_hash(b: &mut Builder<impl CallConvention>, delegate: Wire) -> Wire
     let mut hash = Keccak256::new(b);
     hash.update(b, Chunk { word, len });
     let digest = hash.finish_stack(b);
+    remember::apply(b, [digest, code]);
     let clear = is_zero(b, delegate);
     let blank = empty_code_hash(b);
     select(b, clear, blank, digest)
+}
+
+// A later authorization, call, or sender check can read this code before
+// the end of the block. Its preimage is absent from the pre-state witness.
+// The journal controls which digest is live. Every read still checks it.
+#[advice(ordered)]
+pub fn remember<S: EvmState>(s: &mut S, digest: U<256>, code: U<184>) {
+    let mut bytes = Vec::with_capacity(24);
+    for lane in code.words() {
+        bytes.extend(lane.to_le_bytes());
+    }
+    bytes.truncate(23);
+    s.evm().supply_code(digest.words(), bytes);
 }

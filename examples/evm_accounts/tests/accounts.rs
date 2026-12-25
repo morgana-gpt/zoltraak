@@ -51,9 +51,9 @@ impl Case {
         }
         inputs.push(self.mutable as u64);
         let mut state = Coordinator::default();
-        state.supply_code(op.to_vec());
+        state.supply_code(digest(op), op.to_vec());
         if let Some(code) = advice {
-            state.supply_code(code.to_vec());
+            state.supply_code(self.hash, code.to_vec());
         }
         let (rows, []) = witness::wg1(
             &mut program::State(state),
@@ -449,7 +449,7 @@ fn selfdestruct_halts_and_commits_only_new_account_deletion() {
             ]);
             input.extend(word(amount));
             let mut state = Coordinator::default();
-            state.supply_code(code.clone());
+            state.supply_code(hash, code.clone());
             let (rows, []) = witness::wg1_at::<0>(
                 &mut program::State(state),
                 witness::id!(program::destruction),

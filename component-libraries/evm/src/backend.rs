@@ -116,6 +116,7 @@ pub(crate) struct Frame {
 /// History boundaries reclaim the logical cells at the end of a transaction.
 #[derive(Default)]
 pub struct Coordinator {
+    pub(crate) prestate: Option<crate::trie::raw::Witness>,
     pub(crate) ordered: crate::trie::ordered::Pending,
     pub(crate) buffers: Vec<Vec<u8>>,
     pub(crate) trie: Vec<crate::trie::Proof>,
@@ -171,6 +172,11 @@ impl Coordinator {
                 Cell::default()
             })
         } else {
+            if let Some(witness) = &mut self.prestate
+                && !self.slots.contains_key(&key)
+            {
+                witness.open(key, &mut self.slots);
+            }
             self.slots.get_mut(&key).expect("undeclared persistent key")
         }
     }
