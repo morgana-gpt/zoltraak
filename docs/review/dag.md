@@ -1,9 +1,9 @@
 # Branching components and EVM instructions
 
-The frontend supports **building one path at a time**. The backend still needs
-WG1 control flow, conformation matching and WG2 generator selection. Keep
-branching components in a separate registry during development. The existing
-program builder rejects decisions and sharing requests.
+`build` replays deterministic Rust constructors in false-first DFS order.
+Each complete path gets its own constraints and WG2 writer. WG1 executes
+the shared prefix once and chooses the path at runtime. See the [compiler
+walkthrough](wg1.md) and [executable example](../../tests/dag.rs).
 
 ## Component authors
 
@@ -15,7 +15,6 @@ path from the incoming call through its return. A decision adds no call tuple.
 | --- | --- |
 | `b.decide(hint)` | One bit, `impl Into<Val>`. Choose a WG1 path. Each path must prove its own applicability. Overlap is allowed. |
 | `b.branch(bit)` | One affine bit. Choose a path and constrain the bit to 1 on the true path and 0 on the false path. Use this for semantic conditions. |
-| `b.share_as(NAME)` | Request a checked match for the entire path, including the prefix. At most one request per path. Unmarked paths have their own relation. |
 
 Use normal Rust locals, helpers and early returns. Keep constructors deterministic
 when replayed. Both branches may use earlier results. Each stateful effect runs
@@ -28,25 +27,8 @@ Keep `wtns_return` and `unconstr_return` widths and order consistent across path
 Calling another component creates a separate invocation. An inline helper's
 decisions belong to its caller. See [the three paths of maybe_swap](../../tests/dag.rs).
 
-## Sharing a relation
-
-Declare one key and import it into all participating bodies. The key identifies
-a proposed prover relation independently of dispatch IDs and WG2 record formats.
-An existing component can opt in by marking its own path with the same key.
-
-| Declaration | Matching contract for the backend |
-| --- | --- |
-| `conformation!(pub SAME);` | **Prefer this whenever possible.** Match both sides in logical allocation order. |
-| `conformation!(pub SAME, Witnesses);` | Fixed targets. Match whole witnesses by width and ordered columns of the affine maps. |
-| `conformation!(pub SAME, Targets);` | Fixed witnesses. Match complete gate rows or tuples by their ordered affine expressions. |
-
-The backend must check exact equality after mapping, including constants,
-widths, gate kind, A/B/C roles, tuple side, multiplicity, tags, field order
-and the incoming receipt. A hash can find candidates. Any failed check must
-reject the requested sharing. Preserve bit order within every allocation.
-There is no simultaneous inference of both permutations or graph refinement.
-Sharing cannot silently widen the accepted opcode set. Use registry aliases
-for a body serving several opcodes.
+Even paths with identical constraints get separate relations and WG2 writers.
+To route several dispatch IDs to one constructor, register them as aliases.
 
 ## EVM boundary
 
@@ -73,20 +55,16 @@ return even on early exits.
   on the program configuration. Delegate the call convention to `Evm::accept`
   and `Evm::call_tuple`. See [code loading and dispatch](../../component-libraries/evm/CONTROLLER.md#code-loading-and-dispatch)
   for the `next_at` contract. The fixture's fetch and fault continuations are test stubs.
-* Backend work owns frame storage, suspension, tasklet replacement, WG2 writers
-  and physical layout. WG1 can initially reserve the largest frame in a family.
-  Each selected path identifies a generator. Several generators with different
-  records can write the same verified physical relation. Opcode bodies never
-  name frame offsets, writer indices, scheduler ports or physical component IDs.
+* The compiler owns frame storage, WG2 writers and physical layouts. Opcode
+  bodies use dispatch IDs. Only the selected path produces a record.
 
 ## Checking a path
 
 `OPS.target(logic::ID).preview(&Fixture, &[false, false, true])?` selects
 sufficient stack, sufficient gas and OR. Supply exactly one answer for each
 encountered decision, including those in helpers. Inspect `decisions()`,
-`conformation()`, witnesses, rows and permutation tuples on the returned
-`BuiltComponent`. The answers choose code to build. A preview neither executes
-WG1 nor establishes that a path is satisfiable or matches another relation.
+witnesses, rows and permutation tuples on the returned `BuiltComponent`.
+A preview builds the requested path without running WG1 or checking satisfiability.
 
 ```sh
 cargo test --locked --no-default-features --test dag

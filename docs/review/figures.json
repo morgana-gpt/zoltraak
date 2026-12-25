@@ -11,8 +11,8 @@
     [["src/dsl/build/helpers/mod.rs#carries", 1, "advice[0]  ·  carries(x, y, cin)", "Pure result v19 becomes a witness word"]],
     [["src/dsl/build/helpers/mod.rs#carry_terms", 1, "application 0  ·  carry_terms(v0, v1, v2, v19)", "kernel_0 produces three lanes"]],
     [["src/dsl/build/helpers/mod.rs#carry_terms+6", 2, "v20 · incoming", "64 bits"], ["src/dsl/build/helpers/mod.rs#carry_terms+7", 3, "v21 · sum", "64 bits"], ["src/dsl/build/helpers/mod.rs#carry_terms+7", 3, "v22 · carry out", "1 bit"]],
-    [["src/dsl/build/helpers/mod.rs#assert_majority", 2, "applications 1, 2, 3  ·  kernel_1", "XOR v20 with v0, v1 and v19"], ["src/dsl/build/wg1.rs#Groups::emit+109", 3, "WG1  ·  pure_0", "Return [v21, v22]"]],
-    [["src/dsl/build/mod.rs#Builder::product", 2, "Boolean row  ·  A & B = C", "A = v23      B = v24      C = v25"], ["src/dsl/build/wg1.rs#BuiltProgram::emit_wg1+84", 3, "Instance record", "Inputs [v0, v1, v2]   ·   no advice"]],
+    [["src/dsl/build/helpers/mod.rs#assert_majority", 2, "applications 1, 2, 3  ·  kernel_1", "XOR v20 with v0, v1 and v19"], ["src/dsl/build/sequential.rs#emit_leaf", 3, "WG1  ·  visit_0", "Return [v21, v22]"]],
+    [["src/dsl/build/mod.rs#Builder::product", 2, "Boolean row  ·  A & B = C", "A = v23      B = v24      C = v25"], ["src/dsl/build/sequential.rs#emit_leaf", 3, "Instance record", "Inputs [v0, v1, v2]   ·   no advice"]],
     [["src/dsl/build/wg2.rs#emit_writer", 1, "WG2  ·  write_0", "Replay inputs to write W = [v0, v1, v19, v2] and images [v23, v24, v25]"]]
   ]},
   {"page": "lowering", "title": "Formal input slices and application arguments", "bands": [
@@ -73,34 +73,10 @@
     [["src/dsl/build/codegen.rs#Emitter::expression", 1, "Low half  ·  v12", "NOT produces v16"], ["src/dsl/build/codegen.rs#Emitter::expression", 2, "High half  ·  v13", "Use unchanged"]],
     [["src/dsl/build/wg2.rs#Output::assign", 1, "b1[1]  ·  bits 0…31", "v16"], ["src/dsl/build/wg2.rs#Output::assign", 2, "b1[1]  ·  bits 32…63", "v13"]]
   ]},
-  {"page": "wg1", "title": "Forward sweep  /  propagate deferred prerequisites", "links": "00-10 01-11 10-20 11-20 20-30", "rows": [
-    [["src/dsl/build/wg1.rs#tests+61", 0, "Site 0 · defer()", "v0   ·   lane 0   ·   {0}"], ["src/dsl/build/wg1.rs#tests+62", 2, "Site 1 · defer()", "v1   ·   lane 1   ·   {1}"]],
-    [["src/dsl/build/wg1.rs#tests+63", 0, "Site 2 · now(v0)", "v2   ·   lane 2   ·   {0}"], ["src/dsl/build/wg1.rs#tests+64", 2, "Site 3 · now(v1)", "v3   ·   lane 3   ·   {1}"]],
-    [["src/dsl/build/wg1.rs#tests+65", 1, "Site 4 · now(v2, v3)", "v4   ·   lane 4   ·   {0, 1}"]],
-    [["src/dsl/build/wg1.rs#tests+66", 3, "Return v4", "Output offset 0   ·   prerequisites {0, 1}"]]
-  ]},
-  {"page": "wg1", "title": "Group effects by the deferred lanes required by their arguments", "links": "00-10 00-11 10-20 11-20", "rows": [
-    [["src/dsl/build/wg1.rs#Groups::build+40", 0, "Entry 17  ·  key { }", "Effects 0 and 1    ·    no loads"]],
-    [["src/dsl/build/wg1.rs#Groups::build+71", 2, "Tasklet 18  ·  key {0}", "Load v0 and run effect 2"], ["src/dsl/build/wg1.rs#Groups::build+71", 2, "Tasklet 20  ·  key {1}", "Load v1 and run effect 3"]],
-    [["src/dsl/build/wg1.rs#tests+72", 1, "Tasklet 19  ·  key {0, 1}", "Wait for lanes 0–3    ·    load v2 and v3    ·    effect 4    ·    return output 0"]]
-  ]},
-  {"page": "wg1", "title": "Reverse edges  /  five advice words, four publications, one join", "links": "00-10 01-11 00-12 01-12 02-12 03-12 12-20", "rows": [
-    [["src/dsl/build/wg1.rs#Groups::emit+35", 0, "Lane 0", "Word 0"], ["src/dsl/build/wg1.rs#Groups::emit+35", 0, "Lane 1", "Word 1"], ["src/dsl/build/wg1.rs#Groups::emit+70", 2, "Lane 2", "Word 2"], ["src/dsl/build/wg1.rs#Groups::emit+70", 2, "Lane 3", "Word 3"]],
-    [["src/dsl/build/wg1.rs#Groups::emit+35", 0, "Direct wake", "Tasklet 18"], ["src/dsl/build/wg1.rs#Groups::emit+35", 0, "Direct wake", "Tasklet 20"], ["src/dsl/build/wg1.rs#tests+82", 3, "Counter 0  ·  4 arrivals", "Lanes 0, 1, 2 and 3"]],
-    [["src/dsl/build/wg1.rs#tests+84", 1, "Join  ·  tasklet 19", "Lane 4 stores word 4 without a publication slot"]]
-  ]},
-  {"page": "wg1", "title": "RAM tasklet  /  frame borrow ends before the callback", "links": "00-10 10-20 20-30 20-31", "rows": [
-    [["src/dsl/build/codegen.rs#Emitter::finish_reads", 0, "frame_static::<6>(id)", "Four input words and two advice words"]],
-    [["src/dsl/build/codegen.rs#Emitter::invoke", 1, "Copy scalar arguments before borrowing state", "arg_0 = frame.words::<0,1>()[0]    ·    repeat for words 1–3"]],
-    [["src/dsl/build/wg1.rs#Groups::emit+133", 2, "access callback", "Produces v6 and v7"]],
-    [["src/dsl/build/wg1.rs#Groups::emit+200", 3, "store_advice::<4,1>", "Word 4 receives v6"], ["src/dsl/build/wg1.rs#Groups::emit+200", 3, "store_advice::<5,1>", "Word 5 receives v7"]]
-  ]},
-  {"page": "wg1", "title": "Direct visitor  /  chain_0 unrolls three short_hash calls", "links": "00-10 10-20 20-30 30-40 30-41", "rows": [
-    [["src/dsl/build/sequential.rs#emit_call", 0, "Pack args[0..10]", "pp 128 bits    ·    address 64 bits    ·    payload 448 bits"]],
-    [["src/dsl/build/sequential.rs#emit_call", 1, "First short_hash", "result[0..2] becomes v16"]],
-    [["src/dsl/build/sequential.rs#emit_call", 1, "Second short_hash", "Build payload with v16 and ordinal, bind v20"]],
-    [["src/dsl/build/sequential.rs#emit_call", 1, "Third short_hash", "Build payload with v20 and ordinal, bind v24"]],
-    [["src/dsl/build/sequential.rs#emit_direct+26", 2, "Return v24", "Two output words"], ["src/dsl/build/sequential.rs#emit_direct+58", 3, "RecordSink  ·  component 0", "Six input words and advice [v16, v20, v24]"]]
+  {"page": "wg1", "title": "One shared prefix and three complete paths", "links": "00-10 00-11 10-20 10-21", "rows": [
+    [["src/dsl/build/sequential.rs#BuiltProgram::emit_family", 0, "observe(x) · decide(hint)", "Frame prefix · bit, x, shared"]],
+    [["src/dsl/build/sequential.rs#emit_sites", 1, "F · observe(unused)", "branch(bit)"], ["src/dsl/build/sequential.rs#emit_leaf", 2, "T · return shared", "Writer 3 · three words"]],
+    [["src/dsl/build/sequential.rs#emit_leaf", 2, "FF · return x", "Writer 0 · three words"], ["src/dsl/build/sequential.rs#emit_call", 3, "FT · return echo(x)", "Writer 2 · four words"]]
   ]},
   {"page": "wg2", "title": "Physical witness packing  /  low bits first", "bands": [
     ["Bit index", "src/dsl/build/layout.rs#Layout::allocate+3", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
@@ -150,7 +126,7 @@
     ["Pure", "src/dsl/build/execution.rs#ExecutionPlan::build+31", "Site arguments", "Recompute site"],
     ["Product", "src/dsl/build/execution.rs#ExecutionPlan::build+31", "Two operands", "Recompute product"],
     ["Affine", "src/dsl/build/execution.rs#ExecutionPlan::build+31", "Term sources or application args", "Evaluate expression"],
-    ["WG1", "src/dsl/build/wg1.rs#Groups::build", "Forward · group effects", "Backward · capture loads"],
+    ["WG1", "src/dsl/build/sequential.rs#BuiltProgram::emit_family", "Run effects in order", "Choose a path"],
     ["WG2", "src/dsl/build/wg2.rs#emit_writer+18", "Backward · require pieces", "Forward · emit stores"]
   ]},
   {"page": "claims", "title": "Fresh proof  /  eight image channels lead to two obligations", "links": "00-10 01-10 02-10 10-20 20-30 30-40 30-41 40-50 41-51 50-60 51-61 60-70 61-70", "rows": [

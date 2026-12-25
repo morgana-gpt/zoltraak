@@ -20,7 +20,7 @@ A wide location can have several parts. A 67-bit allocation becomes 64, 2 and 1 
 
 ## 2 · Invert the layout into destination words
 
-[outputs](../../src/dsl/build/wg2.rs#L238 "outputs") traverses witnesses and image targets. Each location retrieves its parts. Each part contributes to one or more destination stores. The resulting map is indexed by image, then by destination word. Empty images disappear. Custom Keccak takes a separate branch that places two 1,600-bit values in a single witness frame.
+[outputs](../../src/dsl/build/wg2.rs#L236 "outputs") traverses witnesses and image targets. Each location retrieves its parts. Each part contributes to one or more destination stores. The resulting map is indexed by image, then by destination word. Empty images disappear. Custom Keccak takes a separate branch that places two 1,600-bit values in a single witness frame.
 
 ```text
   BuiltComponent + layouts
@@ -37,13 +37,13 @@ A wide location can have several parts. A 67-bit allocation becomes 64, 2 and 1 
       v19  at offset 8            0x3ff             (v19[0] & 3) << 8
 ```
 
-[Output::assign](../../src/dsl/build/wg2.rs#L187 "Output::assign") traverses each part twice. The first traversal reserves the padded slot and rejects overlaps or out-of-range writes. The second creates expression strings for logical bits only. [chunks](../../src/dsl/build/wiring.rs#L2 "chunks") splits at either limb boundary. Full-width masks and zero shifts disappear during generation.
+[Output::assign](../../src/dsl/build/wg2.rs#L185 "Output::assign") traverses each part twice. The first traversal reserves the padded slot and rejects overlaps or out-of-range writes. The second creates expression strings for logical bits only. [chunks](../../src/dsl/build/wiring.rs#L2 "chunks") splits at either limb boundary. Full-width masks and zero shifts disappear during generation.
 
-[Output::check](../../src/dsl/build/wg2.rs#L225 "Output::check") requires the final reservation mask to cover all ten bits. Bits 3 and 7 are reserved but have no contributing piece. They become zero, as do the 54 high bits. [Coverage tests](../../src/dsl/build/wg2.rs#L358 "tests+4") exercise gaps, overlap and bounds.
+[Output::check](../../src/dsl/build/wg2.rs#L223 "Output::check") requires the final reservation mask to cover all ten bits. Bits 3 and 7 are reserved but have no contributing piece. They become zero, as do the 54 high bits. [Coverage tests](../../src/dsl/build/wg2.rs#L359 "tests+4") exercise gaps, overlap and bounds.
 
 ## 3 · Schedule whole stores by producer ID
 
-[emit_writer](../../src/dsl/build/wg2.rs#L328 "emit_writer+18") flattens the map into tuples of maximum contributing ID, destination name, word index and store. Sorting by that ID interleaves producers with their first ready writes. The emitter requires each contributing value before joining the pieces with bitwise OR.
+[emit_writer](../../src/dsl/build/wg2.rs#L329 "emit_writer+18") flattens the map into tuples of maximum contributing ID, destination name, word index and store. Sorting by that ID interleaves producers with their first ready writes. The emitter requires each contributing value before joining the pieces with bitwise OR.
 
 ```text
   ready   required computation                         emitted store
@@ -59,7 +59,7 @@ The writer recomputes [pure carries](../../src/dsl/build/helpers/mod.rs#L44 "low
 
 ## 4 · Turn the store plan into a callable writer
 
-[Generated metadata](../../src/dsl/build/wg2.rs#L13 "BuiltProgram::emit_wg2+5") records strides, tuple widths and record sizes. [Dispatch generation](../../src/dsl/build/wg2.rs#L310 "emit_writer") turns each retained output into a fixed-size writer argument. For component 3 the generated arm takes one word from each of four slices per row.
+[Generated metadata](../../src/dsl/build/wg2.rs#L13 "BuiltProgram::emit_wg2+5") records strides, tuple widths and record sizes. [Dispatch generation](../../src/dsl/build/wg2.rs#L311 "emit_writer") turns each retained output into a fixed-size writer argument. For component 3 the generated arm takes one word from each of four slices per row.
 
 ```text
   flat batch indices ──┐
@@ -68,4 +68,4 @@ The writer recomputes [pure carries](../../src/dsl/build/helpers/mod.rs#L44 "low
                    write_3(state, inputs[2], advice[0], w[1], b0[1], b1[1], b2[1])
 ```
 
-[take_words](../../witness-runtime/src/allocation.rs#L129 "take_words") removes a disjoint prefix. [write_rows](../../src/dsl/build/wg2.rs#L154 "ENTRY+76") checks that no destination remains. Only after [flat workers return](../../src/dsl/build/wg2.rs#L112 "ENTRY+34") or [all grouped jobs complete](../../witness-runtime/src/allocation/grouped.rs#L144 "write+34") does [finish](../../src/dsl/build/wg2.rs#L141 "ENTRY+63") convert the buffers to initialized words.
+[take_words](../../witness-runtime/src/allocation.rs#L129 "take_words") removes a disjoint prefix. [write_rows](../../src/dsl/build/wg2.rs#L152 "ENTRY+76") checks that no destination remains. Only after [flat workers return](../../src/dsl/build/wg2.rs#L110 "ENTRY+34") or [all grouped jobs complete](../../witness-runtime/src/allocation/grouped.rs#L144 "write+34") does [finish](../../src/dsl/build/wg2.rs#L139 "ENTRY+63") convert the buffers to initialized words.

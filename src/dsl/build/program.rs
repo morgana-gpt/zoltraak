@@ -56,7 +56,7 @@ pub trait CallConvention: Config + Sized {
 impl CallConvention for () {}
 
 impl<C: CallConvention> Builder<'_, C> {
-    /// Emit the caller's left tuple. The program supplies the spawn advice.
+    /// Emit the caller's left tuple. The program supplies the execution effect.
     pub fn constrain_call(&mut self, target: AffineUN, args: &[AffineUN], results: &[AffineUN]) {
         assert_eq!(target.bits(), C::COMPONENT_ID_BITS, "call target width");
         let tuple = C::call_tuple(self, target, args, results);
@@ -105,6 +105,7 @@ impl BuildPass<'_> {
                 .wtns_results
                 .take()
                 .expect("wtns_inputs requires wtns_return (use [] for no results)");
+            b.data.ir.receipt = Some((args.len(), results.len()));
             let tuple = C::call_tuple(b, cid, args, &results);
             b.right(&tuple);
             b.data.ir.outputs.splice(..0, results);
@@ -188,7 +189,7 @@ pub trait Program {
     /// The root's input lanes, encoded in little-endian u64 limbs.
     type Inputs: AsRef<[u64]>;
 
-    /// Prepare resources for the entry instance, which bypasses Spawn.
+    /// Prepare resources before entering the root.
     fn init_root(
         _state: &mut Self::State,
         _component: usize,
@@ -212,14 +213,22 @@ pub trait Program {
 pub struct BuiltProgram {
     /// Dense component index of the entry point.
     pub root: usize,
-    /// Normalized inclusive dispatch ranges, indexed by dense component index.
+    /// Normalized inclusive dispatch ranges, indexed by dispatch entry.
     pub(crate) dispatch: Vec<Vec<(usize, usize)>>,
     pub components: Vec<BuiltComponent>,
+    /// First path per entry stays at its original dense index. Additional
+    /// paths follow the registry so custom ports never change index.
+    pub(crate) paths: Vec<Vec<usize>>,
     /// Canonical Rust component identities in dense component order.
     pub(crate) symbols: Vec<&'static str>,
 }
 impl BuiltProgram {
-    /// All dispatch IDs associated with one dense component index.
+    /// Physical relations reached from a dispatch entry, in false-first DFS order.
+    pub fn paths(&self, entry: usize) -> &[usize] {
+        &self.paths[entry]
+    }
+
+    /// All dispatch IDs associated with one dense entry index.
     pub fn component_ids(&self, index: usize) -> ComponentIds<'_> {
         ComponentIds(&self.dispatch[index])
     }
@@ -227,20 +236,10 @@ impl BuiltProgram {
     #[cfg(test)]
     pub(crate) fn link(root: usize, entries: Vec<(&'static str, BuiltComponent)>) -> Self {
         let dispatch = (0..entries.len()).map(|id| vec![(id, id)]).collect();
-        Self::link_dispatch(root, entries, dispatch)
-    }
-
-    pub(crate) fn link_dispatch(
-        root: usize,
-        entries: Vec<(&'static str, BuiltComponent)>,
-        dispatch: Vec<Vec<(usize, usize)>>,
-    ) -> Self {
-        let (symbols, components) = entries.into_iter().unzip();
-        Self {
+        Self::link_paths(
             root,
+            entries.into_iter().map(|(s, c)| (s, vec![c])).collect(),
             dispatch,
-            components,
-            symbols,
-        }
+        )
     }
 }

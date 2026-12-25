@@ -137,23 +137,16 @@ See [src/verifier/stats.rs:87-121](https://github.com/morgana-gpt/zoltraak/blob/
 
 ## Witness generation examples
 
-The [standalone program](examples/wg1/program/src/lib.rs) bundles its local
-root with [reusable components](component-libraries/wg1/library.rs).
-`cargo xtask codegen wg1` builds this program and writes the generated crates to
-`.local/affine-kernels`, `.local/wg1-witness` and `.local/wg2-witness`. Regenerate after editing the
-program or its components.
+Generate the [RAM example](examples/ram/program/src/lib.rs) and run its trace checks with
 
 ```sh
-cargo xtask codegen
-cargo run --locked --manifest-path examples/wg1/Cargo.toml
-cargo run --release --locked --manifest-path examples/ram/Cargo.toml -- 4
-cargo run --release --locked --manifest-path examples/left_shift/Cargo.toml -- 1 --bench
-cargo test --locked --manifest-path examples/wg1/Cargo.toml
+cargo xtask codegen ram
+cargo test --locked --manifest-path examples/ram/Cargo.toml
+cargo test --locked --no-default-features --test dag
 ```
 
-The [runner](examples/wg1/main.rs) passes the generated entrypoint to the
-[harness](examples/common/harness.rs). See the [DSL guide](src/dsl/README.md)
-for configuration, state and call conventions.
+The [branching test](tests/dag.rs) compiles both witness passes and runs
+all paths. The [DSL guide](src/dsl/README.md) covers state and calls.
 
 ## Documentation
 

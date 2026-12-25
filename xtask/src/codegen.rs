@@ -79,11 +79,7 @@ fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::e
     let local = runner.parent().unwrap();
     let root = local.parent().unwrap();
 
-    let prefix = if name == "wg1" {
-        String::new()
-    } else {
-        format!("{name}-")
-    };
+    let prefix = format!("{name}-");
     let specialize = |template: &str| {
         template
             .replace("@name@", name)

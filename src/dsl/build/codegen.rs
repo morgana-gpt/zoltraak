@@ -14,8 +14,6 @@ pub(super) struct Emitter<'a> {
     pub(super) out: &'a mut String,
     defined: HashSet<usize>,
     applications: HashSet<usize>,
-    frame_used: std::cell::Cell<bool>,
-    frames: HashMap<usize, usize>,
     reads: HashMap<usize, String>,
     pub(super) state: &'static str,
     borrowed: HashSet<usize>,
@@ -37,18 +35,11 @@ impl<'a> Emitter<'a> {
             writer: false,
             defined: HashSet::new(),
             applications: HashSet::new(),
-            frame_used: std::cell::Cell::new(false),
-            frames: HashMap::new(),
             reads: HashMap::new(),
             state: "state.state",
             borrowed: HashSet::new(),
             pending: Vec::new(),
         }
-    }
-
-    pub(super) fn load_frame(&mut self, x: AffineUN, start: usize) {
-        assert!(self.defined.insert(x.id));
-        self.frames.insert(x.id, start);
     }
 
     pub(super) fn load_borrowed(&mut self, x: AffineUN, source: &str, start: usize) {
@@ -64,34 +55,9 @@ impl<'a> Emitter<'a> {
         self.borrowed.insert(x.id);
     }
 
-    pub(super) fn frame(&self, x: AffineUN) -> Option<usize> {
-        self.frames.get(&x.id).copied()
-    }
-
-    // Emit a single shared borrow for this straight-line region, only if
-    // it accessed the frame. A callback ends the region and can grow frames.
-    pub(super) fn finish_reads(&mut self, start: usize) {
-        if self.frame_used.take() {
-            let words = self.plan.input_words + self.plan.advice_words;
-            self.out.insert_str(
-                start,
-                &format!(
-                    " let frame = unsafe {{ state.dispatcher.frame_static::<{words}>(id) }};\n"
-                ),
-            );
-        }
-    }
-
-    /// Borrow only at the use site. Never retain a frame borrow across advice.
     pub(super) fn reference(&self, x: AffineUN) -> String {
         if let Some(read) = self.reads.get(&x.id) {
-            if !self.frames.is_empty() {
-                self.frame_used.set(true);
-            }
             read.clone()
-        } else if let Some(offset) = self.frame(x) {
-            self.frame_used.set(true);
-            format!("frame.words::<{offset},{}>()", limbs(x))
         } else if self.borrowed.contains(&x.id) {
             format!("v{}", x.id)
         } else {
@@ -177,12 +143,6 @@ impl<'a> Emitter<'a> {
             return;
         }
         let state_arg = state.map_or_else(String::new, |name| format!("{name},"));
-        // Finish frame reads before borrowing the dispatcher for a callback
-        // that can grow the frame table.
-        let frame_args = state.is_some()
-            && s.args
-                .iter()
-                .any(|&x| self.frame(x).is_some() || self.reads.contains_key(&x.id));
         let native = s.native_args;
         let method = if native { "invoke_native" } else { "invoke" };
         let mut inputs = String::new();
@@ -190,13 +150,13 @@ impl<'a> Emitter<'a> {
             assert!(self.defined.contains(&x.id));
             let source = self.reference(x);
             if native && limbs(x) == 1 {
-                // Read scalars before the callback borrows both owners. Only
+                // Read scalars before the callback borrows the state. Only
                 // the definition-site codec knows the program's native type.
                 writeln!(self.out, " let arg_{i}: u64 = ({source})[0];").unwrap();
                 write!(inputs, "arg_{i},").unwrap();
-            } else if frame_args && (self.frame(x).is_some() || self.reads.contains_key(&x.id)) {
-                // The callback mutably borrows the dispatcher and program state.
-                // Only inputs borrowed from those owners need local storage.
+            } else if state.is_some() && self.reads.contains_key(&x.id) {
+                // The callback mutably borrows the state.
+                // Only inputs borrowed from state need local storage.
                 writeln!(self.out, " let arg_{i}: [u64; {}] = *({source});", limbs(x)).unwrap();
                 write!(inputs, "&arg_{i},").unwrap();
             } else {
@@ -207,11 +167,9 @@ impl<'a> Emitter<'a> {
             inputs = format!("[{inputs}],");
         }
         let mut outputs = String::new();
-        if s.kind != SiteKind::Deferred {
-            for &Val { expression: x } in &s.results {
-                writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
-                write!(outputs, "&mut v{},", x.id).unwrap();
-            }
+        for &Val { expression: x } in &s.results {
+            writeln!(self.out, " let mut v{}=[0u64;{}];", x.id, limbs(x)).unwrap();
+            write!(outputs, "&mut v{},", x.id).unwrap();
         }
         let mut specialization = String::new();
         if !s.decl.widths.is_empty() {
@@ -225,15 +183,6 @@ impl<'a> Emitter<'a> {
                 args.push("_".into());
             }
             write!(specialization, "::<{}>", args.join(",")).unwrap();
-        }
-        if s.kind == SiteKind::Deferred {
-            writeln!(
-                self.out,
-                " ::{}::{method}{specialization}({state_arg}{inputs}destinations);",
-                s.decl.path
-            )
-            .unwrap();
-            return;
         }
         writeln!(
             self.out,
@@ -305,13 +254,14 @@ impl<'a> Emitter<'a> {
     fn define(&mut self, x: AffineUN) {
         use execution::Producer;
         let rhs = match self.plan.producers[x.id] {
-            Producer::Input(_, offset) => {
+            Producer::Local => unreachable!("unbound execution local"),
+            Producer::Input(offset) => {
                 assert!(self.writer, "WG1 missing input binding");
                 return self.load_record(x.into(), "inputs", offset);
             }
-            Producer::Stateful(lane) => {
+            Producer::Stateful(offset) => {
                 assert!(self.writer, "WG1 missing advice binding");
-                return self.load_record(x.into(), "advice", self.plan.lanes[lane].1);
+                return self.load_record(x.into(), "advice", offset);
             }
             Producer::Pure(site) => return self.invoke(&self.g.advice[site], None),
             Producer::Affine => self.expression(x),

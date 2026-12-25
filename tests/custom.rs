@@ -8,12 +8,15 @@ fn apply(b: &mut Builder) {
 
 #[test]
 fn keccak_after_an_entire_opcode_space_uses_its_dense_port() {
-    #[component]
-    fn op(_: &mut Builder) {}
+    #[component(unconstr_inputs = [1])]
+    fn op(b: &mut Builder) {
+        b.decide(b.unconstr_input(0));
+    }
     let built = component_registry!(op = 0..=255, apply, keccak)
         .target(apply::ID)
         .build(&())
         .unwrap();
+    assert_eq!(built.paths(0), [0, 3]);
     assert_eq!(built.component_ids(2).single(), Some(257));
     let image = built.components[built.root]
         .declaration()

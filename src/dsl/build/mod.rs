@@ -18,7 +18,7 @@ mod sparse;
 pub mod vspark;
 pub use super::registry::BuildComponent;
 use crate::E;
-pub use crate::{component_registry, conformation, id, literal_id};
+pub use crate::{component_registry, id, literal_id};
 pub use layout::{Bag, Layout, Part, Scope, TargetLocation, Witness, WitnessLocation};
 use layout::{check, check_width};
 pub use matrix::*;
@@ -35,8 +35,8 @@ pub use zoltraak_dsl_macros::{
 mod advice;
 pub use advice::*;
 mod codegen;
-mod dag;
-pub use dag::{Conformation, Dag, Decision, Matching};
+pub(super) mod dag;
+pub use dag::{Dag, Decision};
 mod evaluate;
 mod execution;
 pub mod helpers;
@@ -171,6 +171,8 @@ struct ComponentIr {
     defs: Vec<Arc<AffineDefinition>>,
     applications: Vec<AffineApplication>,
     inputs: Vec<Val>,
+    // Authenticated input and return arities distinguish otherwise identical native signatures.
+    receipt: Option<(usize, usize)>,
     products: Vec<Product>,
     advice: Vec<Site>,
     tail_call: Option<Box<sequential::TailCall>>,
@@ -188,7 +190,6 @@ impl ComponentIr {
 #[derive(Debug)]
 pub struct BuiltComponent {
     decisions: Vec<Decision>,
-    conformation: Option<Conformation>,
     custom: Option<CustomComponent>,
     scopes: Vec<Scope>,
     metadata: String,
@@ -243,7 +244,6 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             wtns_results: None,
             data: BuiltComponent {
                 decisions: Vec::new(),
-                conformation: None,
                 custom: None,
                 scopes: Vec::new(),
                 metadata: String::new(),

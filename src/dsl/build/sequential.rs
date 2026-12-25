@@ -193,12 +193,13 @@ impl BuiltProgram {
             r#"
 pub use zoltraak_witness_runtime::discovery::RecordSink;
 
-fn call(state: &mut State, records: &mut impl RecordSink, id: usize,
+type Run<'a> = zoltraak_witness_runtime::discovery::Execution<'a, State>;
+fn call(state: &mut Run<'_>, records: &mut impl RecordSink, id: usize,
         inputs: &[u64], outputs: &mut [u64], signature: Option<(&[usize], &[usize])>) {
     match component_index(id) {
 "#,
         );
-        for (i, c) in self.components.iter().enumerate() {
+        for (i, c) in self.components.iter().take(self.dispatch.len()).enumerate() {
             let inputs: Vec<_> = c.ir.inputs.iter().map(|v| v.bits()).collect();
             let outputs: Vec<_> = c.ir.output_bits().collect();
             writeln!(
@@ -213,8 +214,7 @@ fn call(state: &mut State, records: &mut impl RecordSink, id: usize,
             )
             .unwrap();
             writeln!(functions, "// {}", self.symbols[i]).unwrap();
-            let mut e = Emitter::new(&c.ir, &mut functions, &kernels);
-            emit_direct(&mut e, i);
+            self.emit_family(&mut functions, i, &kernels);
         }
         out.push_str("_ => panic!(\"unknown component\"),\n}}\n");
         out.push_str(&functions);
@@ -225,7 +225,11 @@ fn call(state: &mut State, records: &mut impl RecordSink, id: usize,
 pub fn wg1_at_into<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut impl RecordSink) -> [u64;M] {{
     Target::init_root(state,component,&METADATA[component_index(component)]);
     let mut outputs = [0;M];
-    call(state,records,component,inputs,&mut outputs,None);
+    let mut run = Run {{ state, pending: Default::default() }};
+    call(&mut run,records,component,inputs,&mut outputs,None);
+    while let Some((id, args)) = run.pending.pop_front() {{
+        call(&mut run,records,id,&args,&mut [],None);
+    }}
     outputs
 }}
 pub fn wg1_into(state:&mut State, inputs:&[u64;{n}], records:&mut impl RecordSink) -> [u64;{m}] {{
@@ -264,22 +268,82 @@ fn emit_call(e: &mut Emitter<'_>, call: &[AffineUN], results: &[usize], dst: &st
     writeln!(e.out," call(state,records,usize::try_from(({})[0]).unwrap(),&args,{dst},Some((&{widths:?},&{results:?})));",e.reference(*target)).unwrap();
 }
 
-fn emit_direct(e: &mut Emitter<'_>, i: usize) {
-    e.state = "state";
-    let ir = e.g;
-    let plan = ir.execution();
-    let (n, m, a) = (plan.input_words, plan.output_words, plan.advice_words);
-    writeln!(e.out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut State, records:&mut impl RecordSink, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
-        let mut inputs = *inputs;").unwrap();
-    let repeat = ir.tail_call.as_ref().and_then(|end| end.repeat.as_ref());
-    if repeat.is_some() {
-        e.out.push_str("loop {\n");
+impl BuiltProgram {
+    fn emit_family(&self, out: &mut String, i: usize, kernels: &[&affine::BinaryDefinition]) {
+        let paths = self.paths(i);
+        let plan = self.components[i].ir.execution();
+        let (n, m) = (plan.input_words, plan.output_words);
+        let size = paths
+            .iter()
+            .map(|&p| self.components[p].ir.execution().frame_words)
+            .max()
+            .unwrap();
+        let repeat = paths.iter().any(|&p| {
+            self.components[p]
+                .ir
+                .tail_call
+                .as_ref()
+                .is_some_and(|end| end.repeat.is_some())
+        });
+        writeln!(out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut Run<'_>, records:&mut impl RecordSink, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
+            let mut inputs = *inputs;
+            let mut frame = [0u64;{size}];").unwrap();
+        if repeat {
+            out.push_str("loop {\n");
+        }
+
+        // Replay each leaf with a fresh local environment. A tasklet ends at
+        // a decision. DFS order lets us emit every shared tasklet exactly once.
+        let mut open: Vec<(String, bool)> = vec![];
+        for &p in paths {
+            let c = &self.components[p];
+            let mut code = String::new();
+            let mut e = Emitter::new(&c.ir, &mut code, kernels);
+            emit_inputs(&mut e);
+            let mut start = 0;
+            for (depth, d) in c.decisions.iter().enumerate() {
+                emit_sites(&mut e, &c.ir.advice[start..d.after_advice]);
+                start = d.after_advice;
+                let x = d.condition.expression;
+                e.require(x);
+                writeln!(e.out, "if ({})[0] == 0 {{", e.reference(x)).unwrap();
+                let block = std::mem::take(e.out);
+                if let Some((previous, taken)) = open.get_mut(depth) {
+                    assert!(
+                        *previous == block,
+                        "inconsistent constructor prefix in {} at decision {depth}",
+                        self.symbols[i]
+                    );
+                    if *taken != d.taken {
+                        assert!(d.taken);
+                        out.push_str("} else {\n");
+                        *taken = true;
+                    }
+                } else {
+                    assert!(!d.taken);
+                    out.push_str(&block);
+                    open.push((block, false));
+                }
+            }
+            emit_sites(&mut e, &c.ir.advice[start..]);
+            emit_leaf(&mut e, p);
+            out.push_str(&code);
+            while open.last().is_some_and(|(_, taken)| *taken) {
+                open.pop();
+                out.push_str("}\n");
+            }
+        }
+        assert!(open.is_empty());
+        if repeat {
+            out.push_str("break;\n}\n");
+        }
+        out.push_str("}\n");
     }
-    writeln!(e.out, " let mut advice = [0u64;{a}];").unwrap();
-    for &v in &ir.inputs {
-        let Producer::Input(_, off) = plan.producers[v.expression.id] else {
-            unreachable!()
-        };
+}
+
+fn emit_inputs(e: &mut Emitter<'_>) {
+    let ir = e.g;
+    for (&v, &off) in ir.inputs.iter().zip(&ir.execution().input_offsets) {
         if v.bits() % 64 != 0 {
             writeln!(
                 e.out,
@@ -290,8 +354,12 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
             .unwrap();
         }
         e.load(v, "inputs", off);
+        save(e, v.expression);
     }
-    for site in ir.advice.iter().filter(|s| s.decl.stateful) {
+}
+
+fn emit_sites(e: &mut Emitter<'_>, sites: &[Site]) {
+    for site in sites.iter().filter(|s| s.decl.stateful) {
         for &x in &site.args {
             e.require(x);
         }
@@ -309,9 +377,34 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
                 }
             }
             SiteKind::Resolve => unreachable!(),
-            SiteKind::Deferred => panic!("synchronous WG1 cannot suspend on a Destination"),
+        }
+        for v in &site.results {
+            save(e, v.expression);
         }
     }
+}
+
+fn save(e: &mut Emitter<'_>, x: AffineUN) {
+    let plan = e.g.execution();
+    let off = match plan.producers[x.id] {
+        Producer::Local => return,
+        Producer::Input(off) => off,
+        Producer::Stateful(off) => plan.saved_inputs + off,
+        _ => unreachable!(),
+    };
+    writeln!(
+        e.out,
+        " frame[{off}..{}].copy_from_slice({});",
+        off + limbs(x),
+        e.reference(x)
+    )
+    .unwrap();
+}
+
+fn emit_leaf(e: &mut Emitter<'_>, i: usize) {
+    let ir = e.g;
+    let plan = ir.execution();
+    let repeat = ir.tail_call.as_ref().and_then(|end| end.repeat.as_ref());
     for (&x, &off) in ir.outputs.iter().zip(&plan.output_offsets) {
         e.require(x);
         writeln!(
@@ -322,16 +415,13 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         )
         .unwrap();
     }
-    for &(x, off) in &plan.lanes {
-        writeln!(
-            e.out,
-            " advice[{off}..{}].copy_from_slice({});",
-            off + limbs(x),
-            e.reference(x)
-        )
-        .unwrap();
-    }
-    writeln!(e.out, " records.record({i}, &inputs, &advice);").unwrap();
+    let n = plan.saved_inputs;
+    let end = plan.frame_words;
+    writeln!(
+        e.out,
+        " records.record({i}, &frame[..{n}], &frame[{n}..{end}]);"
+    )
+    .unwrap();
     if let Some((again, next)) = repeat {
         // Feed the next iteration directly. Each step still records its
         // own WG1 instance. The exit uses the ordinary typed dispatcher.
@@ -340,10 +430,7 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
             e.require(x);
         }
         writeln!(e.out, " if ({})[0] != 0 {{", e.reference(*again)).unwrap();
-        for (&input, &x) in ir.inputs.iter().zip(next) {
-            let Producer::Input(_, off) = plan.producers[input.expression.id] else {
-                unreachable!()
-            };
+        for (&off, &x) in plan.input_offsets.iter().zip(next) {
             writeln!(
                 e.out,
                 " inputs[{off}..{}].copy_from_slice({});",
@@ -360,8 +447,4 @@ fn emit_direct(e: &mut Emitter<'_>, i: usize) {
         }
         emit_call(e, &end.exit, &end.result_bits, "outputs");
     }
-    if repeat.is_some() {
-        e.out.push_str("break;\n}\n");
-    }
-    e.out.push_str("}\n");
 }

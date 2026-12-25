@@ -1,6 +1,6 @@
 //! Exercise the same generated codecs used by WG1, including private types.
 use rcs::dsl::build::{
-    AdviceValue, Builder, Config, Port, SpawnExt, U, advice, component, component_registry, uint,
+    AdviceValue, Builder, Config, SpawnExt, U, advice, component, component_registry, uint,
 };
 
 struct Ticket(u16);
@@ -56,7 +56,7 @@ impl<const N: usize> SpawnExt<N> for TestState
 where
     uint::Width<N>: uint::Storage,
 {
-    fn spawn(&mut self, _: U<N>, _: &[u64], _: &[Port]) {
+    fn spawn(&mut self, _: U<N>, _: &[u64]) {
         unreachable!()
     }
 }
@@ -261,116 +261,6 @@ fn reject_wrong_width_from_program_specific_expression() {
     read_half::apply(&mut b, args);
 }
 
-#[test]
-fn program_can_translate_a_target_or_answer_without_dispatch() {
-    use rcs::dsl::build::{Dispatch, Spawn, state_extension};
-
-    #[state_extension]
-    trait Counter {
-        fn visits(&self) -> usize;
-        fn increment(&mut self);
-    }
-
-    struct State(usize);
-    impl Counter for State {
-        fn visits(&self) -> usize {
-            self.0
-        }
-        fn increment(&mut self) {
-            self.0 += 1;
-        }
-    }
-
-    impl Spawn<16> for State {
-        fn spawn<D: Dispatch>(
-            &mut self,
-            target: U<16>,
-            inputs: &[u64],
-            outputs: &[Port],
-            dispatcher: &mut D,
-        ) {
-            match target.words() {
-                [42] => {
-                    self.increment();
-                    dispatcher.dispatch(1, inputs, outputs)
-                }
-                [99] => dispatcher.write(outputs[0], |words| words[0] = 17),
-                _ => panic!("unexpected target"),
-            }
-        }
-    }
-
-    use zoltraak_witness_runtime::discovery::{Lane, Plan, Scheduler};
-    static PLANS: &[Plan] = &[
-        Plan {
-            input_words: 0,
-            normalize: None,
-            outputs: &[],
-            recorded: &[Lane::new(0, 0, 64, &[]), Lane::new(1, 1, 64, &[])],
-            advice_words: 2,
-            joins: &[],
-            entry: 0,
-            groups: 1,
-        },
-        Plan {
-            input_words: 1,
-            normalize: None,
-            outputs: &[64],
-            recorded: &[],
-            advice_words: 0,
-            joins: &[],
-            entry: 0,
-            groups: 1,
-        },
-    ];
-    let mut state = State(0);
-    let records = Scheduler::run(
-        PLANS,
-        &[(); 2],
-        &mut state,
-        0,
-        &[],
-        &mut [],
-        |state, c, _, id| {
-            if c == 0 {
-                state.increment();
-                for (i, target) in [42, 99].into_iter().enumerate() {
-                    state.spawn(
-                        U::<16>::from_words([target]),
-                        &[5],
-                        &[state.dispatcher.port(id, i)],
-                    );
-                }
-                assert_eq!(state.visits(), 2);
-            } else {
-                let x = state.dispatcher.inputs(id)[0];
-                state.dispatcher.output(id, 0, 0, &[x]);
-            }
-        },
-    );
-    assert_eq!(records[0].advice(), [5, 17]);
-    assert_eq!(records.len(), 2);
-}
-
-#[advice(stateful)]
-fn deferred_pair<const N: usize, S: rcs::dsl::build::Deliver>(
-    state: &mut S,
-    input: U<N>,
-    first: rcs::dsl::build::Destination<U<N>>,
-    second: rcs::dsl::build::Destination<U<{ N / 2 }>>,
-) {
-    state.deliver(&first, input);
-    state.deliver(&second, input.low());
-}
-
-#[test]
-fn destinations_specialize_like_ordinary_outputs() {
-    let mut b = Builder::new(&(), &[64]);
-    let x = b.unconstr_input(0);
-    let pair = deferred_pair::apply(&mut b, [x]);
-    assert_eq!(pair.map(|x| x.bits()), [64, 32]);
-}
-
 #[advice(pure)]
 fn partial<const N: usize>(v: U<N>) -> U<N> {
     !v
@@ -394,7 +284,7 @@ fn private_widths_mask_the_last_limb() {
     let code = program.emit_wg1::<()>();
     assert_eq!(program.components[0].witness.bits, 0);
     for (i, mask) in [(0, 7), (1, 2097151), (3, 1), (6, 1)] {
-        assert!(code.contains(&format!("words[{i}] &= {mask}u64;")));
+        assert!(code.contains(&format!("inputs[{i}] &= {mask}u64;")));
     }
     let mut out = [0; 3];
     partial::invoke::<129>([&[1, 2, u64::MAX]], [&mut out]);

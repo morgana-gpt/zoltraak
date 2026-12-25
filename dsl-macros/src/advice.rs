@@ -42,21 +42,6 @@ fn lane_width(widths: &mut Widths, ty: &mut Type, input: Option<Expr>) -> syn::R
     Ok(parse_quote!(<#ty as #dsl::AdviceValue>::BITS))
 }
 
-fn destination_type(ty: &mut Type) -> Option<&mut Type> {
-    let Type::Path(p) = ty else { return None };
-    let last = p.path.segments.last_mut()?;
-    if last.ident != "Destination" {
-        return None;
-    }
-    let syn::PathArguments::AngleBracketed(args) = &mut last.arguments else {
-        return None;
-    };
-    let syn::GenericArgument::Type(inner) = args.args.first_mut()? else {
-        return None;
-    };
-    Some(inner)
-}
-
 pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<TokenStream> {
     let Options {
         variant,
@@ -138,23 +123,12 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
         calls.push(quote!(__state));
         decoded_calls.push(quote!(__state));
     }
-    let mut destinations = Vec::new();
-    let mut destination_types = Vec::new();
     let mut native_inputs = Vec::new();
     for arg in args {
         let i = inputs.len();
         let FnArg::Typed(x) = arg else {
             return Err(syn::Error::new_spanned(arg, "expected a free function"));
         };
-        if let Some(inner) = destination_type(&mut x.ty) {
-            let index = destinations.len();
-            destinations.push(lane_width(&mut widths, inner, None)?);
-            calls.push(quote!(__destinations[#index].typed()));
-            let field = syn::Index::from(index);
-            destination_types.push(quote!(impl #dsl::StaticDestination));
-            decoded_calls.push(quote!(#dsl::StaticDestination::bind(__destinations.#field)));
-            continue;
-        }
         let mut annotations = x.attrs.iter().filter(|attr| attr.path().is_ident("width"));
         if let Some(attr) = annotations.next() {
             if let Some(duplicate) = annotations.next() {
@@ -182,17 +156,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
         decoded_calls.push(quote!(#borrow #dsl::StaticWords::read::<#ty>(&#local)));
     }
     let count = inputs.len();
-    let deferred = !destinations.is_empty();
-    let (outputs, len, write) = if deferred {
-        if !stateful || !matches!(f.sig.output, ReturnType::Default) {
-            return Err(syn::Error::new_spanned(
-                name,
-                "advice with Destination arguments must be stateful and use destinations for all outputs",
-            ));
-        }
-        let n = destinations.len();
-        (quote!([#(#destinations),*]), quote!(#n), quote!())
-    } else {
+    let (outputs, len, write) = {
         match &mut f.sig.output {
             ReturnType::Default => (quote!([]), quote!(0), quote!()),
             ReturnType::Type(_, ty) => match ty.as_mut() {
@@ -272,31 +236,12 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     } else {
         quote!(impl Into<#dsl::Val>)
     };
-    let mark = match (ordered, deferred) {
-        (true, true) => {
-            return Err(syn::Error::new_spanned(
-                name,
-                "ordered advice must complete its mutation immediately, use a separate deferred request",
-            ));
-        }
-        (true, false) => Some(quote!(builder.ordered_site();)),
-        (false, true) => Some(quote!(builder.deferred_site();)),
-        (false, false) => None,
-    };
-    let output_arg = if deferred {
-        quote!(__destinations:[#dsl::Port;#len])
-    } else {
-        quote!(__outputs:[&mut [u64];#len])
-    };
-    let native_output = if deferred {
-        quote!(__destinations: (#(#destination_types,)*))
-    } else {
-        output_arg.clone()
-    };
+    let mark = ordered.then(|| quote!(builder.ordered_site();));
+    let output_arg = quote!(__outputs:[&mut [u64];#len]);
     let native_adapter = quote! {
         #[doc(hidden)]
         #[inline]
-        pub fn invoke_native #generics (#state_arg #(#native_inputs,)* #native_output) #where_clause {
+        pub fn invoke_native #generics (#state_arg #(#native_inputs,)* #output_arg) #where_clause {
             #[allow(unused_imports)] use #dsl::encode_generated as __encode;
             let __result = #name #native (#(#decoded_calls),*);
             #write

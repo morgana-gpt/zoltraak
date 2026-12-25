@@ -4,13 +4,11 @@ use super::*;
 #[doc(hidden)]
 pub use zoltraak_witness_runtime::discovery::Execution as __Execution;
 pub use zoltraak_witness_runtime::discovery::{
-    AdviceValue, Deliver, Destination, Dispatch, Frozen, Instance, Lane, Persistent, Plan, Port,
-    Scheduler, Spawn, SpawnExt, SplitDelivery,
+    AdviceValue, Frozen, Instance, Persistent, SpawnExt,
 };
 #[doc(hidden)]
 pub use zoltraak_witness_runtime::discovery::{
-    StaticDestination, StaticWords, decode as decode_advice, encode as encode_advice,
-    encode_generated,
+    StaticWords, decode as decode_advice, encode as encode_advice, encode_generated,
 };
 
 #[doc(hidden)]
@@ -28,9 +26,8 @@ pub(super) enum SiteKind {
     Immediate,
     /// Immediate mutation, sequenced with the other ordered sites in this frame.
     Ordered,
-    Deferred,
     Call,
-    /// A fixed backend relation. Can use a direct call or a scheduled reply.
+    /// A fixed backend relation. Invoked synchronously.
     Custom,
 }
 
@@ -80,13 +77,6 @@ impl<C: super::Config> Builder<'_, C> {
     #[doc(hidden)]
     pub fn native_arguments(&mut self) {
         self.data.ir.advice.last_mut().unwrap().native_args = true;
-    }
-
-    #[doc(hidden)]
-    pub fn deferred_site(&mut self) {
-        let site = self.data.ir.advice.last_mut().unwrap();
-        assert!(site.decl.stateful);
-        site.kind = SiteKind::Deferred;
     }
 
     #[doc(hidden)]

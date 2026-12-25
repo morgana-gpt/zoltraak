@@ -581,6 +581,9 @@ fn shared_emitter_reuses_loaded_and_computed_values() {
 
     // Supply the hint as data. No discovery state or call to the hint is needed.
     let mut out = String::new();
+    let p = BuiltProgram::link(0, vec![("root", c)]);
+    p.plan_frames();
+    let c = &p.components[0];
     let mut emitter = codegen::Emitter::new(&c.ir, &mut out, &[]);
     emitter.load(c.ir.advice[0].results[0], "recorded", 2);
     emitter.require(product);
@@ -769,40 +772,12 @@ fn phases_share_record_offsets_but_select_independent_roots() {
     assert!(discovery.contains("::discover::invoke"));
     assert!(!discovery.contains("::write_only::invoke"));
     assert!(discovery.contains("::effect::invoke"));
-    assert!(discovery.contains("store_advice::<6,1>"));
-    assert!(!discovery.contains("Lane::new("));
+    assert!(discovery.contains("let mut frame = [0u64;2]"));
     assert!(!writer.contains("::effect::invoke"));
     assert!(!writer.contains("::discover::invoke"));
     assert!(writer.contains("::write_only::invoke"));
-    assert!(writer.contains("advice[3..4]"));
-    assert!(writer.contains("inputs[2..3]"));
-    assert!(!writer.contains("advice[0..3]"));
-}
-
-#[test]
-fn deferred_completion_survives_publication_compaction() {
-    let mut b = Builder::new(&(), &[]);
-    for path in ["before", "pending", "after"] {
-        b.advise(
-            Advice {
-                path,
-                stateful: true,
-                widths: vec![],
-            },
-            [],
-            [],
-            [64],
-        );
-        if path == "pending" {
-            b.deferred_site();
-        }
-    }
-    let code = BuiltProgram::link(0, vec![("root", b.finish())]).emit_wg1::<()>();
-    assert_eq!(code.matches("Lane::new(").count(), 1);
-    assert!(code.contains("Lane::new(0,1,64,"));
-    assert!(code.contains("ports.port(&PLANS[0].recorded[0])"));
-    assert!(code.contains("store_advice::<0,1>"));
-    assert!(code.contains("store_advice::<2,1>"));
+    assert!(writer.contains("advice[0..1]"));
+    assert!(writer.contains("inputs[0..1]"));
 }
 
 #[test]

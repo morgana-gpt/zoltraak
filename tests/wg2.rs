@@ -137,7 +137,7 @@ fn main() {
     use zoltraak_witness_runtime::discovery::RecordSink;
     let records = [
         Instance::new(1, &[], &[]),
-        Instance::new(2, &[99, 40, u64::MAX], &[2 | (1 << 21)]),
+        Instance::new(2, &[40, u64::MAX], &[2 | (1 << 21)]),
         Instance::new(0, &[1,0], &[7,8]),
     ];
     let result = write(allocate(&records, 2, &BalancedStaticScheduler));

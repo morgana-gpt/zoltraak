@@ -19,11 +19,7 @@ pub fn dispatch<S: SpawnExt<64>>(
     counters: u64,
     identity: U<59>,
 ) {
-    s.spawn(
-        target,
-        &[time, location, counters, identity.words()[0]],
-        &[],
-    );
+    s.spawn(target, &[time, location, counters, identity.words()[0]]);
 }
 
 #[advice(ordered)]
@@ -111,7 +107,7 @@ fn issue<const N: usize>(s: &mut impl SpawnExt<64>, target: U<64>, fields: &[&[u
         dst = rest;
     }
     assert!(dst.is_empty(), "incomplete worker arguments");
-    s.spawn(target, &row, &[]);
+    s.spawn(target, &row);
 }
 
 // A worker is passive. Apply the state change here before returning to

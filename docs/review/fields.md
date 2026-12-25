@@ -1,92 +1,95 @@
 # IR field guide
 
-Build returns BuiltProgram. Its nested data starts below. ExecutionPlan is a lazy cache inside ComponentIr. Groups, Group, Output, Store and Emitter are WGC scratch data. The final three entries describe temporary Build state. Each field links to the exact Rust declaration. Type names and field types follow the checkout, with visibility qualifiers omitted.
+Build returns BuiltProgram. Its nested data starts below. ExecutionPlan is a lazy cache inside ComponentIr. Output, Store and Emitter are WGC scratch data. The final three entries describe temporary Build state. Each field links to the exact Rust declaration. Type names and field types follow the checkout, with visibility qualifiers omitted.
 
-The [Expression alias](../../src/dsl/build/mod.rs#L142 "Expression") uses AffineExpr with component sources. The [affine Output alias](../../src/dsl/build/affine.rs#L141 "Output") uses formal input numbers. WG2 also defines an unrelated Output for destination stores. [WitnessLocation and TargetLocation](../../src/dsl/build/layout.rs#L15 "WitnessLocation") are Location with different address spaces.
+The [Expression alias](../../src/dsl/build/mod.rs#L146 "Expression") uses AffineExpr with component sources. The [affine Output alias](../../src/dsl/build/affine.rs#L141 "Output") uses formal input numbers. WG2 also defines an unrelated Output for destination stores. [WitnessLocation and TargetLocation](../../src/dsl/build/layout.rs#L15 "WitnessLocation") are Location with different address spaces.
 
 ## BuiltProgram
 
-The complete output of Program::build. The registry links completed components in canonical ID order. [Declaration](../../src/dsl/build/program.rs#L205 "BuiltProgram") · [Build or planning](../../src/dsl/build/program.rs#L226 "BuiltProgram::link_dispatch") · [Use](../../src/dsl/build/wg1.rs#L35 "BuiltProgram::emit_wg1+22")
+The complete output of Program::build. Registry entries precede additional physical paths. [Declaration](../../src/dsl/build/program.rs#L213 "BuiltProgram") · [Build or planning](../../src/dsl/build/dag.rs#L106 "BuiltProgram::link_paths") · [Use](../../src/dsl/build/wg1.rs#L29 "BuiltProgram::emit_wg1+22")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [root](../../src/dsl/build/program.rs#L207) | `usize` | Dense component index of the default entry. WG1 uses this to choose the starting function and its input and output widths. |
-| [dispatch](../../src/dsl/build/program.rs#L209) | `Vec<Vec<(usize, usize)>>` | Sorted inclusive ID ranges for each dense component index. The first lower bound is its canonical ID. |
-| [components](../../src/dsl/build/program.rs#L210) | `Vec<BuiltComponent>` | Ordered component bodies. components[i] is shared by every dispatch ID in dispatch[i]. Both generators traverse this array. |
-| [symbols](../../src/dsl/build/program.rs#L212) | `Vec<&'static str>` | Canonical Rust names parallel to components. Used for generated component IDs, diagnostics and matrix declarations. |
+| [root](../../src/dsl/build/program.rs#L215) | `usize` | Dense component index of the default entry. WG1 uses this to choose the starting function and its input and output widths. |
+| [dispatch](../../src/dsl/build/program.rs#L217) | `Vec<Vec<(usize, usize)>>` | Sorted ranges of aliases per dispatch entry. |
+| [components](../../src/dsl/build/program.rs#L218) | `Vec<BuiltComponent>` | One relation per path, first paths in registry order followed by extra paths. |
+| [paths](../../src/dsl/build/program.rs#L221) | `Vec<Vec<usize>>` | Physical path indices per dispatch entry in false-first DFS order. |
+| [symbols](../../src/dsl/build/program.rs#L223) | `Vec<&'static str>` | Canonical Rust names parallel to components. Used for generated component IDs, diagnostics and matrix declarations. |
 
 ## BuiltComponent
 
-One component type, shared by all of its runtime instances. [Declaration](../../src/dsl/build/mod.rs#L185 "BuiltComponent") · [Build or planning](../../src/dsl/build/mod.rs#L467 "Builder::finish") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
+One component type, shared by all of its runtime instances. [Declaration](../../src/dsl/build/mod.rs#L191 "BuiltComponent") · [Build or planning](../../src/dsl/build/mod.rs#L477 "Builder::finish") · [Use](../../src/dsl/build/wg2.rs#L236 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [custom](../../src/dsl/build/mod.rs#L186) | `Option<CustomComponent>` | Optional backend-owned relation. Keccak selects a dedicated frame writer and bypasses ordinary gate output planning. |
-| [scopes](../../src/dsl/build/mod.rs#L187) | `Vec<Scope>` | Helper invocation tree in encounter order. Scope IDs label allocation groups for placement and matrix lowering. |
-| [metadata](../../src/dsl/build/mod.rs#L188) | `String` | Rust initializer text produced from the component’s metadata. WG1 emits it in the static metadata table. |
-| [owner](../../src/dsl/build/mod.rs#L189) | `usize` | Unique builder identity retained to reject handles from other components. This is independent of dispatch ID. |
-| [ir](../../src/dsl/build/mod.rs#L190) | `ComponentIr` | Value graph, execution effects and return handles. Both generators use its IDs. |
-| [witness](../../src/dsl/build/mod.rs#L191) | `Layout<Witness>` | Physical layout of W, the per-instance witness bits. Maps logical witness allocations to physical parts. |
-| [boolean](../../src/dsl/build/mod.rs#L192) | `Family` | Bitwise A, B and C targets and their common layout. Corresponding bits enforce A AND B = C. |
-| [field](../../src/dsl/build/mod.rs#L193) | `Family` | Field A, B and C targets. Each element occupies 128 bits. The relation is field multiplication. |
-| [permutation](../../src/dsl/build/mod.rs#L194) | `[Side; 2]` | Two ordered tuple streams. Index 0 is Left and 1 is Right. Each has its own layout and tuple boundaries. |
+| [decisions](../../src/dsl/build/mod.rs#L192) | `Vec<Decision>` | Decisions in execution order, including each chosen edge and the preceding advice count. |
+| [custom](../../src/dsl/build/mod.rs#L193) | `Option<CustomComponent>` | Optional backend-owned relation. Keccak selects a dedicated frame writer and bypasses ordinary gate output planning. |
+| [scopes](../../src/dsl/build/mod.rs#L194) | `Vec<Scope>` | Helper invocation tree in encounter order. Scope IDs label allocation groups for placement and matrix lowering. |
+| [metadata](../../src/dsl/build/mod.rs#L195) | `String` | Rust initializer text produced from the component’s metadata. WG1 emits it in the static metadata table. |
+| [owner](../../src/dsl/build/mod.rs#L196) | `usize` | Unique builder identity retained to reject handles from other components. This is independent of dispatch ID. |
+| [ir](../../src/dsl/build/mod.rs#L197) | `ComponentIr` | Value graph, execution effects and return handles. Both generators use its IDs. |
+| [witness](../../src/dsl/build/mod.rs#L198) | `Layout<Witness>` | Physical layout of W, the per-instance witness bits. Maps logical witness allocations to physical parts. |
+| [boolean](../../src/dsl/build/mod.rs#L199) | `Family` | Bitwise A, B and C targets and their common layout. Corresponding bits enforce A AND B = C. |
+| [field](../../src/dsl/build/mod.rs#L200) | `Family` | Field A, B and C targets. Each element occupies 128 bits. The relation is field multiplication. |
+| [permutation](../../src/dsl/build/mod.rs#L201) | `[Side; 2]` | Two ordered tuple streams. Index 0 is Left and 1 is Right. Each has its own layout and tuple boundaries. |
 
 ## ComponentIr
 
-The shared value graph. A value ID indexes exprs. Application, product and advice indices belong to their own tables. [Declaration](../../src/dsl/build/mod.rs#L162 "ComponentIr") · [Build or planning](../../src/dsl/build/program.rs#L113 "BuildPass::run") · [Use](../../src/dsl/build/execution.rs#L32 "ExecutionPlan::build")
+The shared value graph. A value ID indexes exprs. Application, product and advice indices belong to their own tables. [Declaration](../../src/dsl/build/mod.rs#L166 "ComponentIr") · [Build or planning](../../src/dsl/build/program.rs#L115 "BuildPass::run") · [Use](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [execution](../../src/dsl/build/mod.rs#L163) | `std::sync::OnceLock<execution::ExecutionPlan>` | Initially empty. The first execution() request computes an ExecutionPlan once. Subsequent emitters borrow the cached plan. |
-| [exprs](../../src/dsl/build/mod.rs#L165) | `Vec<Option<Expression>>` | One entry per execution ID. None means execution only. Some holds the affine formula over witness sources or helper outputs. to_wtns can fill a private entry in place. |
-| [witnesses](../../src/dsl/build/mod.rs#L166) | `Vec<WitnessUN>` | Physical witness allocations with their value handles. WG2 uses these as store roots. |
-| [defs](../../src/dsl/build/mod.rs#L167) | `Vec<Arc<AffineDefinition>>` | Component-local list of shared affine definitions. A definition describes a reusable operation. Binary extraction fills its output formulas later. |
-| [applications](../../src/dsl/build/mod.rs#L168) | `Vec<AffineApplication>` | Calls of definitions on concrete value handles. Repeated calls with identical definition and handles reuse the result IDs. |
-| [inputs](../../src/dsl/build/mod.rs#L169) | `Vec<Val>` | Ordered input handles, authenticated arguments first and executor-only arguments second. Execution planning assigns whole-word offsets. |
-| [products](../../src/dsl/build/mod.rs#L170) | `Vec<Product>` | Inferred multiplication results that must be computed. Asserting an existing result produces a gate row without adding a product here. |
-| [advice](../../src/dsl/build/mod.rs#L171) | `Vec<Site>` | Ordered sites for pure computation, effects, deferred work, persistent reads and direct calls. Stateful results become recorded lanes. |
-| [loop_end](../../src/dsl/build/mod.rs#L172) | `Option<Box<sequential::LoopEnd>>` | Optional post-test loop terminator. Its presence selects direct WG1 generation for the program. |
-| [outputs](../../src/dsl/build/mod.rs#L173) | `Vec<AffineUN>` | Return handles in publication order. Authenticated results precede executor-only returns. WG1 assigns return word offsets. |
+| [execution](../../src/dsl/build/mod.rs#L167) | `std::sync::OnceLock<execution::ExecutionPlan>` | The first emitter computes and caches the execution plan for the whole family. |
+| [exprs](../../src/dsl/build/mod.rs#L169) | `Vec<Option<Expression>>` | One entry per execution ID. None means execution only. Some holds the affine formula over witness sources or helper outputs. to_wtns can fill a private entry in place. |
+| [witnesses](../../src/dsl/build/mod.rs#L170) | `Vec<WitnessUN>` | Physical witness allocations with their value handles. WG2 uses these as store roots. |
+| [defs](../../src/dsl/build/mod.rs#L171) | `Vec<Arc<AffineDefinition>>` | Component-local list of shared affine definitions. A definition describes a reusable operation. Binary extraction fills its output formulas later. |
+| [applications](../../src/dsl/build/mod.rs#L172) | `Vec<AffineApplication>` | Calls of definitions on concrete value handles. Repeated calls with identical definition and handles reuse the result IDs. |
+| [inputs](../../src/dsl/build/mod.rs#L173) | `Vec<Val>` | Ordered input handles, authenticated arguments first and executor-only arguments second. Execution planning assigns whole-word offsets. |
+| [receipt](../../src/dsl/build/mod.rs#L175) | `Option<(usize, usize)>` | Authenticated argument and result arities used to compare replay signatures. |
+| [products](../../src/dsl/build/mod.rs#L176) | `Vec<Product>` | Inferred multiplication results that must be computed. Asserting an existing result produces a gate row without adding a product here. |
+| [advice](../../src/dsl/build/mod.rs#L177) | `Vec<Site>` | Pure calls, effects and synchronous invocations in construction order. |
+| [tail_call](../../src/dsl/build/mod.rs#L178) | `Option<Box<sequential::TailCall>>` | Tail transfer, optionally with a loop back edge. |
+| [outputs](../../src/dsl/build/mod.rs#L179) | `Vec<AffineUN>` | Return handles in publication order. Authenticated results precede executor-only returns. WG1 assigns return word offsets. |
 
 ## AffineUN
 
-A reference to one component-local value. The handle contains no runtime value. [Declaration](../../src/dsl/build/mod.rs#L79 "AffineUN") · [Build or planning](../../src/dsl/build/mod.rs#L264 "Builder::private") · [Use](../../src/dsl/build/codegen.rs#L285 "Emitter::require")
+A reference to one component-local value. The handle contains no runtime value. [Declaration](../../src/dsl/build/mod.rs#L83 "AffineUN") · [Build or planning](../../src/dsl/build/mod.rs#L274 "Builder::private") · [Use](../../src/dsl/build/codegen.rs#L234 "Emitter::require")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [owner](../../src/dsl/build/mod.rs#L80) | `usize` | Identity of the builder that created the handle. Checked when combining or looking up values. |
-| [id](../../src/dsl/build/mod.rs#L81) | `usize` | Index in ComponentIr.exprs and in the derived producer and dependency arrays. Generated locals use this number. |
-| [bits](../../src/dsl/build/mod.rs#L82) | `usize` | Logical value width. A replay buffer reserves ceil(bits / 64) words for a recorded value. |
+| [owner](../../src/dsl/build/mod.rs#L84) | `usize` | Identity of the builder that created the handle. Checked when combining or looking up values. |
+| [id](../../src/dsl/build/mod.rs#L85) | `usize` | Index in ComponentIr.exprs and in the derived producer and dependency arrays. Generated locals use this number. |
+| [bits](../../src/dsl/build/mod.rs#L86) | `usize` | Logical value width. A replay buffer reserves ceil(bits / 64) words for a recorded value. |
 
 ## Val
 
-An execution value that can still be private. [Declaration](../../src/dsl/build/mod.rs#L100 "Val") · [Build or planning](../../src/dsl/build/program.rs#L150 "Builder::unconstr_input") · [Use](../../src/dsl/build/mod.rs#L279 "Builder::to_wtns")
+An execution value that can still be private. [Declaration](../../src/dsl/build/mod.rs#L104 "Val") · [Build or planning](../../src/dsl/build/program.rs#L158 "Builder::unconstr_input") · [Use](../../src/dsl/build/mod.rs#L289 "Builder::to_wtns")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [expression](../../src/dsl/build/mod.rs#L101) | `AffineUN` | Underlying handle. Passing it to to_wtns gives a matrix representation if it lacks one. |
+| [expression](../../src/dsl/build/mod.rs#L105) | `AffineUN` | Underlying handle. Passing it to to_wtns gives a matrix representation if it lacks one. |
 
 ## WitnessUN
 
-An allocated witness and its identity expression. [Declaration](../../src/dsl/build/mod.rs#L116 "WitnessUN") · [Build or planning](../../src/dsl/build/mod.rs#L324 "Builder::allocate_source") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
+An allocated witness and its identity expression. [Declaration](../../src/dsl/build/mod.rs#L120 "WitnessUN") · [Build or planning](../../src/dsl/build/mod.rs#L334 "Builder::allocate_source") · [Use](../../src/dsl/build/wg2.rs#L236 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [location](../../src/dsl/build/mod.rs#L117) | `WitnessLocation` | WitnessLocation identifies a slot in the witness layout. |
-| [expression](../../src/dsl/build/mod.rs#L118) | `AffineUN` | Value that the writer stores there. Its matrix formula can refer to this same slot. |
+| [location](../../src/dsl/build/mod.rs#L121) | `WitnessLocation` | WitnessLocation identifies a slot in the witness layout. |
+| [expression](../../src/dsl/build/mod.rs#L122) | `AffineUN` | Value that the writer stores there. Its matrix formula can refer to this same slot. |
 
 ## TargetUN
 
-A target is a destination paired with the formula that supplies its bits. [Declaration](../../src/dsl/build/mod.rs#L130 "TargetUN") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
+A target is a destination paired with the formula that supplies its bits. [Declaration](../../src/dsl/build/mod.rs#L134 "TargetUN") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L236 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [location](../../src/dsl/build/mod.rs#L131) | `TargetLocation` | TargetLocation identifies the image, width and allocation index. |
-| [expression](../../src/dsl/build/mod.rs#L132) | `AffineUN` | Source value for the destination. Its affine representation must be available for matrix lowering. |
+| [location](../../src/dsl/build/mod.rs#L135) | `TargetLocation` | TargetLocation identifies the image, width and allocation index. |
+| [expression](../../src/dsl/build/mod.rs#L136) | `AffineUN` | Source value for the destination. Its affine representation must be available for matrix lowering. |
 
 ## AffineExpr
 
-Expression is AffineExpr<Source>. Extracted helper Output is AffineExpr<usize>. [Declaration](../../src/dsl/build/affine.rs#L67 "AffineExpr") · [Build or planning](../../src/dsl/build/mod.rs#L304 "Builder::constant") · [Use](../../src/dsl/build/codegen.rs#L348 "Emitter::expression")
+Expression is AffineExpr<Source>. Extracted helper Output is AffineExpr<usize>. [Declaration](../../src/dsl/build/affine.rs#L67 "AffineExpr") · [Build or planning](../../src/dsl/build/mod.rs#L314 "Builder::constant") · [Use](../../src/dsl/build/codegen.rs#L298 "Emitter::expression")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -96,7 +99,7 @@ Expression is AffineExpr<Source>. Extracted helper Output is AffineExpr<usize>. 
 
 ## AffineTerm
 
-One contiguous XOR contribution. Offsets and lengths count bits, starting at bit zero. [Declaration](../../src/dsl/build/affine.rs#L59 "AffineTerm") · [Build or planning](../../src/dsl/build/wiring.rs#L31 "Builder::wire_sum") · [Use](../../src/dsl/build/codegen.rs#L348 "Emitter::expression")
+One contiguous XOR contribution. Offsets and lengths count bits, starting at bit zero. [Declaration](../../src/dsl/build/affine.rs#L59 "AffineTerm") · [Build or planning](../../src/dsl/build/wiring.rs#L31 "Builder::wire_sum") · [Use](../../src/dsl/build/codegen.rs#L298 "Emitter::expression")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -107,25 +110,25 @@ One contiguous XOR contribution. Offsets and lengths count bits, starting at bit
 
 ## Source
 
-The two possible origins of a component expression term. [Declaration](../../src/dsl/build/mod.rs#L138 "Source") · [Build or planning](../../src/dsl/build/mod.rs#L313 "Builder::source+1") · [Use](../../src/dsl/build/codegen.rs#L348 "Emitter::expression")
+The two possible origins of a component expression term. [Declaration](../../src/dsl/build/mod.rs#L142 "Source") · [Build or planning](../../src/dsl/build/mod.rs#L323 "Builder::source+1") · [Use](../../src/dsl/build/codegen.rs#L298 "Emitter::expression")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [Witness](../../src/dsl/build/mod.rs#L139) | `(WitnessUN)` | Read the indicated witness location. The embedded handle connects to its execution producer. |
-| [Application](../../src/dsl/build/mod.rs#L140) | `(usize, usize)` | First index selects applications. Second index selects the output lane of that call. |
+| [Witness](../../src/dsl/build/mod.rs#L143) | `(WitnessUN)` | Read the indicated witness location. The embedded handle connects to its execution producer. |
+| [Application](../../src/dsl/build/mod.rs#L144) | `(usize, usize)` | First index selects applications. Second index selects the output lane of that call. |
 
 ## AffineApplication
 
-A use of one definition. The same application can supply several output lanes. [Declaration](../../src/dsl/build/mod.rs#L144 "AffineApplication") · [Build or planning](../../src/dsl/build/mod.rs#L380 "Builder::application") · [Use](../../src/dsl/build/codegen.rs#L249 "Emitter::application")
+A use of one definition. The same application can supply several output lanes. [Declaration](../../src/dsl/build/mod.rs#L148 "AffineApplication") · [Build or planning](../../src/dsl/build/mod.rs#L390 "Builder::application") · [Use](../../src/dsl/build/codegen.rs#L198 "Emitter::application")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [definition](../../src/dsl/build/mod.rs#L145) | `usize` | Index into this component’s defs array. WGC maps the shared binary definition to a generated kernel number. |
-| [arguments](../../src/dsl/build/mod.rs#L146) | `Vec<AffineUN>` | Ordered handles for the flattened input lanes. Each extracted term substitutes the corresponding argument. |
+| [definition](../../src/dsl/build/mod.rs#L149) | `usize` | Index into this component’s defs array. WGC maps the shared binary definition to a generated kernel number. |
+| [arguments](../../src/dsl/build/mod.rs#L150) | `Vec<AffineUN>` | Ordered handles for the flattened input lanes. Each extracted term substitutes the corresponding argument. |
 
 ## AffineDefinition
 
-An operation can be shared across components. [Declaration](../../src/dsl/build/affine.rs#L137 "AffineDefinition") · [Build or planning](../../src/dsl/build/affine.rs#L212 "AffineCache::scale") · [Use](../../src/dsl/build/codegen.rs#L249 "Emitter::application")
+An operation can be shared across components. [Declaration](../../src/dsl/build/affine.rs#L137 "AffineDefinition") · [Build or planning](../../src/dsl/build/affine.rs#L212 "AffineCache::scale") · [Use](../../src/dsl/build/codegen.rs#L198 "Emitter::application")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -156,7 +159,7 @@ The entire signature is the cache key. [Declaration](../../src/dsl/build/affine.
 
 ## Shape
 
-Nested input and output shapes flatten recursively in declaration order. [Declaration](../../src/dsl/build/affine.rs#L13 "Shape") · [Build or planning](../../src/dsl/build/affine.rs#L22 "Shape::flatten") · [Use](../../src/dsl/build/kernels.rs#L115 "input")
+Nested input and output shapes flatten recursively in declaration order. [Declaration](../../src/dsl/build/affine.rs#L13 "Shape") · [Build or planning](../../src/dsl/build/affine.rs#L22 "Shape::flatten") · [Use](../../src/dsl/build/kernels.rs#L123 "input")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -178,65 +181,66 @@ The wrapper reconstructs these arguments before calling the helper. [Declaration
 
 ## Product
 
-A computation needed when the builder allocates a new multiplication result. [Declaration](../../src/dsl/build/mod.rs#L150 "Product") · [Build or planning](../../src/dsl/build/mod.rs#L424 "Builder::product") · [Use](../../src/dsl/build/codegen.rs#L305 "Emitter::define")
+A computation needed when the builder allocates a new multiplication result. [Declaration](../../src/dsl/build/mod.rs#L154 "Product") · [Build or planning](../../src/dsl/build/mod.rs#L434 "Builder::product") · [Use](../../src/dsl/build/codegen.rs#L254 "Emitter::define")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [field](../../src/dsl/build/mod.rs#L151) | `bool` | True selects field multiplication. False selects bitwise AND. |
-| [operands](../../src/dsl/build/mod.rs#L152) | `[AffineUN; 2]` | Two same-width input handles. These become the producer dependencies. |
-| [result](../../src/dsl/build/mod.rs#L153) | `WitnessUN` | New witness allocation and value ID. The gate row refers to this value as C. |
+| [field](../../src/dsl/build/mod.rs#L155) | `bool` | True selects field multiplication. False selects bitwise AND. |
+| [operands](../../src/dsl/build/mod.rs#L156) | `[AffineUN; 2]` | Two same-width input handles. These become the producer dependencies. |
+| [result](../../src/dsl/build/mod.rs#L157) | `WitnessUN` | New witness allocation and value ID. The gate row refers to this value as C. |
 
 ## Site
 
-A specific use of an advice declaration. [Declaration](../../src/dsl/build/advice.rs#L34 "Site") · [Build or planning](../../src/dsl/build/advice.rs#L44 "Builder::advise") · [Use](../../src/dsl/build/codegen.rs#L155 "Emitter::invoke")
+A specific use of an advice declaration. [Declaration](../../src/dsl/build/advice.rs#L35 "Site") · [Build or planning](../../src/dsl/build/advice.rs#L45 "Builder::advise") · [Use](../../src/dsl/build/codegen.rs#L121 "Emitter::invoke")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [native_args](../../src/dsl/build/advice.rs#L35) | `bool` | Selects the native argument adapter. Single-limb native arguments can be copied into scalar locals. |
-| [decl](../../src/dsl/build/advice.rs#L36) | `Advice` | Callback metadata shared by the planning and invocation logic. |
-| [args](../../src/dsl/build/advice.rs#L37) | `Vec<AffineUN>` | Ordered input handles. A direct call places the target ID first. |
-| [results](../../src/dsl/build/advice.rs#L38) | `Vec<Val>` | Output handles allocated as private values initially. Stateful results receive record lanes. |
-| [kind](../../src/dsl/build/advice.rs#L39) | `SiteKind` | Determines the calling and delivery convention. |
+| [native_args](../../src/dsl/build/advice.rs#L36) | `bool` | Selects the native argument adapter. Single-limb native arguments can be copied into scalar locals. |
+| [decl](../../src/dsl/build/advice.rs#L37) | `Advice` | Callback metadata shared by the planning and invocation logic. |
+| [args](../../src/dsl/build/advice.rs#L38) | `Vec<AffineUN>` | Ordered input handles. A direct call places the target ID first. |
+| [results](../../src/dsl/build/advice.rs#L39) | `Vec<Val>` | Output handles allocated as private values initially. Stateful results used by WG2 receive slots. |
+| [kind](../../src/dsl/build/advice.rs#L40) | `SiteKind` | Determines the calling and delivery convention. |
 
 ## Advice
 
-Static callback declaration. [Declaration](../../src/dsl/build/advice.rs#L18 "Advice") · [Build or planning](../../src/dsl/build/advice.rs#L44 "Builder::advise") · [Use](../../src/dsl/build/codegen.rs#L155 "Emitter::invoke")
+Static callback declaration. [Declaration](../../src/dsl/build/advice.rs#L16 "Advice") · [Build or planning](../../src/dsl/build/advice.rs#L45 "Builder::advise") · [Use](../../src/dsl/build/codegen.rs#L121 "Emitter::invoke")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [path](../../src/dsl/build/advice.rs#L19) | `&'static str` | Module path used for the generated adapter call. |
-| [stateful](../../src/dsl/build/advice.rs#L20) | `bool` | True makes the result a WG1 recording obligation. Pure results can be recomputed. |
-| [widths](../../src/dsl/build/advice.rs#L22) | `Vec<usize>` | Concrete const arguments for the invocation adapter. |
+| [path](../../src/dsl/build/advice.rs#L17) | `&'static str` | Module path used for the generated adapter call. |
+| [stateful](../../src/dsl/build/advice.rs#L18) | `bool` | True schedules an effect in source order. Pure results can be recomputed. |
+| [widths](../../src/dsl/build/advice.rs#L20) | `Vec<usize>` | Concrete const arguments for the invocation adapter. |
 
 ## SiteKind
 
-Effect classification is separate from whether the declaration is stateful. [Declaration](../../src/dsl/build/advice.rs#L26 "SiteKind") · [Build or planning](../../src/dsl/build/advice.rs#L64 "Builder::advise+20") · [Use](../../src/dsl/build/wg1.rs#L200 "Groups::build")
+Effect classification is separate from whether the declaration is stateful. [Declaration](../../src/dsl/build/advice.rs#L24 "SiteKind") · [Build or planning](../../src/dsl/build/advice.rs#L65 "Builder::advise+20") · [Use](../../src/dsl/build/sequential.rs#L272 "BuiltProgram::emit_family")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [Resolve](../../src/dsl/build/advice.rs#L27) | Unit variant | Read persistent state with a key. WG1 resolves on use and WG2 can borrow from frozen state. |
-| [Immediate](../../src/dsl/build/advice.rs#L28) | Unit variant | Return directly into local outputs. This also covers ordinary pure advice. |
-| [Deferred](../../src/dsl/build/advice.rs#L29) | Unit variant | Produce results later through destinations. The scheduler tracks these lanes. |
-| [Call](../../src/dsl/build/advice.rs#L30) | Unit variant | Execute a child synchronously with a target and arguments. Selects the direct visitor path. |
+| [Resolve](../../src/dsl/build/advice.rs#L25) | Unit variant | Read persistent state with a key. WG1 resolves on use and WG2 can borrow from frozen state. |
+| [Immediate](../../src/dsl/build/advice.rs#L26) | Unit variant | Return directly into local outputs. This also covers ordinary pure advice. |
+| [Ordered](../../src/dsl/build/advice.rs#L28) | Unit variant | Ordered stateful operation. All stateful effects execute in source order. |
+| [Call](../../src/dsl/build/advice.rs#L29) | Unit variant | Execute a child synchronously with a target and arguments. |
+| [Custom](../../src/dsl/build/advice.rs#L31) | Unit variant | Synchronous call to a fixed backend port. |
 
-## LoopEnd
+## TailCall
 
-A loop carries its context in input lanes. The component has no direct return values. [Declaration](../../src/dsl/build/sequential.rs#L50 "LoopEnd") · [Build or planning](../../src/dsl/build/sequential.rs#L61 "Builder::finish_loop") · [Use](../../src/dsl/build/sequential.rs#L261 "emit_direct+62")
+A loop carries its context in input lanes. The component has no direct return values. [Declaration](../../src/dsl/build/sequential.rs#L83 "TailCall") · [Build or planning](../../src/dsl/build/sequential.rs#L107 "Builder::finish_loop") · [Use](../../src/dsl/build/sequential.rs#L404 "emit_leaf")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [again](../../src/dsl/build/sequential.rs#L51) | `AffineUN` | One-bit handle. Set repeats this component. Clear transfers to the exit target. |
-| [next](../../src/dsl/build/sequential.rs#L52) | `Vec<AffineUN>` | Replacement context values in input order with matching widths. |
-| [exit](../../src/dsl/build/sequential.rs#L53) | `Vec<AffineUN>` | Target ID followed by the exit call arguments. |
+| [repeat](../../src/dsl/build/sequential.rs#L84) | `Option<(AffineUN, Vec<AffineUN>)>` | Optional loop predicate and replacement context. |
+| [exit](../../src/dsl/build/sequential.rs#L85) | `Vec<AffineUN>` | Target ID followed by the exit call arguments. |
+| [result_bits](../../src/dsl/build/sequential.rs#L86) | `Vec<usize>` | Bit widths of native results passed on from the exit. |
 
 ## Family
 
-One layout is used by all three channels in the family. [Declaration](../../src/dsl/build/mod.rs#L156 "Family") · [Build or planning](../../src/dsl/build/mod.rs#L424 "Builder::product") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
+One layout is used by all three channels in the family. [Declaration](../../src/dsl/build/mod.rs#L160 "Family") · [Build or planning](../../src/dsl/build/mod.rs#L434 "Builder::product") · [Use](../../src/dsl/build/wg2.rs#L236 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [layout](../../src/dsl/build/mod.rs#L157) | `Layout<Image>` | Shared allocation and physical placement for A, B and C. |
-| [rows](../../src/dsl/build/mod.rs#L158) | `Vec<[TargetUN; 3]>` | Each entry is a triple of targets with a shared row position. A single entry may cover many bit rows. |
+| [layout](../../src/dsl/build/mod.rs#L161) | `Layout<Image>` | Shared allocation and physical placement for A, B and C. |
+| [rows](../../src/dsl/build/mod.rs#L162) | `Vec<[TargetUN; 3]>` | Each entry is a triple of targets with a shared row position. A single entry may cover many bit rows. |
 
 ## Side
 
@@ -249,7 +253,7 @@ One permutation image. The physical bitstream has no gaps between tuples. [Decla
 
 ## Image
 
-Selector for a physical target buffer. [Declaration](../../src/dsl/build/matrix.rs#L40 "Image") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
+Selector for a physical target buffer. [Declaration](../../src/dsl/build/matrix.rs#L40 "Image") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L236 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -270,7 +274,7 @@ WitnessLocation uses the zero-sized Witness marker. TargetLocation uses Image. [
 
 ## Layout
 
-Physical placement for one instance. K distinguishes witness and image locations. [Declaration](../../src/dsl/build/layout.rs#L136 "Layout") · [Build or planning](../../src/dsl/build/layout.rs#L180 "Layout::finish") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
+Physical placement for one instance. K distinguishes witness and image locations. [Declaration](../../src/dsl/build/layout.rs#L136 "Layout") · [Build or planning](../../src/dsl/build/layout.rs#L180 "Layout::finish") · [Use](../../src/dsl/build/wg2.rs#L236 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -283,7 +287,7 @@ Physical placement for one instance. K distinguishes witness and image locations
 
 ## Part
 
-Mapping for a contiguous interval within a logical value. [Declaration](../../src/dsl/build/layout.rs#L33 "Part") · [Build or planning](../../src/dsl/build/layout.rs#L157 "Layout::allocate") · [Use](../../src/dsl/build/wg2.rs#L187 "Output::assign")
+Mapping for a contiguous interval within a logical value. [Declaration](../../src/dsl/build/layout.rs#L33 "Part") · [Build or planning](../../src/dsl/build/layout.rs#L157 "Layout::allocate") · [Use](../../src/dsl/build/wg2.rs#L185 "Output::assign")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -312,83 +316,64 @@ A helper invocation that groups allocations. [Declaration](../../src/dsl/build/l
 
 ## CustomComponent
 
-The backend owns the internal relation of a custom component. [Declaration](../../src/dsl/build/custom.rs#L7 "CustomComponent") · [Build or planning](../../src/dsl/build/custom.rs#L21 "CustomComponent::check") · [Use](../../src/dsl/build/wg2.rs#L238 "outputs")
+The backend owns the internal relation of a custom component. [Declaration](../../src/dsl/build/custom.rs#L7 "CustomComponent") · [Build or planning](../../src/dsl/build/custom.rs#L24 "CustomComponent::check") · [Use](../../src/dsl/build/wg2.rs#L236 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
 | [Keccak](../../src/dsl/build/custom.rs#L9) | Unit variant | Keccak-f[1600]. WG2 writes the 1600-bit output then the 1600-bit input into a dedicated frame. |
+| [Mul256](../../src/dsl/build/custom.rs#L11) | Unit variant | BitZ checks the full product of two 256-bit words. |
 
 ## ExecutionPlan
 
-Derived on demand from the finalized ComponentIr. Offsets here are whole u64 words, even for a one-bit input. [Declaration](../../src/dsl/build/execution.rs#L15 "ExecutionPlan") · [Build or planning](../../src/dsl/build/execution.rs#L32 "ExecutionPlan::build") · [Use](../../src/dsl/build/wg1.rs#L200 "Groups::build")
+Derived on demand from the finalized ComponentIr. Offsets here are whole u64 words, even for a one-bit input. [Declaration](../../src/dsl/build/execution.rs#L16 "ExecutionPlan") · [Build or planning](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build") · [Use](../../src/dsl/build/sequential.rs#L272 "BuiltProgram::emit_family")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [producers](../../src/dsl/build/execution.rs#L16) | `Vec<Producer>` | Exactly one producer per execution ID. |
-| [dependencies](../../src/dsl/build/execution.rs#L17) | `Vec<Vec<AffineUN>>` | Input handles needed for replay. Dependencies precede their user. Inputs and stateful results are leaves. |
-| [input_words](../../src/dsl/build/execution.rs#L18) | `usize` | Total words occupied by arguments in a record. |
-| [advice_words](../../src/dsl/build/execution.rs#L19) | `usize` | Total words occupied by all recorded results, including immediate results without wake edges. |
-| [lanes](../../src/dsl/build/execution.rs#L20) | `Vec<(AffineUN, usize)>` | Ordered pairs of recorded result handle and word offset within advice. Scheduled frames add input_words. |
-| [output_offsets](../../src/dsl/build/execution.rs#L21) | `Vec<usize>` | Starting word of each return in the output buffer. |
-| [output_words](../../src/dsl/build/execution.rs#L22) | `usize` | Length of the separate return buffer. |
+| [producers](../../src/dsl/build/execution.rs#L17) | `Vec<Producer>` | Exactly one producer per execution ID. |
+| [dependencies](../../src/dsl/build/execution.rs#L18) | `Vec<Vec<AffineUN>>` | Input handles needed for replay. Dependencies precede their user. Inputs and stateful results are leaves. |
+| [input_words](../../src/dsl/build/execution.rs#L19) | `usize` | Native argument width in words. |
+| [input_offsets](../../src/dsl/build/execution.rs#L20) | `Vec<usize>` | Native argument offsets before compaction. |
+| [saved_inputs](../../src/dsl/build/execution.rs#L21) | `usize` | Number of words saved from the native inputs. |
+| [frame_words](../../src/dsl/build/execution.rs#L22) | `usize` | Number of saved input and effect words for this leaf. |
+| [output_offsets](../../src/dsl/build/execution.rs#L23) | `Vec<usize>` | Starting word of each return in the output buffer. |
+| [output_words](../../src/dsl/build/execution.rs#L24) | `usize` | Length of the separate return buffer. |
 
 ## Producer
 
-How an execution ID is obtained when needed. [Declaration](../../src/dsl/build/execution.rs#L6 "Producer") · [Build or planning](../../src/dsl/build/execution.rs#L32 "ExecutionPlan::build") · [Use](../../src/dsl/build/codegen.rs#L305 "Emitter::define")
+How an execution ID is obtained when needed. [Declaration](../../src/dsl/build/execution.rs#L6 "Producer") · [Build or planning](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build") · [Use](../../src/dsl/build/codegen.rs#L254 "Emitter::define")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [Input](../../src/dsl/build/execution.rs#L7) | `(Val, usize)` | Input handle and word offset within the input slice. |
-| [Stateful](../../src/dsl/build/execution.rs#L8) | `(usize)` | Index into lanes. WG2 reads this saved result. |
-| [Pure](../../src/dsl/build/execution.rs#L9) | `(usize)` | Index into advice. Recompute the site on demand. |
-| [Product](../../src/dsl/build/execution.rs#L10) | `(usize)` | Index into products. Emit field multiplication or bitwise AND. |
-| [Affine](../../src/dsl/build/execution.rs#L11) | Unit variant | Follow the expression terms, calling a kernel when required. |
-
-## Groups
-
-Temporary scheduled WG1 representation. The direct visitor route skips it. [Declaration](../../src/dsl/build/wg1.rs#L192 "Groups") · [Build or planning](../../src/dsl/build/wg1.rs#L200 "Groups::build") · [Use](../../src/dsl/build/wg1.rs#L315 "Groups::emit")
-
-| Field or variant | Rust type or payload | Meaning |
-|---|---|---|
-| [ir](../../src/dsl/build/wg1.rs#L193) | `&'a ComponentIr` | Borrow of this component’s graph. |
-| [groups](../../src/dsl/build/wg1.rs#L194) | `BTreeMap<Preimage, Group>` | Sorted map from prerequisite sets to tasklet bodies. A Preimage is a set of deferred lane indices. |
-| [slots](../../src/dsl/build/wg1.rs#L195) | `Vec<usize>` | Bit widths indexed by recorded lane. |
-| [execution](../../src/dsl/build/wg1.rs#L196) | `&'a ExecutionPlan` | Cached producer and offset information. |
-
-## Group
-
-One tasklet before Rust emission. [Declaration](../../src/dsl/build/wg1.rs#L186 "Group") · [Build or planning](../../src/dsl/build/wg1.rs#L240 "Groups::build+40") · [Use](../../src/dsl/build/wg1.rs#L448 "Groups::emit+133")
-
-| Field or variant | Rust type or payload | Meaning |
-|---|---|---|
-| [inputs](../../src/dsl/build/wg1.rs#L187) | `Vec<(Val, usize)>` | Input handles and word offsets this tasklet must capture. |
-| [loads](../../src/dsl/build/wg1.rs#L188) | `BTreeMap<usize, (AffineUN, usize)>` | Value ID to handle and recorded lane for cross-group reads. |
-| [effects](../../src/dsl/build/wg1.rs#L189) | `Vec<usize>` | Stateful site indices in execution order within this group. |
-| [outputs](../../src/dsl/build/wg1.rs#L190) | `Vec<(usize, AffineUN)>` | Return ordinal and value handle to publish. |
+| [Local](../../src/dsl/build/execution.rs#L7) | Unit variant | Input or effect result used only by WG1. |
+| [Input](../../src/dsl/build/execution.rs#L8) | `(usize)` | Word offset in saved inputs. |
+| [Stateful](../../src/dsl/build/execution.rs#L9) | `(usize)` | Word offset in saved effect results. |
+| [Pure](../../src/dsl/build/execution.rs#L10) | `(usize)` | Index into advice. Recompute the site on demand. |
+| [Product](../../src/dsl/build/execution.rs#L11) | `(usize)` | Index into products. Emit field multiplication or bitwise AND. |
+| [Affine](../../src/dsl/build/execution.rs#L12) | Unit variant | Follow the expression terms, calling a kernel when required. |
 
 ## Output
 
-One physical destination. This local type is independent of the affine Output alias. [Declaration](../../src/dsl/build/wg2.rs#L172 "Output") · [Build or planning](../../src/dsl/build/wg2.rs#L179 "Output::new") · [Use](../../src/dsl/build/wg2.rs#L310 "emit_writer")
+One physical destination. This local type is independent of the affine Output alias. [Declaration](../../src/dsl/build/wg2.rs#L170 "Output") · [Build or planning](../../src/dsl/build/wg2.rs#L177 "Output::new") · [Use](../../src/dsl/build/wg2.rs#L311 "emit_writer")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [name](../../src/dsl/build/wg2.rs#L173) | `String` | Generated function parameter, such as w or b0. |
-| [path](../../src/dsl/build/wg2.rs#L174) | `String` | Destination field used by the dispatch arm. |
-| [bits](../../src/dsl/build/wg2.rs#L175) | `usize` | Physical span checked for complete coverage. |
-| [stores](../../src/dsl/build/wg2.rs#L176) | `Vec<Store>` | One store per destination word in physical order. |
+| [name](../../src/dsl/build/wg2.rs#L171) | `String` | Generated function parameter, such as w or b0. |
+| [path](../../src/dsl/build/wg2.rs#L172) | `String` | Destination field used by the dispatch arm. |
+| [bits](../../src/dsl/build/wg2.rs#L173) | `usize` | Physical span checked for complete coverage. |
+| [stores](../../src/dsl/build/wg2.rs#L174) | `Vec<Store>` | One store per destination word in physical order. |
 
 ## Store
 
-A single word before the writer emits its final write. [Declaration](../../src/dsl/build/wg2.rs#L165 "Store") · [Build or planning](../../src/dsl/build/wg2.rs#L187 "Output::assign") · [Use](../../src/dsl/build/wg2.rs#L328 "emit_writer+18")
+A single word before the writer emits its final write. [Declaration](../../src/dsl/build/wg2.rs#L163 "Store") · [Build or planning](../../src/dsl/build/wg2.rs#L185 "Output::assign") · [Use](../../src/dsl/build/wg2.rs#L329 "emit_writer+18")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [mask](../../src/dsl/build/wg2.rs#L166) | `u64` | Reservation mask including padded positions. Detects overlaps and gaps. |
-| [pieces](../../src/dsl/build/wg2.rs#L167) | `Vec<(AffineUN, String)>` | Source handles and Rust expressions for meaningful bits. The maximum ID determines store order. The pieces are joined by OR. |
+| [mask](../../src/dsl/build/wg2.rs#L164) | `u64` | Reservation mask including padded positions. Detects overlaps and gaps. |
+| [pieces](../../src/dsl/build/wg2.rs#L165) | `Vec<(AffineUN, String)>` | Source handles and Rust expressions for meaningful bits. The maximum ID determines store order. The pieces are joined by OR. |
 
 ## Emitter
 
-Per-function scratch state. This object stays in the compiler. [Declaration](../../src/dsl/build/codegen.rs#L11 "Emitter") · [Build or planning](../../src/dsl/build/codegen.rs#L27 "Emitter::new") · [Use](../../src/dsl/build/codegen.rs#L285 "Emitter::require")
+Per-function scratch state. This object stays in the compiler. [Declaration](../../src/dsl/build/codegen.rs#L11 "Emitter") · [Build or planning](../../src/dsl/build/codegen.rs#L25 "Emitter::new") · [Use](../../src/dsl/build/codegen.rs#L234 "Emitter::require")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -397,40 +382,40 @@ Per-function scratch state. This object stays in the compiler. [Declaration](../
 | [out](../../src/dsl/build/codegen.rs#L14) | `&'a mut String` | Rust source buffer receiving statements. |
 | [defined](../../src/dsl/build/codegen.rs#L15) | `HashSet<usize>` | Value IDs already available in this function. |
 | [applications](../../src/dsl/build/codegen.rs#L16) | `HashSet<usize>` | Application IDs already called, shared by sibling outputs. |
-| [frame_used](../../src/dsl/build/codegen.rs#L17) | `std::cell::Cell<bool>` | Flags whether this region needs a frame borrow inserted. |
-| [frames](../../src/dsl/build/codegen.rs#L18) | `HashMap<usize, usize>` | Value ID to fixed frame word offset. |
-| [reads](../../src/dsl/build/codegen.rs#L19) | `HashMap<usize, String>` | Deferred expression text for persistent reads. |
-| [state](../../src/dsl/build/codegen.rs#L20) | `&'static str` | Rust expression naming the state parameter. |
-| [borrowed](../../src/dsl/build/codegen.rs#L21) | `HashSet<usize>` | IDs bound to references instead of owned arrays. |
-| [pending](../../src/dsl/build/codegen.rs#L22) | `Vec<(AffineUN, usize)>` | Traversal stack of value and next dependency index. |
-| [plan](../../src/dsl/build/codegen.rs#L23) | `&'a execution::ExecutionPlan` | Borrowed execution plan. |
-| [writer](../../src/dsl/build/codegen.rs#L24) | `bool` | True enables WG2 loading of records on demand. WG1 expects prebound leaves. |
+| [reads](../../src/dsl/build/codegen.rs#L17) | `HashMap<usize, String>` | Deferred expression text for persistent reads. |
+| [state](../../src/dsl/build/codegen.rs#L18) | `&'static str` | Rust expression naming the state parameter. |
+| [borrowed](../../src/dsl/build/codegen.rs#L19) | `HashSet<usize>` | IDs bound to references instead of owned arrays. |
+| [pending](../../src/dsl/build/codegen.rs#L20) | `Vec<(AffineUN, usize)>` | Traversal stack of value and next dependency index. |
+| [plan](../../src/dsl/build/codegen.rs#L21) | `&'a execution::ExecutionPlan` | Borrowed execution plan. |
+| [writer](../../src/dsl/build/codegen.rs#L22) | `bool` | True enables WG2 loading of records on demand. WG1 expects prebound leaves. |
 
 ## BuildPass
 
-Build-only context shared with one constructor. The shared cache stays in the registry during construction. [Declaration](../../src/dsl/build/program.rs#L79 "BuildPass") · [Build or planning](../../src/dsl/build/program.rs#L113 "BuildPass::run") · [Use](../../src/dsl/build/program.rs#L121 "BuildPass::run+8")
+Build-only context shared with one constructor. The shared cache stays in the registry during construction. [Declaration](../../src/dsl/build/program.rs#L79 "BuildPass") · [Build or planning](../../src/dsl/build/program.rs#L115 "BuildPass::run") · [Use](../../src/dsl/build/program.rs#L123 "BuildPass::run+8")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
 | [ids](../../src/dsl/build/program.rs#L80) | `ComponentIds<'a>` | Inclusive dispatch ranges for this constructor. |
-| [cache](../../src/dsl/build/program.rs#L81) | `&'a mut AffineCache` | Shared affine definition interner, swapped into the component builder for the body. |
+| [choices](../../src/dsl/build/program.rs#L81) | `Option<&'a [bool]>` | Optional decision prefix supplied by the registry. |
+| [cache](../../src/dsl/build/program.rs#L82) | `&'a mut AffineCache` | Shared affine definition interner, swapped into the component builder for the body. |
 
 ## Builder
 
-Mutable state for one constructor. finish returns data after completing its layouts. [Declaration](../../src/dsl/build/mod.rs#L196 "Builder") · [Build or planning](../../src/dsl/build/mod.rs#L215 "Builder::new") · [Use](../../src/dsl/build/mod.rs#L467 "Builder::finish")
+Mutable state for one constructor. finish returns data after completing its layouts. [Declaration](../../src/dsl/build/mod.rs#L203 "Builder") · [Build or planning](../../src/dsl/build/mod.rs#L223 "Builder::new") · [Use](../../src/dsl/build/mod.rs#L477 "Builder::finish")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [active_scope](../../src/dsl/build/mod.rs#L197) | `usize` | Current allocation group ID. Entering a helper saves this as its parent. |
-| [metadata](../../src/dsl/build/mod.rs#L198) | `C::Metadata` | Mutable program-defined metadata. Its initializer text survives in BuiltComponent. |
-| [owner](../../src/dsl/build/mod.rs#L199) | `usize` | Fresh identity copied into handles and the completed component. |
-| [config](../../src/dsl/build/mod.rs#L200) | `&'cfg C` | Borrowed application configuration supplied to the constructor. |
-| [cache](../../src/dsl/build/mod.rs#L201) | `AffineCache` | Definition cache shared by constructors through BuildPass. |
-| [applications](../../src/dsl/build/mod.rs#L202) | `HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>` | Lookup by definition and argument list. Reuses result handles for identical calls. |
-| [ids](../../src/dsl/build/mod.rs#L203) | `Option<ComponentIds<'cfg>>` | Registry assignment consumed once by accept before the body. |
-| [incoming](../../src/dsl/build/mod.rs#L205) | `Option<(usize, AffineUN)>` | Authenticated argument count and accepted ID expression used by the body, loop and receipt. |
-| [wtns_results](../../src/dsl/build/mod.rs#L206) | `Option<Vec<AffineUN>>` | Pending authenticated returns. Build consumes them to form the right tuple and prepend outputs. |
-| [data](../../src/dsl/build/mod.rs#L207) | `BuiltComponent` | The component under construction, including the evolving IR and layouts. |
+| [choices](../../src/dsl/build/mod.rs#L204) | `Option<&'cfg [bool]>` | Optional decision prefix supplied by the registry. |
+| [active_scope](../../src/dsl/build/mod.rs#L205) | `usize` | Current allocation group ID. Entering a helper saves this as its parent. |
+| [metadata](../../src/dsl/build/mod.rs#L206) | `C::Metadata` | Mutable program-defined metadata. Its initializer text survives in BuiltComponent. |
+| [owner](../../src/dsl/build/mod.rs#L207) | `usize` | Fresh identity copied into handles and the completed component. |
+| [config](../../src/dsl/build/mod.rs#L208) | `&'cfg C` | Borrowed application configuration supplied to the constructor. |
+| [cache](../../src/dsl/build/mod.rs#L209) | `AffineCache` | Definition cache shared by constructors through BuildPass. |
+| [applications](../../src/dsl/build/mod.rs#L210) | `HashMap<(usize, Vec<AffineUN>), Vec<AffineUN>>` | Lookup by definition and argument list. Reuses result handles for identical calls. |
+| [ids](../../src/dsl/build/mod.rs#L211) | `Option<ComponentIds<'cfg>>` | Registry assignment consumed once by accept before the body. |
+| [incoming](../../src/dsl/build/mod.rs#L213) | `Option<(usize, AffineUN)>` | Authenticated argument count and accepted ID expression used by the body, loop and receipt. |
+| [wtns_results](../../src/dsl/build/mod.rs#L214) | `Option<Vec<AffineUN>>` | Pending authenticated returns. Build consumes them to form the right tuple and prepend outputs. |
+| [data](../../src/dsl/build/mod.rs#L215) | `BuiltComponent` | The component under construction, including the evolving IR and layouts. |
 
 ## AffineCache
 

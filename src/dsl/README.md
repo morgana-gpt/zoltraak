@@ -19,17 +19,14 @@ From the repository root, generate WG1 and WG2 for all examples and run one.
 
 ```sh
 cargo xtask codegen
-cargo run --locked --manifest-path examples/wg1/Cargo.toml
+cargo run --locked --manifest-path examples/ram/Cargo.toml
 ```
 
 To regenerate one program, pass its name to codegen. Each program has its
-own generated crates under `.local/`. Most witness examples below share a
-harness; ping-pong has its own paired native/WG1 harness.
+own generated crates under `.local/`.
 [XMSS](../../examples/xmss/src/main.rs) also proves and verifies.
 
 ```sh
-cargo xtask codegen ping_pong
-cargo run --release --locked --manifest-path examples/ping_pong/Cargo.toml --features no-alloc -- 4
 cargo xtask codegen ram
 cargo run --release --locked --manifest-path examples/ram/Cargo.toml --features no-alloc -- 4
 cargo xtask codegen left_shift
@@ -44,24 +41,12 @@ WG2 and cleanup. That harness warms up once and reports the mean and sample
 standard deviation of ten batches.
 These small fixtures include worker startup costs and generate no proof.
 
-The alternating [ping-pong program](../../examples/ping_pong/program/src/lib.rs)
-uses ordinary stateful advice to exchange payloads. Its components separately
-declare permutation tuples for WG2. Run the paired native/WG1 benchmark with
-
-```sh
-cargo run --release --locked --manifest-path examples/ping_pong/Cargo.toml
-python3 examples/ping_pong/sweep.py execution-only
-```
-
-See its [README](../../examples/ping_pong/README.txt) for N/M specialization
-and exact record/image validation.
-
 ### Measuring witness generation overhead
 
 After codegen, run the single-threaded comparison against handwritten Rust.
 
 ```sh
-for example in left_shift ram wg1 arithmetic; do
+for example in left_shift ram arithmetic; do
     cargo bench --locked --manifest-path "examples/$example/Cargo.toml" --bench overhead
 done
 ```
@@ -97,9 +82,7 @@ instrumentation stays out of the timed loops.
 
 ### Example programs
 
-- [Ping-pong](../../examples/ping_pong/program/src/lib.rs) alternates N
-  requests and replies between two workers, with M words per packet.
-  Each message depends on the preceding received packet.
+- The [branching example](../../tests/dag.rs) executes a private decision, a constrained branch and a synchronous call.
 - [RAM](../../examples/ram/program/src/lib.rs) updates address 1 from 20 to
   30 to 40. The entry component fixes both memory boundaries. Stateful
   advice records the previous timestamp and gap for each access. The
@@ -114,7 +97,7 @@ instrumentation stays out of the timed loops.
   words and a carry bit. Its other components exercise small and multiword
   operands, including a 129-bit value with a partial final limb.
 
-The [runner](../../examples/wg1/main.rs) passes `witness::generate` to the
+The [runner](../../examples/ram/main.rs) passes `witness::generate` to the
 [harness](../../examples/common/harness.rs). The harness runs discovery, allocates the final buffers and calls the
 generated WG2 writer. It prints the witness length, discovery records and
 outputs. It has no dependency on the concrete program state.
@@ -128,36 +111,12 @@ The [launcher](../../xtask/src/main.rs) creates a Cargo manifest in
 `.local/<name>-wgc/` and aliases the dependency as `program`.
 Adding an example requires no changes to xtask.
 
-The [program crate](../../examples/wg1/program/src/lib.rs) is shared by
+The [program crate](../../examples/ram/program/src/lib.rs) is shared by
 `xtask` and WG1. It builds independently of generated code. Both use one
 entrypoint, `program::Target`. Export a type implementing the
 [`Program` trait](build/program.rs) from `lib.rs`.
 
-```rust
-pub use program::MyProgram as Target;
-```
-
-The example implements the trait in `program.rs`.
-
-```rust
-pub struct MyProgram;
-
-impl Program for MyProgram {
-    type Config = ProgramConfig;
-    type State = ProgramState;
-    type Inputs = [u64; 2];
-
-    fn build() -> BuiltProgram {
-        COMPONENTS.target(root::ID)
-            .build(&ProgramConfig { call_perm_id: 42 })
-            .unwrap()
-    }
-
-    fn inputs() -> Self::Inputs {
-        [literal_id!(COMPONENTS; branch) as u64, 5]
-    }
-}
-```
+See the [RAM target](../../examples/ram/program/src/lib.rs) for a complete implementation.
 
 The driver calls `Target::build()` to get the linked relations and layouts.
 It passes the same target’s configuration type to `emit_wg1::<P::Config>()`.
@@ -165,21 +124,10 @@ The generated width checks use the configuration constants directly.
 WG1 initializes `State` with `Default` and reads the root inputs through
 `AsRef<[u64]>`, so an array or a vector works. Advice and affine helpers
 called across crate boundaries must remain accessible at their definition
-paths. The example keeps `call` and `components` public for their advice functions.
-
-- [program.rs](../../examples/wg1/program/src/program.rs) selects the registry,
-  entrypoint, and example inputs.
-- [components.rs](../../examples/wg1/program/src/components.rs) defines the
-  local root alongside components imported from the
-  [reusable library](../../component-libraries/wg1/library.rs).
-- [config.rs](../../examples/wg1/program/src/config.rs) and
-  [state.rs](../../examples/wg1/program/src/state.rs) supply the concrete
-  build configuration and mutable application state.
-- [call.rs](../../examples/wg1/program/src/call.rs) implements the library's
-  calling convention and defines the stateful advice that executes a child.
+paths.
 
 Code generation writes the resolved `COMPONENT_IDS` table and visit functions
-to `.local/wg1-witness`. Each `generate()` starts fresh. To reuse application
+to `.local/<name>-wg1-witness`. Each `generate()` starts fresh. To reuse application
 data across runs, pass your own program state.
 
 ```rust,ignore
@@ -244,14 +192,10 @@ target and appears in the constrained tuple. WG1 checks lane widths
 against the selected component. Each target must have one agreed tuple
 encoding across the program.
 
-Using `call_sync`, `invoke_sync`, `finish_loop`, `forward_loop` or `forward_call`
-selects direct Rust calls for the whole program. A caller that resumes
-records its inputs and advice after the child returns. A tail call records
-the current instance before transferring control to the next component.
-Stateful advice takes `&mut State`. Keep nesting
-bounded by the Rust stack and parallelize independent roots in the
-application. Programs using deferred `Destination` results use the
-separate scheduler path and cannot mix the two execution modes.
+WG1 executes each component as an ordinary Rust visitor. The caller records
+its saved inputs and advice after a synchronous child returns. A tail call
+records the current instance before transferring control. Keep synchronous
+nesting bounded by the Rust stack. Parallelize independent roots in the application.
 
 `invoke_sync` supplies only the execution effect. Its arguments and results
 are `Val`s. Use it for custom protocols where you supply the constraints
@@ -361,15 +305,14 @@ helper routes discovery by dispatch ID and binds the result to the fixed
 tuple `[0, dense_index, input, output]` with a 64-bit tag and index.
 Reserve that encoding in the program's communication convention. The dense
 index and the dispatch ID can differ when the registry has gaps or aliases.
-Direct WG1 calls the permutation inline. In scheduled WG1 it is a child
-whose output port wakes consumers when the permutation finishes.
+WG1 calls the permutation synchronously.
 
 The component implements WG1 with stateful advice and `custom_return`.
 WG2 copies the 25 output and 25 input lanes into a boundary frame.
 Hashcaster2 supplies its own internal witness. The builder rejects extra
 DSL witnesses, gates or tuples on this component. Each new kind needs a
-frame layout and a corresponding verifier relation. Keccak is currently
-the only supported kind.
+frame layout and a corresponding verifier relation. BitZ uses the same header for `custom::mul256`.
+Its frame holds the two 256-bit operands followed by the full 512-bit product.
 
 The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
 affine extraction, call `Verifier::vspark`, pack WG2 frames with `pack_wg2`
@@ -522,13 +465,13 @@ low end. The destination width must be at least the source width.
 ## What crosses the phase boundary
 
 During witness generator compilation (WGC), both generators use one
-[execution plan](build/execution.rs) per component. It maps each value to
+[execution plan](build/execution.rs) per path. It maps each value to
 its producer and dependencies and assigns word offsets to inputs, stateful
 advice results and outputs. Either generator can run first.
 
-WG1 records every input and stateful result, including private values that
-never become witness. Its tasklets compute the prerequisites of effects and
-requested outputs. WG2 starts from the witness and image destinations and
+WG1 follows stateful effects in source order and computes pure prerequisites
+on demand. At a fork, the frame keeps any earlier input or stateful result
+needed by at least one reachable WG2 writer. WG2 starts at its destinations and
 loads only the records those writes need. If both phases need a pure result,
 each computes it locally. Calling `b.to_wtns` on that result adds it to the
 witness without adding it to the discovery record.
@@ -593,26 +536,25 @@ run converts the boxed slices to initialized words, without copying.
 
 Inspect `result.images.witness`, `result.images.boolean`, `result.images.field`
 and `result.images.permutation`. Use `result.components` for per-component
-counts, bases and strides. The [writer tests](../../examples/wg1/tests/writer.rs)
+counts, bases and strides. The [writer tests](../../examples/common/vspark.rs)
 show how to compare each image to the exported matrices.
 
 To check for allocations in the full write call, including pure advice and
 buffer finalization, run the example in isolation.
 
 ```sh
-cargo run --locked --manifest-path examples/wg1/Cargo.toml --features no-alloc -- 4
+cargo run --locked --manifest-path examples/ram/Cargo.toml --features no-alloc -- 4
 ```
 
 The optional final argument is the thread count and defaults to one. The
 harness reports discovery, preparation and writing times separately.
 The [guard](../../examples/common/no_alloc.rs) counts Rust global allocator calls
 across the process and checks the count after writing. Direct foreign
-allocator calls are outside its coverage. The [isolated test](../../examples/wg1/tests/no_alloc.rs)
-runs deliberately allocating pure advice on a background worker as a negative control.
+allocator calls are outside its coverage.
 
 ### Physical layout
 
-`writer::LAYOUTS` gives the strides in words for each registry index.
+`writer::LAYOUTS` gives the strides in words for each physical path.
 The two entries in `result.images.permutation` hold the uncompressed left
 and right images. The allocator reserves one
 contiguous boxed slice per image and one for the witness. For a given
@@ -625,76 +567,22 @@ per record for grouping. A batch can be split at an instance boundary using
 fixed-size array from an image. All destination words are `MaybeUninit<u64>`.
 Only the generated writer finalizes these destinations.
 
-## State and spawning
+## State and worker dispatch
 
-Mark a library capability with `#[state_extension]` to forward shared and
-mutable methods to the program state during discovery.
+Put mutable application state in `Program::State`. Use `#[state_extension]`
+for capabilities consumed by generic stateful advice. The [RAM example](../../examples/ram/program/src/lib.rs)
+implements `RamAccess` on `Memory`. WG1 forwards calls through the current
+execution context. Both `#[advice(ordered)]` and `#[advice(stateful)]` run
+in source order, including effect-only sites.
 
-```rust
-#[state_extension]
-pub trait Log {
-    fn append(&mut self, value: u64) -> u64;
-}
-```
-
-Implement `Log` directly on `ProgramState`. Advice can then use a bound such
-as `T: Log`. The state type needs no dispatcher parameter.
-
-The [example state](../../examples/wg1/program/src/state.rs) also implements
-`Spawn<ID_BITS>`. Only its `spawn` method is generic over the dispatcher.
-
-```rust
-const ID_BITS: usize = ProgramConfig::COMPONENT_ID_BITS;
-
-impl Spawn<ID_BITS> for ProgramState {
-    fn spawn<D: Dispatch>(
-        &mut self,
-        target: U<ID_BITS>,
-        inputs: &[u64],
-        outputs: &[Port],
-        dispatcher: &mut D,
-    ) {
-        let [id] = target.words();
-        let component = usize::try_from(id).expect("component ID overflow");
-        dispatcher.dispatch(component, inputs, outputs);
-    }
-}
-```
-
-The example interprets a single limb as a dispatch ID. A program can
-supply its own mapping. Dispatch queues the child and returns immediately.
-All call inputs are concrete words at dispatch. Each lane uses one or more
-little-endian limbs. The runtime checks the full word count and output port widths before
-queuing the child. Generated code clears unused high bits of each narrow
-input before recording or using it. WG2 also masks narrow lanes when loading
-records, which callers can construct independently. A program can also supply
-an answer directly without creating a child record. Any policy must still
-satisfy the circuit's permutation constraints, including tuple multiplicities.
-
-Use `rcs::id!(branch)` in the DSL for an affine expression and
-`witness::id!(branch)` during execution for a compile-time `usize`.
-Both resolve the imported component's canonical identity, including when
-the import is renamed.
-Regenerate after changing the component declarations, advice signatures,
-selected registry, or configuration values. Generated files stay untracked.
-
-### Calls and deferred messages in WG1
-
-WGC treats all inputs as available at entry. Calls wait for the target
-and all arguments to resolve. A receive yields an `AffineUN` at build
-time. During WG1 its advice receives a `Destination<u64>` that identifies
-the result lane in the receiving instance. The program holds an early value
-or a waiting destination in its channel table. When both are available,
-`state.deliver(&dst, value)` writes the lane and enables its dependents.
-
-When the destination lives in program state, use `S: SplitDelivery<State>`
-to borrow the state and delivery backend separately. The program can deliver an ordinary
-value or an opaque key to a value held in state.
+`SpawnExt::spawn(target, inputs)` enqueues a worker that returns no values.
+WG1 drains workers in FIFO order after the root returns. A worker can enqueue
+its successor. Use `call_sync` for a result needed by the current visitor.
+The program still has to authenticate any work issued by advice.
 
 ### Persistent references
 
-In [ping-pong](../../examples/ping_pong/program/src/communication.rs),
-`ChannelRef` implements `AdviceValue` for its one-word encoding. The program
+Suppose `ChannelRef` implements `AdviceValue` for a one-word encoding. The program
 chooses how to interpret that key. For example, a program storing completed
 packets in an array can declare the following resolver.
 
@@ -728,47 +616,16 @@ let prepared = writer::allocate(&frozen, threads, &writer::BalancedStaticSchedul
 let witness = writer::write(prepared);
 ```
 
-Keep all records in a batch in the same key namespace. The ping-pong
-example appends channels on each root invocation to preserve older keys.
+Keep all records in a batch in the same key namespace.
 
 ### Separating execution from constraints
 
-WG1 records only component inputs and stateful advice results. For example,
-the [ping-pong workers](../../examples/ping_pong/program/src/lib.rs) exchange
-payloads through ordinary advice. The receive callback takes a typed
-`Destination<ChannelRef>`. WG1 stores the key in the receiving advice lane.
-The packet remains in program state.
-
-```rust
-// Worker B
-let [key] = subscribe::apply(b, [ids[i]]);
-let request = packet::apply(b, key);
-let request = b.to_wtns(request);
-let mask = !(i as u64 + 1);
-let value = b.apply(step, (request, mask));
-let mask = b.constant(64, &[mask]);
-publish::apply(b, [ids[N + i].into(), key, mask.into()]);
-
-b.right(&[prefix, request_domain, ids[i], request]);
-b.left(&[prefix, reply_domain, ids[N + i], value]);
-```
-
-WG1 passes the key and mask to the program. Its advice borrows the source
-packet and writes transformed words directly into the destination slot.
-Worker A uses `publish_seed` for the first request. WG2 computes `step`
-independently from the resolved packet. Both paths use `step_word`.
-
-The last two statements declare constraints. They do not schedule callbacks
-or add words to the WG1 frame. WG2 allocates the output buffers and computes
-each tuple from the same affine expressions used for the matrix definitions.
+`b.left` and `b.right` declare permutation tuples. They have no execution effects.
+WG2 computes each tuple from the same affine expressions as the matrices.
 WG2 stores each permutation side in one flat buffer. Read one instance with
 `result.permutation_instance(component, instance, side)`. The tuple widths
 in `TUPLE_BITS[component][side]` are in bits. Only the end of the instance
 is padded to a word boundary.
-
-This example tests execution and image generation. The program allocates
-distinct channel IDs during execution, but its constraints do not prove
-uniqueness. Tuple balance alone does not establish private channel identity.
 
 `AffineU<BITS>` and `AffineWord<C>` optionally check widths in the frontend.
 `b.typed::<BITS>(x)` checks an exact conversion. `b.normalize_words(&values)`
@@ -796,76 +653,8 @@ WGC emits `witness::METADATA` in numeric component order. The derive supports
 named integer and boolean fields. For other types, implement
 `Metadata::initializer` to emit a static Rust expression.
 
-WG1 calls `Program::init_root` with the entry's metadata. For children,
-`impl Spawn<64, ComponentMetadata> for State` uses
-`D: Dispatch<Metadata = ComponentMetadata>` to read
-`dispatcher.metadata(component)` after routing the address. Both paths
-reserve space in the same program-owned vector. Channel IDs follow the
-order in which allocation advice runs, even when tasklets from different instances interleave.
-
-### Tasklets and frame lifetime
-
-WGC groups computations by their deferred-result preimages. Inputs and
-constants are available at entry. Synchronous stateful advice executes within
-its group and supplies local results. Registering a deferred result executes
-without waiting for that result. Only consumers of its eventual value need a
-separate dependency group. Independent work remains runnable regardless of its
-position relative to a blocked operation in source.
-
-WGC emits one Rust function per tasklet and assigns dense tasklet IDs across
-the program. Each component plan names its entry tasklet. Reverse edges
-name their target tasklets directly, while join counters remain local to the
-instance. The scheduler passes a frame ID and a tasklet ID to the generated
-dispatcher through a generic callback. A single match selects the function.
-Tasklet IDs are internal to this build and independent of component IDs.
-
-Each tasklet runs to completion, sharing input captures, synchronous results
-and pure prerequisites in stack locals. Effects within a group run once in
-declaration order. Across groups, ordinary stateful effects run when their
-inputs are ready. Use `#[advice(ordered)]` for synchronous mutations that
-must run in source order within one component instance. All ordered sites in
-that instance share one sequence, including sites with no outputs. A change
-in prerequisites creates a tasklet completion edge without adding witness
-words. Independent requests can still deliver replies while a mutation waits.
-Keep deferred requests separate from the ordered mutations using their results.
-
-The [WG1 driver](../../witness-runtime/src/discovery.rs) uses one job stack.
-A tasklet can enqueue children or consumers while continuing its own work.
-New jobs run after the tasklet returns. The driver reverses newly queued jobs
-so they run first in publication order. Pure entry points bypass scheduling.
-
-Each instance owns one contiguous block of input and advice words. WG2 reads
-`record.inputs()` and `record.advice()` directly in spawn order through
-the allocation plan's index lists. Join counters, destination routing and
-publication flags live only in WG1. Small tables are inline and grow
-on the heap when necessary. Root outputs use a local array that is returned by value.
-
-WG1 copies inputs directly into the frame. WGC resolves word offsets,
-widths, join indices and publication dependencies. Generated tasklets load
-advice only after publication or a preceding synchronous effect. They write
-to fixed destinations. Repeated publication overwrites the stored value;
-completion accounting and wakeups occur only on the first publication.
-Debug builds check that repeated values agree. Program callbacks
-get a dispatcher that can deliver values and spawn children but cannot
-schedule tasklets. A custom `Dispatch::write` callback receives an initialized
-`&mut [u64]`, so WG1 clears that lane before calling it.
-
-WGC emits a static descriptor for each deferred destination. It contains the
-absolute frame range, width, publication mask and wakeup. Issuing a port binds
-that descriptor to the run, instance and publication word. A single consumer
-without a join goes directly onto the ready stack after the first delivery.
-
-Typed delivery through `state.deliver(&dst, value)` skips clearing the lane for
-built-in values. Custom `AdviceValue` implementations get zeroed words by
-default. Set `WRITES_ALL` to `true` only if `encode` overwrites every word
-independently of its previous contents. Padding bits must always be zero.
-
-When the queue drains, WG1 checks that no tasklets or publications remain.
-Generated release builds then return the existing frame vector directly.
-WGC verifies the full frame layout before assigning publication indices.
-Debug builds also verify each publication bitmap. Handwritten
-`Scheduler::run` kernels verify both layout and bitmap at runtime and use
-`scheduler.advice(id, lane)`, which returns `None` until publication.
+WG1 calls `Program::init_root` with the entry's metadata. All paths of
+one entry must agree on metadata and both the private and authenticated signatures.
 
 ## Advice values and component IDs
 
@@ -875,16 +664,15 @@ of values, a fixed array of values, or nothing. The built-in implementations
 cover `bool`, `u8`, `u16`, `u32`, `u64`, `u128` and `U<N>`.
 
 ```rust
-use rcs::dsl::build::{advice, Config, Destination, SpawnExt, U};
+use rcs::dsl::build::{advice, Config, SpawnExt, U};
 
 #[advice(stateful, config = C: Config)]
 pub fn visit<const N: usize, T: SpawnExt<N>>(
     state: &mut T,
     #[width(C::COMPONENT_ID_BITS)] cid: U<N>,
     x: U<64>,
-    out: Destination<U<64>>,
 ) {
-    state.spawn(cid, &x.words(), &[out.into()]);
+    state.spawn(cid, &x.words());
 }
 
 #[advice(pure)]
@@ -892,18 +680,6 @@ pub fn pair<const N: usize>(x: U<N>) -> [U<N>; 2] {
     [x, !x]
 }
 ```
-
-For deferred stateful advice, declare each output as a `Destination<T>`
-argument and omit the return type. The macro treats these arguments as
-output wires in declaration order. The DSL call still supplies only the input
-wires. Pass the destination to a child as above, or add a `Deliver` bound to
-the advice state and deliver directly. One publication can feed multiple
-tasklets. For multiple distinct result cells, deliver to each destination.
-The runtime checks run identity, width and padding. An overwrite updates the
-stored words without scheduling consumers again. WG1 reads the currently
-stored value; WG2 consumes the final frame contents. Debug builds additionally
-check equality with a previously published value.
-An incomplete run fails with a deadlock diagnostic.
 
 The builder infers each width parameter from a `U<N>` or `&U<N>` input.
 Repeated uses of `N` must agree. Other inputs and outputs can use expressions
@@ -984,21 +760,15 @@ fn branch<C: Call>(b: &mut Builder<C>) {
 }
 ```
 
-The [program](../../examples/wg1/program/src/call.rs) implements `Call` for
-`ProgramConfig`. During the build, `b.call(target, [x])` forwards directly to
-`C::call(b, target, [x])`. Mutable advice state stays in WG1.
-
-The program implements `call` by applying its stateful `visit` advice and
-calling `b.constrain_call(target, &[arg], &[result])` for the left tuple.
+A program can implement `Call::call` by delegating to `b.call_sync(target, &args, [64])`.
 For each component declaring `wtns_inputs`, Build materializes those arguments
 and runs `CallConvention::accept` once before the component body. Its constraints
 become ordinary IR. The body reads the returned expression with
 `b.component_id()`. The builder uses that same expression for a loop repeat
 and for the matching right tuple after the body supplies its results.
 Both use `CallConvention::call_tuple`. The default order is all witness
-arguments, all witness results, the target ID, then the byte `1u8`. In WG1
-the first two lanes are whole words, followed by 16 target bits and 8
-terminator bits. The terminator preserves the end of the tuple under zero
+arguments, all witness results, the target ID, then the byte `1u8`. For the example below, the encoded tuple has two 64-bit lanes,
+16 target bits and 8 terminator bits. The terminator preserves the end of the tuple under zero
 extension. The program must agree on the argument and result widths for
 each target. Override the encoder to change both sides together.
 
@@ -1017,14 +787,8 @@ Registry declarations have no config parameter. Each build borrows one config
 that satisfies the requirements of every component in the flattened registry. The default `()` configuration uses 64-bit IDs. The current
 field backend supports only the default 128-bit field encoding.
 
-The program calls `visit::apply(b, [target, x])` inside `Call::call`.
-The ID is an `AffineUN` during build. For the configuration above, WG1 emits
-`visit::invoke_native::<16, _>` and the advice receives a `U<16>`. A computed ID of
-the same width works too. `SpawnExt<N>` lets advice call `state.spawn` without handling the dispatcher.
-
-In host code, `witness::target(witness::id!(wg1::leaf))` converts the numeric
-index to `U<{witness::ID_BITS}>`. Regenerate WG1 after changing the width.
-Scheduler records store numeric indices and packed limbs.
+Use `witness::target(witness::id!(wg1::leaf))` to obtain a native
+`U<{witness::ID_BITS}>`. Regenerate WG1 after changing the width.
 
 ### Component registries
 
@@ -1035,8 +799,7 @@ A library can export a bundle without choosing a configuration. The WG1
 component_registry!(pub CALLS: [branch, leaf]);
 ```
 
-The [program](../../examples/wg1/program/src/program.rs) combines the
-bundle with its own root and selects the registry directly.
+A program combines the bundle with its own root.
 
 Declare component libraries in the program's Cargo dependencies. Codegen
 uses Cargo's dependency graph to link libraries under `component-libraries/`
@@ -1074,16 +837,15 @@ lazily. `ids.primary()` returns the smallest ID. `ids.single()` returns an
 option. `ids.contains(id)` tests a Rust integer during Build. A symbolic
 opcode needs circuit constraints.
 
-Generated `target`, `wg1_at`, spawn dispatch, metadata lookup through
-`Dispatch` and allocation hints use dispatch IDs. Generated `component_index(id)`
-converts an ID to the dense index used by records, metadata arrays, matrices,
-WG2 layouts and `BuiltProgram.root`. Indices follow ascending canonical IDs.
-`BuiltProgram::component_ids(index)` gives the reverse mapping.
+Generated `target`, `wg1_at`, worker dispatch and allocation hints use dispatch IDs.
+`component_index(id)` resolves an entry. `BuiltProgram::component_ids(entry)`
+gives its aliases. `BuiltProgram::paths(entry)` lists the physical indices
+of all its paths. Index WG2 layouts by `record.component`.
 
 Each `#[component]` supplies a `BuildComponent<C>` implementation conditional
 on its trait bounds. Rust checks those bounds when compiling the call to
 `build(&config)`. The same registry can build different relations for different
-configurations, with one relation per distinct component in each build. The component list,
+configurations, with one relation per path in each build. The component list,
 aliases, and pins determine the numeric IDs. Changing only the configuration
 preserves them. WGC compiles the concrete WG1 calls to check state capabilities
 before publishing the generated crates.
@@ -1112,8 +874,8 @@ check the shift. See [left_shift](../../examples/left_shift/program/src/lib.rs)
 for the full check. For mixed advice arguments, convert an affine
 expression to a `Val` with `.into()`.
 
-WG1 records every input and stateful result independently of witness
-allocation. WG2 reads those records and recomputes pure advice as needed
+WG1 records inputs and stateful results needed by a reachable writer.
+WG2 reads those records and recomputes pure advice as needed
 for W and its images. A private output remains available to WG1 callers.
 `evaluate_outputs(w)` returns `None` for that lane because W alone cannot
 recover it.
@@ -1163,7 +925,7 @@ after multiplication. WG1 emits native field multiplication. The sparse
 reference expander derives binary rows from the images of the basis vectors.
 
 `cargo xtask codegen` writes static matrix definitions to
-`.local/wg1-witness/src/matrices.rs`. The example imports them as
+`.local/<name>-wg1-witness/src/matrices.rs`. The example imports them as
 `witness::matrices::PROGRAM`. Use `witness::component_index(id)` to index `PROGRAM.components` by dispatch ID.
 Each component has separate Boolean and field ABC blocks, plus both sides
 of one permutation.
@@ -1270,9 +1032,8 @@ built.install_extraction(&affine_kernels::extract().unwrap()).unwrap();
 let sparse = built.lower_sparse(Profile::default()).unwrap();
 ```
 
-The application defines its calling convention. WG1's [example](../../examples/wg1/program/src/call.rs)
-implements `Call` on `ProgramConfig`. It pairs the caller's left tuple with
-the callee's right tuple. Two 152-bit calls occupy five consecutive words
+The application defines its calling convention. The default pairs the caller's
+left tuple with the callee's right tuple. Two 152-bit calls occupy five consecutive words
 in WG2. In the verifier each occupies three words, with zero extension
 in the last word. The slot stride rounds the maximum tuple length up to a
 power of two in words.
@@ -1488,19 +1249,3 @@ Each run starts with its supplied hints. They need no measurements from earlier
 executions. Missing and underestimated hints allow normal vector growth.
 Overestimates leave spare capacity and do not create component instances.
 The XMSS application reserves storage for each group before executing its roots.
-
-WG1 tasklets share their component's persistent frame. WGC emits the word offset
-and length at each access. Only the instance index varies
-at runtime. Stateful advice receives native arguments decoded before borrowing
-the dispatcher mutably. A callback can therefore spawn children and grow the
-frame table safely. Forwarded outputs use `output_from_frame` with a constant
-offset and length.
-
-An immediate result with no consumers in other tasklets needs only a store.
-WGC omits its publication bit and wake list. A deferred result still needs a completion bit even when no tasklet
-reads it. The scheduler can then detect missing deliveries. Publication indices
-are independent of the physical offsets used by WG2.
-
-Affine kernels borrow their input arrays, allowing selectors to read only the
-words they use. Pure entrypoints also borrow inputs; their returned output
-array contains the values they actually produce.

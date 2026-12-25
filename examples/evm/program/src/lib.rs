@@ -68,22 +68,8 @@ pub fn echo(b: &mut Builder<Evm>) {
     b.wtns_return([b.wtns_input(0)]);
 }
 
-#[advice(stateful)]
-pub fn request_word<S: SpawnExt<64>>(
-    s: &mut S,
-    target: U<64>,
-    word: U<256>,
-    out: Destination<U<256>>,
-) {
-    s.spawn(target, &word.words(), &[out.into()]);
-}
-
-fn deferred_word(b: &mut B, input: W) -> W {
-    let target = id!(echo);
-    let [response] = request_word::apply(b, [target, input]);
-    let result = b.to_wtns(response);
-    b.constrain_call(target, &[input], &[result]);
-    result
+fn echo_word(b: &mut B, input: W) -> W {
+    b.call_sync(id!(echo), &[input], [256])[0]
 }
 
 #[component(wtns_inputs = [32,21,1], unconstr_inputs = [64,64,64])]
@@ -114,11 +100,10 @@ pub fn root(b: &mut Builder<Evm>) {
     let mut ctx = Context::begin(b, tx, f.first, gas, caller);
     let fetched = ctx.fetch(f.index);
     expect(ctx.b, fetched, 0x42);
-    // Use replies in reverse order. Each pop needs only the cursor as data,
-    // but must observe the preceding push, even when both replies are ready.
+    // Use the call results in reverse order. Each pop must observe its preceding push.
     let other = word(ctx.b, 0x24);
-    let early = deferred_word(ctx.b, other);
-    let result = deferred_word(ctx.b, fetched);
+    let early = echo_word(ctx.b, other);
+    let result = echo_word(ctx.b, fetched);
     ctx.push(result);
     let recovered = ctx.pop();
     expect(ctx.b, recovered, 0x42);

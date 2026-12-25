@@ -2,38 +2,6 @@
 //! dispatches a component or creates an extra permutation tuple.
 use super::*;
 
-/// Requested correspondence with a shared physical relation.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum Matching {
-    /// Keep both sides in logical allocation order. Prefer this.
-    #[default]
-    Ordered,
-    /// Infer a permutation of whole witnesses with targets fixed.
-    Witnesses,
-    /// Infer a permutation of whole target rows with witnesses fixed.
-    Targets,
-}
-
-/// A request to check and share a relation. This is independent of dispatch IDs.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Conformation {
-    pub name: &'static str,
-    pub matching: Matching,
-}
-
-/// Declare once and import the same constant in all participating bodies.
-/// Use `conformation!(pub NORMAL);` or `conformation!(pub NORMAL, Witnesses);`.
-#[macro_export]
-macro_rules! conformation {
-    ($vis:vis $name:ident) => { $crate::conformation!($vis $name, Ordered); };
-    ($vis:vis $name:ident, $how:ident) => {
-        $vis const $name: $crate::dsl::build::Conformation = $crate::dsl::build::Conformation {
-            name: concat!(module_path!(), "::", stringify!($name)),
-            matching: $crate::dsl::build::Matching::$how,
-        };
-    };
-}
-
 /// Control flow for ordinary components and inline helpers.
 pub trait Dag {
     /// One-bit WG1 hint. Both alternatives must be valid independently.
@@ -42,10 +10,6 @@ pub trait Dag {
 
     /// Choose and constrain the bit to the chosen value on **both** paths.
     fn branch(&mut self, condition: AffineUN) -> bool;
-
-    /// Request sharing of this entire path, including everything before
-    /// the decision. Omitting this gives the path its own relation.
-    fn share_as(&mut self, relation: Conformation);
 }
 
 /// `after_advice` counts sites already issued, including zero-result effects.
@@ -63,12 +27,13 @@ impl<C: Config> Dag for Builder<'_, C> {
         let condition = condition.into();
         self.validate(condition.expression);
         assert_eq!(condition.bits(), 1, "DAG decisions require one bit");
-        let choices = self
-            .choices
-            .expect("DAG lowering is unavailable, use target.preview()");
-        let taken = *choices
+        let choices = self.choices.expect("decisions require a linked component");
+        // A constructor replay supplies a prefix. Newly encountered edges
+        // go left. Preview checks the exact number of answers after the run.
+        let taken = choices
             .get(self.data.decisions.len())
-            .expect("missing preview decision");
+            .copied()
+            .unwrap_or(false);
         self.data.decisions.push(Decision {
             condition,
             taken,
@@ -84,26 +49,87 @@ impl<C: Config> Dag for Builder<'_, C> {
         self.assert_and(condition, condition, bit);
         taken
     }
-
-    #[track_caller]
-    fn share_as(&mut self, relation: Conformation) {
-        self.choices
-            .expect("conformation matching is unavailable, use target.preview()");
-        assert!(
-            self.data.conformation.is_none(),
-            "duplicate conformation on one path"
-        );
-        self.data.conformation = Some(relation);
-    }
 }
 
 impl BuiltComponent {
     pub fn decisions(&self) -> &[Decision] {
         &self.decisions
     }
+}
 
-    /// A preview records the requested match. It does not establish equivalence.
-    pub fn conformation(&self) -> Option<Conformation> {
-        self.conformation
+/// Replay exactly once per leaf. A short-circuit return can make the next
+/// path shorter or longer, so only keep answers up to the edge we flip.
+pub(in crate::dsl) fn replay(
+    symbol: &str,
+    mut build: impl FnMut(&[bool]) -> crate::Result<BuiltComponent>,
+) -> crate::Result<Vec<BuiltComponent>> {
+    let mut paths = Vec::<BuiltComponent>::new();
+    let mut prefix = Vec::new();
+    loop {
+        let c = build(&prefix)?;
+        if prefix.len() > c.decisions.len() {
+            return Err(crate::Error::Description(format!(
+                "{symbol} changed decisions during replay"
+            )));
+        }
+        if let Some(first) = paths.first() {
+            if !c
+                .ir
+                .inputs
+                .iter()
+                .map(|v| v.bits())
+                .eq(first.ir.inputs.iter().map(|v| v.bits()))
+                || !c.ir.output_bits().eq(first.ir.output_bits())
+                || c.ir.receipt != first.ir.receipt
+                || c.metadata != first.metadata
+                || c.custom.is_some()
+                || first.custom.is_some()
+            {
+                return Err(crate::Error::Description(format!(
+                    "{symbol} has incompatible paths at {prefix:?}"
+                )));
+            }
+        }
+        paths.push(c);
+        let decisions = paths.last().unwrap().decisions();
+        let Some(i) = decisions.iter().rposition(|d| !d.taken) else {
+            break;
+        };
+        prefix.clear();
+        prefix.extend(decisions[..i].iter().map(|d| d.taken));
+        prefix.push(true);
+    }
+    Ok(paths)
+}
+
+impl BuiltProgram {
+    pub(in crate::dsl) fn link_paths(
+        root: usize,
+        families: Vec<(&'static str, Vec<BuiltComponent>)>,
+        dispatch: Vec<Vec<(usize, usize)>>,
+    ) -> Self {
+        let mut entries = Vec::with_capacity(families.len());
+        let mut extra = Vec::new();
+        let mut paths = Vec::with_capacity(families.len());
+        for (i, (symbol, family)) in families.into_iter().enumerate() {
+            let mut family = family.into_iter();
+            entries.push((symbol, family.next().unwrap()));
+            let start = dispatch.len() + extra.len();
+            paths.push(
+                std::iter::once(i)
+                    .chain(start..start + family.len())
+                    .collect(),
+            );
+            extra.extend(family.map(|c| (symbol, c)));
+        }
+        entries.extend(extra);
+        let (symbols, components) = entries.into_iter().unzip();
+        Self {
+            root,
+            dispatch,
+            symbols,
+            components,
+            paths,
+        }
     }
 }

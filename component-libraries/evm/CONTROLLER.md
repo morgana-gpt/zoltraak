@@ -16,7 +16,7 @@ in place of the manual slot openings and closures in the example below.
 
 1. Register `evm::RESOURCES` alongside the program components. Use `Evm`
    as the DSL configuration and `Coordinator` as WG1 state, or supply
-   compatible call tags, `EvmState` and 64-bit spawn support.
+   compatible call tags and `EvmState` with 64-bit dispatch IDs.
 2. For a [block proof](../../docs/review/evm-state.md), seed `trie::Proof`
    before WG1 and register `TRIE`, `IMAGES`, `HASHING` and Keccak.
    For a fixed test catalogue, open original storage, account fields and
@@ -28,8 +28,7 @@ in place of the manual slot openings and closures in the example below.
    Read registers with `ctx.hot()`.
 4. For a bytecode runner, fetch the first instruction through `OpcodeRunner::next_at`.
    Delegate `OpcodeRunner::exit` to `ctx.finish_frame` with the two handlers below.
-   Branching paths currently support preview. The runnable example uses the
-   straight-line pairs in the table.
+   The example uses the straight-line pairs in the table.
 5. At the root, bind the transaction output, then use `settle` to close local
    histories and obtain refundable gas. At block end call
    `trie::authenticate` and `code::close_images` once each. A fixed
@@ -44,7 +43,7 @@ in place of the manual slot openings and closures in the example below.
 | Custom frame protocol | `enter` saves the current instruction. Set the continuation explicitly before entry. | `leave` restores the parent. The surrounding component supplies its own result and byte semantics. |
 
 The saved policy is constrained. Mixing entry and return protocols fails
-the relation. [The example](../../examples/evm/program/src/lib.rs#L148) uses
+the relation. [The example](../../examples/evm/program/src/lib.rs#L138) uses
 [`paid_range`](src/bytes.rs#L76) for ranges within an already paid extent.
 
 A manual component transfers control with `ctx.dispatch(id!(next))` for a fixed
@@ -265,8 +264,9 @@ full context. The passive resource workers keep their own history checks.
 The example registers one continuation for 8–11, 63 and 250–255. These
 synthetic IDs exercise gaps in the set. Dispatching 63 reaches that one
 body and produces a receipt for 63. The symbolic `id!(resume)` selects
-the primary ID 8. Use `witness::component_index(id)` when indexing dense
-WG1 records and WG2 layouts. A complete opcode registry should assign all
+the primary ID 8. `witness::component_index(id)` gives the dispatch
+entry. `built.paths(entry)` lists its physical layouts in DFS order.
+Use `record.component` for the selected WG2 layout. A complete opcode registry should assign all
 256 byte values, including unsupported ones, before using automatic IDs
 for internal components.
 

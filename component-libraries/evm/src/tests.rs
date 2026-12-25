@@ -1,5 +1,5 @@
 use super::{Evm, HOT_WIDTHS, backend::*, hints::*};
-use rcs::dsl::build::{Builder, Port, SpawnExt, U, component, component_registry};
+use rcs::dsl::build::{Builder, SpawnExt, U, component, component_registry};
 
 #[test]
 #[should_panic(expected = "shared EVM dispatch IDs must fit in one byte")]
@@ -40,8 +40,7 @@ impl EvmState for Recorder {
 }
 
 impl SpawnExt<64> for Recorder {
-    fn spawn(&mut self, _: U<64>, inputs: &[u64], outputs: &[Port]) {
-        assert!(outputs.is_empty());
+    fn spawn(&mut self, _: U<64>, inputs: &[u64]) {
         self.rows.push(inputs.to_vec());
     }
 }

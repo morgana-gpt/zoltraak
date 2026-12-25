@@ -10,9 +10,9 @@ The Rust examples here are compiled by the EVM crate's documentation tests.
 
 | Status | What you can rely on |
 | --- | --- |
-| Runnable | Straight-line components, the existing resource protocols, multi-ID dispatch, WG1 and WG2. The [two-transaction example](../../examples/evm/program/src/lib.rs#L89) exercises these without an opcode interpreter. |
-| Preview | Branching constructors, checked byte helpers and the opcode bodies below build one chosen path. Use [`preview`](../../src/dsl/registry.rs#L563). The normal program builder rejects decisions and sharing requests. |
-| Interface | The application supplies external input, precompile continuations and root settlement. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. Executable DAG selection and physical relation matching are pending. |
+| Runnable | Straight-line and branching components, the resource protocols, multi-ID dispatch, WG1 and WG2. The [two-transaction example](../../examples/evm/program/src/lib.rs#L76) exercises these without an opcode interpreter. |
+| Preview | Use [`preview`](../../src/dsl/registry.rs#L563) to inspect one path. [`build`](../../src/dsl/registry.rs#L593) enumerates all paths and produces a separate relation for each. |
+| Interface | The application supplies external input, precompile continuations and root settlement. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. |
 
 **For an opcode assignment**, check the [coverage table](HELPERS.md#what-can-start-now),
 then implement the instruction and its tests.
@@ -32,8 +32,8 @@ DSL build → component relations + paths → WG1 records → WG2 witness and im
 ```
 
 The arrows show dependencies. Inline helpers and decisions stay in the caller.
-Dispatch and worker spawns start other components. Executable path selection is the
-missing compiler step between branching bodies and WG1.
+Dispatch and worker spawns start other components. WG1 selects a path at runtime
+and records its component index for WG2.
 
 ## First opcode
 
@@ -101,14 +101,12 @@ The [shared AND/OR body](tests/opcode.rs#L28) checks stack and gas first.
 Both faults admit either ID. The success paths branch on the low opcode bit
 and admit only AND or only OR. This works because membership was already checked.
 
-Import [`Dag`](../../src/dsl/build/dag.rs#L38) from `rcs::dsl::build`.
+Import [`Dag`](../../src/dsl/build/dag.rs#L6) from `rcs::dsl::build`.
 
 - `b.branch(bit)` selects a path and constrains the bit on **both** paths.
   Use it for semantic conditions, including faults.
 - `b.decide(hint)` selects a path without asserting the hint. Use it only
   when each path proves its own applicability. A decision emits no call.
-- `b.share_as(NAME)` requests sharing of the **whole** relation, including
-  the prefix and receipt. Prefer ordered matching. See the [three supported matching designs](../../docs/review/dag.md#sharing-a-relation).
 - Keep local Rust variables across branches. Early exits need `return`.
   Helpers inline into the caller's decision sequence. Builder loops unroll.
   Prefer [`select`](../../src/dsl/build/helpers/select.rs#L24) when only the data changes.
@@ -352,7 +350,7 @@ component_registry!(COPY_WORKERS: [
 ```
 
 The [path checks](tests/copies.rs) use the unpinned `...evm::COPIES` bundle
-in an isolated registry. Running a whole branching opcode still needs DAG lowering.
+in an isolated registry.
 
 ### Returning a slice
 
@@ -540,4 +538,4 @@ DUP and SWAP operand checks and call receipts at every opcode byte. The
 current and new values directly to check the charges and signed refund
 adjustments. They do not authenticate access history or perform state updates.
 The registry tests preview complete paths, including helper branches.
-Executing those paths still requires the branching backend.
+Use `build` to compile all paths and `preview` to inspect just one.

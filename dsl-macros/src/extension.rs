@@ -114,10 +114,11 @@ fn forward(capability: ItemTrait, state: bool) -> Result<TokenStream> {
     if state {
         return Ok(quote! {
             #capability
-            impl<__State: #name, __Dispatcher> #name for ::rcs::dsl::build::__Execution<'_, __State, __Dispatcher> {
+            impl<__State: #name> #name for ::rcs::dsl::build::__Execution<'_, __State> {
                 #(#methods)*
             }
-        }.into());
+        }
+        .into());
     }
     Ok(quote! {
         #capability

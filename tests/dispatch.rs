@@ -37,31 +37,8 @@ fn direct(b: &mut Builder<Opcodes>) {
 
 #[derive(Default)]
 pub struct State;
-impl Spawn<64> for State {
-    fn spawn<D: Dispatch>(&mut self, id: U<64>, args: &[u64], out: &[Port], d: &mut D) {
-        let id = id.words()[0] as usize;
-        d.metadata(id);
-        d.dispatch(id, args, out);
-    }
-}
-
-#[advice(stateful)]
-pub fn issue<S: SpawnExt<64>>(state: &mut S, id: u64, out: Destination<u64>) {
-    state.spawn(U::<64>::from_words([id]), &[id], &[out.into()]);
-}
-
-#[component(unconstr_inputs = [64])]
-fn scheduled(b: &mut Builder<Opcodes>) {
-    let id = b.to_wtns(b.unconstr_input(0));
-    let [value] = issue::apply(b, [id]);
-    let result = b.to_wtns(value);
-    b.constrain_call(id, &[id], &[result]);
-    b.unconstr_return([result]);
-}
-
 component_registry!(ALU: [operation, operation = 10..=11, operation = 8, operation = 9..=10]);
 component_registry!(DIRECT: [direct = 4, ...ALU, operation]);
-component_registry!(SCHEDULED: [...ALU, scheduled = 4, ...ALU]);
 
 pub struct Target;
 impl Program for Target {
@@ -78,11 +55,11 @@ impl Program for Target {
 
 #[test]
 fn aliases_share_one_body_and_authenticate_the_actual_opcode() {
-    const ID: usize = literal_id!(SCHEDULED; operation);
+    const ID: usize = literal_id!(DIRECT; operation);
     assert_eq!(ID, 8);
-    assert_eq!(SCHEDULED.len(), 2);
-    assert_eq!(SCHEDULED.names::<2>(), ["scheduled", "operation"]);
-    let p = SCHEDULED.target(operation::ID).build(&Opcodes).unwrap();
+    assert_eq!(DIRECT.len(), 2);
+    assert_eq!(DIRECT.names::<2>(), ["direct", "operation"]);
+    let p = DIRECT.target(operation::ID).build(&Opcodes).unwrap();
     assert_eq!(p.root, 1);
     assert_eq!(p.components.len(), 2);
     let op = &p.components[1];
@@ -203,10 +180,8 @@ fn main() {
 "#,
     )
     .unwrap();
-    for p in [
-        Target::build(),
-        SCHEDULED.target(scheduled::ID).build(&Opcodes).unwrap(),
-    ] {
+    {
+        let p = Target::build();
         fs::write(src.join("wg1.rs"), p.emit_wg1::<Opcodes>()).unwrap();
         fs::write(src.join("wg2.rs"), p.emit_wg2()).unwrap();
         let result = Command::new(env!("CARGO"))

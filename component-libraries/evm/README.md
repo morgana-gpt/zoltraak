@@ -65,9 +65,8 @@ or initialization must run inside the child checkpoint before fetch.
 any missing guarantee. The controller team owns memory alignment, bulk
 copies, frame bookkeeping and channel tuples.
 
-**Testing today.** Use [path previews](tests/opcode.rs) for branching opcodes.
-The straight-line [controller example](CONTROLLER.md#running-the-two-transaction-example)
-runs through witness generation and proving. Executing branching opcode bodies
-still requires the DAG backend.
+The [opcode tests](tests/opcode.rs) preview individual paths and generate both
+witness passes for the fixture registry. The [controller example](CONTROLLER.md#running-the-two-transaction-example)
+runs through witness generation and proving.
 
 For runner and resource maintainers, see the [controller guide](CONTROLLER.md).

@@ -1,6 +1,6 @@
-//! Native backing storage. The scheduler only calls into this state during WG1.
+//! Native backing storage for sequential WG1 effects.
 use crate::memory::Bank;
-use rcs::dsl::build::{Dispatch, Port, Spawn, U, state_extension};
+use rcs::dsl::build::{U, state_extension};
 use std::collections::HashMap;
 
 pub type Word = [u64; 4];
@@ -128,18 +128,6 @@ pub struct Coordinator {
 impl EvmState for Coordinator {
     fn evm(&mut self) -> &mut Self {
         self
-    }
-}
-
-impl Spawn<64> for Coordinator {
-    fn spawn<D: Dispatch>(
-        &mut self,
-        target: U<64>,
-        inputs: &[u64],
-        outputs: &[Port],
-        dispatcher: &mut D,
-    ) {
-        dispatcher.dispatch(target.words()[0] as usize, inputs, outputs)
     }
 }
 

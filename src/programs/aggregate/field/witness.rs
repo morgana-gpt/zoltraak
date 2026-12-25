@@ -24,6 +24,7 @@ impl Assembly {
     pub fn from_program(mut program: BuiltProgram) -> Self {
         // A new layout pass keeps only the linked DSL prefix.
         program.symbols.truncate(program.components.len());
+        program.paths.truncate(program.components.len());
         program.dispatch.truncate(program.components.len());
         Self { program }
     }
@@ -35,6 +36,7 @@ impl Assembly {
             assert_eq!(self.len(), id);
         }
         let index = self.len();
+        self.program.paths.push(vec![index]);
         self.program.dispatch.push(vec![(index, index)]);
         self.program.symbols.push(name);
         self.program.components.push(definition.component);

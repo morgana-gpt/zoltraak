@@ -285,3 +285,27 @@ fn preview_opcode_paths() {
         }
     }
 }
+
+#[test]
+fn compile_all_paths() {
+    let program = OPS.target(add::ID).build(&Fixture).unwrap();
+    let add = program.paths(program.root);
+    assert_eq!(add.len(), 3);
+    let paths: Vec<Vec<_>> = add
+        .iter()
+        .map(|&i| {
+            program.components[i]
+                .decisions()
+                .iter()
+                .map(|d| d.taken)
+                .collect()
+        })
+        .collect();
+    assert_eq!(paths, [vec![false, false], vec![false, true], vec![true]]);
+    let wg1 = program.emit_wg1::<Fixture>();
+    let wg2 = program.emit_wg2();
+    assert_eq!(wg1.matches("fn visit_").count(), OPS.len());
+    for i in 0..program.components.len() {
+        assert!(wg2.contains(&format!("fn write_{i}(")));
+    }
+}

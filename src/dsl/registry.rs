@@ -581,7 +581,11 @@ impl<R: Copy> Target<'_, R> {
         );
         check_links()?;
         if choices.len() != component.decisions().len() {
-            return Err(Error::Description("unused preview decisions".into()));
+            return Err(Error::Description(format!(
+                "preview expected {} decisions, received {}",
+                component.decisions().len(),
+                choices.len()
+            )));
         }
         Ok(component)
     }
@@ -593,30 +597,32 @@ impl<R: Copy> Target<'_, R> {
         let (groups, root, _scope) = self.linked::<C>()?;
         let mut cache = super::build::AffineCache::default();
         let definitions = self.specialize(config);
-        let mut components = Vec::with_capacity(groups.len());
-        let mut dispatch = Vec::with_capacity(groups.len());
-        for group in groups {
-            let ids = super::build::ComponentIds(&group.ranges);
+        let mut families = Vec::with_capacity(groups.len());
+        for group in &groups {
             let build = definitions[group.constructor];
-            let component = build(
-                config,
-                super::build::BuildPass {
-                    ids,
-                    choices: None,
-                    cache: &mut cache,
-                },
-            );
-            if component.custom().is_some() && ids.single().is_none() {
+            let ids = super::build::ComponentIds(&group.ranges);
+            let paths = super::build::dag::replay(group.symbol, |prefix| {
+                let component = build(
+                    config,
+                    super::build::BuildPass {
+                        ids,
+                        choices: Some(prefix),
+                        cache: &mut cache,
+                    },
+                );
+                check_links()?;
+                Ok(component)
+            })?;
+            if paths[0].custom().is_some() && ids.single().is_none() {
                 return Err(Error::Description(
                     "custom component requires a single dispatch ID".into(),
                 ));
             }
-            components.push((group.symbol, component));
-            dispatch.push(group.ranges);
+            families.push((group.symbol, paths));
         }
-        check_links()?;
-        Ok(super::build::BuiltProgram::link_dispatch(
-            root, components, dispatch,
+        let dispatch = groups.into_iter().map(|g| g.ranges).collect();
+        Ok(super::build::BuiltProgram::link_paths(
+            root, families, dispatch,
         ))
     }
 }
