@@ -2,12 +2,18 @@
 //! fixture only observes the final transfer. It never executes a DAG path.
 use evm::{
     Context, Evm, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome,
+    bytes::copy,
     opcodes::{self, OPCODES, arithmetic},
 };
 use rcs::dsl::build::{custom::mul256, *};
 
-component_registry!(PREVIEW: [...OPCODES, mul256 = 260, arithmetic::power = 261, arithmetic::power_done = 262]);
 use std::cell::RefCell;
+
+component_registry!(PREVIEW: [
+    ...OPCODES, mul256 = 260, arithmetic::power = 261, arithmetic::power_done = 262,
+    copy::mcopy_step = 270, copy::calldata_step = 271, copy::returndata_step = 272,
+    copy::rom_step = 273, copy::copy_done = 274,
+]);
 
 const NEXT: u64 = 256;
 const FAULT: u64 = 257;
@@ -133,9 +139,12 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x30|0x33..=0x36|0x3d|0x50..=0x53|0x58..=0x5d|0x5f|0x80..=0x9f|0xf3|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x30|0x33..=0x37|0x3d..=0x3e|0x50..=0x53|0x58..=0x5f|0x80..=0x9f|0xf3|0xfd);
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
         assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
+        if matches!(byte, 0x37 | 0x3e | 0x5e) {
+            assert_eq!(handler, Some(opcodes::copy::ID));
+        }
         if (0x80..=0x8f).contains(&byte) {
             assert_eq!(handler, Some(opcodes::dup::ID));
         }
@@ -143,6 +152,19 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
             assert_eq!(handler, Some(opcodes::swap::ID));
         }
     }
+}
+
+// A lookahead decision by itself would leave all aliases valid.
+// Check the full-byte equality emitted at the selected leaf.
+fn assert_opcode(c: &BuiltComponent, byte: u8) {
+    assert!(
+        c.boolean
+            .rows
+            .iter()
+            .any(|[a, b, z]| a.expression == b.expression
+                && a.expression.bits() == 8
+                && c.expression(z.expression).constant == [u64::from(byte)])
+    );
 }
 
 #[test]
@@ -168,16 +190,7 @@ fn arithmetic_and_read_paths() {
                 _ => 4,
             };
             let c = path(id, &choices(bytes, byte), NEXT, (count, count));
-            // A lookahead decision by itself would leave all aliases valid.
-            // Check the full-byte equality emitted at the selected leaf.
-            assert!(
-                c.boolean
-                    .rows
-                    .iter()
-                    .any(|[a, b, z]| a.expression == b.expression
-                        && a.expression.bits() == 8
-                        && c.expression(z.expression).constant == [u64::from(byte)])
-            );
+            assert_opcode(&c, byte);
         }
     }
     for (id, count) in [(arithmetic::signextend::ID, 4), (arithmetic::clz::ID, 3)] {
@@ -299,6 +312,53 @@ fn stack_control_and_transient_storage() {
     faults(opcodes::tstore::ID);
     path(opcodes::tstore::ID, &[false, false, true], FAULT, (1, 1));
     path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
+}
+
+#[test]
+fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
+    let id = opcodes::copy::ID;
+    faults(id);
+    // Per-word gas failure follows the three pops, before any source access.
+    path(id, &[false, false, false], FAULT, (4, 4));
+    let ops = &[0x37, 0x3e, 0x5e];
+    for (byte, worker) in [(0x37, 271), (0x3e, 272), (0x5e, 270)] {
+        let mut route = choices(ops, byte);
+        route.insert(2, true); // per-word gas paid
+        let memory = byte == 0x5e;
+        let n = if memory { 4 } else { 5 }; // views read the frame bounds
+        if byte == 0x3e {
+            // Even an empty return slice must pass the source check first.
+            route.push(false);
+            let c = path(id, &route, FAULT, (n, n));
+            assert_opcode(&c, byte);
+            *route.last_mut().unwrap() = true;
+        }
+        route.push(false); // expansion failed
+        let c = path(id, &route, FAULT, (n, n));
+        assert_opcode(&c, byte);
+        *route.last_mut().unwrap() = true;
+        // MCOPY branches on nonempty and distinct. Views branch on empty.
+        route.push(!memory);
+        let c = path(id, &route, NEXT, (n, n));
+        assert_opcode(&c, byte);
+        *route.last_mut().unwrap() = memory;
+        let c = path(id, &route, NEXT, (n + 1, n + 1));
+        assert_opcode(&c, byte);
+        let request = &c.permutation[0].tuples[n - 1];
+        let reply = &c.permutation[1].tuples[n - 1];
+        assert_eq!(
+            c.expression(request[0].expression).constant,
+            [u64::from(Evm::CALL_TAG)]
+        );
+        assert_eq!(c.expression(request[1].expression).constant, [worker]);
+        let source = if memory { [26, 1] } else { [32, 32] };
+        let layout = [8, 64, 64, 64, 59, 26, 26, 26, source[0], source[1], 64, 40];
+        assert!(request.iter().map(|x| x.expression.bits()).eq(layout));
+        assert_eq!(request[6].expression, request[7].expression); // total == remaining
+        assert!(reply.iter().map(|x| x.expression.bits()).eq([8, 64, 40]));
+        assert_eq!(c.expression(reply[0].expression).constant, [2]);
+        assert_eq!(request[10].expression, reply[1].expression);
+    }
 }
 
 #[test]

@@ -299,9 +299,12 @@ work on calldata or a checked return slice. Use the raw form for 1–8160 bytes.
 
 ### Copying a runtime byte range
 
-Use [the copy helpers](src/bytes/copy.rs) with 256-bit stack operands. Charge
-the base fee once, then charge per word. The copy itself charges expansion
-once. Fault on any failure.
+The [shared copy handler](src/opcodes/mod.rs) accepts CALLDATACOPY (0x37),
+RETURNDATACOPY (0x3e) and MCOPY (0x5e). It checks the stack and pays three
+gas, then pops destination, source and length in that order. After charging
+three gas per started word, it binds the selected instruction byte. The
+[copy helper](src/bytes/copy.rs) checks the source and pays for expansion
+once. Any failure faults. Here is the MCOPY path in isolation.
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -480,17 +483,23 @@ The [opcode registry](src/opcodes/mod.rs) reserves the actual instruction bytes.
 Unassigned Osaka bytes and INVALID share one fault body. Valid instructions
 waiting for a backend or controller interface stay out of this registry.
 Compose it with a runner using IDs above 255. Assign unique IDs to the
-BitZ multiplier, EXP step and exit too, as in the [registry tests](tests/osaka.rs).
+BitZ multiplier, EXP step and exit and the [copy workers](#copying-a-runtime-byte-range),
+as in the [registry tests](tests/osaka.rs).
 
 ```rust
 use evm::opcodes::{OPCODES, arithmetic::{power, power_done}};
+use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, copy_done};
 use rcs::dsl::build::{component_registry, custom::mul256};
-component_registry!(HANDLERS: [...OPCODES, mul256 = 260, power = 261, power_done = 262]);
+component_registry!(HANDLERS: [
+    ...OPCODES, mul256 = 260, power = 261, power_done = 262,
+    mcopy_step = 270, calldata_step = 271, returndata_step = 272, copy_done = 274,
+]);
 ```
 
 Enable the `bitz` feature of `rcs` for programs proving these multiplications.
-Executing the complete EXP opcode with the controller requires scheduled
-WG1 support for returning helpers and branching.
+Executing EXP and the copy opcodes with the controller requires scheduled
+WG1 support for returning helpers and branching. The runner supplies the
+root transaction's calldata bounds and words.
 
 The three-gas binary group shares one underflow path and one gas failure
 path. Only a successful instruction needs to distinguish the operation.
@@ -504,7 +513,7 @@ Run the [path tests](tests/osaka.rs) and the separate direct WG1
 [word circuit tests](../../examples/evm_words/tests/words.rs) from the repository root.
 
 ```sh
-cargo test --locked --manifest-path component-libraries/evm/Cargo.toml --test osaka
+cargo test --locked --manifest-path component-libraries/evm/Cargo.toml --test osaka --test copies
 cargo xtask codegen evm_words
 cargo test --locked --release --manifest-path examples/evm_words/Cargo.toml --features proof
 ```

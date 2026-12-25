@@ -31,7 +31,8 @@ component_registry!(pub OPCODES: [
     arithmetic::clz = 0x1e,
     read = 0x30, read = 0x33..=0x34, read = 0x36, read = 0x3d,
     read = 0x58..=0x5a, read = 0x5f,
-    calldata_load = 0x35, pop = 0x50, mload = 0x51, store = 0x52..=0x53,
+    calldata_load = 0x35, copy = 0x37, copy = 0x3e, copy = 0x5e,
+    pop = 0x50, mload = 0x51, store = 0x52..=0x53,
     jumpdest = 0x5b, tload = 0x5c, tstore = 0x5d,
     dup = 0x80..=0x8f, swap = 0x90..=0x9f,
     finish = 0xf3, finish = 0xfd,
@@ -233,6 +234,28 @@ pub fn calldata_load(mut ctx: Context) -> Handoff {
     };
     let word = ctx.calldata().load_padded(offset);
     ctx.push(word);
+    ctx.next()
+}
+
+#[opcode]
+pub fn copy(mut ctx: Context) -> Handoff {
+    // All three instructions share the base fee and the per-word fee.
+    // The selected helper owns source bounds and memory expansion.
+    let Some([dst, src, len]) = operands(&mut ctx, 3) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    if !ctx.try_charge_words(len, 3) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let ok = match instruction(&mut ctx, &[0x37, 0x3e, 0x5e]) {
+        0x37 => ctx.calldata().try_copy_to_memory(dst, src, len),
+        0x3e => ctx.returndata().try_copy_to_memory(dst, src, len),
+        0x5e => ctx.try_mcopy(dst, src, len),
+        _ => unreachable!(),
+    };
+    if !ok {
+        return ctx.exit(Outcome::Fault);
+    }
     ctx.next()
 }
 
