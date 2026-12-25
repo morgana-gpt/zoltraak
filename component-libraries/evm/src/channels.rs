@@ -21,6 +21,7 @@ pub(crate) enum Channel {
     Release,           // transaction, next committed write, settlement step
     Copy,              // time, parent depth, births, source, destination, remaining bytes
     Executable,        // image, slot, time, digest or word, byte length or JUMPDEST mask
+    IndexedLeaf,       // block trie, RLP key index, path start, child reference, byte length
 }
 
 impl Channel {

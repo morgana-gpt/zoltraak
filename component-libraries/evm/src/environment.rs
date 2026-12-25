@@ -128,6 +128,17 @@ impl BlockEnvironment {
             close_history(b, domain, owner, index);
         }
     }
+
+    pub(crate) fn ancestor(b: &mut Builder<impl Config>, offset: Wire, hash: Option<Wire>) {
+        let owner = zero(b, 160);
+        let index = vector(b, offset);
+        if let Some(hash) = hash {
+            publish(b, owner, index, hash);
+        } else {
+            let table = domain(b);
+            close_history(b, table, owner, index);
+        }
+    }
 }
 
 fn tx_owner(b: &mut Builder<impl Config>, tx: Wire) -> Wire {
@@ -168,23 +179,36 @@ impl TxEnvironment {
     }
 }
 
+// Immutable runner words use scalar keys below the first environmental
+// opcode. They share the normal slot history and transaction owner.
+pub(crate) fn publish_aux(b: &mut Builder<impl Config>, tx: Wire, index: u8, word: Wire) {
+    assert!(index < 0x30);
+    let owner = tx_owner(b, tx);
+    let key = scalar(b, index);
+    publish(b, owner, key, word);
+}
+
 impl<C: Config> Context<'_, '_, C> {
-    // Metadata for the outer transaction is immutable during execution.
-    // Its scalar keys are disjoint from the environment opcodes and blobs.
     pub(crate) fn publish_meta(&mut self, word: Wire) {
-        let owner = tx_owner(self.b, self.hot.transaction());
-        let key = scalar(self.b, 0);
-        publish(self.b, owner, key, word);
+        publish_aux(self.b, self.hot.transaction(), 0, word);
     }
 
     pub(crate) fn read_meta(&mut self) -> Wire {
-        let key = scalar(self.b, 0);
+        self.read_aux(0)
+    }
+    pub(crate) fn read_aux(&mut self, index: u8) -> Wire {
+        assert!(index < 0x30);
+        let key = scalar(self.b, index);
         self.env_word(self.hot.transaction(), key)
     }
 
     pub(crate) fn close_meta(&mut self) -> Wire {
+        self.close_aux(0)
+    }
+    pub(crate) fn close_aux(&mut self, index: u8) -> Wire {
+        assert!(index < 0x30);
         let owner = tx_owner(self.b, self.hot.transaction());
-        let key = scalar(self.b, 0);
+        let key = scalar(self.b, index);
         let table = domain(self.b);
         close_history(self.b, table, owner, key)
     }

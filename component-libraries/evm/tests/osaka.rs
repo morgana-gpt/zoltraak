@@ -761,11 +761,9 @@ fn logs_share_static_stack_and_expansion_guards() {
     for op in ops {
         let mut path = choices(&ops, op);
         path.insert(2, true);
-        for (tail, target) in [
-            (&[true][..], FAULT),
-            (&[false, true], NEXT),
-            (&[false, false], NEXT),
-        ] {
+        // Empty and nonempty payloads share the opcode path. The log
+        // worker decides how many data words to read.
+        for (tail, target) in [(&[true][..], FAULT), (&[false][..], NEXT)] {
             let c = transfer(id, &[&path[..], tail].concat(), Some(target));
             assert_opcode(&c, op);
         }

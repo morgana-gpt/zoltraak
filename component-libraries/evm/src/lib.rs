@@ -7,6 +7,7 @@ extern crate self as evm;
 
 pub mod account;
 mod backend;
+pub mod block;
 mod boundary;
 pub mod bytes;
 mod calls;

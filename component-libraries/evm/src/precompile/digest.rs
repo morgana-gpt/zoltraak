@@ -51,7 +51,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, sha: bool) {
     ctx.finish_words([raw]);
 }
 
-fn sha_bytes(b: &mut Builder<impl Config>, digest: Wire) -> Wire {
+pub(crate) fn sha_bytes(b: &mut Builder<impl Config>, digest: Wire) -> Wire {
     let words = unpack::<8>(b, digest).map(|x| b.apply(swap32, x));
     join_words(b, &words)
 }
@@ -74,7 +74,7 @@ pub(super) fn versioned_hash<C: OpcodeRunner>(ctx: &mut Context<C>, commitment: 
 // Block n/64 gets the delimiter, block (n+8)/64 gets the length. The
 // blocks differ precisely when the last fragment contains 56..63 bytes.
 #[scoped]
-fn pad(b: &mut Builder, data: Wire, sha: Wire, len: Wire, index: Wire) -> (Wire, Wire) {
+pub(crate) fn pad(b: &mut Builder, data: Wire, sha: Wire, len: Wire, index: Wire) -> (Wire, Wire) {
     let n = b.apply(zero_ext_high, (len, 27));
     let (lane, delim) = b.apply(split, (n, 6));
     let eight = b.constant(27, &[8]);

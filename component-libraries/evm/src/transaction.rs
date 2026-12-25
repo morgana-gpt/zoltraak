@@ -17,6 +17,7 @@ pub mod buffer;
 pub mod engine;
 pub mod envelope;
 pub mod intrinsic;
+pub mod receipt;
 pub mod rlp;
 pub use admission::{Admission, Available};
 pub use buffer::Buffer;

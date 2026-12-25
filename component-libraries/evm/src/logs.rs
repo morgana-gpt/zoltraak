@@ -87,17 +87,21 @@ impl<C: CallConvention> Context<'_, '_, C> {
             let slot = field(self.b, 1 + i as u64);
             self.write_log(entry, slot, width(topic, 256));
         }
-        let empty = is_zero(self.b, length);
-        if !self.b.branch(empty) {
-            let first = field(self.b, DATA);
-            self.call_clocked(id!(data_step), &[a, b, c, start, length, entry, first], []);
-        }
+        // A zero-length log is still an entry. Check its data length in
+        // the worker so several emissions do not duplicate all subsequent
+        // operations for every combination of empty and nonempty fields.
+        let first = field(self.b, DATA);
+        self.call_clocked(id!(data_step), &[a, b, c, start, length, entry, first], []);
     }
 }
 
 #[component(wtns_inputs = [64,64,59,26,26,32,32,64,40])]
 pub fn data_step(b: &mut Builder) {
     let [a, c, d, start, left, entry, slot] = std::array::from_fn(|i| b.wtns_input(i));
+    let empty = is_zero(b, left);
+    if b.branch(empty) {
+        return Clocked::receive(b).reply([]);
+    }
     let (n, rest) = take_word(b, left);
     let mut call = Clocked::receive(b);
     let hot = [a, c, d];
