@@ -1,11 +1,19 @@
 #![doc = include_str!("../README.md")]
+// Rustdoc evaluates the blanket WordStorage impl from rcs on this nightly.
+#![cfg_attr(doc, feature(gca_const_items, gca_min_const_items))]
+#![cfg_attr(doc, allow(incomplete_features))]
+
+extern crate self as evm;
 
 mod backend;
 mod boundary;
+pub mod bytes;
 mod channels;
+mod code;
 mod frames;
 mod hot;
 mod memory;
+mod opcode;
 mod storage;
 
 // Generated code invokes the advice adapters by their module paths.
@@ -15,9 +23,13 @@ pub mod workers;
 
 pub use backend::{Address, Coordinator, EvmState, Word};
 pub use boundary::{Boundary, Catalog};
+pub use bytes::{ByteView, DataKind, MemoryRange, ReturnData};
+pub use code::{CodeLoader, CodeReader};
 pub use frames::{FrameInfo, Frames, Outcome};
 pub use hot::{Context, HOT_WIDTHS, Hot};
-pub use memory::{Ram, Rom, Stack};
+pub use memory::{Ram, Rom, Stack, WriteOnceRom};
+pub use opcode::{Handoff, OpcodeRunner};
+pub use rcs::dsl::build::opcode;
 pub use storage::{Kv, Slot, Table};
 pub use workers::RESOURCES;
 
@@ -37,12 +49,29 @@ impl Config for Evm {
     const COMPONENT_ID_BITS: usize = 64;
     const FIELD_BITS: usize = 128;
 }
-impl CallConvention for Evm {
-    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[Wire]) -> Wire {
+impl Evm {
+    /// Reuse the EVM dispatch convention with an application-owned configuration.
+    pub fn accept<C: Config>(b: &mut Builder<C>, ids: ComponentIds<'_>, args: &[Wire]) -> Wire {
         if let Some(id) = ids.single() {
-            return b.constant(Self::COMPONENT_ID_BITS, &[id as u64]);
+            return b.constant(C::COMPONENT_ID_BITS, &[id as u64]);
         }
         hot::accept_opcode(b, ids, args)
+    }
+
+    pub fn call_tuple(
+        b: &mut Builder<impl Config>,
+        target: Wire,
+        args: &[Wire],
+        results: &[Wire],
+    ) -> Vec<Wire> {
+        let tag = channels::Channel::Call.tag(b);
+        [&[tag, target][..], args, results].concat()
+    }
+}
+
+impl CallConvention for Evm {
+    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[Wire]) -> Wire {
+        Evm::accept(b, ids, args)
     }
 
     fn call_tuple(
@@ -51,8 +80,7 @@ impl CallConvention for Evm {
         args: &[Wire],
         results: &[Wire],
     ) -> Vec<Wire> {
-        let tag = channels::Channel::Call.tag(b);
-        [&[tag, target][..], args, results].concat()
+        Evm::call_tuple(b, target, args, results)
     }
 }
 

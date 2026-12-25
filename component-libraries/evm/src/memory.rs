@@ -18,6 +18,18 @@ pub trait Ram<C: Config> {
     fn update_word(&mut self, index: Wire, f: impl FnOnce(&mut Builder<C>, Wire) -> Wire) -> Wire;
 }
 
+/// One table of immutable cells. Each table fixes its key and value widths.
+/// A read must follow the unique write to that key in execution order.
+/// Duplicate writes (even identical ones) and reads of absent cells are invalid.
+/// These rules must hold across components, including after a frame reverts.
+/// The implementation owns any history bookkeeping and finalization.
+pub trait WriteOnceRom {
+    fn write_once(&mut self, key: Wire, value: Wire);
+    fn read(&mut self, key: Wire) -> Wire;
+}
+
+/// Raw 256-bit words published by [`crate::Catalog`]. Both operations require
+/// a published word index. See [`crate::CodeReader`] for byte offsets and STOP.
 pub trait Rom {
     fn lookup(&mut self, code: Wire, index: Wire) -> Wire;
     fn fetch(&mut self, index: Wire) -> Wire;
@@ -160,7 +172,7 @@ impl<C: Config> Stack for Context<'_, '_, C> {
 // For w < 2^21, 3w + floor(w²/512) fits 34 bits, even for quotes
 // exceeding the entire gas budget. Never truncate before checking the fee.
 #[scoped]
-fn memory_cost(b: &mut Builder, words: Wire) -> Wire {
+pub(crate) fn memory_cost(b: &mut Builder, words: Wire) -> Wire {
     let square = mul(b, words, words);
     let (_, quadratic) = b.apply(split, (square, 9));
     let quadratic = b.apply(zero_ext_high, (quadratic, 34));
