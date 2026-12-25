@@ -14,6 +14,7 @@ before picking an instruction. Start with the [worked ADD example](OPCODES.md#fi
 Use [the handoff checklist](OPCODES.md#handoff-checklist) before submitting an opcode.
 See [code publication and fetch](CONTROLLER.md#code-loading-and-dispatch) and the
 [Keccak fixtures](../../examples/evm_code/tests/code.rs).
+For the next assignment, follow the [CALL, CREATE and precompile dispatch handoff](CALL_HANDOFF.md).
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};

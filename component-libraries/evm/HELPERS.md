@@ -29,7 +29,8 @@ exit and byte bounds. Executing branching bodies still needs DAG lowering.
 | Ready | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
 | Needs state | SLOAD, SSTORE, BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account and storage contracts](#accounts-and-storage). EXTCODECOPY can copy from an authenticated ROM view. |
-| Needs state and controller | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2, SELFDESTRUCT | [Entry effects and rollback](#calls-and-creation). The return protocol already exists. |
+| Ready to implement with shared helpers | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [CALL and CREATE handoff](CALL_HANDOFF.md). Include entry effects, precompile routing and deposit. |
+| Needs state and controller | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | Ready | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
 | Needs controller | LOG0–LOG4 | [Consume an exact paid range](#hashing-and-logs). Logs also need a transaction output. |
 
@@ -95,9 +96,9 @@ fetches at the supplied PC, updates the instruction and dispatches once.
 
 ## Accounts and storage
 
-**State and controller, proposed.** Use one account layout for every opcode.
-[`Kv`](src/storage.rs#L43) provides current values and journaled writes.
-It does not assign meanings to account slots or calculate access costs.
+The [state walker](../../docs/review/evm-state.md) binds account indices
+0–3 to presence, nonce, balance and stored code hash. [`Kv`](src/storage.rs)
+provides current values and journaled writes. The helpers below are proposed.
 
 - `ctx.account(address)` exposes existence, balance, nonce, stored code hash
   and image. Distinguish [absent or empty accounts](https://eips.ethereum.org/EIPS/eip-1052)
@@ -126,30 +127,10 @@ It does not assign meanings to account slots or calculate access costs.
 
 ## Calls and creation
 
-**Controller and state.** The [continuation](src/calls.rs#L144) saves the PC,
-switches frames and handles the return. The following entry operations still
-need shared contracts. Keep the existing return path.
-
-1. **Proposed `quote_call`.** Handle the full requested gas, costs, memory,
-   [forwarding cap](https://eips.ethereum.org/EIPS/eip-150) and stipend.
-   Return the caller debit and child gas separately. [Suspension](src/frames.rs#L170)
-   currently uses one amount for both. Define who charges each part and test
-   no-child cases against the [gas rules](https://raw.githubusercontent.com/ethereum/execution-specs/master/src/ethereum/forks/osaka/vm/gas.py).
-2. **Proposed `invoke_call` and `invoke_create`.** Accept a checked call kind,
-   accounts, gas quote and paid ranges or init image. Place value transfer
-   after the [child checkpoint](src/frames.rs#L171) and before its first
-   instruction. `FrameInfo.value` describes CALLVALUE. It moves no funds.
-   A transfer written before `ctx.call` survives the [child rewind](src/storage.rs#L90).
-   On a reverting CALL, restore both balances and keep the caller's earlier
-   writes. See [message execution](https://raw.githubusercontent.com/ethereum/execution-specs/master/src/ethereum/forks/osaka/vm/interpreter.py).
-3. Prove call-depth and balance failures, static restrictions, empty-code
-   success and precompile routing. [`call_without_child`](src/calls.rs#L62)
-   clears returndata and pushes a flag. It assumes the path and its effects
-   have already been justified. A precompile can produce bytes.
-4. For creation, authenticate init code, address derivation, nonce ordering
-   and collision checks. The creator nonce can survive a failed child while
-   the endowment rolls back. Test both independently. The runner owns code
-   deposit. See [creation and call paths](https://raw.githubusercontent.com/ethereum/execution-specs/master/src/ethereum/forks/osaka/vm/instructions/system.py).
+The [CALL and CREATE assignment](CALL_HANDOFF.md) covers gas, entry effects,
+precompile selection and deposit. Reuse the [continuation](src/calls.rs)
+and [sealed images](CONTROLLER.md#code-loading-and-dispatch). The runner
+supplies the [mapping to precompile handlers](CALL_HANDOFF.md#precompile-dispatch-contract).
 
 Route direct precompiles by full address. Include [BLS12-381](https://eips.ethereum.org/EIPS/eip-2537)
 and [P256VERIFY](https://eips.ethereum.org/EIPS/eip-7951) at `0x100`, which
