@@ -46,9 +46,7 @@ impl Catalog {
             equal(b, image, one);
             equal(b, index, first);
         }
-        hints::publish::apply(b, [image, index, word]);
-        let start = zero(b, 64);
-        Channel::Code.send(b, &[image, index, start, word]);
+        publish_word(b, image, index, word);
     }
 
     /// Open original storage, account fields and then fresh storage, sorted
@@ -63,6 +61,13 @@ impl Catalog {
         let start = zero(b, 64);
         Channel::Slot.send(b, &[domain, key.account, key.index, start, initial]);
     }
+}
+
+/// The caller authenticates the sequence of image and word indices.
+pub(crate) fn publish_word(b: &mut Builder<impl Config>, image: Wire, index: Wire, word: Wire) {
+    hints::publish::apply(b, [image, index, word]);
+    let start = zero(b, 64);
+    Channel::Code.send(b, &[image, index, start, word]);
 }
 
 /// Closing can be done by a different component after all transactions.

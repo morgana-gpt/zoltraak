@@ -24,6 +24,7 @@ pub mod precompile;
 pub use precompile::Precompile;
 pub mod opcodes;
 mod storage;
+pub mod transaction;
 pub mod trie;
 
 // Generated code invokes the advice adapters by their module paths.

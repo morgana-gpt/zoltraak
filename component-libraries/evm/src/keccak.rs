@@ -22,7 +22,7 @@ pub(crate) fn take_word(b: &mut Builder<impl Config>, left: Wire) -> (Wire, Wire
     (b.apply(split, (n, 6)).0, rest)
 }
 
-fn mask(b: &mut Builder<impl Config>, n: Wire) -> Wire {
+pub(crate) fn mask(b: &mut Builder<impl Config>, n: Wire) -> Wire {
     let full = b.constant(6, &[32]);
     at_most(b, width(n, 6), full);
     let inclusive = through(b, n);

@@ -9,6 +9,7 @@ pub mod proof;
 mod rlp;
 pub use proof::{Account, Proof};
 pub use rlp::creation_address;
+pub(crate) use rlp::index_chunk;
 use rlp::*;
 
 component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward]);

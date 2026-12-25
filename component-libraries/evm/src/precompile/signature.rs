@@ -153,6 +153,14 @@ fn lift(b: &mut Builder<impl CallConvention>, curve: Curve, x: Wire, parity: Wir
     (b.and(ok, matches), y)
 }
 
+/// EIP-2 and EIP-7702. Signer recovery separately excludes s = 0.
+pub fn low_s(b:&mut Builder<impl Config>,s:Wire)->Wire{
+    let order=b.constant(256,&SECP.order);
+    let half=b.apply(shift_down,(order,1));
+    let high=below(b,half,s);
+    b.apply(not,high)
+}
+
 /// Common signer recovery for transactions, authorization lists and the
 /// ECRECOVER precompile. The caller applies any low-s policy separately.
 /// The result is a success bit and 160-bit address, zero on failure.

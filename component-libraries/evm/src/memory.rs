@@ -212,15 +212,18 @@ impl<C: Config> Ram<C> for Context<'_, '_, C> {
     }
 }
 
+pub(crate) fn lookup_at(b: &mut Builder<impl Config>, code: Wire, index: Wire, time: Wire) -> Wire {
+    let [prev, word] = hints::code_word::apply(b, [code, index, time]).map(|v| b.to_wtns(v));
+    before(b, prev, time);
+    Channel::Code.receive(b, &[code, index, prev, word]);
+    Channel::Code.send(b, &[code, index, time, word]);
+    word
+}
+
 impl<C: Config> Rom for Context<'_, '_, C> {
     fn lookup(&mut self, code: Wire, index: Wire) -> Wire {
         let time = self.tick().full(self.b);
-        let b = &mut *self.b;
-        let [prev, word] = hints::code_word::apply(b, [code, index, time]).map(|v| b.to_wtns(v));
-        before(b, prev, time);
-        Channel::Code.receive(b, &[code, index, prev, word]);
-        Channel::Code.send(b, &[code, index, time, word]);
-        word
+        lookup_at(self.b, code, index, time)
     }
 
     fn fetch(&mut self, index: Wire) -> Wire {

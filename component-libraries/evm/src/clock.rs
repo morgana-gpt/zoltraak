@@ -5,7 +5,7 @@ use rcs::dsl::build::{Builder, CallConvention, Config, Val, primitives::split};
 
 /// A borrow of the only live transaction clock. Only the issuer can resume it.
 pub struct ClockRef<'a, 'cfg, C: Config> {
-    b: &'a mut Builder<'cfg, C>,
+    pub(crate) b: &'a mut Builder<'cfg, C>,
     now: &'a mut Timestamp,
 }
 
