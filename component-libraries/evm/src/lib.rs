@@ -5,6 +5,7 @@
 
 extern crate self as evm;
 
+pub mod account;
 mod backend;
 mod boundary;
 pub mod bytes;
@@ -17,6 +18,8 @@ mod hot;
 pub mod keccak;
 mod memory;
 mod opcode;
+mod precompile;
+pub use precompile::Precompile;
 pub mod opcodes;
 mod storage;
 pub mod trie;
@@ -30,6 +33,7 @@ pub use backend::{Address, Coordinator, EvmState, Word};
 pub use boundary::{Boundary, Catalog};
 pub use bytes::copy::COPIES;
 pub use bytes::{ByteView, DataKind, MemoryRange, ReturnData};
+pub use calls::Forwarded;
 pub use clock::{Clock, Clocked, TailOnly};
 pub use code::{CodeLoader, CodeReader};
 pub use frames::{FrameInfo, Frames, Outcome};

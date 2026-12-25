@@ -40,7 +40,7 @@ pub(crate) struct Key {
     pub slot: Word,
 }
 impl Key {
-    pub fn new(domain: U<25>, account: Address, slot: U<256>) -> Self {
+    pub fn new(domain: U<26>, account: Address, slot: U<256>) -> Self {
         Self {
             domain: domain.words()[0] as u32,
             account: account.words(),
@@ -48,14 +48,22 @@ impl Key {
         }
     }
     pub fn transient(self) -> bool {
-        self.domain != 0 && self.domain < 1 << 24
+        self.domain & 0xff_ffff != 0
     }
 
     // Little-endian sort key, including a high bit for a nonempty cursor.
-    pub fn cursor(self) -> U<417> {
+    pub fn cursor(self) -> U<419> {
         let [a, b, c] = self.account;
         let [d, e, f, g] = self.slot;
-        U::from_words([d, e, f, g, a, b, c | 1 << 32])
+        U::from_words([
+            d,
+            e,
+            f,
+            g,
+            a,
+            b,
+            c | ((4 | u64::from(self.domain >> 24)) << 32),
+        ])
     }
 }
 
@@ -164,7 +172,7 @@ impl Coordinator {
     #[inline]
     pub(crate) fn slot(&mut self, key: Key) -> &mut Cell {
         if key.transient() {
-            assert_eq!(key.domain, self.tx);
+            assert_eq!(key.domain & 0xff_ffff, self.tx);
             self.slots.entry(key).or_insert_with(|| {
                 self.transient.push(key);
                 Cell::default()

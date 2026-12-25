@@ -53,7 +53,7 @@ pub enum Proof {
     },
 }
 
-fn domain(table: Table) -> U<25> {
+fn domain(table: Table) -> U<26> {
     U::from_words([if table == Table::Account { 1 << 24 } else { 0 }])
 }
 

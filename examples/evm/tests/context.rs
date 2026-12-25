@@ -49,7 +49,16 @@ fn slot(image: &[u64], start: usize, bits: usize) -> Vec<u64> {
 
 fn valid(built: &BuiltProgram, result: &writer::Witness, inputs: [u64; 3]) -> bool {
     let public = statement(result, inputs);
-    let mut sides = [public.left, public.right];
+    balanced(built, result, public.left, public.right)
+}
+
+fn balanced(
+    built: &BuiltProgram,
+    result: &writer::Witness,
+    left: Vec<Vec<u64>>,
+    right: Vec<Vec<u64>>,
+) -> bool {
+    let mut sides = [left, right];
     for (id, range) in result.components.iter().enumerate() {
         let component = &built.components[id];
         for i in 0..range.count {
@@ -184,7 +193,7 @@ fn shared_continuation_accepts_exactly_its_ids_and_receipts_preserve_them() {
     let built = build();
     let (mut records, []) = witness::generate();
     let index = component_index(witness::id!(program::resume));
-    assert_eq!(built.components.len(), 9);
+    assert_eq!(built.components.len(), program::COMPONENTS.len());
     assert_eq!(built.component_ids(index).primary(), 8);
     assert_ne!(index, 8);
     let pos = records.iter().position(|r| r.component == index).unwrap();
@@ -360,5 +369,21 @@ fn undo_cannot_cross_the_mark_or_restore_an_old_timestamp() {
         let row = &result.images.witness[range.base.witness..][..range.stride.witness];
         assert!(!built.components[id].satisfies(row));
         records[pos].inputs_mut()[field] = undo[field];
+    }
+}
+
+#[test]
+fn journaled_message_and_short_output_window() {
+    let p = build();
+    let id = witness::id!(program::message);
+    for request in [0, 1, 50_000, u64::MAX] {
+        let (records, _) = witness::wg1_at::<0>(&mut Coordinator::default(), id, &[request]);
+        let result = write(&records, 2);
+        let tuple = vec![
+            (id as u64) << 8 | Evm::CALL_TAG as u64,
+            request << 8,
+            request >> 56,
+        ];
+        assert!(balanced(&p, &result, vec![tuple], vec![]));
     }
 }

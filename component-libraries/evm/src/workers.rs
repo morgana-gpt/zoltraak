@@ -16,7 +16,7 @@ use rcs::dsl::build::{
 
 component_registry!(pub RESOURCES: [restore_slot, release_slot, close_scratch, close_transient, copy_chunk]);
 
-#[component(unconstr_inputs = [64,40,40,40,25,160,256,256,64,256])]
+#[component(unconstr_inputs = [64,40,40,40,26,160,256,256,64,256])]
 pub fn restore_slot<C: Config>(b: &mut Builder<C>) {
     let [
         time,
@@ -45,7 +45,7 @@ pub fn restore_slot<C: Config>(b: &mut Builder<C>) {
     Channel::Rewind.send(b, &[tx, mark, after, next]);
 }
 
-#[component(unconstr_inputs = [64,40,25,160,256,256])]
+#[component(unconstr_inputs = [64,40,26,160,256,256])]
 pub fn release_slot<C: Config>(b: &mut Builder<C>) {
     let [time, next, domain, account, slot, old] =
         std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
@@ -76,14 +76,14 @@ pub fn close_scratch<C: Config>(b: &mut Builder<C>) {
     Channel::ScratchBoundary.send(b, &[end, cursor]);
 }
 
-#[component(unconstr_inputs = [64,417,160,256,64,256])]
+#[component(unconstr_inputs = [64,419,160,256,64,256,2])]
 pub fn close_transient<C: Config>(b: &mut Builder<C>) {
-    let [end, previous, account, slot, last, value] =
+    let [end, previous, account, slot, last, value, kind] =
         std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let (_, tx) = b.apply(split, (end, 40));
-    let domain = b.apply(zero_ext_high, (tx, 25));
+    let domain = b.apply(join, (tx, kind));
     let one = b.constant(1, &[1]);
-    let cursor = join_words(b, &[slot, account, one]);
+    let cursor = join_words(b, &[slot, account, kind, one]);
     before(b, previous, cursor);
     at_most(b, last, end);
     let start = zero(b, 64);

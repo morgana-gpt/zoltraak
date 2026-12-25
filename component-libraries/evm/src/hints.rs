@@ -67,7 +67,7 @@ pub fn code_word<S: EvmState>(s: &mut S, code: u32, index: u32, time: u64) -> (u
 #[advice(ordered)]
 pub fn read_slot<S: EvmState>(
     s: &mut S,
-    domain: U<25>,
+    domain: U<26>,
     account: Address,
     slot: U<256>,
     time: u64,
@@ -80,7 +80,7 @@ pub fn read_slot<S: EvmState>(
 #[advice(ordered)]
 pub fn write_slot<S: EvmState>(
     s: &mut S,
-    domain: U<25>,
+    domain: U<26>,
     account: Address,
     slot: U<256>,
     time: u64,
@@ -357,7 +357,7 @@ pub fn close_code<S: EvmState>(s: &mut S, image: u32, index: u32) -> (u64, U<256
 #[advice(ordered)]
 pub fn open_slot<S: EvmState>(
     s: &mut S,
-    domain: U<25>,
+    domain: U<26>,
     account: Address,
     slot: U<256>,
     value: U<256>,
@@ -382,7 +382,7 @@ pub fn open_slot<S: EvmState>(
 #[advice(ordered)]
 pub fn close_slot<S: EvmState>(
     s: &mut S,
-    domain: U<25>,
+    domain: U<26>,
     account: Address,
     slot: U<256>,
 ) -> (u64, U<256>) {
@@ -396,7 +396,7 @@ pub fn close_local<S: EvmState + SpawnExt<64>>(
     end: u64,
     scratch: U<64>,
     transient: U<64>,
-) -> (U<33>, U<417>) {
+) -> (U<33>, U<419>) {
     let mut levels = std::mem::take(&mut s.evm().levels);
     let mut previous = 0;
     for (depth, level) in levels.iter_mut().enumerate() {
@@ -423,10 +423,10 @@ pub fn close_local<S: EvmState + SpawnExt<64>>(
         words.reverse();
         words
     });
-    let mut cursor = U::<417>::from_words([0; 7]);
+    let mut cursor = U::<419>::from_words([0; 7]);
     for key in keys.drain(..) {
         let cell = s.evm().slots.remove(&key).unwrap();
-        issue::<20>(
+        issue::<21>(
             s,
             transient,
             &[
@@ -436,6 +436,7 @@ pub fn close_local<S: EvmState + SpawnExt<64>>(
                 &key.slot,
                 &[cell.time],
                 &cell.word,
+                &[(key.domain >> 24).into()],
             ],
         );
         cursor = key.cursor();

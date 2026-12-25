@@ -144,3 +144,54 @@ pub fn expansion(
     let ok = is_zero(b, errors);
     (offset, words, b.apply(split, (remaining, 32)).0, ok)
 }
+
+/// EIP-2929 charges the destination and, independently, a delegation target.
+pub fn access(b: &mut Builder<impl Config>, warm: Wire) -> Wire {
+    let hit = b.constant(32, &[100]);
+    let miss = b.constant(32, &[2600]);
+    select(b, warm, hit, miss)
+}
+
+/// Only CALL can create a dead account. CALLCODE still pays for value.
+pub fn value_cost(b: &mut Builder<impl Config>, value: Wire, dead: Wire) -> Wire {
+    let fee = b.constant(32, &[9000]);
+    let create = b.constant(32, &[34000]);
+    let cost = select(b, dead, create, fee);
+    let free = zero(b, 32);
+    select(b, value, cost, free)
+}
+
+pub fn cap(b: &mut Builder<impl Config>, gas: Wire) -> Wire {
+    let reserve = b.apply(rcs::dsl::build::primitives::shift_down, (width(gas, 32), 6));
+    checked_sub(b, gas, reserve)
+}
+
+/// Compare at stack width before narrowing the capped debit. Stipend
+/// belongs only to the child grant, including on an early failed attempt.
+pub fn forward(
+    b: &mut Builder<impl Config>,
+    gas: Wire,
+    requested: Wire,
+    value: Wire,
+) -> crate::Forwarded {
+    let limit = cap(b, gas);
+    let wide = b.apply(zero_ext_high, (limit, 256));
+    let (_, small) = overflowing_sub(b, width(requested, 256), wide);
+    let low = b.apply(split, (requested, 32)).0;
+    let debit = select(b, small, low, limit);
+    let stipend = b.constant(32, &[2300]);
+    let none = zero(b, 32);
+    let extra = select(b, value, stipend, none);
+    let grant = checked_add(b, debit, extra);
+    crate::Forwarded { debit, grant }
+}
+
+/// The root is depth zero. At depth 1023 the next birth would overflow.
+pub fn can_enter(b: &mut Builder<impl Config>, depth: Wire, balance: Wire, value: Wire) -> Wire {
+    let one = b.constant(10, &[1]);
+    let (_, full) = overflowing_add(b, width(depth, 10), one);
+    let (_, short) = overflowing_sub(b, width(balance, 256), width(value, 256));
+    let room = b.apply(not, full);
+    let enough = b.apply(not, short);
+    b.and(room, enough)
+}

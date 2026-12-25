@@ -339,7 +339,7 @@ fn check_continuations(ctx: &mut Context<Evm>, f: &Fixture) {
 // Synthetic IDs exercise a shared continuation without implementing opcodes.
 // The caller uses 63, while id!(resume) denotes the primary ID 8.
 component_registry!(pub COMPONENTS: [
-    root = 256, echo = 257, keccak = 258,
+    root = 256, echo = 257, keccak = 258, message = 259,
     resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
 ]);
 
@@ -363,4 +363,118 @@ impl Program for Target {
     fn inputs() -> Self::Inputs {
         Self::with_catalog(PUBLIC_INPUTS)
     }
+}
+
+/// Isolated scheduled resource test. Account slots here are a fixed
+/// catalogue. The block fixtures use the authenticated trie instead.
+#[component(wtns_inputs=[64])]
+pub fn message(b: &mut Builder<Evm>) {
+    use evm::opcodes::gas;
+    let src = b.constant(160, &[32, 0, 0]);
+    let dst = b.constant(160, &[64, 0, 0]);
+    let touched = b.constant(160, &[0x100, 0, 0]);
+    let value = word(b, 7);
+    let mut catalog = Catalog::default();
+    let mut endpoints = Vec::new();
+    for (addr, balance) in [(src, 19), (dst, 2)] {
+        for (i, n) in [1, 0, balance, 42].into_iter().enumerate() {
+            let key = Table::Account.at(addr, word(b, i as u64));
+            let v = word(b, n);
+            catalog.open(b, key, v);
+            endpoints.push((key, v));
+        }
+    }
+    let parent = FrameInfo {
+        account: src,
+        caller: src,
+        value: word(b, 0),
+        read_only: b.constant(1, &[0]),
+    };
+    let info = FrameInfo {
+        account: dst,
+        caller: src,
+        value,
+        read_only: parent.read_only,
+    };
+    let code = b.constant(32, &[1]);
+    let tx = b.constant(24, &[1]);
+    let budget = b.constant(32, &[100_000]);
+    let mut ctx = Context::begin(b, tx, code, budget, parent);
+    let extent = ctx.b.constant(21, &[2]);
+    ctx.grow_memory(extent);
+    let zero = ctx.b.constant(21, &[0]);
+    let one = ctx.b.constant(21, &[1]);
+    let guards = ctx.b.constant(256, &[0xaaaa_aaaa_aaaa_aaaa; 4]);
+    ctx.store(zero, guards);
+    ctx.store(one, guards);
+    let public = ctx.b.wtns_input(0);
+    let requested = ctx.b.apply(zero_ext_high, (public, 256));
+    let paying = ctx.b.constant(1, &[1]);
+    for (i, outcome) in [Outcome::Revert, Outcome::Success].into_iter().enumerate() {
+        let warm = ctx.touch_account(dst);
+        expect(ctx.b, warm, i as u64);
+        let access = gas::access(ctx.b, warm);
+        ctx.charge(access);
+        let account = ctx.account(dst);
+        let dead = account.dead(ctx.b);
+        let fee = gas::value_cost(ctx.b, paying, dead);
+        ctx.charge(fee);
+        let gas = gas::forward(ctx.b, ctx.hot().gas(), requested, paying);
+        let input = range(&mut ctx, 1, 31);
+        let output = range(&mut ctx, 31, 2);
+        ctx.enter_call(code, gas, info, input, output);
+        ctx.transfer_call_value(src, account, value);
+        let balance = ctx.account(src).balance;
+        expect(ctx.b, balance, 12);
+        let warm = ctx.touch_account(touched);
+        expect(ctx.b, warm, 0);
+        let consumed = ctx.b.constant(32, &[100]);
+        ctx.charge(consumed);
+        ctx.grow_memory(extent);
+        let data = ctx.b.constant(256, &[0x1111_1111_1111_1111; 4]);
+        ctx.store(zero, data);
+        ctx.store(one, data);
+        let bytes = range(&mut ctx, 1, 35);
+        ctx.leave_call(outcome, Some(bytes));
+        status(&mut ctx, i as u64);
+        bounds(&mut ctx, DataKind::Returndata, 1, 35);
+        let after = ctx.account(dst);
+        expect(ctx.b, after.balance, if i == 0 { 2 } else { 9 });
+        let suffix = ctx.load(one);
+        let expected = ctx.b.constant(
+            256,
+            &[
+                0xaaaa_aaaa_aaaa_aa11,
+                0xaaaa_aaaa_aaaa_aaaa,
+                0xaaaa_aaaa_aaaa_aaaa,
+                0xaaaa_aaaa_aaaa_aaaa,
+            ],
+        );
+        ctx.b.assert_and(suffix, suffix, expected);
+    }
+    // A handler output buffer has no additional EVM expansion charge.
+    let input = range(&mut ctx, 0, 0);
+    let output = range(&mut ctx, 0, 0);
+    let marker = ctx.b.constant(32, &[0]);
+    let gas = ctx.b.constant(32, &[1]);
+    ctx.enter_call(marker, gas, info, input, output);
+    let n = ctx.b.constant(26, &[33]);
+    let buffer = ctx.precompile_output(n);
+    ctx.store(zero, guards);
+    ctx.store(one, guards);
+    expect(ctx.b, ctx.hot().gas(), 1);
+    ctx.leave_call(Outcome::Success, Some(buffer));
+    status(&mut ctx, 1);
+    bounds(&mut ctx, DataKind::Returndata, 0, 33);
+    let remaining = ctx.settle(Outcome::Revert);
+    expect(
+        b,
+        remaining,
+        100_000 - 6 - 2600 - 100 - 2 * (9000 + 106 - 2300),
+    );
+    for (slot, expected) in endpoints {
+        let final_word = b.close_slot(slot);
+        b.assert_and(final_word, final_word, expected);
+    }
+    b.wtns_return([]);
 }

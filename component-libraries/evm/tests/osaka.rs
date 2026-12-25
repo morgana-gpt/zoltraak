@@ -12,9 +12,13 @@ use rcs::dsl::build::{
 };
 
 use std::cell::RefCell;
+#[path = "common/handlers.rs"]
+mod handlers;
 
 component_registry!(PREVIEW: [
-    ...OPCODES, mul256 = 260, arithmetic::power = 261, arithmetic::power_done = 262,
+    ...OPCODES, ...handlers::HANDLERS,
+    evm::code::advice_step=290,evm::code::memory_step=291,evm::code::seal=292,
+ mul256 = 260, arithmetic::power = 261, arithmetic::power_done = 262,
     copy::mcopy_step = 270, copy::calldata_step = 271, copy::returndata_step = 272,
     copy::rom_step = 273, copy::copy_done = 274, copy::image_step = 275,
     keccak = 280, hash::buffer = 281, hash::absorb = 282,
@@ -53,6 +57,9 @@ impl<const FETCH: bool> CallConvention for Observe<FETCH> {
 }
 
 impl OpcodeRunner for Inspect {
+    fn precompile_id(_: &mut Builder<Self>, which: evm::Precompile) -> AffineUN {
+        handlers::target(which)
+    }
     fn next_at(mut ctx: Context<Self>, pc: AffineUN) {
         ctx.set_instruction(pc, ctx.hot().opcode());
         let target = ctx.b.constant(64, &[NEXT]);
@@ -74,6 +81,9 @@ impl OpcodeRunner for Inspect {
 }
 
 impl OpcodeRunner for Observe<true> {
+    fn precompile_id(_: &mut Builder<Self>, which: evm::Precompile) -> AffineUN {
+        handlers::target(which)
+    }
     fn exit(_: Context<Self>, _: Outcome, _: Option<MemoryRange>) {
         unreachable!("only the successful fallthrough is previewed")
     }
@@ -183,7 +193,7 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30|0x33..=0x39|0x3d..=0x3e|0x50..=0x53|0x56..=0x9f|0xf3|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30|0x33..=0x39|0x3d..=0x3e|0x50..=0x53|0x56..=0x9f|0xf1..=0xf4|0xfa|0xfd);
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
         assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
         if matches!(byte, 0x37 | 0x39 | 0x3e | 0x5e) {
@@ -487,5 +497,87 @@ fn push_width_and_jump_decisions() {
     for (valid, target) in [(false, FAULT), (true, NEXT)] {
         path(jump, &[false, false, valid], target, (4, 4));
         path(jumpi, &[false, false, false, valid], target, (5, 5));
+    }
+}
+
+fn transfer(id: &'static str, choices: &[bool], target: Option<u64>) -> BuiltComponent {
+    let c = PREVIEW
+        .target(id)
+        .preview(&Inspect::default(), choices)
+        .unwrap();
+    let call = c.permutation[0].tuples.last().unwrap();
+    assert!(
+        call.iter()
+            .map(|x| x.expression.bits())
+            .eq([8, 64, 64, 64, 64, 59])
+    );
+    assert_eq!(
+        c.expression(call[0].expression).constant,
+        [u64::from(Evm::CALL_TAG)]
+    );
+    if let Some(id) = target {
+        assert_eq!(
+            c.expression(call[1].expression).constant,
+            [id],
+            "{choices:?}"
+        );
+    } else {
+        assert!(!c.expression(call[1].expression).terms.is_empty());
+    }
+    c
+}
+
+#[test]
+fn call_previews_keep_delegation_and_direct_precompiles_distinct() {
+    use opcodes::message::*;
+    for id in [call::ID, callcode::ID, delegatecall::ID, staticcall::ID] {
+        let plain = id == call::ID;
+        let value = plain || id == callcode::ID;
+        let mut p = vec![false];
+        transfer(id, &[true], Some(FAULT));
+        if plain {
+            transfer(id, &[false, true], Some(FAULT));
+            p.push(false);
+        }
+        for success in [true, true, false] {
+            // input, output, access fee
+            p.push(!success);
+            transfer(id, &p, Some(FAULT));
+            *p.last_mut().unwrap() = success;
+        }
+        let mut no_gas = p.clone();
+        no_gas.extend([false, false, true, true]); // second access
+        transfer(id, &no_gas, Some(FAULT));
+        for (route, target) in [
+            (&[true][..], None), // direct
+            (&[false, true], Some(STOP)),
+            (&[false, false, false], Some(NEXT)),
+            (&[false, false, true, false, true], Some(STOP)), // delegated to precompile
+            (&[false, false, true, false, false, true], Some(STOP)),
+            (&[false, false, true, false, false, false], Some(NEXT)),
+        ] {
+            let mut path = p.clone();
+            path.extend(route);
+            if value {
+                path.push(true);
+                transfer(id, &path, Some(FAULT));
+                *path.last_mut().unwrap() = false;
+            }
+            path.push(false);
+            transfer(id, &path, Some(NEXT)); // failed depth or balance
+            *path.last_mut().unwrap() = true;
+            if plain {
+                path.push(false);
+                transfer(id, &path, target); // zero or alias
+                *path.last_mut().unwrap() = true;
+            }
+            transfer(id, &path, target);
+        }
+    }
+    for id in handlers::HANDLERS.symbols::<{ handlers::HANDLERS.len() }>() {
+        PREVIEW
+            .target(id)
+            .preview(&Inspect::default(), &[])
+            .unwrap();
     }
 }

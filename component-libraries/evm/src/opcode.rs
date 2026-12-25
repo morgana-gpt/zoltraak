@@ -9,6 +9,9 @@ use rcs::dsl::build::{
 /// The default fetch reads the sealed image. The program owns frame exits.
 /// The two consuming methods must transfer or settle the cursor on every path.
 pub trait OpcodeRunner: CallConvention {
+    /// Map each Osaka address to a distinct single-ID handler above 255 via id!(handler).
+    fn precompile_id(b: &mut Builder<Self>, which: crate::Precompile) -> Wire;
+
     /// Fetch the byte at this exact 32-bit PC in the current sealed image,
     /// set (PC, opcode) and dispatch once. Fallthrough past the end fetches
     /// STOP. The caller computes the PC and validates any taken jump.

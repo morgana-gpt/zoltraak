@@ -1,4 +1,4 @@
-use crate::{Context, DataKind, Hot, Wire, channels::*, hints, hot::Clock};
+use crate::{Context, DataKind, Forwarded, Hot, Wire, channels::*, hints, hot::Clock};
 use rcs::dsl::build::{
     Builder, Config,
     helpers::checked_sub,
@@ -162,12 +162,13 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     pub(crate) fn suspend(
         &mut self,
         code: Wire,
-        gas: Wire,
+        gas: impl Into<Forwarded>,
         info: FrameInfo,
         calldata: Wire,
         continuation: Wire,
     ) {
-        self.charge(gas);
+        let Forwarded { debit, grant } = gas.into();
+        self.charge(debit);
         let birth = self.tick();
         let b = &mut *self.b;
         b.assert_and(self.hot.read_only, info.read_only, self.hot.read_only);
@@ -178,7 +179,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         hints::suspend::apply(b, saved);
         Channel::Parent.send(b, &saved);
         let parent = b.apply(join, (self.hot.born, self.hot.words));
-        self.hot = Hot::fresh(b, birth, depth, code, gas, info.read_only);
+        self.hot = Hot::fresh(b, birth, depth, code, grant, info.read_only);
         let view = self.b.apply(join, (parent, calldata));
         self.open_frame(info, view);
     }

@@ -16,6 +16,7 @@ use rcs::dsl::build::{
 pub mod arithmetic;
 pub mod division;
 pub mod gas;
+pub mod message;
 pub mod word;
 
 component_registry!(pub OPCODES: [
@@ -38,6 +39,7 @@ component_registry!(pub OPCODES: [
     jumpdest = 0x5b, tload = 0x5c, tstore = 0x5d,
     push = 0x60..=0x7f,
     dup = 0x80..=0x8f, swap = 0x90..=0x9f,
+    message::call = 0xf1, message::callcode = 0xf2, message::delegatecall = 0xf4, message::staticcall = 0xfa,
     finish = 0xf3, finish = 0xfd,
     invalid = 0x0c..=0x0f, invalid = 0x1f, invalid = 0x21..=0x2f,
     invalid = 0x4b..=0x4f, invalid = 0xa5..=0xef, invalid = 0xf6..=0xf9,

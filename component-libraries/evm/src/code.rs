@@ -424,3 +424,23 @@ impl<C: Config> Context<'_, '_, C> {
         self.b.branch(ok).then_some(pc)
     }
 }
+
+impl<C: Config> Context<'_, '_, C> {
+    /// An EIP-7702 designation is exactly EF 01 00 followed by 20 bytes.
+    /// Decode the first authenticated word in network order.
+    pub fn delegation(&mut self, image: Wire) -> (Wire, Wire) {
+        let length = self.code_len(image);
+        let words = history::word_count(self.b, length);
+        let first = self.b.constant(32, &[1]);
+        let (raw, _) = record_at(self, image, first, words);
+        let marker = self.b.constant(24, &[0x01ef]);
+        let prefix = self.b.apply(split, (raw, 24)).0;
+        let matches = crate::account::same(self.b, prefix, marker);
+        let bytes = self.b.constant(32, &[23]);
+        let exact = crate::account::same(self.b, length, bytes);
+        let big = self.b.apply(bytes::swap_bytes, raw);
+        let payload = self.b.apply(split, (big, 72)).1;
+        let address = self.b.apply(split, (payload, 160)).0;
+        (self.b.and(matches, exact), address)
+    }
+}

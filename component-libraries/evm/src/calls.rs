@@ -6,6 +6,22 @@ use crate::{
 };
 use rcs::dsl::build::{Config, Dag, helpers::checked_add, primitives::*};
 
+/// The caller pays the capped debit. Value-bearing CALL and CALLCODE
+/// grant a stipend on top. Other entries use equal amounts.
+#[derive(Clone, Copy)]
+pub struct Forwarded {
+    pub debit: Wire,
+    pub grant: Wire,
+}
+impl From<Wire> for Forwarded {
+    fn from(gas: Wire) -> Self {
+        Self {
+            debit: gas,
+            grant: gas,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {
     Raw = 0,
@@ -31,7 +47,7 @@ impl<C: Config> Context<'_, '_, C> {
     pub fn enter_call(
         &mut self,
         code: Wire,
-        gas: Wire,
+        gas: impl Into<Forwarded>,
         info: FrameInfo,
         input: MemoryRange,
         output: MemoryRange,

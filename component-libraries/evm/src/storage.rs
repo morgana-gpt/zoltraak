@@ -26,14 +26,14 @@ impl Table {
     }
     pub(crate) fn persistent_domain(self, b: &mut Builder<impl Config>) -> Wire {
         match self {
-            Self::Storage => zero(b, 25),
-            Self::Account => b.constant(25, &[1 << 24]),
+            Self::Storage => zero(b, 26),
+            Self::Account => b.constant(26, &[1 << 24]),
             Self::Transient => panic!("transient storage is opened and closed by the transaction"),
         }
     }
     fn domain(self, b: &mut Builder<impl Config>, tx: Wire) -> Wire {
         if self == Self::Transient {
-            b.apply(zero_ext_high, (tx, 25))
+            b.apply(zero_ext_high, (tx, 26))
         } else {
             self.persistent_domain(b)
         }
@@ -48,38 +48,62 @@ pub trait Kv {
 
 impl<C: Config> Kv for Context<'_, '_, C> {
     fn get(&mut self, key: Slot) -> Wire {
+        let domain = key.table.domain(self.b, self.hot.clock.tx);
+        self.read_key(domain, key.account, key.index)
+    }
+    fn set(&mut self, key: Slot, value: Wire) -> Wire {
+        let writable = zero(self.b, 1);
+        equal(self.b, self.hot.read_only, writable);
+        let domain = key.table.domain(self.b, self.hot.clock.tx);
+        self.write_key(domain, key.account, key.index, value)
+    }
+}
+
+impl<C: Config> Context<'_, '_, C> {
+    fn local_domain(&mut self, tag: u64) -> Wire {
+        let tag = self.b.constant(2, &[tag]);
+        self.b.apply(join, (self.hot.clock.tx, tag))
+    }
+
+    /// Seed with authenticated transaction addresses before instruction
+    /// dispatch. Later touches use the same journal, even in static frames.
+    pub fn touch_account(&mut self, account: Wire) -> Wire {
+        let domain = self.local_domain(1);
+        let key = zero(self.b, 256);
+        let one = self.b.constant(256, &[1, 0, 0, 0]);
+        let old = self.write_key(domain, account, key, one);
+        self.b.apply(split, (old, 1)).0
+    }
+
+    fn read_key(&mut self, domain: Wire, account: Wire, index: Wire) -> Wire {
         let clock = self.tick();
         let b = &mut *self.b;
-        let domain = key.table.domain(b, clock.tx);
         let time = clock.full(b);
-        let [prev, word] = hints::read_slot::apply(b, [domain, key.account, key.index, time])
-            .map(|v| b.to_wtns(v));
+        let [prev, word] =
+            hints::read_slot::apply(b, [domain, account, index, time]).map(|v| b.to_wtns(v));
         before(b, prev, time);
-        Channel::Slot.receive(b, &[domain, key.account, key.index, prev, word]);
-        Channel::Slot.send(b, &[domain, key.account, key.index, time, word]);
+        Channel::Slot.receive(b, &[domain, account, index, prev, word]);
+        Channel::Slot.send(b, &[domain, account, index, time, word]);
         word
     }
 
-    fn set(&mut self, key: Slot, value: Wire) -> Wire {
+    fn write_key(&mut self, domain: Wire, account: Wire, index: Wire, value: Wire) -> Wire {
         let clock = self.tick();
         let b = &mut *self.b;
-        let domain = key.table.domain(b, clock.tx);
         let time = clock.full(b);
-        let writable = zero(b, 1);
-        equal(b, self.hot.read_only, writable);
         let [prev, old, frontier, head] =
-            hints::write_slot::apply(b, [domain, key.account, key.index, time, value])
+            hints::write_slot::apply(b, [domain, account, index, time, value])
                 .map(|v| b.to_wtns(v));
         before(b, prev, time);
-        Channel::Slot.receive(b, &[domain, key.account, key.index, prev, old]);
-        Channel::Slot.send(b, &[domain, key.account, key.index, time, value]);
+        Channel::Slot.receive(b, &[domain, account, index, prev, old]);
+        Channel::Slot.send(b, &[domain, account, index, time, value]);
 
         // The head is the local timestamp of the last still-live mutation.
         // Its observation time keeps increasing even when a revert moves it back.
         before(b, frontier, clock.step);
         Channel::Journal.receive(b, &[clock.tx, frontier, head]);
         Channel::Journal.send(b, &[clock.tx, clock.step, clock.step]);
-        Channel::Undo.send(b, &[time, head, domain, key.account, key.index, old]);
+        Channel::Undo.send(b, &[time, head, domain, account, index, old]);
         old
     }
 }
