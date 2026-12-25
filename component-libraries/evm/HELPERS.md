@@ -1,56 +1,44 @@
 # EVM opcode coverage and shared helpers
 
-Use the [opcode API](README.md) for code you write today. This checklist maps
-[opcode families](https://ethereum.org/developers/docs/evm/opcodes/) to the
-remaining shared work. **Names in the proposed interfaces below are sketches.**
-If an assignment needs one, report the missing contract to its owner. Keep
-temporary runner hooks, raw memory loops and private state layouts out of opcode bodies.
+The [Osaka registry](src/opcodes/mod.rs) covers all instruction bytes.
+The [block runner](src/block/runner.rs) links the opcode handlers to the
+18 precompiles, signed transactions, system calls and root settlement.
+See the [opcode API](README.md) for the interfaces used in handlers.
 
-The working target is [Osaka](https://eips.ethereum.org/EIPS/eip-7607),
-including [Prague](https://eips.ethereum.org/EIPS/eip-7600). Relative to Cancun,
-add CLZ to the arithmetic assignment and delegation to call entry. The existing
-memory, frame return and storage helper contracts still apply.
+## Opcode coverage
 
-## What can start now
+The [preview fixture](tests/common/mod.rs) supplies synthetic fetch, exit
+and byte bounds. The [account example](OPCODES.md#running-account-opcodes)
+executes sealed code through both witness passes. The [block example](../../docs/review/evm-block.md)
+binds the execution to parent and child headers.
 
-“Ready” means an author can construct and [preview](OPCODES.md#first-opcode)
-the body. The [preview fixture](tests/common/mod.rs#L51) supplies synthetic
-fetch, exit and byte bounds. The [account example](OPCODES.md#running-account-opcodes)
-executes branching handlers from sealed code through both witness passes.
-
-| Status | Instructions | Dependency or review point |
-| --- | --- | --- |
-| Ready | ADD, SUB, SIGNEXTEND, LT, GT, SLT, SGT, EQ, ISZERO, AND, OR, XOR, NOT, BYTE, SHL, SHR, SAR, CLZ | See the [word circuits](src/opcodes/word.rs). |
-| Ready | POP, DUP1–DUP16, SWAP1–SWAP16, PUSH0, PC, MSIZE, GAS, JUMPDEST | Prove room for net stack growth. MSIZE returns bytes. GAS observes the balance after charging. |
-| Ready | MLOAD, MSTORE, MSTORE8, CALLDATALOAD, CALLDATASIZE, RETURNDATASIZE | Use [checked byte helpers](OPCODES.md#byte-memory). Root calldata needs a real runner binding. |
-| Ready | ADDRESS, CALLER, CALLVALUE, TLOAD, TSTORE | Use the executing account. Branch to fault for [static TSTORE](https://eips.ethereum.org/EIPS/eip-1153). |
-| Ready | STOP, RETURN, REVERT, INVALID | Use the [exit helpers](OPCODES.md#returning-a-slice). The registry also needs a fault handler for unassigned bytes. |
-| Ready | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Register [Mul256 and the EXP loop](OPCODES.md#osaka-registry-checks). See [wide arithmetic](#word-arithmetic). |
-| Ready | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](OPCODES.md#copying-a-runtime-byte-range) with distinct source rules. Bind root calldata through the runner. |
-| Ready | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
-| Ready | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Publish authenticated transaction and block inputs](#code-and-environment). |
-| Ready | BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
-| Ready | [SLOAD and SSTORE](src/opcodes/mod.rs#L373) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
-| Preview | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). The application supplies precompile handlers and root settlement. |
-| Ready | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
-| Ready | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
-| Ready | LOG0–LOG4 | [Capture a paid memory range](#hashing-and-logs) and expose committed events to the receipt writer. |
+| Instructions | Review point |
+| --- | --- |
+| ADD, SUB, SIGNEXTEND, LT, GT, SLT, SGT, EQ, ISZERO, AND, OR, XOR, NOT, BYTE, SHL, SHR, SAR, CLZ | See the [word circuits](src/opcodes/word.rs). |
+| POP, DUP1–DUP16, SWAP1–SWAP16, PUSH0, PC, MSIZE, GAS, JUMPDEST | Prove room for net stack growth. MSIZE returns bytes. GAS observes the balance after charging. |
+| MLOAD, MSTORE, MSTORE8, CALLDATALOAD, CALLDATASIZE, RETURNDATASIZE | Use [checked byte helpers](OPCODES.md#byte-memory). |
+| ADDRESS, CALLER, CALLVALUE, TLOAD, TSTORE | Use the executing account. Branch to fault for [static TSTORE](https://eips.ethereum.org/EIPS/eip-1153). |
+| STOP, RETURN, REVERT, INVALID | Use the [exit helpers](OPCODES.md#returning-a-slice). Unassigned bytes share the fault handler. |
+| MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Register [Mul256 and the EXP loop](OPCODES.md#osaka-registry-checks). See [wide arithmetic](#word-arithmetic). |
+| CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](OPCODES.md#copying-a-runtime-byte-range) with distinct source rules. Bind root calldata through the runner. |
+| PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
+| ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Publish authenticated transaction and block inputs](#code-and-environment). |
+| BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
+| [SLOAD and SSTORE](src/opcodes/mod.rs#L408) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
+| CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). |
+| SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
+| KECCAK256 | [Hash a paid range](#hashing-and-logs). |
+| LOG0–LOG4 | [Capture a paid memory range](#hashing-and-logs) and expose committed events to the receipt writer. |
 
 ## Guards and gas
 
-**Controller, proposed.** These are conveniences over available constraints.
-They let authors consistently branch to `Outcome::Fault` for reachable errors.
+Stack underflow, overflow and static violations must all have reachable
+fault paths. For DUP16 check for 16 existing entries and room for one more.
+The [opcode handlers](src/opcodes/mod.rs) test the high bit of the bounded
+stack height before growing the stack. Check `ctx.hot().read_only()`
+before a storage write, even when the value stays unchanged.
 
-- `ctx.stack_overflow(extra: u16) -> bool` checks net growth. For DUP16
-  require 16 existing entries and room for one more. Today a full stack can
-  be detected with `!ctx.stack_underflow(1024)`. [`push`](src/memory.rs#L148)
-  alone makes overflow unsatisfiable. The [fault path](https://ethereum.github.io/yellowpaper/paper.pdf#page=15)
-  must remain representable.
-- `ctx.is_static() -> bool` branches on `ctx.hot().read_only()`. Check the
-  [instruction-specific rules](https://eips.ethereum.org/EIPS/eip-214).
-  Apply the check before any storage write, even when the value stays unchanged.
-
-**Available.** [`ctx.try_charge_words(len, rate)`](src/opcode.rs#L127)
+[`ctx.try_charge_words(len, rate)`](src/opcode.rs#L141)
 charges `ceil(len / 32) * rate` with a constant `u32` rate. Unaffordable
 lengths return `false` and preserve the gas register.
 
@@ -59,12 +47,11 @@ lengths return `false` and preserve the gas register.
 Use [fixed-size loads and stores](OPCODES.md#byte-memory) for 1–255 words.
 For a runtime length use the [copy API](OPCODES.md#copying-a-runtime-byte-range).
 It covers MCOPY, calldata, returndata and authenticated ROM views. A view
-copy consumes the view and borrows the cursor only once. The runner still
+copy consumes the view and borrows the cursor only once. The runner
 owns authentication of the transaction input and code images.
 
-The [return worker](src/workers.rs#L128) separately handles copying the child
-return prefix to its parent. A standalone store of a variable-length prefix
-of a stack word (`try_store_prefix`) is still proposed.
+The [return worker](src/workers.rs#L175) separately handles copying the child
+return prefix to its parent.
 
 Test lengths 0, 1, 31, 32 and 33, mismatched alignments, both overlap
 directions, identical starts, untouched guard bytes and offsets near 2²⁵⁶.
@@ -83,7 +70,7 @@ fetches at the supplied PC, updates the instruction and dispatches once.
   missing bytes with zero, and returns a stack word. Advance by 1 + n.
 - `ctx.try_jumpdest(dst) -> Option<Wire>` checks the full destination, then
   returns the verified 32-bit PC. Reject a JUMPDEST byte inside PUSH data.
-  Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L91)
+  Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L105)
   expects an already validated PC.
 
 **Runner inputs.**
@@ -96,12 +83,14 @@ fetches at the supplied PC, updates the instruction and dispatches once.
 - `ctx.tx_field(field)`, `ctx.block_field(field)`, `ctx.block_hash(number)`
   and `ctx.blob_hash(index)` return stack words. The scalar handler reads the
   key selected by the accepted opcode. BLOCKHASH uses parent-first offsets
-  0 through 255. Supply every queried ancestor in that window. An omitted
-  in-range word cannot be read. BLOBHASH uses the complete authenticated
-  list and its length. Both compare all 256 operand bits before indexing.
-- Bind root input length and words to the same external data. The current
-  [default](src/opcode.rs#L23) gives the root empty calldata. Preserve the
-  existing parent and child views for nested calls.
+  0 through 255. Supply consecutive headers from the oldest
+  requested ancestor through the parent. The [history walk](src/block/body.rs)
+  checks every link. A query outside the window returns zero. BLOBHASH uses
+  the complete authenticated list and its length. Both compare all 256
+  operand bits before indexing.
+- The [transaction engine](src/transaction/engine.rs) binds root calldata
+  to the signed envelope. The [block runner](src/block/runner.rs) supplies
+  system inputs. Nested calls use the saved parent view.
 
 ## Accounts and storage
 
@@ -148,7 +137,7 @@ The account and its code remain accessible until
 
 ## Calls and creation
 
-The [CALL and CREATE assignment](CALL_HANDOFF.md) covers gas, entry effects,
+The [CALL and CREATE guide](CALL_HANDOFF.md) covers gas, entry effects,
 precompile selection and deposit. Reuse the [continuation](src/calls.rs)
 and [sealed images](CONTROLLER.md#code-loading-and-dispatch). The runner
 supplies the [mapping to precompile handlers](CALL_HANDOFF.md#precompile-dispatch-contract).

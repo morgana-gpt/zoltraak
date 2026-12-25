@@ -15,8 +15,8 @@ them with their workers and the [18 precompiles](CONTROLLER.md#precompile-handle
 The [stateless block example](../../docs/review/evm-block.md) runs signed
 transactions and system calls, then checks the commitments in the child header.
 
-Check the [assignment list and helper coverage](HELPERS.md#what-can-start-now)
-before picking an instruction. Start with the [worked ADD example](OPCODES.md#first-opcode).
+Check the [opcode coverage](HELPERS.md#opcode-coverage)
+when reviewing a handler. Start with the [worked ADD example](OPCODES.md#first-opcode).
 Use [the handoff checklist](OPCODES.md#handoff-checklist) before submitting an opcode.
 See [code publication and fetch](CONTROLLER.md#code-loading-and-dispatch) and the
 [Keccak fixtures](../../examples/evm_code/tests/code.rs).
@@ -71,7 +71,7 @@ starts the child at PC zero and pushes the result on return. Use the
 [split entry methods](OPCODES.md#call-continuations) when value transfer
 or initialization must run inside the child checkpoint before fetch.
 
-**Missing a helper?** Check the [proposed contracts](HELPERS.md) and report
+**Missing a helper?** Check the [shared interfaces](HELPERS.md) and report
 any missing guarantee. The controller team owns memory alignment, bulk
 copies, frame bookkeeping and channel tuples.
 

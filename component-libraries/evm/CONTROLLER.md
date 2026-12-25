@@ -2,7 +2,7 @@
 
 This guide covers program integration and the resource protocols. For opcode
 bodies, use the [opcode API](README.md#opcode-api) and [worked examples](OPCODES.md).
-See [shared helpers](HELPERS.md) for the remaining interfaces and ownership.
+See [shared helpers](HELPERS.md) for opcode-specific review points.
 
 The DSL [call convention](src/lib.rs#L55) authenticates component dispatch.
 The [EVM call protocol](src/calls.rs) suspends and restores an EVM frame,

@@ -12,9 +12,9 @@ The Rust examples here are compiled by the EVM crate's documentation tests.
 | --- | --- |
 | Runnable | Straight-line and branching components, the resource protocols, multi-ID dispatch, WG1 and WG2. The [two-transaction example](../../examples/evm/program/src/lib.rs#L76) exercises these without an opcode interpreter. |
 | Preview | Use [`preview`](../../src/dsl/registry.rs#L563) to inspect one path. [`build`](../../src/dsl/registry.rs#L593) enumerates all paths and produces a separate relation for each. |
-| Interface | The application supplies external input, precompile continuations and root settlement. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. |
+| Interface | The [stateless runner](src/block/runner.rs) links the precompile handlers and settles each root frame. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. |
 
-**For an opcode assignment**, check the [coverage table](HELPERS.md#what-can-start-now),
+**For an opcode assignment**, check the [coverage table](HELPERS.md#opcode-coverage),
 then implement the instruction and its tests.
 Register the assigned byte or range in a preview registry. Use the checked
 `Context` helpers for memory, call entry and exits. If a helper is missing,

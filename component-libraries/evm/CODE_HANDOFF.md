@@ -1,9 +1,8 @@
-# Osaka handoff · Keccak, code loading and JUMPDEST
+# Osaka Keccak, code loading and JUMPDEST
 
-Please implement the three pieces below, including the code access hooks
-they need. The state team will supply authenticated account fields and
-review the integration. You can test with an expected hash supplied by a
-fixture now.
+The [code loader](src/code.rs) seals images used by opcode fetch, jumps and
+code copies. It shares the [incremental Keccak implementation](src/keccak.rs)
+with the state walker and the KECCAK256 opcode.
 
 ## Where the bytes come from
 
@@ -12,65 +11,52 @@ fixture now.
 | Load existing account code | Nondeterministic advice | Hash the bytes, compare with the account's expected code hash and publish those same bytes in code ROM. |
 | Load code already in memory | A paid frame memory range | Publish exactly that slice. Return its computed hash when the caller needs it. |
 | Execute KECCAK256 | A paid frame memory range | Push the digest. No code image is created. |
-| Hash an encoded state trie node | Nondeterministic advice | Let the future parser consume the exact bytes and length that were hashed. |
+| Hash a state trie node | [Paired walk](src/trie/mod.rs) | Encode the authenticated fields and child references as RLP and hash those exact bytes. |
 
-For existing code, a single pass is enough. For each witnessed chunk, feed
-the same wires to Keccak, the ROM writer and the jump scanner. The loader
-can do this without staging bytes in frame RAM or reading ROM back. The
-state team authenticates the **expected** hash. The loader enforces equality
-before handing out the image. Never accept an independent copy of the code
-or a second advice digest as evidence of that equality.
+Each witnessed code chunk feeds Keccak, the ROM writer and the jump
+scanner. The state walk authenticates the expected digest. The loader
+checks equality before returning a sealed image. Publication survives
+rollback. The account journal determines which digest is live.
 
 ## 1. Reusable Ethereum Keccak-256
 
-Build one incremental sponge around [`Builder::keccak_f`](../../src/dsl/build/custom.rs#L91).
-That port only permutes 1600 bits. Use Ethereum's [legacy Keccak padding](https://github.com/paulmillr/noble-hashes/blob/main/src/sha3.ts#L420)
-and a 136-byte rate. XOR `0x01` into the first unused byte and `0x80` into
-byte 135. With one byte free those combine to `0x81`. A full last block
-still needs a padding block.
-Hash exactly the logical length, including any real trailing zero bytes.
+The [incremental sponge](src/keccak.rs) wraps a 1600-bit permutation with
+a 136-byte rate. Ethereum padding XORs `0x01` into the first unused byte
+and `0x80` into byte 135. With one byte free those combine to `0x81`.
+A full last block needs a separate padding block. The input length
+includes real trailing zero bytes.
 
-Expose [`ctx.keccak256(range)`](HELPERS.md#hashing-and-logs) for RAM.
-Also let a caller feed witnessed chunks and a constrained length without
-an EVM frame. The state parser should be able to use the same chunk wires
-or a handle bound to them. Keep the chunk API independent of gas, ROM and
-trie encoding. Document byte order at the digest and stack boundaries.
+Use [`ctx.keccak256(range)`](HELPERS.md#hashing-and-logs) on a paid memory
+range. For a streaming caller use `Chunk::checked` and `Keccak256::update`.
+Words carry the first byte low. Use `finish` to preserve that order or
+`finish_stack` for the big-endian EVM integer.
 
 ## 2. Code images, jump tables and fetch
 
-Implement [`CodeLoader` and `CodeReader`](src/code.rs) following the
+[`CodeLoader` and `CodeReader`](src/code.rs) share the
 [publication contract](CONTROLLER.md#code-loading-and-dispatch).
-Provide entry points for advised code with an expected hash and for a
-memory slice. Make the sealed image ID, logical length and digest available
-to the caller. Keep the account-to-image binding outside the loader.
+`load_advised_code` checks an account digest. `load_memory_code` seals a
+paid memory range. Root creation uses `load_init` on the transaction input.
+Each returns an image ID, logical byte length and digest.
 
-- Seal a fresh nonzero block-wide image ID once. Prove consecutive words,
-  exact word count and zero unused bytes. Byte zero is in the low eight bits
-  of a ROM word. Empty code has zero words. IDs survive reverts.
-- Bind the length and jump table to that image. Enforce publication before
-  reads and close the resource histories. [`Catalog::publish`](src/boundary.rs)
-  currently preloads raw words at time zero. Dynamic publication needs the
-  [write-once guarantees](CONTROLLER.md#write-once-rom).
-- Scan in byte order, carrying any [PUSH payload](https://github.com/ethereum/go-ethereum/blob/master/core/vm/analysis_legacy.go)
-  remaining across word boundaries. Only mark `0x5b` at instruction starts.
+- The loader seals each new nonzero image ID once. The seal binds the
+  exact word count, zero unused bytes, length and jump table. Empty
+  code has zero words. The [ROM history](CONTROLLER.md#write-once-rom)
+  enforces publication before reads.
+- The scanner carries the count of remaining PUSH payload bytes across
+  word boundaries. Only instruction starts can be jump destinations.
   In `61 5b 00 5b`, only byte 3 is a valid destination.
-- Wire [`OpcodeRunner::next_at`](src/opcode.rs) to fetch at the supplied byte
-  PC, set the instruction and dispatch once. Out-of-range fetch yields STOP.
-  Supply the [code helpers](HELPERS.md#code-and-environment) for logical size,
-  right-zero-padded PUSH immediates and full-width jump validation. Expose an
-  authenticated [ROM view](src/bytes/read.rs#L152) for [CODECOPY](src/bytes/copy.rs).
-
-This unlocks PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP and JUMPI. Their opcode
-bodies can follow separately.
+- [`OpcodeRunner::next_at`](src/opcode.rs) fetches at the supplied byte PC
+  and dispatches once. Out-of-range fetch yields STOP. The [code helpers](HELPERS.md#code-and-environment)
+  handle right-padded PUSH immediates, full-width jump validation and
+  [CODECOPY](src/bytes/copy.rs).
 
 ## 3. KECCAK256 opcode
 
-Register `0x20` in the [Osaka registry](src/opcodes/mod.rs). Check stack
-depth, pop offset then length, charge [30 base and 6 per rounded word](https://github.com/ethereum/go-ethereum/blob/master/params/protocol_params.go)
-with `try_charge` and `try_charge_words`, then use [`try_memory_range`](src/bytes.rs)
-to pay for expansion once. Hash the range, push the digest and call
-`ctx.next()`. Route stack and gas failures to `Outcome::Fault`. Register
-Keccak and any worker IDs above 255 in the [test registry](tests/osaka.rs).
+The [0x20 handler](src/opcodes/mod.rs) pops offset then length, charges
+30 gas plus 6 per rounded word and calls `try_memory_range` to pay for
+expansion once. It pushes the digest and advances. Stack and gas failures
+exit the frame with `Outcome::Fault`.
 
 ## Review checklist
 
@@ -83,6 +69,3 @@ Keccak and any worker IDs above 255 in the [test registry](tests/osaka.rs).
 - Check zero length with a huge offset, exact gas and one gas short. Follow
   the [opcode checklist](OPCODES.md#handoff-checklist). Report which tests ran
   witness generation and constraints and which only previewed a DAG path.
-
-Please leave trie parsing, account authentication and rollback, `EXTCODE*`,
-deployment policy, precompile dispatch and compiler work to the other track.

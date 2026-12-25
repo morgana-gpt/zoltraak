@@ -57,7 +57,7 @@ const WITHDRAW: Address = address!("00000961Ef480Eb55e80D19ad83579A64c007002");
 const CONSOLIDATE: Address = address!("0000BBdDc7CE488642fb579F8B00f3a590007251");
 const BEACON_ROOT: [u8; 32] = [0x97; 32];
 const TIME: u64 = 1_767_747_700;
-const GRANDPARENT: u32 = 22_999_999;
+const BLOCK_NUMBER: u32 = 23_000_001;
 const VERSIONED_HASH: [u8; 32] = [1; 32];
 const STORE: Address = Address::repeat_byte(0x15);
 
@@ -135,7 +135,7 @@ impl Header {
         Self {
             parent: B256::repeat_byte(0x55),
             state: root(world),
-            number: 23_000_000,
+            number: u64::from(BLOCK_NUMBER - 1),
             time: TIME - 12,
             used: 30_000_000,
             blob_gas: 0,
@@ -181,13 +181,15 @@ enum Case {
     Mainnet,
     BlobLimit,
     Authorization,
-    Environment,
+    Environment(u32),
     Messages,
     Deployment,
+    StorageReset,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Alter {
     None,
+    History,
     Transactions,
     Receipts,
     Gas,
@@ -199,8 +201,10 @@ enum Alter {
 }
 
 fn fixture(case: Case, alter: Alter) -> Input {
-    if alter != Alter::None {
-        assert_eq!(case, Case::Messages);
+    match alter {
+        Alter::None => {}
+        Alter::History => assert_eq!(case, Case::Environment(256)),
+        _ => assert_eq!(case, Case::Messages),
     }
     match case {
         Case::System => return system_fixture(),
@@ -212,7 +216,6 @@ fn fixture(case: Case, alter: Alter) -> Input {
     let key = SigningKey::from_slice(&[0x37; 32]).unwrap();
     let pubkey = key.verifying_key().to_encoded_point(false);
     let sender = Address::from_word(keccak256(&pubkey.as_bytes()[1..]));
-    let created = Address::from_word(keccak256(list(&[encode(sender.as_slice()), encode(5u64)])));
     let mut before = World::new();
     let mut codes = std::collections::HashMap::new();
     let mut install = |address, code: &[u8]| {
@@ -233,10 +236,10 @@ fn fixture(case: Case, alter: Alter) -> Input {
     if case != Case::Empty {
         install(BEACON, &[0x5f, 0x35, 0x5f, 0x55, 0]);
         install(HISTORY, &[0x5f, 0x5f, 0xfd]);
-        if case == Case::Environment {
-            // Store BLOCKHASH(number - 2) and BLOBHASH(0) in different slots.
+        if let Case::Environment(distance) = case {
+            // Store BLOCKHASH(number - distance) and BLOBHASH(0) separately.
             let mut code = vec![0x63];
-            code.extend(GRANDPARENT.to_be_bytes());
+            code.extend((BLOCK_NUMBER - distance).to_be_bytes());
             code.extend([0x40, 0x5f, 0x55, 0x5f, 0x49, 0x60, 1, 0x55, 0]);
             install(STORE, &code);
         }
@@ -253,6 +256,24 @@ fn fixture(case: Case, alter: Alter) -> Input {
             },
         );
     }
+    if case == Case::StorageReset {
+        // Both destinations have no code and zero nonce. Supply only the old
+        // storage root. Init must not need the preimages for either slot.
+        let storage_root = storage_root_unhashed([
+            (B256::ZERO, U256::from(340)),
+            (B256::from(U256::from(1)), U256::from(19)),
+        ]);
+        for nonce in [5, 6] {
+            before.insert(
+                sender.create(nonce),
+                TrieAccount {
+                    balance: U256::from(37),
+                    storage_root,
+                    ..Default::default()
+                },
+            );
+        }
+    }
     let mut after = before.clone();
     let mut transactions = vec![];
     let mut receipts = vec![];
@@ -263,11 +284,22 @@ fn fixture(case: Case, alter: Alter) -> Input {
     if case != Case::Empty {
         after.get_mut(&BEACON).unwrap().storage_root =
             storage_root_unhashed([(B256::ZERO, U256::from_be_bytes(BEACON_ROOT))]);
-        // The only STOP preimage here is created by the first transaction.
         let calls = if case == Case::Deployment {
-            vec![(None, 53_274), (Some(created), 21_000)]
-        } else if case == Case::Environment {
-            let used = 21_000 + 3 + 20 + 2 + 22_100 + 2 + 3 + 3 + 22_100;
+            // The only STOP preimage is created by the first transaction.
+            vec![(None, 53_274), (Some(sender.create(5)), 21_000)]
+        } else if case == Case::StorageReset {
+            // Two ten-byte init programs with a cold load, warm set and
+            // empty RETURN or REVERT. Both use the fresh zero original.
+            let gas = 53_000 + 160 + 2 + 2_100 + 20_000 + 14;
+            vec![(None, gas), (None, gas)]
+        } else if let Case::Environment(distance) = case {
+            // An out-of-range lookup stores zero into an already zero slot.
+            let store = if (1..=256).contains(&distance) {
+                22_100
+            } else {
+                2_200
+            };
+            let used = 21_000 + 3 + 20 + 2 + store + 2 + 3 + 3 + 22_100;
             vec![
                 (Some(STORE), used),
                 (Some(Address::repeat_byte(0x99)), 21_000),
@@ -288,20 +320,25 @@ fn fixture(case: Case, alter: Alter) -> Input {
             ]
         };
         for (i, (to, gas)) in calls.into_iter().enumerate() {
-            let data: &[u8] = if to.is_some() {
+            let nonce = after[&sender].nonce;
+            let success = to != Some(REVERTER) && !(case == Case::StorageReset && i == 1);
+            let data: &[u8] = if case == Case::StorageReset {
+                // SSTORE(0, SLOAD(0) + 1), then commit the first and revert the second.
+                let exit = if success { 0xf3 } else { 0xfd };
+                &[0x5f, 0x54, 0x60, 1, 1, 0x5f, 0x55, 0x5f, 0x5f, exit]
+            } else if to.is_some() {
                 &[]
             } else {
                 &[0x60, 1, 0x5f, 0xf3]
             };
-            let kind = if case == Case::Environment {
+            let kind = if matches!(case, Case::Environment(_)) {
                 [3, 0][i]
             } else if i == 0 && case == Case::Authorization {
                 4
             } else {
                 2
             };
-            transactions.push(signed(&key, after[&sender].nonce, to, data, kind));
-            let success = to != Some(REVERTER);
+            transactions.push(signed(&key, nonce, to, data, kind));
             used += gas;
             let from = after.get_mut(&sender).unwrap();
             from.nonce += 1;
@@ -316,11 +353,16 @@ fn fixture(case: Case, alter: Alter) -> Input {
             from.balance -= U256::from(5 * gas + 7 * u64::from(success));
             after.entry(MINER).or_default().balance += U256::from(3 * gas);
             if success {
-                let dest = after.entry(to.unwrap_or(created)).or_default();
+                let address = to.unwrap_or_else(|| sender.create(nonce));
+                let dest = after.entry(address).or_default();
                 dest.balance += U256::from(7u64);
                 if to.is_none() {
                     dest.nonce = 1;
-                    dest.code_hash = keccak256([0]);
+                    if case == Case::StorageReset {
+                        dest.storage_root = storage_root_unhashed([(B256::ZERO, U256::from(1))]);
+                    } else {
+                        dest.code_hash = keccak256([0]);
+                    }
                 }
             }
             let mut bits = [0u8; 256];
@@ -359,26 +401,31 @@ fn fixture(case: Case, alter: Alter) -> Input {
     }
     let mut parent = Header::parent(&before);
     let mut headers = Vec::new();
-    if case == Case::Environment {
-        let ancestor = Header {
-            number: GRANDPARENT.into(),
-            time: TIME - 24,
-            ..Header::parent(&before)
+    if let Case::Environment(distance @ 2..=256) = case {
+        let mut ancestor = Header::parent(&before);
+        for i in (2..=distance).rev() {
+            ancestor.number = u64::from(BLOCK_NUMBER - i);
+            ancestor.time = TIME - 12 * u64::from(i);
+            let raw = ancestor.encode();
+            ancestor.parent = keccak256(&raw);
+            headers.push(raw);
         }
-        .encode();
-        parent.parent = keccak256(&ancestor);
-        headers.push(ancestor);
-        after.get_mut(&STORE).unwrap().storage_root = storage_root_unhashed([
-            (B256::ZERO, U256::from_be_bytes(parent.parent.0)),
-            (
-                B256::from(U256::from(1)),
-                U256::from_be_bytes(VERSIONED_HASH),
-            ),
-        ]);
+        parent.parent = ancestor.parent;
     }
     headers.push(parent.encode());
+    if let Case::Environment(distance) = case {
+        let mut slots = vec![(
+            B256::from(U256::from(1)),
+            U256::from_be_bytes(VERSIONED_HASH),
+        )];
+        if (1..=256).contains(&distance) {
+            let oldest = keccak256(&headers[0]);
+            slots.push((B256::ZERO, U256::from_be_bytes(oldest.0)));
+        }
+        after.get_mut(&STORE).unwrap().storage_root = storage_root_unhashed(slots);
+    }
     let mut child = Header {
-        parent: keccak256(parent.encode()),
+        parent: keccak256(headers.last().unwrap()),
         state: root(&after),
         number: parent.number + 1,
         time: TIME,
@@ -392,6 +439,8 @@ fn fixture(case: Case, alter: Alter) -> Input {
     };
     match alter {
         Alter::None => {}
+        // Leave the queried hash and both public headers unchanged.
+        Alter::History => headers.swap(127, 128),
         Alter::Transactions => child.transactions[0] ^= 1,
         Alter::Receipts => child.receipts[0] ^= 1,
         Alter::Gas => child.used += 1,
@@ -449,12 +498,16 @@ fn stateless_execution() {
             Case::Empty,
             Case::Messages,
             Case::Deployment,
+            Case::StorageReset,
             Case::System,
             Case::Requests,
             Case::Mainnet,
             Case::BlobLimit,
             Case::Authorization,
-            Case::Environment,
+            Case::Environment(1),
+            Case::Environment(2),
+            Case::Environment(256),
+            Case::Environment(257),
         ] {
             execute(&p, case, Alter::None);
         }
@@ -465,6 +518,7 @@ fn stateless_execution() {
 fn header_must_commit_to_execution() {
     checks::generated(|| {
         let p = checks::build();
+        execute(&p, Case::Environment(256), Alter::History);
         for alter in [
             Alter::Transactions,
             Alter::Receipts,
@@ -485,7 +539,13 @@ fn header_must_commit_to_execution() {
 fn proof_binds_both_headers() {
     checks::generated(|| {
         let key = evm_block::Key::build().unwrap();
-        for case in [Case::Messages, Case::Mainnet, Case::BlobLimit] {
+        for case in [
+            Case::Messages,
+            Case::Mainnet,
+            Case::BlobLimit,
+            Case::Environment(256),
+            Case::StorageReset,
+        ] {
             let input = fixture(case, Alter::None);
             let mut parent = keccak256(input.witness.headers.last().unwrap()).0;
             let mut child = keccak256(&input.header).0;
@@ -564,6 +624,9 @@ fn reject_malformed_block_inputs() {
     assert!(Input::from_rlp(&extra, load()).is_err());
     let mut input = Input::from_rlp(raw, load()).unwrap();
     input.witness.headers.clear();
+    assert!(input.seed().is_err());
+    let mut input = request_fixture();
+    input.witness.headers = vec![input.witness.headers.pop().unwrap(); 257];
     assert!(input.seed().is_err());
     let input = request_fixture();
     let empty = list(&[]);

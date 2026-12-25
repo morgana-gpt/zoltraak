@@ -1,14 +1,10 @@
-# Osaka handoff · CALL and CREATE
+# Osaka CALL and CREATE
 
-Implement CALL (0xf1), CALLCODE (0xf2), DELEGATECALL (0xf4), STATICCALL
-(0xfa), CREATE (0xf0) and CREATE2 (0xf5). Register the six bytes in
-[OPCODES](src/opcodes/mod.rs). Own the shared account, gas, child entry and
-deposit helpers below. The compiler track owns DAG execution. Individual
-precompile implementations, transaction parsing and SELFDESTRUCT are separate.
-
-Start with a value-bearing CALL to ordinary bytecode, including a reverting
-child. Add all four frame variants, delegation and the precompile route.
-Then add creation. Include focused tests with each review.
+The [message handlers](src/opcodes/message.rs) implement CALL, CALLCODE,
+DELEGATECALL and STATICCALL. The [creation handlers](src/opcodes/creation.rs)
+implement CREATE and CREATE2. The [transaction engine](src/transaction/engine.rs)
+also uses the account initialization and code deposit helpers for root
+creation. The [block runner](src/block/runner.rs) owns settlement.
 
 ## What exists
 
@@ -28,9 +24,11 @@ Then add creation. Include focused tests with each review.
   the return window, rewind failed children, refund gas and push the result.
   Use the split entry methods when effects must run before the first fetch.
   The convenience methods `ctx.call` and `ctx.create` fetch immediately.
-- In block fixtures, seed the proof before WG1. After settlement run
-  `trie::authenticate` and `code::close_images` once each. Avoid duplicate
-  slot boundaries through `Catalog` or manual closure.
+- The [stateless block input](../../docs/review/evm-block.md#prover-inputs)
+  supplies raw pre-state nodes. The runner authenticates the merged paths
+  and closes code images once per block. For a component test, seed a
+  [structured opening](../../docs/review/evm-state.md#using-the-walker)
+  before WG1 and close both resources explicitly.
 
 ## CALL entry
 
@@ -139,15 +137,14 @@ The [preview tests](tests/osaka.rs) link the same handlers as the
    rebuild a checked range for that same frame, offset and length. Failure
    faults creation. A real REVERT keeps its bytes.
 
-**Storage reset needs an extension.** A deployable account can have old
-storage. The child must see an empty namespace before init, including for
-original-value reads. This extension belongs to the creation assignment.
-Journal the reset and bind it to the storage walk so
-untouched old subtrees cannot survive a successful deployment. Revert must
-restore them. The present walker covers individual keys only. Until reset
-support lands, restrict proving to cases with authenticated empty storage
-at entry. A missing advice list cannot establish emptiness. Keep unsupported
-cases distinct from EVM collision or fault outcomes.
+**Storage reset.** A prefunded account with zero nonce and empty code can
+have old storage. `initialize_created` journals a creation marker before
+init. Reads in the new namespace start at zero, including the original
+value used to price SSTORE. The [paired walk](../../docs/review/evm-state.md#creation-and-storage-reset)
+binds the original root and a fresh tree that starts empty. A successful
+creation replaces the whole old tree. A revert restores the marker and
+old storage. The [block tests](../../examples/evm_block/tests/block.rs)
+exercise both outcomes without supplying the old storage leaves.
 
 ## Review checks
 
