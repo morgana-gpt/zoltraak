@@ -32,7 +32,7 @@ executes branching handlers from sealed code through both witness passes.
 | Ready | BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
 | Ready | [SLOAD and SSTORE](src/opcodes/mod.rs#L373) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
 | Preview | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). The application supplies precompile handlers and root settlement. |
-| Needs state and controller | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
+| Ready | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | Ready | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
 | Ready | LOG0–LOG4 | [Capture a paid memory range](#hashing-and-logs) and expose committed events to the receipt writer. |
 
@@ -136,8 +136,15 @@ provides current values and journaled writes.
   64-bit transaction total. Only [settlement](CONTROLLER.md#runner-contract)
   can turn this credit into returned gas.
 
-SELFDESTRUCT still needs balance handling and a reversible deletion
-record using the [EIP-6780 deletion rule](https://eips.ethereum.org/EIPS/eip-6780).
+For SELFDESTRUCT, reject a static frame or empty stack, then pass the low
+160 bits of the popped word to [`ctx.selfdestruct`](src/account.rs).
+The helper charges 5,000 gas, plus 2,600 for a cold beneficiary and 25,000
+for sending a positive balance to a dead account. Exit immediately with
+success on true or fault on false. A self-beneficiary keeps the balance
+unless the contract was created in this transaction. Only a new contract
+gets a journaled [deletion flag](https://eips.ethereum.org/EIPS/eip-6780).
+The account and its code remain accessible until
+[settlement](../../docs/review/evm-state.md#creation-and-storage-reset).
 
 ## Calls and creation
 

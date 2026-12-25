@@ -1,21 +1,21 @@
 //! Variable length work. Each row consumes the incoming cursor and
 //! emits its unique successor. These components have no coordinator effects.
 use crate::{
-    Context, Wire,
+    Context, Table, Wire,
     channels::*,
     hints,
     hot::Clock,
     memory::{Bank, ram_value},
-    storage::{CURSOR_BITS, DOMAIN_BITS, KIND_BITS},
+    storage::{CURSOR_BITS, DOMAIN_BITS, KIND_BITS, Local},
 };
 use rcs::dsl::build::{
-    Builder, Config, component, component_registry,
+    Builder, Config, Dag, component, component_registry,
     helpers::{checked_add, checked_sub, overflowing_sub, select, shl, shr},
     id,
     primitives::*,
 };
 
-component_registry!(pub RESOURCES: [restore_slot, release_slot, close_scratch, close_transient, copy_chunk]);
+component_registry!(pub RESOURCES: [restore_slot, release_slot, close_scratch, close_transient, copy_chunk, release_fresh, release_deletion]);
 
 #[component(unconstr_inputs = [64,40,40,40,DOMAIN_BITS,160,256,256,64,256])]
 pub fn restore_slot<C: Config>(b: &mut Builder<C>) {
@@ -46,15 +46,85 @@ pub fn restore_slot<C: Config>(b: &mut Builder<C>) {
     Channel::Rewind.send(b, &[tx, mark, after, next]);
 }
 
-#[component(unconstr_inputs = [64,40,DOMAIN_BITS,160,256,256])]
-pub fn release_slot<C: Config>(b: &mut Builder<C>) {
-    let [time, next, domain, account, slot, old] =
+// Step joins the decreasing undo cursor to an increasing settlement clock.
+// Ordinary rows pass the clock through. Cleanup advances it once per row.
+fn release(b: &mut Builder<impl Config>, cleanup: bool) -> [Wire; 5] {
+    let [time, next, domain, account, slot, old, step] =
         std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let (head, tx) = b.apply(split, (time, 40));
+    let after = if cleanup { bump(b, step) } else { step };
     before(b, next, head);
-    Channel::Release.receive(b, &[tx, head]);
+    Channel::Release.receive(b, &[tx, head, step]);
     Channel::Undo.receive(b, &[time, next, domain, account, slot, old]);
-    Channel::Release.send(b, &[tx, next]);
+    Channel::Release.send(b, &[tx, next, after]);
+    let time = Clock { tx, step: after }.full(b);
+    [tx, domain, account, slot, time]
+}
+
+#[component(unconstr_inputs = [64,40,DOMAIN_BITS,160,256,256,40])]
+pub fn release_slot<C: Config>(b: &mut Builder<C>) {
+    let [tx, domain, ..] = release(b, false);
+    // The worker selection is advice. A generic release must never be able
+    // to bypass the deletion check for either special domain.
+    let fresh = Table::Fresh.persistent_domain(b);
+    let deletion = Local::Deleted.domain(b, tx);
+    let no = zero(b, 1);
+    for special in [fresh, deletion] {
+        let matched = crate::account::same(b, domain, special);
+        equal(b, matched, no);
+    }
+}
+
+fn clear_cell(
+    b: &mut Builder<impl Config>,
+    offset: usize,
+    domain: Wire,
+    account: Wire,
+    slot: Wire,
+    time: Wire,
+) {
+    let last = b.to_wtns(b.unconstr_input(offset));
+    let value = b.to_wtns(b.unconstr_input(offset + 1));
+    before(b, last, time);
+    Channel::Slot.receive(b, &[domain, account, slot, last, value]);
+    let clear = zero(b, 256);
+    Channel::Slot.send(b, &[domain, account, slot, time, clear]);
+}
+
+// The fresh trie starts empty. Every surviving fresh write in the deleting
+// transaction must pass this check, including repeated writes to one key.
+#[component(unconstr_inputs = [64,40,DOMAIN_BITS,160,256,256,40,64,1,64,256])]
+pub fn release_fresh<C: Config>(b: &mut Builder<C>) {
+    let [tx, domain, account, slot, time] = release(b, true);
+    let fresh = Table::Fresh.persistent_domain(b);
+    equal(b, domain, fresh);
+    let flags = Local::Deleted.domain(b, tx);
+    let key = zero(b, 256);
+    let last = b.to_wtns(b.unconstr_input(7));
+    let deleted = b.to_wtns(b.unconstr_input(8));
+    let word = b.apply(zero_ext_high, (deleted, 256));
+    before(b, last, time);
+    Channel::Slot.receive(b, &[flags, account, key, last, word]);
+    Channel::Slot.send(b, &[flags, account, key, time, word]);
+    if b.branch(deleted) {
+        clear_cell(b, 9, domain, account, slot, time);
+    }
+}
+
+#[component(unconstr_inputs = [64,40,DOMAIN_BITS,160,256,256,40,64,256,64,256,64,256,64,256])]
+pub fn release_deletion<C: Config>(b: &mut Builder<C>) {
+    let [tx, domain, account, slot, time] = release(b, true);
+    let deletion = Local::Deleted.domain(b, tx);
+    equal(b, domain, deletion);
+    let key = zero(b, 256);
+    equal(b, slot, key);
+    let table = Table::Account.persistent_domain(b);
+    // Leave the creation marker in place. Post-deletion reads must still
+    // use the emptied fresh trie, including before the next deployment.
+    for i in 0..4 {
+        let field = b.constant(256, &[i as u64, 0, 0, 0]);
+        clear_cell(b, 7 + 2 * i, table, account, field, time);
+    }
 }
 
 // Prefix occupied keys with a high one. This leaves a zero sentinel even

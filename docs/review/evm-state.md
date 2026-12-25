@@ -48,9 +48,21 @@ A zero final marker requires the fresh tree to finish empty and commits the
 updated original root. A surviving marker commits only the fresh root.
 The creation transaction sees zero original values, including for keys
 previously written in the same transaction. The next transaction starts
-from committed fresh values. This supports one surviving creation per
-address per block. Supporting deletion and another deployment at the same
-address will require extending the namespace model with SELFDESTRUCT.
+from committed fresh values.
+
+SELFDESTRUCT journals a deletion flag only for an account created in the
+current transaction. A reverting ancestor undoes the flag and the balance
+transfer. On success, the account remains callable until settlement. At
+settlement the [release workers](../../component-libraries/evm/src/workers.rs)
+clear fields 0–3 for each surviving deletion record. Each surviving fresh
+write checks the final flag and clears that key if the account was deleted.
+This also covers writes made after SELFDESTRUCT. Repeated clears are harmless.
+
+The fresh tree starts empty at creation, so every nonzero key of a deleted
+contract has a surviving write. Keeping index 4 set after deletion selects
+the emptied fresh tree and prevents old storage from reappearing. A later
+transaction may deploy to the same address, replace the marker and reuse
+this tree. One fresh proof per accessed key spans all these transactions.
 
 ## Worked example
 

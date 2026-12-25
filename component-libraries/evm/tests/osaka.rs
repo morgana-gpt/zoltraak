@@ -178,7 +178,19 @@ fn choices(bytes: &[u8], op: u8) -> Vec<bool> {
 }
 
 #[test]
-fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
+fn every_opcode_path_links_with_the_shared_workers() {
+    let built = PREVIEW
+        .target(opcodes::stop::ID)
+        .build(&Inspect::default())
+        .unwrap();
+    // Exercise planning and emission as well as preview. In particular,
+    // returning helpers and custom ports must coexist with aliased opcodes.
+    assert!(!built.emit_wg1::<Inspect>().is_empty());
+    assert!(!built.emit_wg2().is_empty());
+}
+
+#[test]
+fn registry_covers_all_osaka_bytes_and_one_shared_invalid_handler() {
     let mut assigned = [None; 256];
     for id in OPCODES.symbols::<{ OPCODES.len() }>() {
         let fixture = Inspect::default();
@@ -193,8 +205,11 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
         }
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
-        let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0xa4|0xf0..=0xf5|0xfa|0xfd);
+        let defined = matches!(
+            byte,
+            0x00..=0x0b | 0x10..=0x1e | 0x20 | 0x30..=0x4a | 0x50..=0x9f
+                | 0xa0..=0xa4 | 0xf0..=0xf5 | 0xfa | 0xfd | 0xff
+        );
         if matches!(byte, 0x32 | 0x3a | 0x41..=0x46 | 0x48 | 0x4a) {
             assert_eq!(handler, Some(opcodes::environment::scalar::ID));
         }
@@ -202,7 +217,7 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
             assert_eq!(handler, Some(opcodes::external::inspect::ID));
         }
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
-        assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
+        assert!(handler.is_some(), "unregistered byte {byte:#x}");
         if byte == 0x54 {
             assert_eq!(handler, Some(opcodes::sload::ID));
         }
@@ -750,6 +765,28 @@ fn logs_share_static_stack_and_expansion_guards() {
         ] {
             let c = transfer(id, &[&path[..], tail].concat(), Some(target));
             assert_opcode(&c, op);
+        }
+    }
+}
+
+#[test]
+fn destruction_halts_on_every_path() {
+    let id = opcodes::external::selfdestruct::ID;
+    transfer(id, &[true], Some(FAULT));
+    transfer(id, &[false, true], Some(FAULT));
+    transfer(id, &[false, false, true], Some(FAULT));
+    for transfer_value in [false, true] {
+        transfer(
+            id,
+            &[false, false, false, transfer_value, false],
+            Some(STOP),
+        );
+        for alias in [false, true] {
+            transfer(
+                id,
+                &[false, false, false, transfer_value, true, alias],
+                Some(STOP),
+            );
         }
     }
 }

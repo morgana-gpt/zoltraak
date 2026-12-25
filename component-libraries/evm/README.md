@@ -9,7 +9,9 @@ the [path tests](tests/osaka.rs) for all assigned bytes, the
 [word tests](../../examples/evm_words/tests/words.rs) for generated arithmetic
 and the [account runner](OPCODES.md#running-account-opcodes) for execution
 from sealed bytecode.
-The registry is partial. Keep non-opcode dispatch IDs above 255.
+The registry covers all 256 bytes, including INVALID and the unassigned
+bytes. Keep non-opcode dispatch IDs above 255. The runner binds transaction
+inputs, precompile implementations and the final state and receipts.
 
 Check the [assignment list and helper coverage](HELPERS.md#what-can-start-now)
 before picking an instruction. Start with the [worked ADD example](OPCODES.md#first-opcode).
@@ -46,6 +48,8 @@ pub fn mstore8(mut ctx: Context) -> Handoff {
 | Access [memory by byte offset](OPCODES.md#byte-memory) | `try_mload`, `try_mstore`, `try_mstore8`, `try_mload_words`, `try_mstore_words`, `try_memory_range`. These charge expansion. |
 | [Copy a runtime byte range](OPCODES.md#copying-a-runtime-byte-range) | Charge `ctx.try_charge_words(len, 3)` and use `ctx.try_mcopy(dst, src, len)` or `view.try_copy_to_memory(dst, src, len)`. |
 | Hash a paid range | [`ctx.keccak256(range)`](HELPERS.md#hashing-and-logs) |
+| Emit a log | [`ctx.emit_log(range, topics)`](HELPERS.md#hashing-and-logs) after charging for topics, data and memory |
+| End a writable frame with SELFDESTRUCT | [`ctx.selfdestruct(beneficiary)`](HELPERS.md#accounts-and-storage), then exit with success or fault |
 | Read [sealed code](HELPERS.md#code-and-environment) | `ctx.code_size()`, `ctx.push_immediate(n)`, `ctx.try_jumpdest(dst)`, `ctx.code_view(image)` |
 | Read [input or return bytes](OPCODES.md#calldata-and-returndata) | `ctx.calldata().load_padded(offset)`, `ctx.returndata().try_slice(offset, len)` |
 | Access [storage](OPCODES.md#registers-and-storage) | `ctx.touch_slot(owner, index)`, `ctx.get(slot)`. For SSTORE use `ctx.storage_values(owner, index)`, charge gas, then `ctx.set(slot, value)` and `ctx.adjust_refund(delta)`. |

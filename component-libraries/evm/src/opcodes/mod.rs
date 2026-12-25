@@ -1,7 +1,6 @@
 //! Osaka instruction families. Compose OPCODES with an application's
 //! OpcodeRunner and the controller resources. Keep non-opcode IDs above 255.
 //! Only unassigned bytes and INVALID enter the shared invalid handler.
-//! Bytes awaiting a runner capability stay unregistered.
 use crate::{
     Context, Frames, Handoff, Kv, OpcodeRunner, Outcome, Stack, Table, Wire,
     channels::{equal, zero},
@@ -24,6 +23,7 @@ pub mod word;
 
 component_registry!(pub OPCODES: [
     ...external::ACCOUNTS,
+    external::selfdestruct = 0xff,
     ...environment::ENVIRONMENT,
     stop = 0x00,
     arithmetic::binary = 0x01, arithmetic::binary = 0x03,

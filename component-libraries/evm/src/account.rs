@@ -1,7 +1,7 @@
 //! The account leaf binds four 256-bit histories. Image handles are local
 //! to execution, never stored as account fields.
-use crate::{Context, Kv, Table, Wire, bytes::is_zero, channels::*};
-use rcs::dsl::build::{Builder, Config, helpers::*, primitives::*};
+use crate::{Context, Frames, Kv, Table, Wire, bytes::is_zero, channels::*, storage::Local};
+use rcs::dsl::build::{Builder, Config, Dag, helpers::*, primitives::*};
 
 /// Keccak-256 of an empty byte string in stack limb order.
 pub const EMPTY_CODE_HASH: crate::Word = [
@@ -101,7 +101,8 @@ impl<C: Config> Context<'_, '_, C> {
         }
     }
 
-    /// Only on the distinct-address, nonzero CALL path, after suspension.
+    /// Transfer a nonzero balance between distinct addresses. For CALL,
+    /// suspend the parent first so a child failure unwinds the transfer.
     pub fn transfer_call_value(&mut self, from: Wire, to: Account, value: Wire) {
         let b = &mut *self.b;
         let alias = same(b, from, to.address);
@@ -119,5 +120,45 @@ impl<C: Config> Context<'_, '_, C> {
         let empty = empty_code_hash(self.b);
         let hash = select(self.b, to.present, to.code_hash, empty);
         self.update(to.address, 3, hash);
+    }
+
+    /// Apply SELFDESTRUCT in a writable frame. The caller checks static
+    /// mode and stack height, then exits immediately on either outcome.
+    /// A false return means insufficient gas and requires a fault.
+    #[must_use]
+    pub fn selfdestruct(&mut self, beneficiary: Wire) -> bool {
+        let writable = zero(self.b, 1);
+        equal(self.b, self.hot().read_only(), writable);
+        let owner = self.frame_info().account;
+        let warm = self.touch_account(beneficiary);
+        let balance = self.field(owner, 2);
+        let to = self.account(beneficiary);
+        let dead = to.dead(self.b);
+        let empty = is_zero(self.b, balance);
+        let pays = self.b.apply(not, empty);
+        let opening = self.b.and(dead, pays);
+        let fee = crate::opcodes::gas::destruction(self.b, warm, opening);
+        if !self.try_charge(fee) {
+            return false;
+        }
+        let created = self.created_in_transaction(owner);
+        let alias = same(self.b, owner, beneficiary);
+        let distinct = self.b.apply(not, alias);
+        let transfer = self.b.and(distinct, pays);
+        if self.b.branch(transfer) {
+            self.transfer_call_value(owner, to, balance);
+        }
+        if self.b.branch(created) {
+            // Execution can still reach this account again before settlement.
+            // In the self-beneficiary case only a new account burns its funds.
+            let clear = zero(self.b, 256);
+            if self.b.branch(alias) {
+                self.update(owner, 2, clear);
+            }
+            let domain = Local::Deleted.domain(self.b, self.hot().transaction());
+            let one = self.b.constant(256, &[1, 0, 0, 0]);
+            self.write_key(domain, owner, clear, one);
+        }
+        true
     }
 }

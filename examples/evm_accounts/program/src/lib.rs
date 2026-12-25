@@ -42,14 +42,19 @@ impl OpcodeRunner for Runner {
     }
     fn exit(ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
         assert!(output.is_none());
-        match outcome {
-            Outcome::Success => {
-                let target = select(ctx.b, ctx.hot().read_only(), id!(success), id!(receipt));
-                ctx.dispatch(target)
-            }
-            Outcome::Fault => ctx.dispatch(id!(fault)),
+        let (regular, destruction) = match outcome {
+            Outcome::Success => (
+                select(ctx.b, ctx.hot().read_only(), id!(success), id!(receipt)),
+                id!(destroyed),
+            ),
+            Outcome::Fault => (id!(fault), id!(destruction_fault)),
             Outcome::Revert => unreachable!(),
-        }
+        };
+        // The second fixture uses transaction 2 and has its own catalogue.
+        let tx = ctx.hot().transaction();
+        let (first, _) = ctx.b.apply(rcs::dsl::build::primitives::split, (tx, 1));
+        let target = select(ctx.b, first, regular, destruction);
+        ctx.dispatch(target)
     }
 }
 
@@ -342,13 +347,8 @@ pub fn nested_logs(b: &mut Builder<Runner>) {
     let data = log.data_word(first);
     ctx.settle(Outcome::Success);
     let tag = b.constant(64, &[0x1040]);
-    let [flag, n, source] = [revert, count, emitter].map(|v| {
-        if v.bits() > 64 {
-            b.apply(rcs::dsl::build::primitives::split, (v, 64)).0
-        } else {
-            b.apply(zero_ext_high, (v, 64))
-        }
-    });
+    let [flag, n] = [revert, count].map(|v| b.apply(zero_ext_high, (v, 64)));
+    let source = b.apply(zero_ext_high, (emitter, 192));
     b.right(&[tag, flag, n, source, topic, data]);
 }
 
@@ -363,6 +363,9 @@ component_registry!(pub COMPONENTS: [
     log = 0xa0..=0xa4, evm::logs::data_step = 272,
     hash::read_one = 273, hash::read_two = 274, receipt = 275, payload = 276,
     nested_logs = 277,
+    workers::release_fresh = 278, workers::release_deletion = 279,
+    evm::opcodes::external::selfdestruct = 0xff, evm::opcodes::invalid = 0xfe,
+    destruction = 280, destroyed = 281, destruction_fault = 282,
 ]);
 
 /// The default WG1 invocation executes an empty image (implicit STOP).
@@ -393,4 +396,85 @@ impl Program for Target {
         inputs[..4].copy_from_slice(&evm::account::EMPTY_CODE_HASH);
         inputs
     }
+}
+
+fn destruction_slots(b: &mut Builder<Runner>) -> [evm::Slot; 9] {
+    let [owner, other] = addresses(b);
+    std::array::from_fn(|i| {
+        let (account, field) = if i < 5 { (owner, i) } else { (other, i - 5) };
+        Table::Account.at(account, b.constant(256, &[field as u64, 0, 0, 0]))
+    })
+}
+
+// A public snapshot at instruction entry. Actual creation, rollback and
+// redeployment are exercised independently by the controller program.
+#[component(unconstr_inputs=[256,32,1,1,1,1,1,256])]
+pub fn destruction(b: &mut Builder<Runner>) {
+    let [program, gas, readonly, created, alias, warm, live, balance] =
+        std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
+    let tag = b.constant(64, &[0x1050]);
+    let [g, ro, new, same, hit, exists] =
+        [gas, readonly, created, alias, warm, live].map(|v| b.apply(zero_ext_high, (v, 64)));
+    b.right(&[tag, program, g, ro, new, same, hit, exists, balance]);
+    let [owner, other] = addresses(b);
+    let one = b.constant(256, &[1, 0, 0, 0]);
+    let zero = b.constant(256, &[0; 4]);
+    let two = b.constant(256, &[2, 0, 0, 0]);
+    let present = select(b, live, one, zero);
+    let marker = select(b, created, two, zero);
+    let empty = evm::account::empty_code_hash(b);
+    let other_hash = select(b, live, empty, zero);
+    let mut catalog = Catalog::default();
+    for (slot, word) in destruction_slots(b).into_iter().zip([
+        one, one, balance, program, marker, present, zero, present, other_hash,
+    ]) {
+        catalog.open(b, slot, word);
+    }
+    let info = FrameInfo {
+        account: owner,
+        caller: other,
+        value: zero,
+        read_only: readonly,
+    };
+    let tx = b.constant(24, &[2]);
+    let first = b.constant(32, &[1]);
+    let address = b.constant(256, &OPERAND);
+    let self_word = b.apply(zero_ext_high, (owner, 256));
+    let beneficiary = select(b, alias, self_word, address);
+    let target = select(b, alias, owner, other);
+    let initial = b.constant(160, &[0; 3]);
+    let seed = select(b, warm, target, initial);
+    let mut ctx = Context::begin(b, tx, first, gas, info);
+    ctx.touch_account(seed);
+    let image = ctx.load_advised_code(program);
+    ctx.b.assert_and(first, first, image.id);
+    ctx.push(beneficiary);
+    let pc = ctx.b.constant(32, &[0]);
+    Runner::next_at(ctx, pc);
+}
+
+fn settle_destruction(b: &mut Builder<Runner>, outcome: Outcome) {
+    let gas = Context::receive(b).settle(outcome);
+    let tag = b.constant(
+        64,
+        &[if outcome == Outcome::Success {
+            0x1051
+        } else {
+            0x1052
+        }],
+    );
+    let gas = b.apply(zero_ext_high, (gas, 64));
+    let after = destruction_slots(b).map(|slot| b.close_slot(slot));
+    b.right(&[&[tag, gas][..], &after].concat());
+    code::close_images(b);
+    b.wtns_return([]);
+}
+#[component(wtns_inputs=HOT_WIDTHS)]
+pub fn destroyed(b: &mut Builder<Runner>) {
+    settle_destruction(b, Outcome::Success)
+}
+
+#[component(wtns_inputs=HOT_WIDTHS)]
+pub fn destruction_fault(b: &mut Builder<Runner>) {
+    settle_destruction(b, Outcome::Fault)
 }

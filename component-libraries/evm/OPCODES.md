@@ -510,8 +510,8 @@ For changes to the controller itself, follow the [controller checks](CONTROLLER.
 ## Osaka registry checks
 
 The [opcode registry](src/opcodes/mod.rs) reserves the actual instruction bytes.
-Unassigned Osaka bytes and INVALID share one fault body. Valid instructions
-waiting for a backend or controller interface stay out of this registry.
+All 149 non-INVALID instructions have handlers. The 106 unassigned Osaka
+bytes and INVALID share one fault body.
 Compose it with a runner using IDs above 255. Assign unique IDs to the
 BitZ multiplier, EXP step and exit, [copy workers](#copying-a-runtime-byte-range),
 Keccak permutation and sponge workers, as in the [registry tests](tests/osaka.rs).
@@ -524,7 +524,8 @@ use rcs::dsl::build::{component_registry, custom::{keccak, mul256}};
 component_registry!(HANDLERS: [
     ...OPCODES, mul256 = 260, power = 261, power_done = 262,
     mcopy_step = 270, calldata_step = 271, returndata_step = 272, copy_done = 274,
-    image_step = 275, keccak = 280, hash::buffer = 281, hash::absorb = 282,
+    image_step = 275, evm::logs::data_step = 276,
+    keccak = 280, hash::buffer = 281, hash::absorb = 282,
     hash::hash_step = 283, hash::hash_done = 284, hash::read_one = 285, hash::read_two = 286,
 ]);
 ```
@@ -589,8 +590,11 @@ observe the stored [delegation indicator](https://eips.ethereum.org/EIPS/eip-770
 when one is present.
 
 Run the [tests](../../examples/evm_accounts/tests/accounts.rs) from the
-repository root. The proof feature adds EXTCODECOPY and LOG4 proofs.
-Changing a copied byte or a receipt data byte must invalidate verification.
+repository root. A separate entry executes SELFDESTRUCT followed by INVALID
+to check that success halts. It binds both parties' final account fields.
+The proof feature covers EXTCODECOPY, LOG4 and SELFDESTRUCT. Changing a
+copied byte, a receipt data byte or the final presence bit must invalidate
+verification.
 
 ```sh
 cargo xtask codegen evm_accounts

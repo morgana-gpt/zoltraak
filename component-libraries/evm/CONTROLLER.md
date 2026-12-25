@@ -317,11 +317,19 @@ stored code hash. [Creation tracking](../../docs/review/evm-state.md#creation-an
 
 The [slot domain](src/storage.rs#L11) packs the transaction ordinal in the low
 24 bits and a kind in the high 3 bits. Ordinal zero selects block tables.
-For nonzero ordinals, kinds 0 through 5 select transient storage, account
+For nonzero ordinals, kinds 0 through 7 select transient storage, account
 warmth, the written flag, original storage, slot warmth and the refund
-counter, respectively. The counter uses address and index zero. Settlement
+counter, followed by logs and the deletion flag. The refund counter uses
+address and index zero. The deletion flag uses the owner and index zero. Settlement
 closes each local history in order of the 420-bit cursor. From high to low
 it contains a leading one, kind, address and full slot index.
+
+Include all of [`RESOURCES`](src/workers.rs). Settlement consumes each
+surviving undo record once. The release tuple carries the transaction,
+decreasing journal head and settlement tick. Ordinary records preserve the
+tick. Each fresh storage or deletion record advances it once. The two
+specialized workers apply [deferred deletion](../../docs/review/evm-state.md#creation-and-storage-reset)
+before the controller closes local histories.
 
 ## Running the two-transaction example
 
@@ -338,4 +346,6 @@ rollback, sibling depth reuse and faults. It also checks unaligned return
 copies, truncated output and a zero-capacity destination. The [tests](../../examples/evm/tests/context.rs)
 change saved destinations, policies, copy records and code keys after WG1.
 They compare serial and parallel witness images and verify both ordinary and
-maximum-gas inputs. Omit `--features proof` to run the witness checks alone.
+maximum-gas inputs. The recreation entry also verifies deletion followed
+by redeployment at the same address and a reverting parent that cancels
+deletion. Omit `--features proof` to run the witness checks alone.

@@ -4,7 +4,7 @@ use crate::{
     Address, EvmState,
     backend::{Cell, Frame, Key, Write},
     memory::Bank,
-    storage::{LocalCursor, SlotDomain},
+    storage::{ACCOUNT_DOMAIN, FRESH_DOMAIN, Local, LocalCursor, SlotDomain},
 };
 use rcs::dsl::build::{SpawnExt, U, advice};
 
@@ -159,23 +159,87 @@ pub fn rewind<S: EvmState + SpawnExt<64>>(
 }
 
 #[advice(ordered)]
-pub fn release<S: EvmState + SpawnExt<64>>(s: &mut S, target: U<64>, end: U<40>) -> (U<40>, U<40>) {
-    let prior = s.evm().journal.advance(end.words()[0]);
+pub fn release<S: EvmState + SpawnExt<64>>(
+    s: &mut S,
+    ordinary: U<64>,
+    fresh: U<64>,
+    deletion: U<64>,
+    end: U<40>,
+) -> (U<40>, U<40>, U<40>) {
+    let mut step = end.words()[0];
+    let (frontier, head) = s.evm().journal.advance(step);
+    let tx = s.evm().tx;
+    let flags = ((Local::Deleted as u32) << 24) | tx;
     while let Some(Write { at, key, old }) = s.evm().journal.writes.pop() {
         let next = s.evm().journal.head();
-        let time = (u64::from(s.evm().tx) << 40) | at;
-        issue::<14>(
-            s,
-            target,
-            &[
-                &[time, next, key.domain.into()],
-                &key.account,
-                &key.slot,
-                &old,
-            ],
-        );
+        let time = (u64::from(tx) << 40) | at;
+        let row = [time, next, key.domain.into()];
+        let now = [step];
+        let common: [&[u64]; 5] = [&row, &key.account, &key.slot, &old, &now];
+        if key.domain != flags && key.domain != FRESH_DOMAIN {
+            issue::<15>(s, ordinary, &common);
+            continue;
+        }
+        step += 1;
+        assert!(step < TICK_LIMIT, "settlement clock overflow");
+        let stamp = (u64::from(tx) << 40) | step;
+        if key.domain == flags {
+            let fields: [Cell; 4] = std::array::from_fn(|i| {
+                let slot = Key {
+                    domain: ACCOUNT_DOMAIN,
+                    account: key.account,
+                    slot: [i as u64, 0, 0, 0],
+                };
+                s.evm().slot(slot).replace(stamp, [0; 4])
+            });
+            issue::<35>(
+                s,
+                deletion,
+                &[
+                    &row,
+                    &key.account,
+                    &key.slot,
+                    &old,
+                    &now,
+                    &[fields[0].time],
+                    &fields[0].word,
+                    &[fields[1].time],
+                    &fields[1].word,
+                    &[fields[2].time],
+                    &fields[2].word,
+                    &[fields[3].time],
+                    &fields[3].word,
+                ],
+            );
+        } else {
+            let marker = s.evm().slot(Key {
+                domain: flags,
+                account: key.account,
+                slot: [0; 4],
+            });
+            let prior = marker.replace(stamp, marker.word);
+            let deleted = prior.word[0];
+            let cell = if deleted == 1 {
+                s.evm().slot(key).replace(stamp, [0; 4])
+            } else {
+                Cell::default()
+            };
+            issue::<22>(
+                s,
+                fresh,
+                &[
+                    &row,
+                    &key.account,
+                    &key.slot,
+                    &old,
+                    &now,
+                    &[prior.time, deleted, cell.time],
+                    &cell.word,
+                ],
+            );
+        }
     }
-    prior
+    (frontier, head, U::from_words([step]))
 }
 
 #[advice(ordered)]

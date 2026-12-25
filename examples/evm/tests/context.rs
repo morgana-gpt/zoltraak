@@ -119,7 +119,9 @@ fn shared_continuation_accepts_exactly_its_ids_and_receipts_preserve_them() {
     let built = build();
     let (mut records, []) = witness::generate();
     let index = component_index(witness::id!(program::resume));
-    assert_eq!(built.components.len(), program::COMPONENTS.len());
+    // Only the shared continuation must have one relation. Other entries
+    // can have several DAG paths behind their dispatch IDs.
+    assert_eq!(built.paths(index), &[index]);
     assert_eq!(built.component_ids(index).primary(), 8);
     assert_ne!(index, 8);
     let pos = records.iter().position(|r| r.component == index).unwrap();
@@ -261,6 +263,8 @@ fn verify_with_v_spark() {
     for (id, arg) in [
         (witness::id!(program::message), u64::MAX),
         (witness::id!(program::deploy), 0),
+        (witness::id!(program::recreate), 0),
+        (witness::id!(program::recreate), 1),
     ] {
         let (records, _) = witness::wg1_at::<0>(&mut Coordinator::default(), id, &[arg]);
         let result = write(&records, 2);
@@ -404,5 +408,61 @@ fn warmth_refunds_and_root_settlement() {
             vec![]
         ));
         records[i].inputs_mut()[12] ^= 1;
+    }
+}
+
+#[test]
+fn selfdestruct_and_recreation_share_no_stale_storage() {
+    checks::generated(check_recreation);
+}
+
+fn check_recreation() {
+    let p = build();
+    let id = witness::id!(program::recreate);
+    let deleted = component_index(witness::id!(workers::release_deletion));
+    let fresh = p.paths(component_index(witness::id!(workers::release_fresh)));
+    let ordinary = component_index(witness::id!(workers::release_slot));
+    for (revert, contents) in [(0, [123, 0]), (1, [71, 42])] {
+        let mut state = Coordinator::default();
+        let (mut records, []) = witness::wg1_at::<0>(&mut state, id, &[revert]);
+        let valid = |records: &[Instance]| {
+            balanced(&p, &write(records, 2), vec![entry(id, revert)], vec![])
+        };
+        assert!(valid(&records));
+        for (i, value) in contents.into_iter().enumerate() {
+            assert_eq!(
+                state.storage(U::from_words([33, 0, 0]), [i as u64, 0, 0, 0]),
+                Some([value, 0, 0, 0])
+            );
+        }
+        let deletion = records.iter().position(|r| r.component == deleted);
+        assert_eq!(deletion.is_some(), revert == 0);
+        if let Some(row) = deletion {
+            let first = records
+                .iter()
+                .position(|r| fresh.contains(&r.component) && r.inputs()[16] == 1)
+                .unwrap();
+            for i in [row, first] {
+                // The generic worker sees exactly this common prefix. Even
+                // when the journal head is right, the domain must forbid it.
+                let fake = Instance::new(ordinary, &records[i].inputs()[..15], &[]);
+                let original = std::mem::replace(&mut records[i], fake);
+                let w = write(&records, 2);
+                let layout = &w.components[ordinary];
+                let pos = records[..i]
+                    .iter()
+                    .filter(|r| r.component == ordinary)
+                    .count();
+                let start = layout.base.witness + pos * layout.stride.witness;
+                let words = &w.images.witness[start..][..layout.stride.witness];
+                assert!(!p.components[ordinary].satisfies(words));
+                records[i] = original;
+            }
+            for (i, field) in [(row, 16), (first, 16), (first, 18)] {
+                records[i].inputs_mut()[field] ^= 1;
+                assert!(!valid(&records));
+                records[i].inputs_mut()[field] ^= 1;
+            }
+        }
     }
 }

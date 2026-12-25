@@ -63,8 +63,8 @@ pub enum Proof {
 
 fn domain(table: Table) -> crate::storage::SlotDomain {
     U::from_words([match table {
-        Table::Account => 1 << 24,
-        Table::Fresh => 2 << 24,
+        Table::Account => crate::storage::ACCOUNT_DOMAIN.into(),
+        Table::Fresh => crate::storage::FRESH_DOMAIN.into(),
         Table::Storage => 0,
         Table::Transient => unreachable!(),
     }])

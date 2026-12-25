@@ -18,7 +18,7 @@ pub(crate) enum Channel {
     Journal,           // transaction, last access, latest live write
     Undo,              // write timestamp, predecessor, key, old value
     Rewind,            // transaction, frame mark, clock, next write
-    Release,           // transaction, next committed write
+    Release,           // transaction, next committed write, settlement step
     Copy,              // time, parent depth, births, source, destination, remaining bytes
     Executable,        // image, slot, time, digest or word, byte length or JUMPDEST mask
 }

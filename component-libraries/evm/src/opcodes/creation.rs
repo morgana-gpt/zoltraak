@@ -39,11 +39,10 @@ impl<C: Config> Context<'_, '_, C> {
         equal(self.b, info.account, destination.address);
         let available = destination.deployable(self.b);
         require(self.b, available);
-        // The fresh namespace is allocated once per address per block.
-        // Its nonzero nonce precludes redeployment in this execution model.
-        let marker = self.field(info.account, 4);
-        let unset = zero(self.b, 256);
-        equal(self.b, marker, unset);
+        // An earlier deletion left an empty fresh trie. The marker must
+        // predate this transaction, even for a second deployment in a block.
+        let marker = self.creation_tx(info.account);
+        before(self.b, marker, self.hot().transaction());
         let original = self.field(info.caller, 2);
         let balance = checked_sub(self.b, original, info.value);
         let total = checked_add(self.b, destination.balance, info.value);

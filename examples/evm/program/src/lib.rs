@@ -336,6 +336,8 @@ fn check_continuations(ctx: &mut Context<Evm>, f: &Fixture) {
 component_registry!(pub COMPONENTS: [
     root = 256, echo = 257, keccak = 258, message = 259, deploy = 260, deposit_fault = 261, deposit_success = 262,
     slot_refunds = 263,
+    recreate = 264, destroy_created = 265, finalize_destroy = 266,
+    second_deployment = 267, retained_contract = 268,
     resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
 ]);
 
@@ -709,4 +711,168 @@ pub fn slot_refunds(b: &mut Builder<Evm>) {
     let reset = b.close_slot(marker);
     b.assert_and(reset, reset, zero);
     b.wtns_return([returned]);
+}
+
+fn lifecycle_frame(b: &mut B, owner: u64) -> FrameInfo {
+    FrameInfo {
+        account: b.constant(160, &[owner, 0, 0]),
+        caller: b.constant(160, &[32, 0, 0]),
+        value: word(b, 0),
+        read_only: b.constant(1, &[0]),
+    }
+}
+
+fn start_creation(ctx: &mut Context<Evm>) {
+    let mut child = lifecycle_frame(ctx.b, 33);
+    child.value = word(ctx.b, 5);
+    let sender = ctx.account(child.caller);
+    let destination = ctx.account(child.account);
+    ctx.creation_attempt(sender, child.account);
+    let gas = ctx.b.constant(32, &[50_000]);
+    let code = ctx.b.constant(32, &[1]);
+    ctx.enter_create(code, gas, child);
+    ctx.initialize_created(destination);
+}
+
+fn lifecycle_slots(b: &mut B) -> [Slot; 2] {
+    let owner = b.constant(160, &[33, 0, 0]);
+    [0, 1].map(|i| Table::Storage.at(owner, word(b, i)))
+}
+
+fn extra_fresh(b: &mut B) -> Slot {
+    let owner = b.constant(160, &[33, 0, 0]);
+    Table::Fresh.at(owner, word(b, 1))
+}
+
+// The original storage contains 11. A deletion must never expose it
+// again, nor leave either of the two newly written keys behind.
+#[component(wtns_inputs=[64])]
+pub fn recreate(b: &mut Builder<Evm>) {
+    let mut catalog = Catalog::default();
+    for (key, value) in deployment_keys(b) {
+        catalog.open(b, key, value);
+    }
+    let extra = extra_fresh(b);
+    let zero = word(b, 0);
+    catalog.open(b, extra, zero);
+    let flag = b.apply(zero_ext_high, (b.wtns_input(0), 256));
+    let parent = lifecycle_frame(b, 32);
+    let contract = lifecycle_frame(b, 33);
+    let tx = b.constant(24, &[1]);
+    let code = b.constant(32, &[1]);
+    let gas = b.constant(32, &[200_000]);
+    let grant = b.constant(32, &[50_000]);
+    let child = b.constant(32, &[40_000]);
+    let mut ctx = Context::begin(b, tx, code, gas, parent);
+    start_creation(&mut ctx);
+    let [a, b_key] = lifecycle_slots(ctx.b);
+    for (slot, value) in [(a, 99), (a, 71), (b_key, 42)] {
+        let data = word(ctx.b, value);
+        ctx.set(slot, data);
+    }
+    ctx.leave_create(Outcome::Success, None);
+    status(&mut ctx, 33);
+    ctx.enter(code, grant, parent);
+    ctx.push(flag);
+    ctx.enter(code, child, contract);
+    ctx.dispatch(id!(destroy_created));
+    b.wtns_return([]);
+}
+
+#[component(wtns_inputs=evm::HOT_WIDTHS)]
+pub fn destroy_created(b: &mut Builder<Evm>) {
+    let beneficiary = b.constant(160, &[32, 0, 0]);
+    let mut ctx = Context::receive(b);
+    let ok = ctx.selfdestruct(beneficiary);
+    ctx.leave(if ok { Outcome::Success } else { Outcome::Fault });
+    ctx.dispatch(id!(finalize_destroy));
+    b.wtns_return([]);
+}
+
+#[component(wtns_inputs=evm::HOT_WIDTHS)]
+pub fn finalize_destroy(b: &mut Builder<Evm>) {
+    let [a, _] = lifecycle_slots(b);
+    let mut ctx = Context::receive(b);
+    let owner = ctx.account(a.account);
+    expect(ctx.b, owner.nonce, 1);
+    expect(ctx.b, owner.balance, 0);
+    let value = ctx.get(a);
+    expect(ctx.b, value, 71);
+    // A later write to the still-live contract is also discarded on deletion.
+    let value = word(ctx.b, 77);
+    ctx.set(a, value);
+    let flag = ctx.pop();
+    let (revert, high) = ctx.b.apply(split, (flag, 1));
+    expect(ctx.b, high, 0);
+    let outcome = if ctx.b.branch(revert) {
+        Outcome::Revert
+    } else {
+        Outcome::Success
+    };
+    ctx.leave(outcome);
+    ctx.settle(Outcome::Success);
+    let root = lifecycle_frame(b, 32);
+    let tx = b.constant(24, &[2]);
+    let code = b.constant(32, &[1]);
+    let gas = b.constant(32, &[100_000]);
+    let next =
+        rcs::dsl::build::helpers::select(b, revert, id!(retained_contract), id!(second_deployment));
+    Context::begin(b, tx, code, gas, root).dispatch(next);
+    b.wtns_return([]);
+}
+
+fn finish_lifecycle(b: &mut B, first: u64, second: u64) {
+    for (key, _) in deployment_keys(b) {
+        let value = b.close_slot(key);
+        if key.table == Table::Fresh {
+            expect(b, value, first);
+        }
+    }
+    let extra = extra_fresh(b);
+    let value = b.close_slot(extra);
+    expect(b, value, second);
+    b.wtns_return([]);
+}
+
+#[component(wtns_inputs=evm::HOT_WIDTHS)]
+pub fn second_deployment(b: &mut Builder<Evm>) {
+    let [a, other] = lifecycle_slots(b);
+    let mut ctx = Context::receive(b);
+    let owner = ctx.account(a.account);
+    for v in [owner.present, owner.nonce, owner.balance, owner.code_hash] {
+        expect(ctx.b, v, 0);
+    }
+    for key in [a, other] {
+        let value = ctx.get(key);
+        expect(ctx.b, value, 0);
+    }
+    start_creation(&mut ctx);
+    let original = ctx.original_storage(a.account, a.index);
+    expect(ctx.b, original, 0);
+    let fresh = word(ctx.b, 123);
+    ctx.set(a, fresh);
+    ctx.leave_create(Outcome::Success, None);
+    status(&mut ctx, 33);
+    let created = ctx.created_in_transaction(a.account);
+    expect(ctx.b, created, 1);
+    ctx.settle(Outcome::Success);
+    finish_lifecycle(b, 123, 0);
+}
+
+#[component(wtns_inputs=evm::HOT_WIDTHS)]
+pub fn retained_contract(b: &mut Builder<Evm>) {
+    let [a, other] = lifecycle_slots(b);
+    let mut ctx = Context::receive(b);
+    let owner = ctx.account(a.account);
+    expect(ctx.b, owner.present, 1);
+    expect(ctx.b, owner.balance, 13);
+    expect(ctx.b, owner.nonce, 1);
+    for (key, n) in [(a, 71), (other, 42)] {
+        let value = ctx.get(key);
+        expect(ctx.b, value, n);
+    }
+    let created = ctx.created_in_transaction(a.account);
+    expect(ctx.b, created, 0);
+    ctx.settle(Outcome::Success);
+    finish_lifecycle(b, 71, 42);
 }

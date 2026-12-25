@@ -1,7 +1,7 @@
 //! Instruction bodies use the same cursor and resource traits as continuations.
 use crate::{Context, DataKind, Frames, MemoryRange, Outcome, Wire, channels::*};
 use rcs::dsl::build::{
-    Builder, CallConvention, Dag,
+    Builder, CallConvention, Config, Dag,
     helpers::overflowing_sub,
     primitives::{split, zero_ext_high},
 };
@@ -77,7 +77,9 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         let (_, short) = overflowing_sub(self.b, self.hot.height, count);
         self.b.branch(short)
     }
+}
 
+impl<C: Config> Context<'_, '_, C> {
     /// The false path proves insufficient gas and leaves the cursor unchanged.
     #[must_use]
     pub fn try_charge(&mut self, amount: Wire) -> bool {
@@ -88,7 +90,9 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         self.hot.gas = remaining;
         true
     }
+}
 
+impl<C: OpcodeRunner> Context<'_, '_, C> {
     /// Fall through by one instruction byte.
     pub fn next(self) -> Handoff {
         let pc = bump(self.b, self.hot.pc);

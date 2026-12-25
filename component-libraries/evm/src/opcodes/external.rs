@@ -86,3 +86,15 @@ pub fn extcodecopy(mut ctx: Context) -> Handoff {
     }
     ctx.next()
 }
+
+#[opcode]
+pub fn selfdestruct(mut ctx: Context) -> Handoff {
+    if ctx.b.branch(ctx.hot().read_only()) || ctx.stack_underflow(1) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let beneficiary = pop_address(&mut ctx);
+    if !ctx.selfdestruct(beneficiary) {
+        return ctx.exit(Outcome::Fault);
+    }
+    ctx.exit(Outcome::Success)
+}

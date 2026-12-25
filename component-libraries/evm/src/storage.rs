@@ -11,6 +11,8 @@ use rcs::dsl::build::{
 // tables. All local keys share the same sorted boundary and undo log.
 pub(crate) const KIND_BITS: usize = 3;
 const FRESH_BIT: usize = 25;
+pub(crate) const ACCOUNT_DOMAIN: u32 = 1 << 24;
+pub(crate) const FRESH_DOMAIN: u32 = 1 << FRESH_BIT;
 pub(crate) const DOMAIN_BITS: usize = 24 + KIND_BITS;
 pub(crate) const CURSOR_BITS: usize = 1 + KIND_BITS + 160 + 256;
 pub(crate) type SlotDomain = U<DOMAIN_BITS>;
@@ -25,6 +27,7 @@ pub(crate) enum Local {
     WarmSlot = 4,
     Refund = 5,
     Log = 6,
+    Deleted = 7,
 }
 
 impl Local {
@@ -63,8 +66,8 @@ impl Table {
     pub(crate) fn persistent_domain(self, b: &mut Builder<impl Config>) -> Wire {
         match self {
             Self::Storage => zero(b, DOMAIN_BITS),
-            Self::Fresh => b.constant(DOMAIN_BITS, &[1 << FRESH_BIT]),
-            Self::Account => b.constant(DOMAIN_BITS, &[1 << 24]),
+            Self::Fresh => b.constant(DOMAIN_BITS, &[FRESH_DOMAIN.into()]),
+            Self::Account => b.constant(DOMAIN_BITS, &[ACCOUNT_DOMAIN.into()]),
             Self::Transient => panic!("transient storage is opened and closed by the transaction"),
         }
     }
@@ -136,7 +139,7 @@ impl<C: Config> Context<'_, '_, C> {
     }
 
     // Index four is block-local metadata, separate from the four RLP fields.
-    fn creation_tx(&mut self, owner: Wire) -> Wire {
+    pub(crate) fn creation_tx(&mut self, owner: Wire) -> Wire {
         let word = self.field(owner, 4);
         crate::account::narrow(self.b, word, 24)
     }
@@ -280,12 +283,22 @@ impl<C: Config> Context<'_, '_, C> {
     pub(crate) fn close_journal(&mut self) {
         let now = self.tick();
         let b = &mut *self.b;
-        let [frontier, head] =
-            hints::release::apply(b, [id!(workers::release_slot), now.step]).map(|v| b.to_wtns(v));
+        let [frontier, head, end] = hints::release::apply(
+            b,
+            [
+                id!(workers::release_slot),
+                id!(workers::release_fresh),
+                id!(workers::release_deletion),
+                now.step,
+            ],
+        )
+        .map(|v| b.to_wtns(v));
         before(b, frontier, now.step);
         Channel::Journal.receive(b, &[now.tx, frontier, head]);
-        Channel::Release.send(b, &[now.tx, head]);
+        Channel::Release.send(b, &[now.tx, head, now.step]);
         let empty = zero(b, 40);
-        Channel::Release.receive(b, &[now.tx, empty]);
+        Channel::Release.receive(b, &[now.tx, empty, end]);
+        at_most(b, now.step, end);
+        self.hot.clock.step = end;
     }
 }

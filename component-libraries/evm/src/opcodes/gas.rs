@@ -195,3 +195,15 @@ pub fn can_enter(b: &mut Builder<impl Config>, depth: Wire, balance: Wire, value
     let enough = b.apply(not, short);
     b.and(room, enough)
 }
+
+/// SELFDESTRUCT has no warm surcharge. A cold beneficiary pays 2600
+/// in addition to the base fee. Only a funded transfer can open an account.
+pub fn destruction(b: &mut Builder<impl Config>, warm: Wire, opening: Wire) -> Wire {
+    let base = b.constant(32, &[5000]);
+    let cold = b.constant(32, &[7600]);
+    let charge = select(b, warm, base, cold);
+    let create = b.constant(32, &[25000]);
+    let none = zero(b, 32);
+    let extra = select(b, opening, create, none);
+    checked_add(b, charge, extra)
+}

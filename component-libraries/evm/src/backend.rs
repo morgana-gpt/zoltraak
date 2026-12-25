@@ -1,7 +1,7 @@
 //! Native backing storage for sequential WG1 effects.
 use crate::{
     memory::Bank,
-    storage::{KIND_BITS, LocalCursor, SlotDomain},
+    storage::{ACCOUNT_DOMAIN, FRESH_DOMAIN, KIND_BITS, LocalCursor, SlotDomain},
 };
 use rcs::dsl::build::{U, state_extension};
 use std::collections::HashMap;
@@ -176,14 +176,14 @@ impl Coordinator {
     /// A read-only view for the host after settlement.
     pub fn storage(&self, account: Address, slot: Word) -> Option<Word> {
         let marker = Key {
-            domain: 1 << 24,
+            domain: ACCOUNT_DOMAIN,
             account: account.words(),
             slot: [4, 0, 0, 0],
         };
         let fresh = self.slots.get(&marker).is_some_and(|x| x.word[0] != 0);
         self.slots
             .get(&Key {
-                domain: if fresh { 2 << 24 } else { 0 },
+                domain: if fresh { FRESH_DOMAIN } else { 0 },
                 account: account.words(),
                 slot,
             })

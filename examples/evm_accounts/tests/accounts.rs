@@ -405,11 +405,108 @@ fn logs_follow_the_parent_journal_and_capture_data_before_reuse() {
             &[flag],
         );
         let w = checks::write(&records, 2);
-        let mut row = vec![0x1040, flag, count, owner];
+        let mut row = vec![0x1040, flag, count, owner, 0, 0];
         row.extend(word(value));
         row.extend(word(value));
         assert!(checks::balanced(&p, &w, vec![row.clone()], vec![]));
         row[2] ^= 1;
         assert!(!checks::balanced(&p, &w, vec![row], vec![]));
+    }
+}
+
+#[test]
+fn selfdestruct_halts_and_commits_only_new_account_deletion() {
+    let p = checks::build();
+    // INVALID after SELFDESTRUCT catches a spurious fallthrough.
+    let code = vec![0xff, 0xfe];
+    let hash = digest(&code);
+    for (created, alias, warm, live, amount) in [
+        (false, false, false, false, 17),
+        (false, false, true, true, 17),
+        (false, true, true, true, 17),
+        (false, false, false, false, 0),
+        (true, true, true, false, 17),
+        (true, false, false, false, 17),
+        (true, false, true, true, 17),
+        (true, false, true, false, 0),
+    ] {
+        let new_account = !alias && !live && amount != 0;
+        let cost = 5000 + if warm { 0 } else { 2600 } + if new_account { 25000 } else { 0 };
+        for (readonly, gas, ok) in [
+            (false, cost, true),
+            (false, cost + 1, true),
+            (false, cost - 1, false),
+            (true, cost, false),
+        ] {
+            let mut input = hash.to_vec();
+            input.extend([
+                gas,
+                readonly as u64,
+                created as u64,
+                alias as u64,
+                warm as u64,
+                live as u64,
+            ]);
+            input.extend(word(amount));
+            let mut state = Coordinator::default();
+            state.supply_code(code.clone());
+            let (rows, []) = witness::wg1_at::<0>(
+                &mut program::State(state),
+                witness::id!(program::destruction),
+                &input,
+            );
+            let w = checks::write(&rows, 2);
+            input.insert(0, 0x1050);
+            let mut output = if ok {
+                vec![0x1051, gas - cost]
+            } else {
+                vec![0x1052, 0]
+            };
+            let deleted = ok && created;
+            let sent = if ok && !alias { amount } else { 0 };
+            let exists = live || sent > 0;
+            let owner = if deleted {
+                [word(0); 4]
+            } else {
+                [word(1), word(1), word(amount - sent), hash]
+            };
+            for field in owner {
+                output.extend(field);
+            }
+            output.extend(word(if created { 2 } else { 0 }));
+            for field in [
+                word(exists as u64),
+                word(0),
+                word(live as u64 + sent),
+                if exists { digest(&[]) } else { word(0) },
+            ] {
+                output.extend(field);
+            }
+            let st = Statement {
+                counts: w.components.iter().map(|r| r.count as u32).collect(),
+                left: vec![input, output],
+                right: vec![],
+                log_inv_rate: 1,
+            };
+            assert!(
+                checks::balanced(&p, &w, st.left.clone(), vec![]),
+                "created={created} alias={alias} live={live} gas={gas} readonly={readonly}"
+            );
+            #[cfg(feature = "proof")]
+            if ok && created && new_account && gas == cost {
+                use rcs::{
+                    Verifier,
+                    verifier::{Profile, pack_wg2},
+                };
+                let key = Verifier::vspark(&p, Profile::default()).unwrap();
+                let (header, words) =
+                    pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+                let proof = key.prove_owned(&st, &header, words).unwrap();
+                key.verify(&st, &header, &proof).unwrap();
+                let mut changed = st;
+                changed.left[1][2] = 1;
+                assert!(key.verify(&changed, &header, &proof).is_err());
+            }
+        }
     }
 }
