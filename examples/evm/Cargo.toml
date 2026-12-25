@@ -20,3 +20,8 @@ proof = ["rcs/prover", "rcs/rs64-gfni"]
 [[test]]
 name = "vspark"
 path = "../common/vspark.rs"
+
+# Unoptimized controller writers can exceed the default worker stack.
+# Keep parallel tests on the same schedule and retain debug assertions.
+[profile.test.package.zoltraak-wg2-witness]
+opt-level = 1
