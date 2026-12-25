@@ -338,15 +338,16 @@ destination starts higher. Both directions read the entire chunk before
 writing. Each step handles four aligned destination words, one word, or a
 fragment within a single word. A zero-length copy issues no worker call.
 
-Register the workers separately from the opcode bytes. For example, add
-these entries to the runner's registry with any five free IDs above 255.
+Register the workers separately from the opcode bytes. CODECOPY reads
+the sealed image with `image_step`. The raw catalogue uses `rom_step`.
+Assign six free IDs above 255 when registering both sources.
 
 ```rust
-use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, rom_step, copy_done};
+use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, rom_step, copy_done, image_step};
 use rcs::dsl::build::component_registry;
 component_registry!(COPY_WORKERS: [
     mcopy_step = 270, calldata_step = 271, returndata_step = 272,
-    rom_step = 273, copy_done = 274,
+    rom_step = 273, copy_done = 274, image_step = 275,
 ]);
 ```
 
@@ -483,20 +484,25 @@ The [opcode registry](src/opcodes/mod.rs) reserves the actual instruction bytes.
 Unassigned Osaka bytes and INVALID share one fault body. Valid instructions
 waiting for a backend or controller interface stay out of this registry.
 Compose it with a runner using IDs above 255. Assign unique IDs to the
-BitZ multiplier, EXP step and exit and the [copy workers](#copying-a-runtime-byte-range),
-as in the [registry tests](tests/osaka.rs).
+BitZ multiplier, EXP step and exit, [copy workers](#copying-a-runtime-byte-range),
+Keccak permutation and sponge workers, as in the [registry tests](tests/osaka.rs).
 
 ```rust
 use evm::opcodes::{OPCODES, arithmetic::{power, power_done}};
-use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, copy_done};
-use rcs::dsl::build::{component_registry, custom::mul256};
+use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, copy_done, image_step};
+use evm::keccak as hash;
+use rcs::dsl::build::{component_registry, custom::{keccak, mul256}};
 component_registry!(HANDLERS: [
     ...OPCODES, mul256 = 260, power = 261, power_done = 262,
     mcopy_step = 270, calldata_step = 271, returndata_step = 272, copy_done = 274,
+    image_step = 275, keccak = 280, hash::buffer = 281, hash::absorb = 282,
+    hash::hash_step = 283, hash::hash_done = 284, hash::read_one = 285, hash::read_two = 286,
 ]);
 ```
 
 Enable the `bitz` feature of `rcs` for programs proving these multiplications.
+The [code loader](CONTROLLER.md#code-loading-and-dispatch) needs its own
+publication and close workers when integrated into a block program.
 Executing EXP and the copy opcodes with the controller requires scheduled
 WG1 support for returning helpers and branching. The runner supplies the
 root transaction's calldata bounds and words.
@@ -508,6 +514,12 @@ The selected leaf constrains the full opcode byte. A wrong hint cannot change
 the instruction. DUP and SWAP each use one relation per outcome for all
 sixteen depths. Their low nibble supplies the stack distance. Byte memory
 and calldata add the controller's own decisions to the path.
+
+PUSH1–PUSH32 share one handler. The selected width fixes the byte window
+and PC increment, even at a truncated payload. JUMPI pops the destination
+and condition before checking the condition. Only a taken branch reads the
+destination mask. CODECOPY uses the same copy fees and expansion checks
+as CALLDATACOPY, with the code length obtained from the seal.
 
 Run the [path tests](tests/osaka.rs) and the separate direct WG1
 [word circuit tests](../../examples/evm_words/tests/words.rs) from the repository root.

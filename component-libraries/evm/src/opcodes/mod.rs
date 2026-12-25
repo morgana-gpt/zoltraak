@@ -30,11 +30,13 @@ component_registry!(pub OPCODES: [
     arithmetic::unary = 0x15, arithmetic::unary = 0x19,
     arithmetic::clz = 0x1e,
     keccak256 = 0x20,
-    read = 0x30, read = 0x33..=0x34, read = 0x36, read = 0x3d,
+    read = 0x30, read = 0x33..=0x34, read = 0x36, read = 0x38, read = 0x3d,
     read = 0x58..=0x5a, read = 0x5f,
-    calldata_load = 0x35, copy = 0x37, copy = 0x3e, copy = 0x5e,
+    calldata_load = 0x35, copy = 0x37, copy = 0x39, copy = 0x3e, copy = 0x5e,
     pop = 0x50, mload = 0x51, store = 0x52..=0x53,
+    jump = 0x56, jumpi = 0x57,
     jumpdest = 0x5b, tload = 0x5c, tstore = 0x5d,
+    push = 0x60..=0x7f,
     dup = 0x80..=0x8f, swap = 0x90..=0x9f,
     finish = 0xf3, finish = 0xfd,
     invalid = 0x0c..=0x0f, invalid = 0x1f, invalid = 0x21..=0x2f,
@@ -134,6 +136,33 @@ pub fn invalid(ctx: Context) -> Handoff {
 }
 
 #[opcode]
+pub fn jump(mut ctx: Context) -> Handoff {
+    let Some([dst]) = operands(&mut ctx, 8) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    taken_jump(ctx, dst)
+}
+
+#[opcode]
+pub fn jumpi(mut ctx: Context) -> Handoff {
+    let Some([dst, condition]) = operands(&mut ctx, 10) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    let skip = crate::bytes::is_zero(ctx.b, condition);
+    if ctx.b.branch(skip) {
+        return ctx.next();
+    }
+    taken_jump(ctx, dst)
+}
+
+fn taken_jump(mut ctx: Context<impl OpcodeRunner>, dst: Wire) -> Handoff {
+    match ctx.try_jumpdest(dst) {
+        Some(pc) => ctx.next_at(pc),
+        None => ctx.exit(Outcome::Fault),
+    }
+}
+
+#[opcode]
 pub fn jumpdest(mut ctx: Context) -> Handoff {
     if !charge(&mut ctx, 1) {
         return ctx.exit(Outcome::Fault);
@@ -197,6 +226,23 @@ pub fn swap(mut ctx: Context) -> Handoff {
     ctx.next()
 }
 
+/// Pick the width before building the byte window. A truncated PUSH still
+/// advances over the entire declared payload.
+#[opcode]
+pub fn push(mut ctx: Context) -> Handoff {
+    let overflow = full(&mut ctx);
+    if ctx.b.branch(overflow) || !charge(&mut ctx, 3) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let ids: [u8; 32] = std::array::from_fn(|i| 0x60 + i as u8);
+    let n = instruction(&mut ctx, &ids) - 0x5f;
+    let value = ctx.push_immediate(n.into());
+    ctx.push(value);
+    let advance = ctx.b.constant(32, &[u64::from(n) + 1]);
+    let pc = checked_add(ctx.b, ctx.hot().pc(), advance);
+    ctx.next_at(pc)
+}
+
 /// All cost two gas, take no inputs and grow the stack by one.
 #[opcode]
 pub fn read(mut ctx: Context) -> Handoff {
@@ -206,12 +252,13 @@ pub fn read(mut ctx: Context) -> Handoff {
     }
     let value = match instruction(
         &mut ctx,
-        &[0x30, 0x33, 0x34, 0x36, 0x3d, 0x58, 0x59, 0x5a, 0x5f],
+        &[0x30, 0x33, 0x34, 0x36, 0x38, 0x3d, 0x58, 0x59, 0x5a, 0x5f],
     ) {
         0x30 => ctx.frame_info().account,
         0x33 => ctx.frame_info().caller,
         0x34 => ctx.frame_info().value,
         0x36 => ctx.calldata().byte_len(),
+        0x38 => ctx.code_size(),
         0x3d => ctx.returndata().byte_len(),
         0x58 => ctx.hot().pc(),
         0x59 => {
@@ -256,7 +303,7 @@ pub fn calldata_load(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn copy(mut ctx: Context) -> Handoff {
-    // All three instructions share the base fee and the per-word fee.
+    // All copy instructions share the base fee and the per-word fee.
     // The selected helper owns source bounds and memory expansion.
     let Some([dst, src, len]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
@@ -264,8 +311,11 @@ pub fn copy(mut ctx: Context) -> Handoff {
     if !ctx.try_charge_words(len, 3) {
         return ctx.exit(Outcome::Fault);
     }
-    let ok = match instruction(&mut ctx, &[0x37, 0x3e, 0x5e]) {
+    let ok = match instruction(&mut ctx, &[0x37, 0x39, 0x3e, 0x5e]) {
         0x37 => ctx.calldata().try_copy_to_memory(dst, src, len),
+        0x39 => ctx
+            .code_view(ctx.hot().code_id())
+            .try_copy_to_memory(dst, src, len),
         0x3e => ctx.returndata().try_copy_to_memory(dst, src, len),
         0x5e => ctx.try_mcopy(dst, src, len),
         _ => unreachable!(),

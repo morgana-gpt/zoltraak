@@ -7,7 +7,7 @@ use evm::{
 };
 use rcs::dsl::build::{
     custom::keccak,
-    primitives::{join, zero_ext_high},
+    primitives::{join, shift_down, zero_ext_high},
     *,
 };
 
@@ -65,6 +65,13 @@ pub fn image_inner(b: &mut Builder<Evm>) {
     let jump = ctx.is_jumpdest(image.id, pc);
     let (_, valid) = ctx.jump_target(dst);
     let immediate = ctx.push_immediate(32);
+    // Exercise the single-word path and both short and long two-word
+    // windows. The independently checked PUSH32 gives their leading bytes.
+    for n in [1, 2, 20] {
+        let value = ctx.push_immediate(n);
+        let prefix = ctx.b.apply(shift_down, (immediate, 256 - 8 * n));
+        ctx.b.assert_and(value, value, prefix);
+    }
     ctx.b
         .wtns_return([image.id, size, op, jump, valid, immediate]);
 }

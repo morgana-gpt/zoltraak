@@ -177,6 +177,24 @@ fn scan_carries_across_words_and_fetch_obeys_the_seal() {
     b.truncate(35);
     check(&b, 31, [34, 0, 0, 0], false, false);
     check(&[0x7f], 0, [0; 4], false, false);
+    // Put the first payload byte in lane 31. Every wider payload crosses
+    // the boundary. PUSH-looking payload bytes must never restart the skip.
+    for n in 1..=32 {
+        let mut b = vec![0x5f; 30];
+        b.push(0x5f + n);
+        b.extend((0..n).map(|i| if i % 2 == 0 { 0x5b } else { 0x7f }));
+        b.push(0x5b);
+        let after = 31 + u64::from(n);
+        check(&b, 30, [31, 0, 0, 0], false, false);
+        check(&b, 31, [after, 0, 0, 0], false, true);
+    }
+    check(
+        &[0x5b],
+        u32::MAX as usize - 1,
+        [u32::MAX.into(), 0, 0, 0],
+        false,
+        false,
+    );
 }
 
 #[test]

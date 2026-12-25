@@ -183,11 +183,14 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30|0x33..=0x37|0x3d..=0x3e|0x50..=0x53|0x58..=0x5f|0x80..=0x9f|0xf3|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30|0x33..=0x39|0x3d..=0x3e|0x50..=0x53|0x56..=0x9f|0xf3|0xfd);
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
         assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
-        if matches!(byte, 0x37 | 0x3e | 0x5e) {
+        if matches!(byte, 0x37 | 0x39 | 0x3e | 0x5e) {
             assert_eq!(handler, Some(opcodes::copy::ID));
+        }
+        if (0x60..=0x7f).contains(&byte) {
+            assert_eq!(handler, Some(opcodes::push::ID));
         }
         if (0x80..=0x8f).contains(&byte) {
             assert_eq!(handler, Some(opcodes::dup::ID));
@@ -239,7 +242,7 @@ fn arithmetic_and_read_paths() {
         (arithmetic::unary::ID, &[0x15, 0x19]),
         (
             opcodes::read::ID,
-            &[0x30, 0x33, 0x34, 0x36, 0x3d, 0x58, 0x59, 0x5a, 0x5f],
+            &[0x30, 0x33, 0x34, 0x36, 0x38, 0x3d, 0x58, 0x59, 0x5a, 0x5f],
         ),
     ] {
         faults(id);
@@ -380,12 +383,12 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
     faults(id);
     // Per-word gas failure follows the three pops, before any source access.
     path(id, &[false, false, false], FAULT, (4, 4));
-    let ops = &[0x37, 0x3e, 0x5e];
-    for (byte, worker) in [(0x37, 271), (0x3e, 272), (0x5e, 270)] {
+    let ops = &[0x37, 0x39, 0x3e, 0x5e];
+    for (byte, worker) in [(0x37, 271), (0x39, 275), (0x3e, 272), (0x5e, 270)] {
         let mut route = choices(ops, byte);
         route.insert(2, true); // per-word gas paid
         let memory = byte == 0x5e;
-        let n = if memory { 4 } else { 5 }; // views read the frame bounds
+        let n = if memory { 4 } else { 5 }; // views read their bounds
         if byte == 0x3e {
             // Even an empty return slice must pass the source check first.
             route.push(false);
@@ -412,12 +415,20 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         );
         assert_eq!(c.expression(request[1].expression).constant, [worker]);
         let source = if memory { [26, 1] } else { [32, 32] };
-        let layout = [8, 64, 64, 64, 59, 26, 26, 26, source[0], source[1], 64, 40];
+        let mut layout = vec![8, 64, 64, 64, 59, 26, 26, 26, source[0], source[1]];
+        if byte == 0x39 {
+            // Pass the same image that supplied the logical length.
+            let seal = &c.permutation[0].tuples[3];
+            assert_eq!(request[10].expression, seal[1].expression);
+            assert_eq!(c.expression(seal[2].expression).constant, [0]);
+            layout.push(32);
+        }
+        layout.extend([64, 40]);
         assert!(request.iter().map(|x| x.expression.bits()).eq(layout));
         assert_eq!(request[6].expression, request[7].expression); // total == remaining
         assert!(reply.iter().map(|x| x.expression.bits()).eq([8, 64, 40]));
         assert_eq!(c.expression(reply[0].expression).constant, [2]);
-        assert_eq!(request[10].expression, reply[1].expression);
+        assert_eq!(request[request.len() - 2].expression, reply[1].expression);
     }
 }
 
@@ -453,5 +464,28 @@ fn byte_accesses_include_implicit_helper_decisions() {
             if bit { REVERT } else { STOP },
             (3, 3),
         );
+    }
+}
+
+#[test]
+fn push_width_and_jump_decisions() {
+    let push = opcodes::push::ID;
+    faults(push);
+    let bytes: Vec<_> = (0x60..=0x7f).collect();
+    for &op in &bytes {
+        // Seal, one or two word slots, stack push, dispatch.
+        let n = if op == 0x60 { 4 } else { 5 };
+        let c = path(push, &choices(&bytes, op), NEXT, (n, n));
+        assert_opcode(&c, op);
+    }
+    let jump = opcodes::jump::ID;
+    let jumpi = opcodes::jumpi::ID;
+    faults(jump);
+    faults(jumpi);
+    // Untaken JUMPI only pops the operands and falls through. No lookup.
+    path(jumpi, &[false, false, true], NEXT, (3, 3));
+    for (valid, target) in [(false, FAULT), (true, NEXT)] {
+        path(jump, &[false, false, valid], target, (4, 4));
+        path(jumpi, &[false, false, false, valid], target, (5, 5));
     }
 }
