@@ -109,10 +109,26 @@ and a guarded copy window. A block runner must supply the full address map.
 
 | Address | Component or bundle under `evm::precompile` | Gas |
 | --- | --- | --- |
+| 0x01 | `signature::ecrecover` from `signature::SIGNATURES` | 3000 |
 | 0x02 | `digest::sha256` from `digest::DIGESTS` | 60 + 12 per input word |
 | 0x03 | `digest::ripemd160` from `digest::DIGESTS` | 600 + 120 per input word |
 | 0x04 | `identity` with the calldata copy worker | 15 + 3 per input word |
+| 0x06 | `bn254::ecadd` | 150 |
+| 0x07 | `bn254::ecmul` | 6000 |
 | 0x09 | `blake2::blake2f` from `blake2::BLAKE2` | One per round |
+| 0x100 | `signature::p256verify` from `signature::SIGNATURES` | 6900 |
+
+[BN254](src/precompile/bn254.rs) and the [signature handlers](src/precompile/signature.rs)
+share [curve::CURVES](src/precompile/curve.rs) and the integer multiplication
+port. A joint multiplication walks both scalars from the highest set bit
+and selects one of ∞, P, Q or P + Q at each step. Reductions prove the
+full product identity and the bound on the remainder. ECRECOVER also
+uses Keccak for the address. It accepts high s. Transaction and authorization
+callers of `signature::signer` apply their own low-s rules.
+
+Invalid BN254 inputs consume the child gas and fault. Invalid signatures
+return successfully with empty output. P256VERIFY requires exactly 160 bytes.
+BN254 and ECRECOVER use right-zero padding and ignore excess bytes.
 
 [SHA-256 and RIPEMD-160](src/precompile/digest.rs) share a 64-byte
 traversal. For n bytes, block floor(n / 64) contains the delimiter and

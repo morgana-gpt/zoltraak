@@ -8,7 +8,11 @@ use crate::{
 use rcs::dsl::build::{Builder, Config, U, advice, component, helpers::*, primitives::*, scoped};
 
 pub mod blake2;
+pub mod bn254;
+pub mod curve;
 pub mod digest;
+pub mod modular;
+pub mod signature;
 
 #[doc(hidden)]
 #[advice(pure)]

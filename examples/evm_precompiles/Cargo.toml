@@ -7,12 +7,19 @@ publish = false
 [dev-dependencies]
 program = { package = "evm_precompiles-program", path = "program" }
 evm = { path = "../../component-libraries/evm" }
-rcs = { path = "../..", default-features = false }
+rcs = { path = "../..", default-features = false, features = ["bitz"] }
 witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm_precompiles-wg1-witness" }
 writer = { package = "zoltraak-wg2-witness", path = "../../.local/evm_precompiles-wg2-witness" }
 affine-kernels = { path = "../../.local/evm_precompiles-affine-kernels", features = ["extract"] }
 sha2 = "0.10"
 ripemd = "0.1"
+sha3 = "0.11"
+k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
+p256 = { version = "0.13.2", default-features = false, features = ["ecdsa"] }
+ruint = { version = "1.21.1", default-features = false }
+ark-bn254 = "0.5"
+ark-ec = "0.5"
+ark-ff = "0.5"
 
 [features]
 proof = ["rcs/prover", "rcs/rs64-gfni"]

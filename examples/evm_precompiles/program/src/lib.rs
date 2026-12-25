@@ -50,6 +50,13 @@ fn target(b: &mut Builder<Runner>, address: Wire) -> Wire {
         (Precompile::Sha256, id!(precompile::digest::sha256)),
         (Precompile::Ripemd160, id!(precompile::digest::ripemd160)),
         (Precompile::Blake2F, id!(precompile::blake2::blake2f)),
+        (Precompile::Bn254Add, id!(precompile::bn254::ecadd)),
+        (Precompile::Bn254Mul, id!(precompile::bn254::ecmul)),
+        (Precompile::EcRecover, id!(precompile::signature::ecrecover)),
+        (
+            Precompile::P256Verify,
+            id!(precompile::signature::p256verify),
+        ),
     ];
     let mut valid = b.constant(1, &[0]);
     let mut target = b.constant(64, &[0]);
@@ -131,6 +138,8 @@ impl Program for Target {
     fn build() -> BuiltProgram {
         component_registry!(run, returned, precompile::identity,
             ...precompile::digest::DIGESTS, ...precompile::blake2::BLAKE2,
+            ...precompile::curve::CURVES, precompile::bn254::ecadd, precompile::bn254::ecmul,
+            ...precompile::signature::SIGNATURES, custom::keccak, custom::mul256, ...evm::keccak::HASHING,
             ...evm::RESOURCES, ...evm::COPIES)
         .target(run::ID)
         .build(&Runner)
