@@ -187,6 +187,20 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
         }
     }
 
+    // A copy borrows the caller's frame for memory accesses. Only the clock
+    // advances. Keep the ticket frozen and never restore an old step.
+    pub(crate) fn with_memory(
+        &mut self,
+        [location, counters, identity]: [Wire; 3],
+        access: impl FnOnce(&mut Context<C>),
+    ) {
+        let time = self.now.full(self.b);
+        let hot = crate::Hot::unpack(self.b, [time, location, counters, identity]);
+        let mut ctx = Context { b: self.b, hot };
+        access(&mut ctx);
+        self.now = ctx.hot.clock;
+    }
+
     /// Send the final step even when the helper spent no additional ticks.
     pub fn reply<const N: usize>(self, payload: [Wire; N]) {
         reply(self.b, self.ticket, self.now.step, payload);

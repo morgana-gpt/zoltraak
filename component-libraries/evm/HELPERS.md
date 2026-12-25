@@ -29,10 +29,10 @@ PUSH instructions, CODESIZE, JUMP and JUMPI without waiting for bulk copies.
 | Ready | ADDRESS, CALLER, CALLVALUE, TLOAD, TSTORE | Use the executing account. Branch to fault for [static TSTORE](https://eips.ethereum.org/EIPS/eip-1153). |
 | Ready | STOP, RETURN, REVERT, INVALID | Use the [exit helpers](OPCODES.md#returning-a-slice). The registry also needs a fault handler for unassigned bytes. |
 | Ready | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Register [Mul256 and the EXP loop](OPCODES.md#osaka-registry-checks). See [wide arithmetic](#word-arithmetic). |
-| Needs controller | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](#copying-bytes) with distinct source rules. |
-| Needs runner | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY also needs range copying. |
+| Ready | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](OPCODES.md#copying-a-runtime-byte-range) with distinct source rules. Bind root calldata through the runner. |
+| Needs runner | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
-| Needs state | SLOAD, SSTORE, BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account and storage contracts](#accounts-and-storage). EXTCODECOPY also needs range copying. |
+| Needs state | SLOAD, SSTORE, BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account and storage contracts](#accounts-and-storage). EXTCODECOPY can copy from an authenticated ROM view. |
 | Needs state and controller | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2, SELFDESTRUCT | [Entry effects and rollback](#calls-and-creation). The return protocol already exists. |
 | Needs controller | KECCAK256, LOG0–LOG4 | [Consume an exact paid range](#hashing-and-logs). Logs also need a transaction output. |
 
@@ -49,35 +49,22 @@ They let authors consistently branch to `Outcome::Fault` for reachable errors.
 - `ctx.is_static() -> bool` branches on `ctx.hot().read_only()`. Check the
   [instruction-specific rules](https://eips.ethereum.org/EIPS/eip-214).
   Apply the check before any storage write, even when the value stays unchanged.
-- `ctx.try_charge_words(len, rate) -> bool` charges the instruction's per-word
-  cost. Check `ceil(len / 32) * rate` before narrowing to the 32-bit gas register.
-  [`try_charge`](src/opcode.rs#L75) accepts a 32-bit fee. A huge length must
-  produce a fault even when its low bits are zero.
+
+**Available.** [`ctx.try_charge_words(len, rate)`](src/opcode.rs#L127)
+charges `ceil(len / 32) * rate` with a constant `u32` rate. Unaffordable
+lengths return `false` and preserve the gas register.
 
 ## Copying bytes
 
-**Available in previews.** Use [fixed-size loads and stores](OPCODES.md#byte-memory)
-for 1–255 words. [Byte views](OPCODES.md#calldata-and-returndata) support
-`load_words_padded::<N>` and `read_bytes` for fixed-size chunks.
+Use [fixed-size loads and stores](OPCODES.md#byte-memory) for 1–255 words.
+For a runtime length use the [copy API](OPCODES.md#copying-a-runtime-byte-range).
+It covers MCOPY, calldata, returndata and authenticated ROM views. A view
+copy consumes the view and borrows the cursor only once. The runner still
+owns authentication of the transaction input and code images.
 
-**Controller, proposed.** Offsets and lengths below are 256-bit stack wires.
-Memory helpers charge expansion. The opcode pays base and copy gas once.
-Failure returns `false` or `None` and the opcode immediately faults.
-
-| Proposed operation | Contract |
-| --- | --- |
-| `ctx.try_store_prefix(dst, word, n) -> bool` | Store the first 0–32 bytes, most significant byte first. Expand only through the written range. |
-| `ctx.calldata().try_copy_to_memory(dst, src, len) -> bool` | Copy exactly len bytes. Zero-fill missing input and never wrap a huge source offset back to zero. |
-| `ctx.returndata().try_copy_to_memory(dst, src, len) -> bool` | Check the whole source with [`try_slice`](src/bytes.rs#L189) before writes. Even an empty copy past the end [faults](https://eips.ethereum.org/EIPS/eip-211). |
-| `ctx.try_codecopy(image, dst, src, len) -> bool` | Copy from an authenticated image with zero extension. CODECOPY uses the current image. EXTCODECOPY resolves the account first. |
-| `ctx.try_mcopy(dst, src, len) -> bool` | Expand through both ranges for nonzero length. Preserve the original source for either [overlap direction](https://eips.ethereum.org/EIPS/eip-5656). |
-
-The [existing worker](src/workers.rs#L128) copies a child return prefix to
-its parent. It reads at depth `d + 1`, writes at depth `d` and advances forward.
-Generalize its partial-word updates. Keep the selected source, copy direction
-and exact length constrained. A live [byte view](src/bytes.rs#L144) already
-borrows the cursor, so a view copy should consume the view without a second
-mutable borrow of `ctx`.
+The [return worker](src/workers.rs#L128) separately handles copying the child
+return prefix to its parent. A standalone store of a variable-length prefix
+of a stack word (`try_store_prefix`) is still proposed.
 
 Test lengths 0, 1, 31, 32 and 33, mismatched alignments, both overlap
 directions, identical starts, untouched guard bytes and offsets near 2²⁵⁶.

@@ -26,6 +26,7 @@ pub mod workers;
 
 pub use backend::{Address, Coordinator, EvmState, Word};
 pub use boundary::{Boundary, Catalog};
+pub use bytes::copy::COPIES;
 pub use bytes::{ByteView, DataKind, MemoryRange, ReturnData};
 pub use clock::{Clock, Clocked, TailOnly};
 pub use code::{CodeLoader, CodeReader};

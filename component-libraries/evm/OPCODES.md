@@ -206,7 +206,7 @@ The instruction owns base gas and other dynamic charges.
 
 | Method | Success | Failure |
 | --- | --- | --- |
-| [`try_memory_range(offset, len)`](src/bytes.rs#L92) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
+| [`try_memory_range(offset, len)`](src/bytes.rs#L93) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
 | [`try_mload(offset)`](src/bytes/read.rs#L136) | `Some(word)` in stack byte order | `None` |
 | [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L141) | `Some([Wire; N])` in stack byte order | `None` |
 | [`try_mstore(offset, value)`](src/bytes/write.rs#L36) | Writes 32 bytes, returns `true` | `false` |
@@ -249,17 +249,17 @@ See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpape
 
 ## Calldata and returndata
 
-The [views](src/bytes.rs#L144) borrow the cursor so it cannot change frames
+The [views](src/bytes.rs#L145) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L174) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L175) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L178) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L189) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L179) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L190) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L214) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L215) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
@@ -297,10 +297,58 @@ address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L166) returns a
 136-bit wire with the first byte low. Both pad missing bytes on the right and
 work on calldata or a checked return slice. Use the raw form for 1–8160 bytes.
 
-Runtime-length copies are [pending controller helpers](HELPERS.md#copying-bytes).
-For an opcode that needs one, specify the source, destination, length,
-overlap and padding rules. The opcode owns the bounds checks and copy gas.
-Leave word splitting and partial writes to the controller.
+### Copying a runtime byte range
+
+Use [the copy helpers](src/bytes/copy.rs) with 256-bit stack operands. Charge
+the base fee once, then charge per word. The copy itself charges expansion
+once. Fault on any failure.
+
+```rust
+use evm::{Context, Handoff, Outcome, Stack, opcode};
+
+#[opcode]
+pub fn mcopy(mut ctx: Context) -> Handoff {
+    let fee = ctx.b.constant(32, &[3]);
+    if ctx.stack_underflow(3) || !ctx.try_charge(fee) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let dst = ctx.pop();
+    let src = ctx.pop();
+    let len = ctx.pop();
+    if !ctx.try_charge_words(len, 3) || !ctx.try_mcopy(dst, src, len) {
+        return ctx.exit(Outcome::Fault);
+    }
+    ctx.next()
+}
+```
+
+For other sources replace the second call with one of the following.
+
+| Source | Method | End of source |
+| --- | --- | --- |
+| Calldata | `ctx.calldata().try_copy_to_memory(dst, src, len)` | Pad with zeroes |
+| Returndata | `ctx.returndata().try_copy_to_memory(dst, src, len)` | Fault, even for an empty slice starting past the end |
+| Published ROM | `ctx.rom_view(image, size).try_copy_to_memory(dst, src, len)` | Pad with zeroes. The runner authenticates the image and size. |
+
+MCOPY expands through the larger endpoint and copies backwards when the
+destination starts higher. Both directions read the entire chunk before
+writing. Each step handles four aligned destination words, one word, or a
+fragment within a single word. A zero-length copy issues no worker call.
+
+Register the workers separately from the opcode bytes. For example, add
+these entries to the runner's registry with any five free IDs above 255.
+
+```rust
+use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, rom_step, copy_done};
+use rcs::dsl::build::component_registry;
+component_registry!(COPY_WORKERS: [
+    mcopy_step = 270, calldata_step = 271, returndata_step = 272,
+    rom_step = 273, copy_done = 274,
+]);
+```
+
+The [path checks](tests/copies.rs) use the unpinned `...evm::COPIES` bundle
+in an isolated registry. Running a whole branching opcode still needs DAG lowering.
 
 ### Returning a slice
 

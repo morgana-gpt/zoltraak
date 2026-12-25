@@ -95,3 +95,27 @@ impl<C: Config> Context<'_, '_, C> {
         true
     }
 }
+
+// Write 1..=32 bytes within one destination word. The caller bounds the
+// fragment by the space left in the word and supplies a zero-padded payload.
+pub(super) fn fragment(
+    ctx: &mut Context<impl Config>,
+    index: Wire,
+    lane: Wire,
+    n: Wire,
+    raw: Wire,
+) {
+    let b = &mut *ctx.b;
+    let one = b.constant(26, &[1]);
+    let last = checked_sub(b, n, one);
+    let last = low(b, last, 5);
+    let last = checked_add(b, lane, last);
+    let end = through(b, last);
+    let from = b.apply(not, lane);
+    let start = through(b, from);
+    let start = b.apply(swap_bytes, start);
+    let mask = b.and(start, end);
+    let data = place(b, raw, lane);
+    let data = low(b, data, 256);
+    ctx.patch(index, mask, data);
+}

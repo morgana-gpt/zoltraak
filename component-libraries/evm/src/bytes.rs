@@ -47,6 +47,7 @@ pub fn swap_bytes(x: U<256>) -> U<256> {
     U::from_words(a.map(u64::swap_bytes))
 }
 
+pub mod copy;
 mod read;
 mod write;
 pub use read::{RomWords, WordSource};

@@ -39,9 +39,10 @@ pub fn mstore8(mut ctx: Context) -> Handoff {
 | Check operands and gas | [`ctx.stack_underflow(n)`, `ctx.try_charge(fee)`](src/opcode.rs#L66) |
 | Access the [stack](src/memory.rs#L4) | `pop`, `push`, `peek`, `replace` |
 | Access [memory by byte offset](OPCODES.md#byte-memory) | `try_mload`, `try_mstore`, `try_mstore8`, `try_mload_words`, `try_mstore_words`, `try_memory_range`. These charge expansion. |
+| [Copy a runtime byte range](OPCODES.md#copying-a-runtime-byte-range) | Charge `ctx.try_charge_words(len, 3)` and use `ctx.try_mcopy(dst, src, len)` or `view.try_copy_to_memory(dst, src, len)`. |
 | Read [input or return bytes](OPCODES.md#calldata-and-returndata) | `ctx.calldata().load_padded(offset)`, `ctx.returndata().try_slice(offset, len)` |
 | Access [storage](src/storage.rs#L43) | `ctx.get(slot)`, `ctx.set(slot, value)`. Check permissions and charge gas first. |
-| [Call a returning helper](OPCODES.md#calling-a-returning-helper) | Import `evm::Clock` for `ctx.call_tail_only` or `ctx.call_clocked`. See the [EXP handoff](OPCODES.md#exp-loop-handoff). |
+| [Call a returning helper](OPCODES.md#calling-a-returning-helper) | Import `evm::Clock` for `ctx.call_tail_only` or `ctx.call_clocked`. See the [EXP loop](OPCODES.md#exp-loop). |
 | Choose a [constrained path](OPCODES.md#dispatch-and-paths) | `ctx.b.branch(bit)` |
 | Advance or jump | `ctx.next()`, `ctx.next_at(verified_pc)` |
 | [Call or create](OPCODES.md#call-continuations) | `ctx.call(code, gas, info, input, output)`, `ctx.create(code, gas, info)` |

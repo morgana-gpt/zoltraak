@@ -8,7 +8,7 @@ pub trait WordSource<C: Config> {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire;
 }
 
-struct Current;
+pub(super) struct Current;
 
 impl<C: Config> WordSource<C> for Current {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
@@ -24,7 +24,7 @@ impl<C: OpcodeRunner> WordSource<C> for DataKind {
 }
 
 /// Immutable words in a single published ROM image.
-pub struct RomWords(Wire);
+pub struct RomWords(pub(super) Wire);
 
 impl<C: Config> WordSource<C> for RomWords {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
@@ -55,7 +55,7 @@ fn align(b: &mut Builder, mut data: Wire, lane: Wire, bytes: usize) -> Wire {
 
 // Unbounded requests cover a paid, whole number of RAM words. For bounded
 // requests 'available' is the positive number of bytes left in the view.
-fn read<C: Config>(
+pub(super) fn read<C: Config>(
     ctx: &mut Context<C>,
     source: &impl WordSource<C>,
     address: Wire,
