@@ -29,8 +29,8 @@ in place of the manual slot openings and closures in the example below.
 4. For a bytecode runner, fetch the first instruction through `OpcodeRunner::next_at`.
    Delegate `OpcodeRunner::exit` to `ctx.finish_frame` with the two handlers below.
    The example uses the straight-line pairs in the table.
-5. At the root, bind the transaction output, then use `settle` to close local
-   histories and obtain refundable gas. At block end call
+5. At the root, bind the transaction output, then [settle](#runner-contract)
+   to close local histories and return gas. At block end call
    `trie::authenticate` and `code::close_images` once each. A fixed
    catalogue uses `Boundary` to close its own keys and ROM words.
 
@@ -66,7 +66,7 @@ arguments and results in that order. The runner owns the following hooks.
 | [`precompile_id(b, which)`](src/opcode.rs#L13) | Map every [Osaka handler](src/precompile.rs) to a different constant `id!(handler)` above 255. Handler code is a separate assignment. |
 | [`next_at(ctx, pc)`](src/opcode.rs#L19) | Authenticate the byte at this exact 32-bit PC in the current image. Call `set_instruction` and `dispatch_opcode` once. Sequential fetch past the end gives STOP. |
 | [`exit(ctx, outcome, output)`](src/opcode.rs#L27) | Use [`ctx.finish_frame(outcome, output, settle_root, Context::deposit_code)`](src/calls.rs#L183). The controller resumes the parent via `next_at` at the saved PC. |
-| [`data_bounds(ctx, kind)`](src/opcode.rs#L31) | Defaults to [`ctx.frame_bounds(kind)`](src/frames.rs#L131), an authenticated 32-bit byte base and length. Root calldata defaults to empty. Override both data hooks together for transaction input. |
+| [`data_bounds(ctx, kind)`](src/opcode.rs#L31) | Defaults to [`ctx.frame_bounds(kind)`](src/frames.rs#L133), an authenticated 32-bit byte base and length. Root calldata defaults to empty. Override both data hooks together for transaction input. |
 | [`data_word(ctx, kind, index)`](src/opcode.rs#L37) | Read the same source at an absolute 32-bit **word** index. The default reads parent or child RAM. Supply another implementation for transaction input or other backing stores. |
 
 `ctx.next()` adds one before calling the runner. For PUSH, pass the PC after
@@ -75,14 +75,23 @@ destination fits and is a valid instruction boundary marked JUMPDEST.
 `ctx.handoff(id!(name))` transfers to a named continuation.
 `ctx.exit(outcome)` sends no bytes. See [control transfers](src/opcode.rs#L85).
 
-`settle_root(ctx, outcome, output)` binds the transaction result and calls
-`ctx.settle(outcome)`. [Code deposit](src/opcodes/creation.rs) charges 200 gas per
+`settle_root(ctx, outcome, output)` binds the result. For transaction pricing,
+call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L226).
+The runner authenticates both 32-bit inputs, the original gas limit including
+intrinsic gas and the minimum total charge under [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623).
+The controller rolls back a failed root before reading the counter, caps
+credit at [one fifth of gas spent](https://eips.ethereum.org/EIPS/eip-3529),
+then limits the returned gas to `gas_limit - calldata_floor`.
+`ctx.settle(outcome)` returns just the unspent execution gas.
+
+[Code deposit](src/opcodes/creation.rs) charges 200 gas per
 byte, checks the size and prefix, and journals the sealed digest while the child
 is live. Failure faults the creation. See the [exit path tests](tests/opcode.rs#L164).
 
 Seed the authenticated sender, destination, access list and other warm
 addresses, including active precompiles, through `ctx.touch_account` before
-dispatch. For direct precompiles, use the code address to select the handler.
+dispatch. Seed each access-list key with `ctx.touch_slot(owner, index)` too.
+For direct precompiles, use the code address to select the handler.
 Handlers consume the ordinary hot lanes, read `ctx.calldata()`, and pay
 their own gas. Reserve the full result with `ctx.precompile_output(length)`
 using a 26-bit byte length, fill its words with `Ram::store` and pass the
@@ -95,12 +104,12 @@ are only for path previews.
 | Interface | Responsibility and reduction |
 | --- | --- |
 | [`Hot`](src/hot.rs#L57) | `ctx.hot()` exposes transaction 24, step 40, PC 32, image 32, gas 32, height 11, paid words 21, frame birth 40, depth 10, opcode 8 and read-only flag 1. Widths are bits. The [four lanes](src/hot.rs#L9) total 251 bits. |
-| [`Frames`](src/frames.rs#L40) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
+| [`Frames`](src/frames.rs#L41) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
 | [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L75) for fallible instructions. |
-| [`Kv`](src/storage.rs#L43) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
+| [`Kv`](src/storage.rs#L86) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
 | [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
 | [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Load advised bytes against an expected hash or read a paid RAM range. Close every sealed image at the block boundary. See [code loading](#code-loading-and-dispatch). |
-| [`Coordinator`](src/backend.rs#L107) and [workers](src/workers.rs#L17) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L128), rollback and history closure one row at a time. |
+| [`Coordinator`](src/backend.rs#L118) and [workers](src/workers.rs#L18) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L129), rollback and history closure one row at a time. |
 | [`Program`](../../src/dsl/build/program.rs#L185) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
 
 - [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L150) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L203) must stay on its selected path.
@@ -110,7 +119,7 @@ are only for path previews.
 
 [`ctx.frame_id()`](src/hot.rs#L183) joins the transaction from hot word 0
 with the birth tick from word 3. Its value is `(tx << 40) | born`. This key
-identifies both the current [Frame](src/frames.rs#L77) and the [Parent](src/calls.rs#L70)
+identifies both the current [Frame](src/frames.rs#L79) and the [Parent](src/calls.rs#L70)
 saved when entering it. The root has birth zero and no suspended parent.
 
 Suppose A enters B at tick 7. A's clock at suspension is B's birth, so the
@@ -304,8 +313,15 @@ corresponding `Account` or `Transient` handle. Child success leaves writes
 available for an ancestor to undo. Revert and fault restore old values in
 reverse order at new timestamps. Fault also burns the remaining frame gas.
 Code bytes stay immutable. Reverting deployment rolls back the account's
-stored code hash. Settlement discards transient storage, account warmth
-and cached original values. [Creation tracking](../../docs/review/evm-state.md#creation-and-storage-reset) spans transactions within a block.
+stored code hash. [Creation tracking](../../docs/review/evm-state.md#creation-and-storage-reset) spans transactions within a block.
+
+The [slot domain](src/storage.rs#L11) packs the transaction ordinal in the low
+24 bits and a kind in the high 3 bits. Ordinal zero selects block tables.
+For nonzero ordinals, kinds 0 through 5 select transient storage, account
+warmth, the written flag, original storage, slot warmth and the refund
+counter, respectively. The counter uses address and index zero. Settlement
+closes each local history in order of the 420-bit cursor. From high to low
+it contains a leading one, kind, address and full slot index.
 
 ## Running the two-transaction example
 

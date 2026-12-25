@@ -335,6 +335,7 @@ fn check_continuations(ctx: &mut Context<Evm>, f: &Fixture) {
 // The caller uses 63, while id!(resume) denotes the primary ID 8.
 component_registry!(pub COMPONENTS: [
     root = 256, echo = 257, keccak = 258, message = 259, deploy = 260, deposit_fault = 261, deposit_success = 262,
+    slot_refunds = 263,
     resume = 8..=11, resume = 63, resume = 250..=255, ...evm::RESOURCES
 ]);
 
@@ -620,4 +621,92 @@ pub fn deposit_success(b: &mut Builder<Evm>) {
         b.assert_and(after, after, v);
     }
     b.wtns_return([]);
+}
+
+// Price two writes to the same key through the real slot journal.
+fn priced_write(ctx: &mut Context<Evm>, key: Slot, new: W) {
+    let warm = ctx.touch_slot(key.account, key.index);
+    let (original, current) = ctx.storage_values(key.account, key.index);
+    let (charge, delta) = evm::opcodes::gas::sstore(ctx.b, original, current, new, warm);
+    ctx.charge(charge);
+    ctx.set(key, new);
+    ctx.adjust_refund(delta);
+}
+
+/// Exercise the controller independently of opcode dispatch. The second
+/// transaction takes a synthetic refund adjustment and calldata floor.
+#[component(wtns_inputs = [64])]
+pub fn slot_refunds(b: &mut Builder<Evm>) {
+    let (delta, floor) = b.apply(split, (b.wtns_input(0), 32));
+    let owner = b.constant(160, &[0; 3]);
+    let zero = word(b, 0);
+    let seven = word(b, 7);
+    let key = Table::Storage.at(owner, zero);
+    let marker = Table::Account.at(owner, word(b, 4));
+    let mut catalogue = Catalog::default();
+    catalogue.open(b, key, seven);
+    catalogue.open(b, marker, zero);
+    let frame = FrameInfo {
+        account: owner,
+        caller: owner,
+        value: zero,
+        read_only: b.constant(1, &[0]),
+    };
+    let code = b.constant(32, &[1]);
+    let limit = b.constant(32, &[100_000]);
+    let initial = b.constant(32, &[79_000]);
+    let tx = b.constant(24, &[1]);
+    let mut ctx = Context::begin(b, tx, code, initial, frame);
+    // Warming the zero account must leave slot zero cold.
+    ctx.touch_account(owner);
+    priced_write(&mut ctx, key, zero);
+    let remaining = ctx.hot().gas();
+    expect(ctx.b, remaining, 74_000);
+    let other_owner = ctx.b.constant(160, &[1, 0, 0]);
+    let warm = ctx.touch_slot(other_owner, zero);
+    expect(ctx.b, warm, 0);
+    let credit = ctx.refund_counter();
+    expect(ctx.b, credit, 4_800);
+
+    let budget = ctx.b.constant(32, &[10_000]);
+    ctx.enter(code, budget, frame);
+    priced_write(&mut ctx, key, seven);
+    let credit = ctx.refund_counter();
+    expect(ctx.b, credit, 2_800);
+    // A successful static grandchild can warm a new key. Its parent's
+    // revert must undo that touch but preserve the root's earlier one.
+    let other = ctx.b.constant(256, &[0, 0, 0, 1 << 63]);
+    let read_only = ctx.b.constant(1, &[1]);
+    let grant = ctx.b.constant(32, &[3_000]);
+    ctx.enter(code, grant, FrameInfo { read_only, ..frame });
+    let warm = ctx.touch_slot(owner, other);
+    expect(ctx.b, warm, 0);
+    ctx.leave(Outcome::Success);
+    let warm = ctx.touch_slot(owner, other);
+    expect(ctx.b, warm, 1);
+    ctx.leave(Outcome::Revert);
+    let warm = ctx.touch_slot(owner, other);
+    expect(ctx.b, warm, 0);
+    let warm = ctx.touch_slot(owner, zero);
+    expect(ctx.b, warm, 1);
+    let credit = ctx.refund_counter();
+    expect(ctx.b, credit, 4_800);
+    let base = ctx.b.constant(32, &[21_000]);
+    let gas = ctx.settle_with_refund(Outcome::Revert, limit, base);
+    expect(b, gas, 73_900);
+
+    let tx = b.constant(24, &[2]);
+    let initial = b.constant(32, &[78_996]);
+    let mut ctx = Context::begin(b, tx, code, initial, frame);
+    let warm = ctx.touch_slot(owner, zero);
+    expect(ctx.b, warm, 0);
+    let credit = ctx.refund_counter();
+    expect(ctx.b, credit, 0);
+    ctx.adjust_refund(delta);
+    let returned = ctx.settle_with_refund(Outcome::Success, limit, floor);
+    let after = b.close_slot(key);
+    b.assert_and(after, after, seven);
+    let reset = b.close_slot(marker);
+    b.assert_and(reset, reset, zero);
+    b.wtns_return([returned]);
 }

@@ -320,7 +320,7 @@ pub fn storage(b: &mut Builder) {
     let [slot, old] = proof::slot::apply(b, []).map(|x| b.to_wtns(x));
     let path = secure_key(b, slot);
     v.check(b, path);
-    let domain = b.apply(zero_ext_low, (fresh, 26));
+    let domain = crate::storage::storage_domain(b, fresh);
     let new = history(b, domain, v.owner, slot, old);
     let refs = std::array::from_fn(|i| {
         let word = [old, new][i];

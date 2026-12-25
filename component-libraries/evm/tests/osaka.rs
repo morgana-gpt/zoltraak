@@ -193,12 +193,18 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x31|0x33..=0x39|0x3b..=0x3f|0x47|0x50..=0x53|0x56..=0x9f|0xf0..=0xf5|0xfa|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x31|0x33..=0x39|0x3b..=0x3f|0x47|0x50..=0x9f|0xf0..=0xf5|0xfa|0xfd);
         if matches!(byte, 0x31 | 0x3b | 0x3f) {
             assert_eq!(handler, Some(opcodes::external::inspect::ID));
         }
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
         assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
+        if byte == 0x54 {
+            assert_eq!(handler, Some(opcodes::sload::ID));
+        }
+        if byte == 0x55 {
+            assert_eq!(handler, Some(opcodes::sstore::ID));
+        }
         if matches!(byte, 0x37 | 0x39 | 0x3e | 0x5e) {
             assert_eq!(handler, Some(opcodes::copy::ID));
         }
@@ -388,6 +394,55 @@ fn stack_control_and_transient_storage() {
     faults(opcodes::tstore::ID);
     path(opcodes::tstore::ID, &[false, false, true], FAULT, (1, 1));
     path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
+}
+
+#[test]
+fn persistent_storage_journals_only_warmth_until_charged() {
+    let load = opcodes::sload::ID;
+    let store = opcodes::sstore::ID;
+    path(load, &[true], FAULT, (1, 1));
+    // Static, sentry and underflow faults never touch the slot.
+    faults(store);
+    path(store, &[false, false, true], FAULT, (1, 1));
+
+    for (id, pops, checks) in [(load, 1, 1), (store, 2, 3)] {
+        for out_of_gas in [true, false] {
+            let mut choices = vec![false; checks];
+            choices.push(out_of_gas);
+            let c = transfer(id, &choices, Some(if out_of_gas { FAULT } else { NEXT }));
+            let sent = &c.permutation[0].tuples;
+            let key = sent[0][4].expression; // first pop
+            let owner = sent[pops][3].expression; // executing account in Frame
+            let undo: Vec<_> = sent
+                .iter()
+                .filter(|t| c.expression(t[0].expression).constant == [11])
+                .collect();
+            let wrote = id == store && !out_of_gas;
+            // A paid SSTORE also journals the word, two cache fields and refund.
+            assert_eq!(undo.len(), if wrote { 5 } else { 1 });
+            for row in undo.iter().take(4) {
+                assert_eq!(row[4].expression, owner);
+                assert_eq!(row[5].expression, key);
+            }
+            if out_of_gas {
+                continue;
+            }
+            let mut slots = sent
+                .iter()
+                .filter(|t| c.expression(t[0].expression).constant == [8]);
+            if id == store {
+                let new = sent[1][4].expression; // second pop
+                assert!(slots.any(|t| t[2].expression == owner
+                    && t[3].expression == key
+                    && t[5].expression == new));
+            } else {
+                let read = slots.next_back().unwrap();
+                assert_eq!(read[2].expression, owner);
+                assert_eq!(read[3].expression, key);
+                assert_eq!(read[5].expression, sent[sent.len() - 2][4].expression); // push
+            }
+        }
+    }
 }
 
 #[test]

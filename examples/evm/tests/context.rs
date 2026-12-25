@@ -359,3 +359,50 @@ fn check_creation_and_reset() {
         vec![]
     ));
 }
+
+#[test]
+fn warmth_refunds_and_root_settlement() {
+    let p = build();
+    let id = witness::id!(program::slot_refunds);
+    let run = |delta: i32, floor: u32| {
+        let arg = u64::from(delta as u32) | (u64::from(floor) << 32);
+        let (records, [gas]) = witness::wg1_at::<1>(&mut Coordinator::default(), id, &[arg]);
+        let mut call = entry(id, arg);
+        call[2] |= gas << 8;
+        (records, call, gas)
+    };
+    // The second transaction spent 21,004 gas, so at most 4,200 is refunded.
+    for (delta, floor, expected) in [
+        (0, 21_000, 78_996),
+        (1_000, 21_000, 79_000),
+        (4_199, 0, 83_195),
+        (4_800, 0, 83_196),
+        (i32::MAX, 0, 83_196),
+        (4_800, 25_000, 75_000),
+    ] {
+        let (records, call, gas) = run(delta, floor);
+        assert_eq!(gas, expected);
+        assert!(balanced(&p, &write(&records, 1), vec![call], vec![]));
+    }
+    for (delta, floor) in [(-1, 0), (i32::MIN, 0), (0, 100_001)] {
+        let (records, call, _) = run(delta, floor);
+        assert!(!balanced(&p, &write(&records, 1), vec![call], vec![]));
+    }
+    // Forge the saved warmth bit or refund amount in an actual undo row.
+    let (mut records, call, _) = run(4_800, 0);
+    let restore = component_index(witness::id!(workers::restore_slot));
+    for kind in [4u64, 5] {
+        let i = records
+            .iter()
+            .position(|r| r.component == restore && r.inputs()[4] == ((kind << 24) | 1))
+            .unwrap();
+        records[i].inputs_mut()[12] ^= 1;
+        assert!(!balanced(
+            &p,
+            &write(&records, 1),
+            vec![call.clone()],
+            vec![]
+        ));
+        records[i].inputs_mut()[12] ^= 1;
+    }
+}

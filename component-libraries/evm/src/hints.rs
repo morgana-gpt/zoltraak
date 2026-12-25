@@ -4,11 +4,17 @@ use crate::{
     Address, EvmState,
     backend::{Cell, Frame, Key, Write},
     memory::Bank,
+    storage::{LocalCursor, SlotDomain},
 };
 use rcs::dsl::build::{SpawnExt, U, advice};
 
 const TICK_LIMIT: u64 = 1 << 40;
 const LOCAL_MASK: u64 = TICK_LIMIT - 1;
+
+#[advice(pure)]
+pub fn refund_limit(used: u32) -> U<30> {
+    U::from_words([u64::from(used / 5)])
+}
 
 #[advice(ordered)]
 pub fn dispatch<S: SpawnExt<64>>(
@@ -63,7 +69,7 @@ pub fn code_word<S: EvmState>(s: &mut S, code: u32, index: u32, time: u64) -> (u
 #[advice(ordered)]
 pub fn read_slot<S: EvmState>(
     s: &mut S,
-    domain: U<26>,
+    domain: SlotDomain,
     account: Address,
     slot: U<256>,
     time: u64,
@@ -76,7 +82,7 @@ pub fn read_slot<S: EvmState>(
 #[advice(ordered)]
 pub fn write_slot<S: EvmState>(
     s: &mut S,
-    domain: U<26>,
+    domain: SlotDomain,
     account: Address,
     slot: U<256>,
     time: u64,
@@ -353,7 +359,7 @@ pub fn close_code<S: EvmState>(s: &mut S, image: u32, index: u32) -> (u64, U<256
 #[advice(ordered)]
 pub fn open_slot<S: EvmState>(
     s: &mut S,
-    domain: U<26>,
+    domain: SlotDomain,
     account: Address,
     slot: U<256>,
     value: U<256>,
@@ -378,7 +384,7 @@ pub fn open_slot<S: EvmState>(
 #[advice(ordered)]
 pub fn close_slot<S: EvmState>(
     s: &mut S,
-    domain: U<26>,
+    domain: SlotDomain,
     account: Address,
     slot: U<256>,
 ) -> (u64, U<256>) {
@@ -392,7 +398,7 @@ pub fn close_local<S: EvmState + SpawnExt<64>>(
     end: u64,
     scratch: U<64>,
     transient: U<64>,
-) -> (U<33>, U<419>) {
+) -> (U<33>, LocalCursor) {
     let mut levels = std::mem::take(&mut s.evm().levels);
     let mut previous = 0;
     for (depth, level) in levels.iter_mut().enumerate() {
@@ -419,7 +425,7 @@ pub fn close_local<S: EvmState + SpawnExt<64>>(
         words.reverse();
         words
     });
-    let mut cursor = U::<419>::from_words([0; 7]);
+    let mut cursor = LocalCursor::from_words([0; 7]);
     for key in keys.drain(..) {
         let cell = s.evm().slots.remove(&key).unwrap();
         issue::<21>(

@@ -1,5 +1,8 @@
 //! Native backing storage for sequential WG1 effects.
-use crate::memory::Bank;
+use crate::{
+    memory::Bank,
+    storage::{KIND_BITS, LocalCursor, SlotDomain},
+};
 use rcs::dsl::build::{U, state_extension};
 use std::collections::HashMap;
 
@@ -40,7 +43,7 @@ pub(crate) struct Key {
     pub slot: Word,
 }
 impl Key {
-    pub fn new(domain: U<26>, account: Address, slot: U<256>) -> Self {
+    pub fn new(domain: SlotDomain, account: Address, slot: U<256>) -> Self {
         Self {
             domain: domain.words()[0] as u32,
             account: account.words(),
@@ -52,7 +55,7 @@ impl Key {
     }
 
     // Little-endian sort key, including a high bit for a nonempty cursor.
-    pub fn cursor(self) -> U<419> {
+    pub fn cursor(self) -> LocalCursor {
         let [a, b, c] = self.account;
         let [d, e, f, g] = self.slot;
         U::from_words([
@@ -62,7 +65,7 @@ impl Key {
             g,
             a,
             b,
-            c | ((4 | u64::from(self.domain >> 24)) << 32),
+            c | (((1 << KIND_BITS) | u64::from(self.domain >> 24)) << 32),
         ])
     }
 }

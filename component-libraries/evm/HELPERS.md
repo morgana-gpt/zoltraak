@@ -30,7 +30,7 @@ executes branching handlers from sealed code through both witness passes.
 | Ready | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
 | Ready | BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
-| Needs state | SLOAD, SSTORE | [Slot warmth and journaled refunds](#accounts-and-storage). |
+| Ready | [SLOAD and SSTORE](src/opcodes/mod.rs#L373) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
 | Preview | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). The application supplies precompile handlers and root settlement. |
 | Needs state and controller | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | Ready | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
@@ -119,17 +119,18 @@ provides current values and journaled writes.
   If tx 1 commits 7 → 9, tx 2 sees original 9 even after it writes 11.
   [Creation](../../docs/review/evm-state.md#creation-and-storage-reset)
   makes this value zero until the next transaction or a revert.
+- [`ctx.touch_slot(owner, index)`](src/storage.rs#L187) returns the previous
+  warm bit. Seeding an access list and reading in a static frame use this same
+  helper. Warming an account leaves all of its slots untouched.
+- [`ctx.storage_values(owner, index)`](src/storage.rs#L156) returns the
+  original and current words together for [SSTORE pricing](src/opcodes/gas.rs#L41).
+- [`ctx.adjust_refund(delta)`](src/storage.rs#L205) journals the signed 32-bit
+  adjustment from `gas::sstore`. `ctx.refund_counter()` reads the unsigned
+  64-bit transaction total. Only [settlement](CONTROLLER.md#runner-contract)
+  can turn this credit into returned gas.
 
-The following helpers remain for other instructions.
-
-- Track slot warmth separately from account warmth and storage writes.
-- `ctx.adjust_refund(delta)` journals a signed change. SSTORE needs original,
-  current and new values plus the sentry gas check. Apply the cap at settlement.
-  Keep refunds separate from spendable gas. See [EIP-2200](https://eips.ethereum.org/EIPS/eip-2200)
-  and [EIP-3529](https://eips.ethereum.org/EIPS/eip-3529).
-- `ctx.selfdestruct(beneficiary)` needs the creation-in-this-transaction
-  marker, balance handling and a reversible deletion record. Apply the
-  [EIP-6780 deletion rule](https://eips.ethereum.org/EIPS/eip-6780).
+SELFDESTRUCT still needs balance handling and a reversible deletion
+record using the [EIP-6780 deletion rule](https://eips.ethereum.org/EIPS/eip-6780).
 
 ## Calls and creation
 

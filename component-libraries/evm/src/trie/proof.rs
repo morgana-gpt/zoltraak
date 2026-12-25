@@ -61,7 +61,7 @@ pub enum Proof {
     },
 }
 
-fn domain(table: Table) -> U<26> {
+fn domain(table: Table) -> crate::storage::SlotDomain {
     U::from_words([match table {
         Table::Account => 1 << 24,
         Table::Fresh => 2 << 24,

@@ -443,12 +443,40 @@ resuming a parent and settling a transaction.
 
 Read [`ctx.hot()`](src/hot.rs#L177) for registers. Import `evm::Frames` to use
 `ctx.frame_info()` for the executing account, caller and value. For a slot use
-[`Table::Storage.at(account, index)`](src/storage.rs#L20) or the corresponding
+[`Table::Storage.at(account, index)`](src/storage.rs#L55) or the corresponding
 `Account` or `Transient` table. The account is 160 bits and the index is 256 bits.
 Import `evm::Kv` for `ctx.get(slot)` and `ctx.set(slot, value)`. Check static
 restrictions and charge gas first. The controller journals writes.
-For transaction-start values use `ctx.original_storage(account, index)`.
-Slot warmth and refunds still need [separate tracking](HELPERS.md#accounts-and-storage).
+
+Use `ctx.frame_info().account` as the storage owner even under DELEGATECALL.
+Both handlers check stack depth before touching a slot. Pricing uses [the gas helpers](src/opcodes/gas.rs).
+
+- [**SLOAD**](src/opcodes/mod.rs#L373) gets `warm = ctx.touch_slot(owner, index)`, charges
+  `gas::sload(ctx.b, warm)` via `ctx.try_charge`, then reads and pushes the word.
+- [**SSTORE**](src/opcodes/mod.rs#L389) faults in a static frame or when `gas::below_sstore_sentry`
+  reports at most 2,300 gas, even for an unchanged value. Check both before
+  touching the slot. Then price the write as follows.
+
+```rust
+# use evm::{Context, Handoff, Kv, OpcodeRunner, Outcome, Table, opcodes::gas};
+# use rcs::dsl::build::AffineUN as Wire;
+# fn write<C: OpcodeRunner>(mut ctx: Context<C>, owner: Wire, index: Wire, new: Wire) -> Handoff {
+let warm = ctx.touch_slot(owner, index);
+let (original, current) = ctx.storage_values(owner, index);
+let (fee, delta) = gas::sstore(ctx.b, original, current, new, warm);
+if !ctx.try_charge(fee) {
+    return ctx.exit(Outcome::Fault);
+}
+ctx.set(Table::Storage.at(owner, index), new);
+ctx.adjust_refund(delta);
+# ctx.next()
+# }
+```
+
+For either instruction, a failed charge exits with `Outcome::Fault`. The
+controller unwinds the touch with the frame. A child may spend a parent's
+refund credit. The [journal](HELPERS.md#accounts-and-storage) restores the
+previous counter if that child later reverts.
 
 ## DSL reference
 
@@ -535,7 +563,8 @@ checks against a native integer implementation. It exercises the actual
 DUP and SWAP operand checks and call receipts at every opcode byte. The
 [storage tests](../../examples/evm_words/tests/storage.rs) supply original,
 current and new values directly to check the charges and signed refund
-adjustments. They do not authenticate access history or perform state updates.
+adjustments. The [controller tests](../../examples/evm/tests/context.rs)
+exercise the slot histories, nested rollback and final refund cap.
 The registry tests preview complete paths, including helper branches.
 Use `build` to compile all paths and `preview` to inspect just one.
 

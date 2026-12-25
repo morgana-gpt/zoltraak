@@ -1,8 +1,9 @@
 use crate::{Context, DataKind, Forwarded, Hot, Wire, channels::*, hints, hot::Clock};
 use rcs::dsl::build::{
     Builder, Config,
-    helpers::checked_sub,
-    primitives::{join, split, zero_ext_high},
+    helpers::{checked_add, checked_sub, overflowing_sub, select},
+    primitives::{join, shift_up, split, zero_ext_high},
+    scoped,
 };
 
 /// Account identity is separate from the executable code handle. These
@@ -49,7 +50,8 @@ pub trait Frames {
     /// no view. A revert preserves the data. Slice bounds belong to the caller.
     fn load_child_word(&mut self, index: Wire) -> Wire;
     fn leave(&mut self, outcome: Outcome);
-    /// Consume the root and return the refundable gas balance.
+    /// Close a root and return unspent execution gas only.
+    /// Use Context::settle_with_refund for transaction pricing.
     fn settle(self, outcome: Outcome) -> Wire;
 }
 
@@ -213,12 +215,59 @@ impl<C: Config> Frames for Context<'_, '_, C> {
         self.leave_raw(outcome);
     }
 
-    fn settle(mut self, outcome: Outcome) -> Wire {
+    fn settle(self, outcome: Outcome) -> Wire {
+        self.settle_root(outcome, None)
+    }
+}
+
+impl<C: Config> Context<'_, '_, C> {
+    /// Return unused gas after the refund cap and transaction data floor.
+    /// The runner authenticates both u32 inputs. The limit includes intrinsic gas.
+    pub fn settle_with_refund(
+        self,
+        outcome: Outcome,
+        gas_limit: Wire,
+        calldata_floor: Wire,
+    ) -> Wire {
+        self.settle_root(outcome, Some((gas_limit, calldata_floor)))
+    }
+
+    fn settle_root(mut self, outcome: Outcome, pricing: Option<(Wire, Wire)>) -> Wire {
         let root = zero(self.b, 10);
         equal(self.b, root, self.hot.depth);
-        let (gas, _) = self.retire(outcome);
+        let (mut gas, _) = self.retire(outcome);
+        if let Some((limit, floor)) = pricing {
+            // Read after any root rollback and before closing local histories.
+            let credit = self.refund_counter();
+            gas = refunded_gas(self.b, gas, limit, floor, credit);
+        }
         self.close_journal();
         self.close_local_histories();
         gas
     }
+}
+
+// EIP-3529 caps the credit at floor(used / 5). EIP-7623 then imposes
+// a lower bound on charged gas, hence an upper bound on returned gas.
+#[scoped]
+fn refunded_gas(b: &mut Builder, gas: Wire, limit: Wire, floor: Wire, credit: Wire) -> Wire {
+    let used = checked_sub(b, width(limit, 32), gas);
+    let [q] = hints::refund_limit::apply(b, [used]);
+    let q = b.to_wtns(q);
+    // The 30-bit quotient can be shifted by two without losing any bits.
+    let cap = b.apply(zero_ext_high, (q, 32));
+    let four = b.apply(shift_up, (cap, 2));
+    let five_q = checked_add(b, four, cap);
+    let remainder = checked_sub(b, used, five_q);
+    let five = b.constant(32, &[5]);
+    before(b, remainder, five);
+
+    let wide = b.apply(zero_ext_high, (cap, 64));
+    let (_, below) = overflowing_sub(b, credit, wide);
+    let low = b.apply(split, (credit, 32)).0;
+    let refund = select(b, below, low, cap);
+    let remaining = checked_add(b, gas, refund);
+    let maximum = checked_sub(b, limit, width(floor, 32));
+    let (_, less) = overflowing_sub(b, remaining, maximum);
+    select(b, less, remaining, maximum)
 }

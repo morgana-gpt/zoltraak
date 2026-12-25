@@ -38,7 +38,7 @@ component_registry!(pub OPCODES: [
     read = 0x58..=0x5a, read = 0x5f,
     calldata_load = 0x35, copy = 0x37, copy = 0x39, copy = 0x3e, copy = 0x5e,
     pop = 0x50, mload = 0x51, store = 0x52..=0x53,
-    jump = 0x56, jumpi = 0x57,
+    sload = 0x54, sstore = 0x55, jump = 0x56, jumpi = 0x57,
     jumpdest = 0x5b, tload = 0x5c, tstore = 0x5d,
     push = 0x60..=0x7f,
     dup = 0x80..=0x8f, swap = 0x90..=0x9f,
@@ -366,6 +366,46 @@ pub fn store(mut ctx: Context) -> Handoff {
     if !ok {
         return ctx.exit(Outcome::Fault);
     }
+    ctx.next()
+}
+
+#[opcode]
+pub fn sload(mut ctx: Context) -> Handoff {
+    let Some([index]) = operands(&mut ctx, 0) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    let owner = ctx.frame_info().account;
+    let warm = ctx.touch_slot(owner, index);
+    let fee = gas::sload(ctx.b, warm);
+    if !ctx.try_charge(fee) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let value = ctx.get(Table::Storage.at(owner, index));
+    ctx.push(value);
+    ctx.next()
+}
+
+#[opcode]
+pub fn sstore(mut ctx: Context) -> Handoff {
+    if ctx.b.branch(ctx.hot().read_only()) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let sentry = gas::below_sstore_sentry(ctx.b, ctx.hot().gas());
+    if ctx.b.branch(sentry) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let Some([index, new]) = operands(&mut ctx, 0) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    let owner = ctx.frame_info().account;
+    let warm = ctx.touch_slot(owner, index);
+    let (original, current) = ctx.storage_values(owner, index);
+    let (fee, delta) = gas::sstore(ctx.b, original, current, new, warm);
+    if !ctx.try_charge(fee) {
+        return ctx.exit(Outcome::Fault);
+    }
+    ctx.set(Table::Storage.at(owner, index), new);
+    ctx.adjust_refund(delta);
     ctx.next()
 }
 
