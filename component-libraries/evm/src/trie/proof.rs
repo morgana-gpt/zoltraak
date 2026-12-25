@@ -63,8 +63,8 @@ pub enum Proof {
 
 fn domain(table: Table) -> crate::storage::SlotDomain {
     U::from_words([match table {
-        Table::Account => crate::storage::ACCOUNT_DOMAIN.into(),
-        Table::Fresh => crate::storage::FRESH_DOMAIN.into(),
+        Table::Account => 1 << 24,
+        Table::Fresh => 2 << 24,
         Table::Storage => 0,
         Table::Transient => unreachable!(),
     }])
@@ -74,7 +74,7 @@ impl Proof {
     /// Seed native storage once before execution. The circuit opens and
     /// closes those histories together in the corresponding terminal.
     pub fn seed(self, s: &mut Coordinator) {
-        assert!(s.trie.is_empty() && s.prestate.is_none());
+        assert!(s.trie.is_empty());
         self.open(s, U::from_words([0; 3]));
         s.trie.push(self);
     }
@@ -163,12 +163,7 @@ fn pop(s: &mut impl EvmState) -> Proof {
 
 #[advice(ordered)]
 pub fn kind<S: EvmState>(s: &mut S) -> U<3> {
-    let state = s.evm();
-    if let Some(raw) = state.prestate.take() {
-        assert!(state.trie.is_empty());
-        state.trie.push(raw.finish(state));
-    }
-    U::from_words([match state.trie.last().unwrap() {
+    U::from_words([match s.evm().trie.last().unwrap() {
         Proof::Empty | Proof::Opaque { .. } => 0,
         Proof::Storage { .. } | Proof::Fresh { .. } => 1,
         Proof::Reset { .. } => unreachable!("reset only at storage root"),

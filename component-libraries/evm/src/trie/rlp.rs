@@ -88,15 +88,6 @@ pub(super) fn integer(b: &mut Builder<impl Config>, x: Wire) -> Bytes {
     encode(b, Bytes(data, len), false)
 }
 
-/// The minimal encoding of a u64 fits one absorption chunk.
-pub(crate) fn index_chunk(b: &mut Builder<impl Config>, value: Wire) -> Chunk {
-    assert!(value.bits()<=64);
-    let Bytes(data,len)=integer(b,value);
-    let word=resize(b,data,256);
-    let len=resize(b,len,6);
-    Chunk {word,len}
-}
-
 pub(super) fn digest_field(b: &mut Builder<impl Config>, raw: Wire) -> Bytes {
     let tag = b.constant(8, &[0xa0]);
     let field = b.apply(join, (tag, raw));

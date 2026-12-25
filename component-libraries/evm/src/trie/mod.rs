@@ -5,13 +5,10 @@ use rcs::dsl::build::{
     Builder, CallConvention, Config, U, advice, component, component_registry, helpers::*, id,
     primitives::*,
 };
-pub mod ordered;
 pub mod proof;
-pub(crate) mod raw;
 mod rlp;
 pub use proof::{Account, Proof};
 pub use rlp::creation_address;
-pub(crate) use rlp::index_chunk;
 use rlp::*;
 
 component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward]);
@@ -127,17 +124,12 @@ fn roots(b: &mut Builder<impl CallConvention>, storage: Wire, owner: Wire) -> [W
 /// Call exactly once at block end. Both state roots are EVM integers
 /// supplied by the block statement. Seed WG1 with Proof::seed before execution.
 pub fn authenticate(b: &mut Builder<impl CallConvention>, before: Wire, after: Wire) {
-    for (actual, expected) in state_roots(b).into_iter().zip([before, after]) {
-        equal(b, actual, expected);
-    }
-}
-
-/// Consume the paired walk once and return both authenticated roots as
-/// EVM integers, for inclusion in a block statement or header.
-pub fn state_roots(b: &mut Builder<impl CallConvention>) -> [Wire; 2] {
     let scope = zero(b, 2);
     let owner = zero(b, 160);
-    roots(b, scope, owner).map(|actual| b.apply(crate::bytes::swap_bytes, actual))
+    for (actual, expected) in roots(b, scope, owner).into_iter().zip([before, after]) {
+        let digest = b.apply(crate::bytes::swap_bytes, actual);
+        equal(b, digest, expected);
+    }
 }
 
 fn top(b: &mut Builder<impl Config>, key: Wire, depth: Wire) -> Wire {
@@ -409,4 +401,42 @@ pub fn account(b: &mut Builder) {
         leaf(b, path, v.start[i], payload).present(b, present)
     });
     reply(b, refs)
+}
+
+// Block inputs and ordered body lists live outside the state component registry.
+pub mod ordered;
+pub(crate) mod raw;
+
+// Lengths, status and chain IDs have at most eight bytes before RLP encoding.
+pub(crate) fn index_chunk(b: &mut Builder<impl Config>, x: Wire) -> Chunk {
+    assert!(x.bits() <= 64);
+    let Bytes(word, len) = integer(b, x);
+    Chunk {
+        word: resize(b, word, 256),
+        len: resize(b, len, 6),
+    }
+}
+
+// WG1 has already opened the histories on demand. Seed only the walk,
+// leaving the final cell values and timestamps intact.
+#[doc(hidden)]
+#[advice(ordered)]
+pub fn prepare_state<S: crate::EvmState>(s: &mut S) {
+    let state = s.evm();
+    if let Some(raw) = state.prestate.take() {
+        assert!(
+            state.trie.is_empty(),
+            "cannot mix raw and structured inputs"
+        );
+        let proof = raw.finish(state);
+        state.trie.push(proof);
+    }
+}
+
+/// Compute the same pair checked by authenticate for the block's final row.
+pub fn state_roots(b: &mut Builder<impl CallConvention>) -> [Wire; 2] {
+    prepare_state::apply(b, []);
+    let scope = zero(b, 2);
+    let owner = zero(b, 160);
+    roots(b, scope, owner).map(|x| b.apply(crate::bytes::swap_bytes, x))
 }
