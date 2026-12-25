@@ -530,10 +530,7 @@ pub(super) fn bind_ids<C: super::build::Config>(builder: &mut super::build::Buil
 }
 
 impl<R: Copy> Target<'_, R> {
-    pub fn build<C: super::build::Config>(self, config: &C) -> Result<super::build::BuiltProgram>
-    where
-        R: BuildRegistry<C>,
-    {
+    fn linked<C: super::build::Config>(&self) -> Result<(Vec<Resolved>, usize, RegistryScope)> {
         let groups = self.resolve()?;
         let root = groups
             .iter()
@@ -555,8 +552,45 @@ impl<R: Copy> Target<'_, R> {
                 "component ID width cannot represent registry".into(),
             ));
         }
-        let _scope =
+        let scope =
             RegistryScope::enter(groups.iter().map(|g| (g.symbol, g.ranges[0].0)).collect());
+        Ok((groups, root, scope))
+    }
+
+    /// Inspect just the selected constructor, with the registry's real IDs
+    /// and call convention. Supply one bool per encountered decision in order.
+    /// No other component is built and no executable program is produced.
+    pub fn preview<C: super::build::Config>(
+        self,
+        config: &C,
+        choices: &[bool],
+    ) -> Result<super::build::BuiltComponent>
+    where
+        R: BuildRegistry<C>,
+    {
+        let (groups, root, _scope) = self.linked::<C>()?;
+        let group = &groups[root];
+        let build = self.specialize(config)[group.constructor];
+        let component = build(
+            config,
+            super::build::BuildPass {
+                ids: super::build::ComponentIds(&group.ranges),
+                choices: Some(choices),
+                cache: &mut Default::default(),
+            },
+        );
+        check_links()?;
+        if choices.len() != component.decisions().len() {
+            return Err(Error::Description("unused preview decisions".into()));
+        }
+        Ok(component)
+    }
+
+    pub fn build<C: super::build::Config>(self, config: &C) -> Result<super::build::BuiltProgram>
+    where
+        R: BuildRegistry<C>,
+    {
+        let (groups, root, _scope) = self.linked::<C>()?;
         let mut cache = super::build::AffineCache::default();
         let definitions = self.specialize(config);
         let mut components = Vec::with_capacity(groups.len());
@@ -568,6 +602,7 @@ impl<R: Copy> Target<'_, R> {
                 config,
                 super::build::BuildPass {
                     ids,
+                    choices: None,
                     cache: &mut cache,
                 },
             );
@@ -579,15 +614,20 @@ impl<R: Copy> Target<'_, R> {
             components.push((group.symbol, component));
             dispatch.push(group.ranges);
         }
-        if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
-            return Err(Error::Description(format!(
-                "unregistered component {symbol}"
-            )));
-        }
+        check_links()?;
         Ok(super::build::BuiltProgram::link_dispatch(
             root, components, dispatch,
         ))
     }
+}
+
+fn check_links() -> Result<()> {
+    if let Some(symbol) = LINK_CONTEXT.with(|c| c.borrow().as_ref().unwrap().missing) {
+        return Err(Error::Description(format!(
+            "unregistered component {symbol}"
+        )));
+    }
+    Ok(())
 }
 
 /// Resolves a component in the registry selected for this build and

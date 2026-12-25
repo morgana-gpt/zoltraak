@@ -156,6 +156,48 @@ pub fn component(options: TokenStream, item: TokenStream) -> TokenStream {
     }.into()
 }
 
+/// Declare an EVM instruction. The registry supplies opcode IDs and aliases.
+#[proc_macro_attribute]
+pub fn opcode(options: TokenStream, item: TokenStream) -> TokenStream {
+    parse_macro_input!(options as syn::parse::Nothing);
+    let f = parse_macro_input!(item as ItemFn);
+    let name = &f.sig.ident;
+    let vis = &f.vis;
+    let attrs = &f.attrs;
+    let body = &f.block;
+    let ret = &f.sig.output;
+    let Some(FnArg::Typed(arg)) = f.sig.inputs.first().filter(|_| f.sig.inputs.len() == 1) else {
+        return syn::Error::new_spanned(&f.sig, "expected one Context argument")
+            .into_compile_error()
+            .into();
+    };
+    let pat = &arg.pat;
+    let ty = &arg.ty;
+    if !matches!(&**ty, Type::Path(t) if t.path.segments.last().is_some_and(|s| s.arguments.is_empty()))
+        || !f.sig.generics.params.is_empty()
+        || f.sig.generics.where_clause.is_some()
+        || f.sig.asyncness.is_some()
+        || f.sig.constness.is_some()
+        || f.sig.unsafety.is_some()
+        || f.sig.abi.is_some()
+        || f.sig.variadic.is_some()
+    {
+        return syn::Error::new_spanned(&f.sig, "use fn name(ctx: Context) -> Handoff")
+            .into_compile_error()
+            .into();
+    }
+    quote! {
+        #(#attrs)*
+        #[::rcs::dsl::build::component(wtns_inputs = ::evm::HOT_WIDTHS)]
+        #vis fn #name<__Runner: ::evm::OpcodeRunner>(b: &mut ::rcs::dsl::build::Builder<__Runner>) {
+            fn __opcode_body<__Runner: ::evm::OpcodeRunner>(#pat: #ty<__Runner>) #ret #body
+            let _: ::evm::Handoff = __opcode_body(::evm::Context::receive_opcode(b));
+            b.wtns_return([]);
+        }
+    }
+    .into()
+}
+
 /// Declare the function's concrete wire ABI once, next to its implementation.
 #[proc_macro_attribute]
 pub fn advice(variant: TokenStream, item: TokenStream) -> TokenStream {

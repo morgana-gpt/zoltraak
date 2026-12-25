@@ -78,6 +78,7 @@ type Inputs<C> = fn(&Builder<C>) -> (Vec<usize>, Vec<usize>);
 #[doc(hidden)]
 pub struct BuildPass<'a> {
     pub(in crate::dsl) ids: ComponentIds<'a>,
+    pub(in crate::dsl) choices: Option<&'a [bool]>,
     pub(in crate::dsl) cache: &'a mut AffineCache,
 }
 impl BuildPass<'_> {
@@ -117,6 +118,7 @@ impl BuildPass<'_> {
         construct: impl FnOnce(&mut Builder<C>, &[AffineUN]),
     ) -> BuiltComponent {
         let mut b = Builder::new(config, &[]);
+        b.choices = self.choices;
         let (wtns, unconstr) = inputs(&b);
         b.allocate_inputs(&wtns);
         b.allocate_inputs(&unconstr);

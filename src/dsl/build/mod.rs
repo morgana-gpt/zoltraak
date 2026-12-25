@@ -18,7 +18,7 @@ mod sparse;
 pub mod vspark;
 pub use super::registry::BuildComponent;
 use crate::E;
-pub use crate::{component_registry, id, literal_id};
+pub use crate::{component_registry, conformation, id, literal_id};
 pub use layout::{Bag, Layout, Part, Scope, TargetLocation, Witness, WitnessLocation};
 use layout::{check, check_width};
 pub use matrix::*;
@@ -26,6 +26,8 @@ use std::{
     collections::HashMap,
     sync::atomic::{AtomicUsize, Ordering},
 };
+#[doc(hidden)]
+pub use zoltraak_dsl_macros::opcode;
 pub use zoltraak_dsl_macros::{
     Metadata, advice, affine, builder_extension, component, scoped, state_extension,
 };
@@ -33,6 +35,8 @@ pub use zoltraak_dsl_macros::{
 mod advice;
 pub use advice::*;
 mod codegen;
+mod dag;
+pub use dag::{Conformation, Dag, Decision, Matching};
 mod evaluate;
 mod execution;
 pub mod helpers;
@@ -183,6 +187,8 @@ impl ComponentIr {
 }
 #[derive(Debug)]
 pub struct BuiltComponent {
+    decisions: Vec<Decision>,
+    conformation: Option<Conformation>,
     custom: Option<CustomComponent>,
     scopes: Vec<Scope>,
     metadata: String,
@@ -194,6 +200,7 @@ pub struct BuiltComponent {
     pub permutation: [Side; 2],
 }
 pub struct Builder<'cfg, C: Config> {
+    choices: Option<&'cfg [bool]>,
     active_scope: usize,
     metadata: C::Metadata,
     owner: usize,
@@ -224,6 +231,7 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |i| i.checked_add(1))
             .unwrap();
         let mut b = Self {
+            choices: None,
             active_scope: 0,
             metadata: Default::default(),
             owner,
@@ -234,6 +242,8 @@ impl<'cfg, C: Config> Builder<'cfg, C> {
             incoming: None,
             wtns_results: None,
             data: BuiltComponent {
+                decisions: Vec::new(),
+                conformation: None,
                 custom: None,
                 scopes: Vec::new(),
                 metadata: String::new(),
