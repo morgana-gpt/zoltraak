@@ -343,7 +343,11 @@ cargo xtask codegen evm_words
 cargo test --locked --manifest-path examples/evm_words/Cargo.toml
 ```
 
-The word harness runs the arithmetic used by opcode bodies through WG1,
-WG2 and local constraint checks. It compares results against a native
-integer implementation. The registry tests preview complete paths,
-including helper branches. They do not execute the branching runner.
+The word harness runs the arithmetic through WG1, WG2 and local constraint
+checks against a native integer implementation. It exercises the actual
+DUP and SWAP operand checks and call receipts at every opcode byte. The
+[storage tests](../../examples/evm_words/tests/storage.rs) supply original,
+current and new values directly to check the charges and signed refund
+adjustments. They do not authenticate access history or perform state updates.
+The registry tests preview complete paths, including helper branches.
+Executing those paths still requires the branching backend.

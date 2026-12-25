@@ -1,10 +1,13 @@
 //! Straight-line harness for the word circuits used by the Osaka paths.
 //! No control-flow decisions or simulated runner services in this fixture.
-use evm::opcodes::{arithmetic::BINARY, gas, word};
+use evm::{
+    Context, Evm, HOT_WIDTHS,
+    opcodes::{arithmetic::BINARY, dup_operand, gas, swap_operand, word},
+};
 use rcs::dsl::build::{primitives::zero_ext_high, *};
 
 #[component(unconstr_inputs = [256,256])]
-pub fn words(b: &mut Builder) {
+pub fn words(b: &mut Builder<Evm>) {
     let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
     for &op in BINARY {
         let out = word::binary(b, op, x, y);
@@ -19,7 +22,7 @@ pub fn words(b: &mut Builder) {
 }
 
 #[component(unconstr_inputs = [256,256,256,1,32])]
-pub fn storage(b: &mut Builder) {
+pub fn storage(b: &mut Builder<Evm>) {
     let [original, current, new, warm, left] =
         [0, 1, 2, 3, 4].map(|i| b.to_wtns(b.unconstr_input(i)));
     let sentry = gas::below_sstore_sentry(b, left);
@@ -28,16 +31,37 @@ pub fn storage(b: &mut Builder) {
     b.unconstr_return([sentry, read, write, refund]);
 }
 
+// Use the real multi-ID acceptance and receipt, then expose only the
+// operand checks. Stack mutations stay in the branching opcode bodies.
+#[component(wtns_inputs = HOT_WIDTHS)]
+pub fn dup_check(b: &mut Builder<Evm>) {
+    let mut ctx = Context::receive(b);
+    let (at, short, overflow) = dup_operand(&mut ctx);
+    b.wtns_return([at, short, overflow]);
+}
+
+#[component(wtns_inputs = HOT_WIDTHS)]
+pub fn swap_check(b: &mut Builder<Evm>) {
+    let mut ctx = Context::receive(b);
+    let (at, short) = swap_operand(&mut ctx);
+    b.wtns_return([at, short]);
+}
+
 pub struct Target;
 impl Program for Target {
-    type Config = ();
+    type Config = Evm;
     type State = ();
     type Inputs = [u64; 8];
     fn build() -> BuiltProgram {
-        component_registry!(words, storage)
-            .target(words::ID)
-            .build(&())
-            .unwrap()
+        component_registry!(
+            words,
+            storage,
+            dup_check = 0x80..=0x8f,
+            swap_check = 0x90..=0x9f
+        )
+        .target(words::ID)
+        .build(&Evm)
+        .unwrap()
     }
     fn inputs() -> Self::Inputs {
         [7, 0, 0, 0, 0x80, 0, 0, 1 << 63]
