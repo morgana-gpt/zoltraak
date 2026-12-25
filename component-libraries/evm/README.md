@@ -12,6 +12,7 @@ The registry is partial. Keep non-opcode dispatch IDs above 255.
 Check the [assignment list and helper coverage](HELPERS.md#what-can-start-now)
 before picking an instruction. Start with the [worked ADD example](OPCODES.md#first-opcode).
 Use [the handoff checklist](OPCODES.md#handoff-checklist) before submitting an opcode.
+See the [Keccak and code loading handoff](CODE_HANDOFF.md) for the current assignment.
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};

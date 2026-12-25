@@ -5,6 +5,7 @@
 !/component-libraries/evm/OPCODES.md
 !/component-libraries/evm/HELPERS.md
 !/component-libraries/evm/CONTROLLER.md
+!/component-libraries/evm/CODE_HANDOFF.md
 !/docs/benchmarks/recursion-components.md
 !/docs/review/*.md
 /leanVM/
