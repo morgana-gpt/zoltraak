@@ -17,26 +17,67 @@ fn sar(b: &mut Builder<impl Config>, value: Wire, amount: Wire) -> Wire {
     b.apply(xor, (shifted, sign))
 }
 
-// BYTE numbers from the most significant byte. SIGNEXTEND numbers from
-// the opposite end. Both move by (31 - index) * 8 for an in-range index.
-fn byte_shift(b: &mut Builder<impl Config>, index: Wire) -> (Wire, Wire) {
-    let (lane, high) = b.apply(split, (index, 5));
-    let backwards = b.apply(not, lane);
-    (b.apply(zero_ext_low, (backwards, 8)), is_zero(b, high))
+// Select one of 32 lanes, starting at the least significant end. Each
+// step halves the remaining word. The full tree costs 31 products per
+// result bit for both the byte lookup and the sign-bit lookup.
+#[scoped]
+fn lane_at(b: &mut Builder, index: Wire, mut lanes: Wire) -> Wire {
+    for bit in (0..5).rev() {
+        let (low, high) = b.apply(split, (lanes, lanes.bits() / 2));
+        let take_high = b.apply(broadcast, (index, bit, 1));
+        lanes = select(b, take_high, high, low);
+    }
+    lanes
+}
+
+#[doc(hidden)]
+#[affine]
+pub fn byte_signs(value: U<256>) -> u32 {
+    let mut signs = 0;
+    for i in 0..32 {
+        signs |= u32::from(value.bit(8 * i + 7)) << i;
+    }
+    signs
+}
+
+#[doc(hidden)]
+#[affine]
+pub fn byte_mask(flags: u32) -> U<256> {
+    U::from_words(std::array::from_fn(|word| {
+        u64::from_le_bytes(std::array::from_fn(|byte| {
+            let bit = (flags >> (word * 8 + byte)) & 1;
+            0u8.wrapping_sub(bit as u8)
+        }))
+    }))
 }
 
 #[scoped]
 pub fn signextend(b: &mut Builder, index: Wire, value: Wire) -> Wire {
-    let (amount, valid) = byte_shift(b, index);
-    let high = shl(b, value, amount);
-    let extended = sar(b, high, amount);
-    select(b, valid, extended, value)
+    let (lane, high) = b.apply(split, (index, 5));
+    let valid = is_zero(b, high);
+    let signs = b.apply(byte_signs, value);
+    let sign = lane_at(b, lane, signs);
+    let fill = b.apply(broadcast, (sign, 0, 256));
+
+    // Shift one flag per byte. Only bytes strictly above the selected
+    // byte change. Index 31 and out-of-range indices leave the word alone.
+    let above_first = b.constant(32, &[0xffff_fffe]);
+    let clear = zero(b, 32);
+    let flags = select(b, valid, above_first, clear);
+    let flags = shl(b, flags, lane);
+    let mask = b.apply(byte_mask, flags);
+    let delta = b.apply(xor, (value, fill));
+    let change = b.and(mask, delta);
+    b.apply(xor, (value, change))
 }
 
-fn byte(b: &mut Builder<impl Config>, index: Wire, value: Wire) -> Wire {
-    let (amount, valid) = byte_shift(b, index);
-    let shifted = shr(b, value, amount);
-    let (result, _) = b.apply(split, (shifted, 8));
+#[scoped]
+fn byte(b: &mut Builder, index: Wire, value: Wire) -> Wire {
+    let (lane, high) = b.apply(split, (index, 5));
+    let valid = is_zero(b, high);
+    // BYTE numbers from the most significant end.
+    let backwards = b.apply(not, lane);
+    let result = lane_at(b, backwards, value);
     let empty = zero(b, 8);
     let result = select(b, valid, result, empty);
     stack_word(b, result)

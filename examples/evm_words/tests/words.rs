@@ -123,6 +123,20 @@ fn boundaries_and_high_limbs() {
 }
 
 #[test]
+fn each_byte_is_independently_addressable_from_both_ends() {
+    let c = circuit();
+    for i in 0..32_usize {
+        // The sign of the selected byte disagrees with every other byte.
+        // Read the same byte from the other end with BYTE.
+        let bit = U256::ONE << (8 * i + 7);
+        for value in [bit, !bit] {
+            check(&c, U256::from(i), value);
+            check(&c, U256::from(31 - i), value);
+        }
+    }
+}
+
+#[test]
 fn leading_zero_count_and_tamper_detection() {
     let c = circuit();
     for bit in 0..256_usize {
