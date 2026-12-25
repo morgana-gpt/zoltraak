@@ -42,7 +42,7 @@ span many component dispatches.
 
 The saved policy is constrained. Mixing entry and return protocols fails
 the relation. [The example](../../examples/evm/program/src/lib.rs#L148) uses
-[`paid_range`](src/bytes.rs#L60) for ranges within an already paid extent.
+[`paid_range`](src/bytes.rs#L75) for ranges within an already paid extent.
 
 A manual component transfers control with `ctx.dispatch(id!(next))` for a fixed
 destination or `ctx.dispatch_opcode()` for the current instruction byte. Declare
@@ -126,6 +126,12 @@ There is no default value for an absent key.
 [`CodeLoader` and `CodeReader`](src/code.rs) are separate contracts for the
 EVM. These and `WriteOnceRom` are interfaces for review. The running example
 still uses `Catalog::publish` at timestamp zero and `Rom::fetch` on raw words.
+
+For a published image, [`ctx.rom_view(image, len)`](src/bytes/read.rs#L152)
+uses the same [byte reader](OPCODES.md#calldata-and-returndata) as frame data.
+Both arguments are 32-bit wires. The runner must authenticate the length for
+that image. For a 256-bit offset, `view.read_bytes(offset, 1)` reads one byte
+or returns zero past the end without a ROM lookup.
 
 1. The caller binds the source bytes and logical length to an authenticated
    code hash, initialization code in RAM or the result of a deployment.

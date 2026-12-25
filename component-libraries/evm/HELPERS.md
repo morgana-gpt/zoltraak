@@ -56,24 +56,26 @@ They let authors consistently branch to `Outcome::Fault` for reachable errors.
 
 ## Copying bytes
 
+**Available in previews.** Use [fixed-size loads and stores](OPCODES.md#byte-memory)
+for 1–255 words. [Byte views](OPCODES.md#calldata-and-returndata) support
+`load_words_padded::<N>` and `read_bytes` for fixed-size chunks.
+
 **Controller, proposed.** Offsets and lengths below are 256-bit stack wires.
 Memory helpers charge expansion. The opcode pays base and copy gas once.
 Failure returns `false` or `None` and the opcode immediately faults.
 
 | Proposed operation | Contract |
 | --- | --- |
-| `ctx.try_mload_words::<N>(offset) -> Option<[Wire; N]>` | Read N consecutive 32-byte stack words at any byte offset. N is fixed during construction. |
-| `ctx.try_mstore_words(offset, words) -> bool` | Write the fixed-size sequence in stack byte order, preserving both neighboring fragments. |
 | `ctx.try_store_prefix(dst, word, n) -> bool` | Store the first 0–32 bytes, most significant byte first. Expand only through the written range. |
 | `ctx.calldata().try_copy_to_memory(dst, src, len) -> bool` | Copy exactly len bytes. Zero-fill missing input and never wrap a huge source offset back to zero. |
-| `ctx.returndata().try_copy_to_memory(dst, src, len) -> bool` | Check the whole source with [`try_slice`](src/bytes.rs#L246) before writes. Even an empty copy past the end [faults](https://eips.ethereum.org/EIPS/eip-211). |
+| `ctx.returndata().try_copy_to_memory(dst, src, len) -> bool` | Check the whole source with [`try_slice`](src/bytes.rs#L189) before writes. Even an empty copy past the end [faults](https://eips.ethereum.org/EIPS/eip-211). |
 | `ctx.try_codecopy(image, dst, src, len) -> bool` | Copy from an authenticated image with zero extension. CODECOPY uses the current image. EXTCODECOPY resolves the account first. |
 | `ctx.try_mcopy(dst, src, len) -> bool` | Expand through both ranges for nonzero length. Preserve the original source for either [overlap direction](https://eips.ethereum.org/EIPS/eip-5656). |
 
 The [existing worker](src/workers.rs#L128) copies a child return prefix to
 its parent. It reads at depth `d + 1`, writes at depth `d` and advances forward.
 Generalize its partial-word updates. Keep the selected source, copy direction
-and exact length constrained. A live [byte view](src/bytes.rs#L201) already
+and exact length constrained. A live [byte view](src/bytes.rs#L144) already
 borrows the cursor, so a view copy should consume the view without a second
 mutable borrow of `ctx`.
 

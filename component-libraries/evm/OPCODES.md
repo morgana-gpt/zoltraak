@@ -121,10 +121,12 @@ The instruction owns base gas and other dynamic charges.
 
 | Method | Success | Failure |
 | --- | --- | --- |
-| [`try_memory_range(offset, len)`](src/bytes.rs#L77) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
-| [`try_mload(offset)`](src/bytes.rs#L118) | `Some(word)` in stack byte order | `None` |
-| [`try_mstore(offset, value)`](src/bytes.rs#L142) | Writes 32 bytes, returns `true` | `false` |
-| [`try_mstore8(offset, value)`](src/bytes.rs#L168) | Writes the low byte, returns `true` | `false` |
+| [`try_memory_range(offset, len)`](src/bytes.rs#L92) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
+| [`try_mload(offset)`](src/bytes/read.rs#L136) | `Some(word)` in stack byte order | `None` |
+| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L141) | `Some([Wire; N])` in stack byte order | `None` |
+| [`try_mstore(offset, value)`](src/bytes/write.rs#L36) | Writes 32 bytes, returns `true` | `false` |
+| [`try_mstore_words(offset, words)`](src/bytes/write.rs#L43) | Writes an array of stack words in order, returns `true` | `false` |
+| [`try_mstore8(offset, value)`](src/bytes/write.rs#L85) | Writes the low byte, returns `true` | `false` |
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -162,17 +164,17 @@ See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpape
 
 ## Calldata and returndata
 
-The [views](src/bytes.rs#L185) borrow the cursor so it cannot change frames
+The [views](src/bytes.rs#L144) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L231) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L174) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L235) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L246) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L178) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L189) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L271) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L214) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
@@ -189,8 +191,28 @@ fn first_return_word(
 }
 ```
 
-This helper reads the first chunk only. CALL return copying is automatic.
-General vector reads, writes and bulk copies are [pending controller helpers](HELPERS.md#copying-bytes).
+CALL return copying is automatic. For a fixed-size transfer, choose 1–255
+words at build time. Each RAM operation checks expansion once. An unaligned
+four-word operation touches five backing words. The store preserves the
+untouched bytes of the first and last words.
+
+```rust
+use evm::{Context, OpcodeRunner};
+use rcs::dsl::build::AffineUN as Wire;
+
+// The caller charges the opcode cost and faults on failure.
+fn copy_128(ctx: &mut Context<impl OpcodeRunner>, dst: Wire, src: Wire) -> bool {
+    let data = ctx.calldata().load_words_padded::<4>(src);
+    ctx.try_mstore_words(dst, data)
+}
+```
+
+[`load_words_padded`](src/bytes/read.rs#L181) returns stack words in increasing
+address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L166) returns a
+136-bit wire with the first byte low. Both pad missing bytes on the right and
+work on calldata or a checked return slice. Use the raw form for 1–8160 bytes.
+
+Runtime-length copies are [pending controller helpers](HELPERS.md#copying-bytes).
 For an opcode that needs one, specify the source, destination, length,
 overlap and padding rules. The opcode owns the bounds checks and copy gas.
 Leave word splitting and partial writes to the controller.

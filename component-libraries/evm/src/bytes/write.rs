@@ -1,0 +1,97 @@
+//! Place bytes in RAM. Only the first and last partial words need a mask.
+use super::*;
+
+// Inverse of the reader's alignment. Grow by one possible shift per stage.
+// The bytes outside the shifted payload stay zero.
+#[scoped]
+fn place(b: &mut Builder, mut data: Wire, lane: Wire) -> Wire {
+    for bit in 0..5 {
+        let width = data.bits() + (8 << bit);
+        let left = b.apply(zero_ext_low, (data, width));
+        let same = b.apply(zero_ext_high, (data, width));
+        let flag = b.apply(broadcast, (lane, bit, 1));
+        data = select(b, flag, left, same);
+    }
+    data
+}
+
+impl<C: Config> Context<'_, '_, C> {
+    fn address(&mut self, offset: Wire, size: u64) -> Option<(Wire, Wire)> {
+        let length = self.b.constant(256, &[size, 0, 0, 0]);
+        let range = self.try_memory_range(offset, length)?;
+        let addr = low(self.b, range.offset, 26);
+        Some(self.b.apply(split, (addr, 5)))
+    }
+
+    // The shifted payload has zeroes outside the replacement mask.
+    fn patch(&mut self, index: Wire, mask: Wire, payload: Wire) {
+        self.update_word(index, |b, old| {
+            let keep = b.apply(not, mask);
+            let kept = b.and(old, keep);
+            b.apply(xor, (kept, payload))
+        });
+    }
+
+    #[must_use]
+    pub fn try_mstore(&mut self, offset: Wire, value: Wire) -> bool {
+        self.try_mstore_words(offset, [value])
+    }
+
+    /// Write 1 to 255 consecutive stack words, charging expansion once.
+    /// Preserve the bytes on both sides, including at unaligned offsets.
+    #[must_use]
+    pub fn try_mstore_words<const N: usize>(&mut self, offset: Wire, words: [Wire; N]) -> bool {
+        assert!((1..=MAX_BYTES / 32).contains(&N));
+        let Some((lane, mut index)) = self.address(offset, (N * 32) as u64) else {
+            return false;
+        };
+        let raw = words.map(|word| self.b.apply(swap_bytes, width(word, 256)));
+        let aligned = is_zero(self.b, lane);
+        if self.b.branch(aligned) {
+            for (i, word) in raw.into_iter().enumerate() {
+                if i != 0 {
+                    index = bump(self.b, index);
+                }
+                self.store(index, word);
+            }
+            return true;
+        }
+
+        // The low 'lane' bytes are preserved at the head and replaced at the tail.
+        let b = &mut *self.b;
+        let one = b.constant(5, &[1]);
+        let last = checked_sub(b, lane, one);
+        let tail = through(b, last);
+        let head = b.apply(not, tail);
+        let data = join_words(b, &raw);
+        let shifted = place(b, data, lane);
+        let mut rest = b.apply(zero_ext_high, (shifted, (N + 1) * 256));
+        for i in 0..N {
+            let (word, more) = self.b.apply(split, (rest, 256));
+            if i == 0 {
+                self.patch(index, head, word);
+            } else {
+                self.store(index, word);
+            }
+            rest = more;
+            index = bump(self.b, index);
+        }
+        self.patch(index, tail, rest);
+        true
+    }
+
+    /// MSTORE8 writes the low byte of the full stack operand.
+    #[must_use]
+    pub fn try_mstore8(&mut self, offset: Wire, value: Wire) -> bool {
+        let Some((lane, index)) = self.address(offset, 1) else {
+            return false;
+        };
+        let b = &mut *self.b;
+        let byte = low(b, width(value, 256), 8);
+        let ones = b.constant(8, &[255]);
+        let mask = place(b, ones, lane);
+        let payload = place(b, byte, lane);
+        self.patch(index, mask, payload);
+        true
+    }
+}

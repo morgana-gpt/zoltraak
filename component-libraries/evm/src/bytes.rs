@@ -1,7 +1,7 @@
 //! Byte offsets and stack values are 256-bit wires. RAM stores the first byte
 //! in the low bits. Stack integers use EVM byte order at the boundary.
 use crate::{Context, OpcodeRunner, Ram, Wire, channels::*, memory::memory_cost};
-use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*};
+use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*, scoped, uint};
 
 /// The paid half-open interval in the current frame. Empty ranges start at zero.
 #[must_use]
@@ -47,11 +47,26 @@ pub fn swap_bytes(x: U<256>) -> U<256> {
     U::from_words(a.map(u64::swap_bytes))
 }
 
-fn window(b: &mut Builder<impl Config>, first: Wire, second: Wire, lane: Wire) -> Wire {
-    let pair = b.apply(join, (first, second));
-    let shift = b.apply(zero_ext_low, (lane, 8));
-    let data = shr(b, pair, shift);
-    low(b, data, 256)
+mod read;
+mod write;
+pub use read::{RomWords, WordSource};
+
+// One extra word covers every byte alignment.
+const MAX_BYTES: usize = uint::MAX_BITS / 8 - 32;
+
+// Select exactly the live bytes through 'last' (inclusive). At each doubling
+// the high half is flag AND mask and the low half is flag OR mask.
+#[scoped]
+fn through(b: &mut Builder, last: Wire) -> Wire {
+    let mut mask = b.constant(8, &[255]);
+    for bit in 0..5 {
+        let flag = b.apply(broadcast, (last, bit, mask.bits()));
+        let upper = b.and(flag, mask);
+        let diff = b.apply(xor, (flag, mask));
+        let lower = b.apply(xor, (diff, upper));
+        mask = b.apply(join, (lower, upper));
+    }
+    mask
 }
 
 impl<C: Config> Context<'_, '_, C> {
@@ -107,78 +122,6 @@ impl<C: Config> Context<'_, '_, C> {
             frame: self.hot.frame_id(b),
         })
     }
-
-    fn address(&mut self, offset: Wire, size: u64) -> Option<(Wire, Wire)> {
-        let length = self.b.constant(256, &[size, 0, 0, 0]);
-        let range = self.try_memory_range(offset, length)?;
-        let addr = low(self.b, range.offset, 26);
-        Some(self.b.apply(split, (addr, 5)))
-    }
-
-    pub fn try_mload(&mut self, offset: Wire) -> Option<Wire> {
-        let (lane, index) = self.address(offset, 32)?;
-        let first = self.load(index);
-        let aligned = is_zero(self.b, lane);
-        let raw = if self.b.branch(aligned) {
-            first
-        } else {
-            let next = bump(self.b, index);
-            let second = self.load(next);
-            window(self.b, first, second, lane)
-        };
-        Some(self.b.apply(swap_bytes, raw))
-    }
-
-    // The shifted payload has zeroes outside the replacement mask.
-    fn patch(&mut self, index: Wire, mask: Wire, payload: Wire) {
-        self.update_word(index, |b, old| {
-            let keep = b.apply(not, mask);
-            let kept = b.and(old, keep);
-            b.apply(xor, (kept, payload))
-        });
-    }
-
-    #[must_use]
-    pub fn try_mstore(&mut self, offset: Wire, value: Wire) -> bool {
-        let Some((lane, index)) = self.address(offset, 32) else {
-            return false;
-        };
-        let raw = self.b.apply(swap_bytes, width(value, 256));
-        let aligned = is_zero(self.b, lane);
-        if self.b.branch(aligned) {
-            self.store(index, raw);
-        } else {
-            let b = &mut *self.b;
-            let shift = b.apply(zero_ext_low, (lane, 8));
-            let wide = b.apply(zero_ext_high, (raw, 512));
-            let shifted = shl(b, wide, shift);
-            let (first, second) = b.apply(split, (shifted, 256));
-            let ones = b.constant(256, &[u64::MAX; 4]);
-            let mask = shl(b, ones, shift);
-            let other = b.apply(not, mask);
-            let next = bump(b, index);
-            self.patch(index, mask, first);
-            self.patch(next, other, second);
-        }
-        true
-    }
-
-    /// MSTORE8 writes the low byte of the full stack operand.
-    #[must_use]
-    pub fn try_mstore8(&mut self, offset: Wire, value: Wire) -> bool {
-        let Some((lane, index)) = self.address(offset, 1) else {
-            return false;
-        };
-        let b = &mut *self.b;
-        let byte = low(b, width(value, 256), 8);
-        let raw = b.apply(zero_ext_high, (byte, 256));
-        let shift = b.apply(zero_ext_low, (lane, 8));
-        let ones = b.constant(256, &[255, 0, 0, 0]);
-        let mask = shl(b, ones, shift);
-        let payload = shl(b, raw, shift);
-        self.patch(index, mask, payload);
-        true
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -198,9 +141,9 @@ pub enum DataKind {
 ///     let _ = input.byte_len();
 /// }
 /// ```
-pub struct ByteView<'v, 'a, 'cfg, C: OpcodeRunner> {
+pub struct ByteView<'v, 'a, 'cfg, C: Config, S = DataKind> {
     ctx: &'v mut Context<'a, 'cfg, C>,
-    kind: DataKind,
+    source: S,
     base: Wire,
     length: Wire,
 }
@@ -222,7 +165,7 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         checked_add(self.b, width(base, 32), width(length, 32));
         ByteView {
             ctx: self,
-            kind,
+            source: kind,
             base,
             length,
         }
@@ -260,7 +203,7 @@ impl<'v, 'a, 'cfg, C: OpcodeRunner> ReturnData<'v, 'a, 'cfg, C> {
     }
 }
 
-impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
+impl<C: Config, S: WordSource<C>> ByteView<'_, '_, '_, C, S> {
     /// Stack-width length in bytes.
     pub fn byte_len(&mut self) -> Wire {
         self.ctx.b.apply(zero_ext_high, (self.length, 256))
@@ -269,40 +212,6 @@ impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
     /// Read up to 32 bytes starting at a relative offset. Pad on the right
     /// and never touch a backing word wholly outside the window.
     pub fn load_padded(&mut self, offset: Wire) -> Wire {
-        let limit = self.byte_len();
-        let b = &mut *self.ctx.b;
-        let (_, inside) = overflowing_sub(b, width(offset, 256), limit);
-        if !b.branch(inside) {
-            return zero(b, 256);
-        }
-        let start = low(b, offset, 32);
-        let address = checked_add(b, self.base, start);
-        let remaining = checked_sub(b, self.length, start);
-        let full = b.constant(32, &[32]);
-        let (_, short) = overflowing_sub(b, remaining, full);
-        let count = select(b, short, remaining, full);
-        let count = low(b, count, 6);
-        let (lane, word) = b.apply(split, (address, 5));
-        let index = b.apply(zero_ext_high, (word, 32));
-        let lane6 = b.apply(zero_ext_high, (lane, 6));
-        let size = b.constant(6, &[32]);
-        let space = checked_sub(b, size, lane6);
-        let (_, crosses) = overflowing_sub(b, space, count);
-        let first = C::data_word(self.ctx, self.kind, index);
-        let second = if self.ctx.b.branch(crosses) {
-            let next = bump(self.ctx.b, index);
-            C::data_word(self.ctx, self.kind, next)
-        } else {
-            zero(self.ctx.b, 256)
-        };
-        let b = &mut *self.ctx.b;
-        let raw = window(b, width(first, 256), width(second, 256), lane);
-        let padding = checked_sub(b, size, count);
-        let pad = low(b, padding, 5);
-        let shift = b.apply(zero_ext_low, (pad, 8));
-        let ones = b.constant(256, &[u64::MAX; 4]);
-        let mask = shr(b, ones, shift);
-        let bytes = b.and(raw, mask);
-        b.apply(swap_bytes, bytes)
+        self.load_words_padded::<1>(offset)[0]
     }
 }
