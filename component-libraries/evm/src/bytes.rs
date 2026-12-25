@@ -1,6 +1,6 @@
 //! Byte offsets and stack values are 256-bit wires. RAM stores the first byte
 //! in the low bits. Stack integers use EVM byte order at the boundary.
-use crate::{Context, OpcodeRunner, Ram, Wire, channels::*, memory::memory_cost};
+use crate::{Context, OpcodeRunner, Ram, Wire, channels::*};
 use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*, scoped, uint};
 
 /// The paid half-open interval in the current frame. Empty ranges start at zero.
@@ -92,31 +92,13 @@ impl<C: Config> Context<'_, '_, C> {
     /// decision is true on success. Failure leaves both registers untouched.
     pub fn try_memory_range(&mut self, offset: Wire, length: Wire) -> Option<MemoryRange> {
         let b = &mut *self.b;
-        let empty = is_zero(b, width(length, 256));
-        let clear = zero(b, 256);
-        let offset = select(b, empty, clear, width(offset, 256));
-        let (end, carry) = overflowing_add(b, offset, length);
-        // A 21-bit word count covers at most (2^21 - 1) * 32 bytes.
-        // Retain both carries in the decision, even for unaffordable addresses.
-        let (end, high) = b.apply(split, (end, 26));
-        let bias = b.constant(26, &[31]);
-        let (rounded, overflow) = overflowing_add(b, end, bias);
-        let (_, needed) = b.apply(split, (rounded, 5));
-        let old = self.hot.words;
-        let (_, grow) = overflowing_sub(b, old, needed);
-        let words = select(b, grow, needed, old);
-        let before = memory_cost(b, old);
-        let after = memory_cost(b, words);
-        let fee = checked_sub(b, after, before);
-        let gas = b.apply(zero_ext_high, (self.hot.gas, 34));
-        let (remaining, short) = overflowing_sub(b, gas, fee);
-        let errors = join_words(b, &[high, carry, overflow, short]);
-        let ok = is_zero(b, errors);
+        let (offset, words, remaining, ok) =
+            crate::opcodes::gas::expansion(b, self.hot.gas, self.hot.words, offset, length);
         if !b.branch(ok) {
             return None;
         }
         self.hot.words = words;
-        self.hot.gas = low(b, remaining, 32);
+        self.hot.gas = remaining;
         Some(MemoryRange {
             offset,
             length,
@@ -214,5 +196,20 @@ impl<C: Config, S: WordSource<C>> ByteView<'_, '_, '_, C, S> {
     /// and never touch a backing word wholly outside the window.
     pub fn load_padded(&mut self, offset: Wire) -> Wire {
         self.load_words_padded::<1>(offset)[0]
+    }
+}
+
+impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
+    /// A read-only window whose length was obtained from the sealed image.
+    pub fn code_view(&mut self, image: Wire) -> ByteView<'_, 'a, 'cfg, C, crate::code::ImageWords> {
+        use crate::CodeReader;
+        let length = self.code_len(image);
+        let base = zero(self.b, 32);
+        ByteView {
+            ctx: self,
+            source: crate::code::ImageWords(image),
+            base,
+            length,
+        }
     }
 }

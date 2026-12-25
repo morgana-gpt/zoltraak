@@ -87,7 +87,7 @@ live. Prove its boolean result. Failure faults the creation. See the
 | [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L75) for fallible instructions. |
 | [`Kv`](src/storage.rs#L43) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
 | [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
-| [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Proposed dynamic loading uses `new_image`, `append_word`, `seal_image`. Read length, bytes and jump validity from sealed images. [`WriteOnceRom`](src/memory.rs#L26) is the suggested backing store. See [code loading](#code-loading-and-dispatch). |
+| [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Load advised bytes against an expected hash or read a paid RAM range. Close every sealed image at the block boundary. See [code loading](#code-loading-and-dispatch). |
 | [`Coordinator`](src/backend.rs#L107) and [workers](src/workers.rs#L17) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L128), rollback and history closure one row at a time. |
 | [`Program`](../../src/dsl/build/program.rs#L185) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
 
@@ -182,31 +182,31 @@ There is no default value for an absent key.
 
 ## Code loading and dispatch
 
-[`CodeLoader` and `CodeReader`](src/code.rs) are separate contracts for the
-EVM. These and `WriteOnceRom` are interfaces for review. The running example
-still uses `Catalog::publish` at timestamp zero and `Rom::fetch` on raw words.
+Register `evm::code::IMAGES`, `evm::keccak::HASHING` and the custom
+`keccak` port. Reserve IDs above 255 when composing with opcodes.
+Call [`close_images(b)`](src/code/history.rs) **once at block end** after
+all publications and accesses, including those in reverted frames.
 
-For a published image, [`ctx.rom_view(image, len)`](src/bytes/read.rs#L152)
-uses the same [byte reader](OPCODES.md#calldata-and-returndata) as frame data.
-Both arguments are 32-bit wires. The runner must authenticate the length for
-that image. For a 256-bit offset, `view.read_bytes(offset, 1)` reads one byte
-or returns zero past the end without a ROM lookup.
+- Queue existing code via `Coordinator::supply_code(bytes)`. Call
+  `ctx.load_advised_code(expected)` with the authenticated account hash.
+  Each chunk feeds the scanner, ROM and [sponge](src/keccak.rs) on the same
+  wires. The caller owns authentication of the expected hash.
+- For an already paid range, `ctx.load_memory_code(range)` publishes the
+  exact bytes. Both entry points return `SealedImage { id, byte_len, digest }`
+  with the digest in EVM stack order. `CodeLoader` also accepts explicit
+  words through `new_image`, `append_word` and `seal_image`.
+- Each 32-bit ID has a seal at slot zero, containing the digest and length.
+  Slots 1 through ceil(length / 32) contain the words and their JUMPDEST masks.
+  The last word has a constrained zero suffix. Every fetch first reads the
+  seal, then advances the selected record's timestamp. A read consumes the
+  previous tuple and reissues its payload at a strictly later time.
+- The closing walk consumes each slot of every image exactly once, counting
+  down from the last ID to 1. The sealed length fixes the number of words.
+  Images survive a revert. Only the account reference rolls back.
 
-1. The caller binds the source bytes and logical length to an authenticated
-   code hash, initialization code in RAM or the result of a deployment.
-2. Use `new_image`, append consecutive words with `append_word`, then call
-   `seal_image` once. Only sealed images can be read. An image ID is unique
-   across the block, even if the deployment later reverts.
-3. The account's reference to that image participates in rollback. The bytes
-   stay immutable. An empty image has length zero and executes STOP at PC 0.
-
-We recommend storing words in `WriteOnceRom` keyed by (image, word index).
-A separate seal record can bind the image to its length and publication time.
-The loader can choose a different representation. It must prove that all words
-were present at sealing and that every read follows sealing.
-
-The runner receives a **byte PC**. Once the cursor implements `CodeReader`,
-`OpcodeRunner::next_at` can use this sequence.
+Use `ctx.code_view(image)` for CODECOPY. The separate time-zero catalogue
+still supports `ctx.rom_view(image, len)` for externally bounded raw words.
+The default `OpcodeRunner::next_at` takes a **byte PC** and performs this fetch.
 
 ```rust
 use evm::{CodeReader, Context};
@@ -228,11 +228,17 @@ immediate width. For a taken jump, the opcode handler checks that the full
 destination fits in 32 bits and that `is_jumpdest` holds at that offset.
 The runner uses the supplied PC unchanged and dispatches exactly once.
 
-For sequential fetch, a loader can supply 33 authenticated zero bytes after
-the code. A final PUSH32 can consume 32 missing bytes and still fetch STOP.
-This padding is outside the logical length and code hash. Arbitrary reads
-farther out must also yield zero through the reader. See the
-[EVM execution rules](https://ethereum.github.io/yellowpaper/paper.pdf#page=15).
+Out-of-range reads select zero using the sealed length and the zero suffix
+of the final word. Even a truncated PUSH32 needs no extra ROM words.
+
+Run the [direct WG1 and WG2 fixtures](../../examples/evm_code/tests/code.rs)
+from the repository root. The proof feature exercises the full verifier on
+an advised image. RAM fixtures seed their frame and scratch history directly.
+
+```sh
+cargo xtask codegen evm_code
+cargo test --locked --release --manifest-path examples/evm_code/Cargo.toml --features proof
+```
 
 ## Shared handlers
 

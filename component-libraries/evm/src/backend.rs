@@ -110,6 +110,7 @@ pub struct Coordinator {
     pub(crate) frames: Vec<Frame>,
     pub(crate) parents: Vec<([u64; 4], U<54>)>,
     pub(crate) code: Vec<Vec<Cell>>,
+    pub(crate) images: crate::code::history::Images,
     pub(crate) slots: HashMap<Key, Cell>,
     pub(crate) transient: Vec<Key>,
     pub(crate) journal: Journal,

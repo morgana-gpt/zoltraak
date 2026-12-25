@@ -17,10 +17,6 @@ memory, frame return and storage helper contracts still apply.
 the body. The [fixture](tests/common/mod.rs#L51) supplies synthetic fetch,
 exit and byte bounds. Executing branching bodies still needs DAG lowering.
 
-Assign the ready rows and the shared arithmetic work independently. For the
-next group, expose code reads and jump validation first. That unblocks 32
-PUSH instructions, CODESIZE, JUMP and JUMPI without waiting for bulk copies.
-
 | Status | Instructions | Dependency or review point |
 | --- | --- | --- |
 | Ready | ADD, SUB, SIGNEXTEND, LT, GT, SLT, SGT, EQ, ISZERO, AND, OR, XOR, NOT, BYTE, SHL, SHR, SAR, CLZ | See the [word circuits](src/opcodes/word.rs). |
@@ -30,11 +26,12 @@ PUSH instructions, CODESIZE, JUMP and JUMPI without waiting for bulk copies.
 | Ready | STOP, RETURN, REVERT, INVALID | Use the [exit helpers](OPCODES.md#returning-a-slice). The registry also needs a fault handler for unassigned bytes. |
 | Ready | MUL, DIV, SDIV, MOD, SMOD, ADDMOD, MULMOD, EXP | Register [Mul256 and the EXP loop](OPCODES.md#osaka-registry-checks). See [wide arithmetic](#word-arithmetic). |
 | Ready | CALLDATACOPY, RETURNDATACOPY, MCOPY | [Range copying](OPCODES.md#copying-a-runtime-byte-range) with distinct source rules. Bind root calldata through the runner. |
-| Needs runner | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
+| Ready | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | Needs runner | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Authenticated transaction and block inputs](#code-and-environment). |
 | Needs state | SLOAD, SSTORE, BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account and storage contracts](#accounts-and-storage). EXTCODECOPY can copy from an authenticated ROM view. |
 | Needs state and controller | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2, SELFDESTRUCT | [Entry effects and rollback](#calls-and-creation). The return protocol already exists. |
-| Needs controller | KECCAK256, LOG0–LOG4 | [Consume an exact paid range](#hashing-and-logs). Logs also need a transaction output. |
+| Ready | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
+| Needs controller | LOG0–LOG4 | [Consume an exact paid range](#hashing-and-logs). Logs also need a transaction output. |
 
 ## Guards and gas
 
@@ -72,12 +69,12 @@ A one-byte destination at offset 31 must fit in one paid word.
 
 ## Code and environment
 
-**Runner, proposed.** The [opcode macro](../../dsl-macros/src/lib.rs#L192)
-only requires [`OpcodeRunner`](src/opcode.rs#L11). Importing
-[`CodeReader`](src/code.rs#L38) alone cannot give a generic body code access.
-Expose the following through `Context` backed by runner hooks. Extend the
-preview fixture at the same time.
+[Sealed images](CONTROLLER.md#code-loading-and-dispatch) implement
+[`CodeReader`](src/code.rs) on the ordinary context. The default runner
+fetches at the supplied PC, updates the instruction and dispatches once.
 
+- `ctx.code_view(image)` obtains its logical length from the seal.
+  Use `try_copy_to_memory` on the view for CODECOPY.
 - `ctx.code_size()` returns the logical byte length as a stack word.
   `ctx.push_immediate(n)` reads 1–32 bytes starting at PC + 1, right-pads
   missing bytes with zero, and returns a stack word. Advance by 1 + n.
@@ -85,6 +82,9 @@ preview fixture at the same time.
   returns the verified 32-bit PC. Reject a JUMPDEST byte inside PUSH data.
   Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L91)
   expects an already validated PC.
+
+**Runner, proposed.**
+
 - `ctx.tx_field(field)`, `ctx.block_field(field)`, `ctx.block_hash(number)`
   and `ctx.blob_hash(index)` return authenticated stack words. Use closed
   field enums. Constrain out-of-range lookups, including a high nonzero limb.

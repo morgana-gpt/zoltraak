@@ -11,7 +11,7 @@ pub mod bytes;
 mod calls;
 mod channels;
 mod clock;
-mod code;
+pub mod code;
 mod frames;
 mod hot;
 pub mod keccak;

@@ -1,10 +1,15 @@
 //! Pure Osaka instruction costs. The runner authenticates access history
 //! and transaction-start values. These calculations perform no state access.
-use crate::{Wire, bytes::is_zero, channels::width};
+use crate::{
+    Wire,
+    bytes::is_zero,
+    channels::{join_words, width, zero},
+    memory::memory_cost,
+};
 use rcs::dsl::build::{
     Builder, Config,
-    helpers::{checked_add, overflowing_sub, select},
-    primitives::{not, sign_ext_high, xor, zero_ext_high},
+    helpers::{checked_add, checked_sub, overflowing_add, overflowing_sub, select},
+    primitives::{not, shift_up, sign_ext_high, split, xor, zero_ext_high},
     scoped,
 };
 
@@ -77,4 +82,65 @@ pub fn sstore(
         b.apply(zero_ext_high, (debit, 32)),
         b.apply(sign_ext_high, (delta, 32)),
     )
+}
+
+/// Candidate balance and success bit for rate * ceil(len / 32).
+/// Only use the balance on success.
+pub fn words(b: &mut Builder<impl Config>, gas: Wire, len: Wire, rate: u32) -> (Wire, Wire) {
+    let len = width(len, 256);
+    if rate == 0 {
+        return (gas, b.constant(1, &[1]));
+    }
+    // A positive rate cannot buy 2^32 words. Keep both the high bits
+    // and the carry from rounding, including for a maximal stack value.
+    let (bytes, high) = b.apply(split, (len, 37));
+    let bias = b.constant(37, &[31]);
+    let (rounded, carry) = overflowing_add(b, bytes, bias);
+    let (_, words) = b.apply(split, (rounded, 5));
+    // Both factors fit in 32 bits. Rates 3 and 6 need one addition.
+    let words = b.apply(zero_ext_high, (words, 64));
+    let mut fee = words;
+    for bit in (0..rate.ilog2()).rev() {
+        fee = b.apply(shift_up, (fee, 1));
+        if rate & (1 << bit) != 0 {
+            fee = checked_add(b, fee, words);
+        }
+    }
+    let gas = b.apply(zero_ext_high, (width(gas, 32), 64));
+    let (remaining, short) = overflowing_sub(b, gas, fee);
+    let errors = join_words(b, &[high, carry, short]);
+    let ok = is_zero(b, errors);
+    (b.apply(split, (remaining, 32)).0, ok)
+}
+
+/// Candidate normalized offset, new extent, balance and success bit.
+/// Empty ranges ignore even a maximal offset. Commit only on success.
+pub fn expansion(
+    b: &mut Builder<impl Config>,
+    gas: Wire,
+    old: Wire,
+    offset: Wire,
+    length: Wire,
+) -> (Wire, Wire, Wire, Wire) {
+    let empty = is_zero(b, width(length, 256));
+    let clear = zero(b, 256);
+    let offset = select(b, empty, clear, width(offset, 256));
+    let (end, carry) = overflowing_add(b, offset, length);
+    // A 21-bit word count covers at most (2^21 - 1) * 32 bytes.
+    // Retain both carries in the decision, even for unaffordable addresses.
+    let (end, high) = b.apply(split, (end, 26));
+    let bias = b.constant(26, &[31]);
+    let (rounded, overflow) = overflowing_add(b, end, bias);
+    let (_, needed) = b.apply(split, (rounded, 5));
+    let old = width(old, 21);
+    let (_, grow) = overflowing_sub(b, old, needed);
+    let words = select(b, grow, needed, old);
+    let before = memory_cost(b, old);
+    let after = memory_cost(b, words);
+    let fee = checked_sub(b, after, before);
+    let gas = b.apply(zero_ext_high, (width(gas, 32), 34));
+    let (remaining, short) = overflowing_sub(b, gas, fee);
+    let errors = join_words(b, &[high, carry, overflow, short]);
+    let ok = is_zero(b, errors);
+    (offset, words, b.apply(split, (remaining, 32)).0, ok)
 }

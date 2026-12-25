@@ -12,7 +12,7 @@ The Rust examples here are compiled by the EVM crate's documentation tests.
 | --- | --- |
 | Runnable | Straight-line components, the existing resource protocols, multi-ID dispatch, WG1 and WG2. The [two-transaction example](../../examples/evm/program/src/lib.rs#L89) exercises these without an opcode interpreter. |
 | Preview | Branching constructors, checked byte helpers and the opcode bodies below build one chosen path. Use [`preview`](../../src/dsl/registry.rs#L563). The normal program builder rejects decisions and sharing requests. |
-| Interface | The application supplies instruction fetch, external input, code deposit and root settlement. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. Dynamic code loading, executable DAG selection and physical relation matching are pending. |
+| Interface | The application supplies external input, code deposit and root settlement. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. Executable DAG selection and physical relation matching are pending. |
 
 **For an opcode assignment**, check the [coverage table](HELPERS.md#what-can-start-now),
 then implement the instruction and its tests.
@@ -429,9 +429,9 @@ Even a zero-length destination keeps the complete CALL result per
 Use `ctx.next()` for single-byte fallthrough. For PUSH, pass the PC after the
 immediate to `ctx.next_at(pc)`. For a taken jump, prove that the destination
 fits in 32 bits and names a valid JUMPDEST. The runner fetches at the exact
-PC you supply. See [control transfers](src/opcode.rs#L85). The
+PC you supply. See [control transfers](src/opcode.rs#L85). Use the
 [code reader hooks](HELPERS.md#code-and-environment) for PUSH data and
-destination checks are still missing from the generic opcode interface.
+destination checks.
 
 Use `ctx.exit(outcome)` for an empty result or [return a slice](#returning-a-slice).
 The [runner](CONTROLLER.md#runner-contract) handles the difference between

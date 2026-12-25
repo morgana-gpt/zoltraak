@@ -6,14 +6,19 @@ use rcs::dsl::build::{
     primitives::{split, zero_ext_high},
 };
 
-/// The program owns code bounds, instruction fetch, and frame exits.
+/// The default fetch reads the sealed image. The program owns frame exits.
 /// The two consuming methods must transfer or settle the cursor on every path.
 pub trait OpcodeRunner: CallConvention {
     /// Fetch the byte at this exact 32-bit PC in the current sealed image,
     /// set (PC, opcode) and dispatch once. Fallthrough past the end fetches
     /// STOP. The caller computes the PC and validates any taken jump.
-    /// See [`crate::CodeReader`] for the intended read interface.
-    fn next_at(ctx: Context<Self>, pc: Wire);
+    /// See [`crate::CodeReader`] for the read interface.
+    fn next_at(mut ctx: Context<Self>, pc: Wire) {
+        use crate::CodeReader;
+        let byte = ctx.code_byte(ctx.hot().code_id(), pc);
+        ctx.set_instruction(pc, byte);
+        ctx.dispatch_opcode();
+    }
     /// Delegate to [`Context::finish_frame`] with root and code deposit handlers.
     /// None means empty output. Fault always supplies None.
     fn exit(ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>);
@@ -125,39 +130,15 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
     /// The opcode fixes the rate. Failure leaves the gas balance unchanged.
     #[must_use]
     pub fn try_charge_words(&mut self, len: Wire, rate: u32) -> bool {
-        use rcs::dsl::build::{
-            helpers::{checked_add, overflowing_add},
-            primitives::shift_up,
-        };
-
-        let len = width(len, 256);
         if rate == 0 {
+            width(len, 256);
             return true;
         }
-        // A positive rate cannot buy 2^32 words. Keep both the high bits
-        // and the carry from rounding, including for a maximal stack value.
-        let b = &mut *self.b;
-        let (bytes, high) = b.apply(split, (len, 37));
-        let bias = b.constant(37, &[31]);
-        let (rounded, carry) = overflowing_add(b, bytes, bias);
-        let (_, words) = b.apply(split, (rounded, 5));
-        // Both factors fit in 32 bits. Rates 3 and 6 need one addition.
-        let words = b.apply(zero_ext_high, (words, 64));
-        let mut fee = words;
-        for bit in (0..rate.ilog2()).rev() {
-            fee = b.apply(shift_up, (fee, 1));
-            if rate & (1 << bit) != 0 {
-                fee = checked_add(b, fee, words);
-            }
-        }
-        let gas = b.apply(zero_ext_high, (self.hot.gas, 64));
-        let (remaining, short) = overflowing_sub(b, gas, fee);
-        let errors = join_words(b, &[high, carry, short]);
-        let ok = crate::bytes::is_zero(b, errors);
-        if !b.branch(ok) {
+        let (remaining, ok) = crate::opcodes::gas::words(self.b, self.hot.gas, len, rate);
+        if !self.b.branch(ok) {
             return false;
         }
-        self.hot.gas = b.apply(split, (remaining, 32)).0;
+        self.hot.gas = remaining;
         true
     }
 }

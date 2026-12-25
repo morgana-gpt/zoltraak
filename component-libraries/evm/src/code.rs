@@ -1,10 +1,12 @@
-//! Contracts for loading and reading executable images. The existing
-//! [`crate::Catalog`] and [`crate::Rom`] support preloaded raw words only.
+//! Sealed executable images are independent of the time-zero raw word catalogue.
+#[doc(hidden)]
+pub mod history;
 use crate::Wire;
+pub use history::close_images;
 
 /// Each handle builds one immutable image. The caller authenticates the source
 /// bytes and length, for example against an account's code hash or a RAM slice.
-/// Implementations should consider [`crate::WriteOnceRom`] for storage.
+/// Finish the block with [`close_images`] to bind every publication and read.
 ///
 /// ```
 /// use evm::CodeLoader;
@@ -43,4 +45,382 @@ pub trait CodeReader {
     /// One iff the given offset is a JUMPDEST instruction in the image.
     /// A 0x5b inside PUSH data or an offset beyond the end returns zero.
     fn is_jumpdest(&mut self, image: Wire, offset: Wire) -> Wire;
+}
+
+use crate::{
+    Clock, Clocked, Context, MemoryRange,
+    bytes::{self, is_zero},
+    channels::*,
+    keccak::{self, Chunk, Keccak256},
+};
+use rcs::dsl::build::{
+    Builder, CallConvention, Config, Dag, component, component_registry, helpers::*, id,
+    primitives::*, scoped,
+};
+
+component_registry!(pub IMAGES: [advice_step, memory_step, seal, history::close_step, history::closed]);
+
+#[derive(Clone, Copy)]
+pub struct SealedImage {
+    pub id: Wire,
+    pub byte_len: Wire,
+    /// Big-endian EVM integer, e.g. for comparing against an account field.
+    pub digest: Wire,
+}
+
+/// Carry is the number of PUSH data bytes still to skip. The borrow from
+/// subtracting one identifies an instruction start, including PUSH0.
+#[scoped]
+fn scan_byte(b: &mut Builder, carry: Wire, byte: Wire) -> (Wire, Wire) {
+    let one = b.constant(6, &[1]);
+    let (remaining, start) = overflowing_sub(b, carry, one);
+    let (size, prefix) = b.apply(split, (byte, 5));
+    let push = b.constant(3, &[3]);
+    let diff = b.apply(xor, (prefix, push));
+    let is_push = is_zero(b, diff);
+    let size = b.apply(zero_ext_high, (size, 6));
+    let size = checked_add(b, size, one);
+    let none = zero(b, 6);
+    let skip = select(b, is_push, size, none);
+    let next = select(b, start, skip, remaining);
+    let dest = b.constant(8, &[0x5b]);
+    let diff = b.apply(xor, (byte, dest));
+    let dest = is_zero(b, diff);
+    (next, b.and(start, dest))
+}
+
+#[scoped]
+fn scan(b: &mut Builder, mut word: Wire, mut carry: Wire) -> (Wire, Wire) {
+    let mut flags = Vec::with_capacity(32);
+    for _ in 0..32 {
+        let byte = if word.bits() == 8 {
+            word
+        } else {
+            let (lo, hi) = b.apply(split, (word, 8));
+            word = hi;
+            lo
+        };
+        let (next, flag) = scan_byte(b, carry, byte);
+        carry = next;
+        flags.push(flag);
+    }
+    (carry, join_words(b, &flags))
+}
+
+struct Progress {
+    id: Wire,
+    count: Wire,
+    carry: Wire,
+    hash: Keccak256,
+}
+
+impl Progress {
+    fn new(b: &mut Builder<impl Config>) -> Self {
+        let [id] = history::allocate::apply(b, []);
+        let id = b.to_wtns(id);
+        let one = b.constant(32, &[1]);
+        checked_sub(b, id, one);
+        Self {
+            id,
+            count: zero(b, 32),
+            carry: zero(b, 6),
+            hash: Keccak256::new(b),
+        }
+    }
+
+    fn append(&mut self, b: &mut Builder<impl CallConvention>, time: Wire, chunk: Chunk) {
+        let (carry, jumps) = scan(b, chunk.word(), self.carry);
+        self.carry = carry;
+        self.count = bump(b, self.count);
+        history::put(b, self.id, self.count, time, chunk.word(), jumps);
+        self.hash.update(b, chunk);
+    }
+
+    fn finish(self, b: &mut Builder<impl Config>, time: Wire, len: Wire) -> SealedImage {
+        let count = history::word_count(b, len);
+        equal(b, self.count, count);
+        let digest = self.hash.finish_stack(b);
+        let header = zero(b, 32);
+        history::put(b, self.id, header, time, digest, len);
+        SealedImage {
+            id: self.id,
+            byte_len: len,
+            digest,
+        }
+    }
+}
+
+/// The final word remains pending until the logical length fixes its padding.
+#[must_use]
+pub struct Pending {
+    progress: Progress,
+    last: Option<Wire>,
+}
+
+impl<C: CallConvention> CodeLoader for Context<'_, '_, C> {
+    type Pending = Pending;
+    fn new_image(&mut self) -> Pending {
+        Pending {
+            progress: Progress::new(self.b),
+            last: None,
+        }
+    }
+
+    fn append_word(&mut self, image: &mut Pending, word: Wire) {
+        if let Some(previous) = image.last.replace(width(word, 256)) {
+            let len = self.b.constant(6, &[32]);
+            let tick = self.fresh_tick();
+            image.progress.append(
+                self.b,
+                tick,
+                Chunk {
+                    word: previous,
+                    len,
+                },
+            );
+        }
+    }
+
+    fn seal_image(&mut self, image: Pending, byte_len: Wire) -> Wire {
+        self.seal_code(image, byte_len).id
+    }
+}
+
+impl<C: CallConvention> Context<'_, '_, C> {
+    pub fn seal_code(&mut self, mut pending: Pending, len: Wire) -> SealedImage {
+        if let Some(last) = pending.last {
+            let b = &mut *self.b;
+            let one = b.constant(32, &[1]);
+            let last_index = checked_sub(b, width(len, 32), one);
+            let (lane, _) = b.apply(split, (last_index, 5));
+            let lane = b.apply(zero_ext_high, (lane, 6));
+            let used = bump(b, lane);
+            let chunk = Chunk::checked(b, last, used);
+            let tick = self.fresh_tick();
+            pending.progress.append(self.b, tick, chunk);
+        }
+        let tick = self.fresh_tick();
+        pending.progress.finish(self.b, tick, len)
+    }
+
+    /// Read one queued witness, constrain its Keccak digest against the
+    /// independently supplied account hash and return its sealed image.
+    pub fn load_advised_code(&mut self, expected: Wire) -> SealedImage {
+        let p = Progress::new(self.b);
+        let [len] = history::source_len::apply(self.b, [p.id]);
+        let len = self.b.to_wtns(len);
+        let empty = [
+            zero(self.b, 64),
+            zero(self.b, 64),
+            zero(self.b, 59),
+            zero(self.b, 26),
+        ];
+        let image = self.load_stream(p, len, empty, id!(advice_step));
+        equal(self.b, image.digest, width(expected, 256));
+        image
+    }
+
+    /// Publish a paid frame slice, with no second copy of its bytes.
+    pub fn load_memory_code(&mut self, range: MemoryRange) -> SealedImage {
+        let [location, counters, identity, start, len] = keccak::paid(self, range);
+        let len = self.b.apply(zero_ext_high, (len, 32));
+        let p = Progress::new(self.b);
+        self.load_stream(
+            p,
+            len,
+            [location, counters, identity, start],
+            id!(memory_step),
+        )
+    }
+
+    fn load_stream(
+        &mut self,
+        p: Progress,
+        len: Wire,
+        source: [Wire; 4],
+        step: Wire,
+    ) -> SealedImage {
+        let empty = is_zero(self.b, len);
+        let target = select(self.b, empty, id!(seal), step);
+        let [loc, regs, frame, start] = source;
+        let args = [
+            p.id,
+            p.count,
+            p.carry,
+            p.hash.state,
+            p.hash.used,
+            len,
+            len,
+            loc,
+            regs,
+            frame,
+            start,
+        ];
+        let [digest] = self.call_clocked(target, &args, [256]);
+        SealedImage {
+            id: p.id,
+            byte_len: len,
+            digest,
+        }
+    }
+}
+
+const LOAD: [usize; 13] = [32, 32, 6, 1600, 8, 32, 32, 64, 64, 59, 26, 64, 40];
+
+fn progress(b: &Builder<impl Config>) -> Progress {
+    let [id, count, carry, state, used] = std::array::from_fn(|i| b.wtns_input(i));
+    Progress {
+        id,
+        count,
+        carry,
+        hash: Keccak256 { state, used },
+    }
+}
+
+#[component(wtns_inputs=LOAD)]
+pub fn advice_step(b: &mut Builder) {
+    load_step(b, false);
+}
+
+#[component(wtns_inputs=LOAD)]
+pub fn memory_step(b: &mut Builder) {
+    load_step(b, true);
+}
+
+fn load_step(b: &mut Builder<impl CallConvention>, memory: bool) {
+    let mut p = progress(b);
+    let [len, left, loc, regs, frame, start] = std::array::from_fn(|i| b.wtns_input(5 + i));
+    let (n, rest) = keccak::take_word(b, left);
+    let mut call = Clocked::receive(b);
+    let (chunk, next) = if memory {
+        let chunk = keccak::read_paid(&mut call, [loc, regs, frame], start, n);
+        let size = call.b.apply(zero_ext_high, (n, 26));
+        (chunk, checked_add(call.b, start, size))
+    } else {
+        let [word] = history::source_word::apply(call.b, [p.id, p.count]);
+        let word = call.b.to_wtns(word);
+        (Chunk::checked(call.b, word, n), start)
+    };
+    let tick = call.fresh_tick();
+    p.append(call.b, tick, chunk);
+    let done = is_zero(call.b, rest);
+    let again = call.b.apply(not, done);
+    let args = [
+        p.id,
+        p.count,
+        p.carry,
+        p.hash.state,
+        p.hash.used,
+        len,
+        rest,
+        loc,
+        regs,
+        frame,
+        next,
+    ];
+    call.finish_loop(again, &args, (id!(seal), &args), [256]);
+}
+
+#[component(wtns_inputs=LOAD)]
+pub fn seal(b: &mut Builder) {
+    let p = progress(b);
+    let len = b.wtns_input(5);
+    let clear = zero(b, 32);
+    equal(b, b.wtns_input(6), clear);
+    let mut call = Clocked::receive(b);
+    let tick = call.fresh_tick();
+    let image = p.finish(call.b, tick, len);
+    call.reply([image.digest]);
+}
+
+/// The first access always authenticates the seal. An out-of-range lookup
+/// addresses the header again and gates its payload to zero. This also works
+/// for an empty image, without reserving a synthetic data word.
+fn record_at(ctx: &mut Context<impl Config>, image: Wire, slot: Wire, count: Wire) -> (Wire, Wire) {
+    let (_, past) = overflowing_sub(ctx.b, count, slot);
+    let header = zero(ctx.b, 32);
+    let address = select(ctx.b, past, header, slot);
+    let (word, jumps) = history::get(ctx, image, address);
+    let none = zero(ctx.b, 256);
+    (
+        select(ctx.b, past, none, word),
+        select(ctx.b, past, header, jumps),
+    )
+}
+
+fn locate(ctx: &mut Context<impl Config>, image: Wire, offset: Wire) -> (Wire, Wire, Wire) {
+    let len = ctx.code_len(image);
+    let count = history::word_count(ctx.b, len);
+    let (lane, index) = ctx.b.apply(split, (width(offset, 32), 5));
+    let index = ctx.b.apply(zero_ext_high, (index, 32));
+    (count, bump(ctx.b, index), lane)
+}
+
+impl<C: Config> CodeReader for Context<'_, '_, C> {
+    fn code_len(&mut self, image: Wire) -> Wire {
+        let header = zero(self.b, 32);
+        history::get(self, image, header).1
+    }
+    fn code_byte(&mut self, image: Wire, offset: Wire) -> Wire {
+        let (count, index, lane) = locate(self, image, offset);
+        let (word, _) = record_at(self, image, index, count);
+        bytes::read::align(self.b, word, lane, 1)
+    }
+    fn is_jumpdest(&mut self, image: Wire, offset: Wire) -> Wire {
+        let (count, index, lane) = locate(self, image, offset);
+        let (_, flags) = record_at(self, image, index, count);
+        let flags = shr(self.b, flags, lane);
+        self.b.apply(split, (flags, 1)).0
+    }
+}
+
+/// Only a length check against the seal can construct this view.
+pub struct ImageWords(pub(super) Wire);
+
+impl<C: Config> bytes::WordSource<C> for ImageWords {
+    fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
+        let index = ctx.b.apply(zero_ext_high, (index, 32));
+        let slot = bump(ctx.b, index);
+        history::get(ctx, self.0, slot).0
+    }
+}
+
+impl<C: Config> Context<'_, '_, C> {
+    pub fn code_size(&mut self) -> Wire {
+        let size = self.code_len(self.hot.code);
+        self.b.apply(zero_ext_high, (size, 256))
+    }
+
+    /// Read n bytes following the current PC as a big-endian stack integer.
+    /// The final physical word is canonically padded, missing words are zero.
+    pub fn push_immediate(&mut self, n: usize) -> Wire {
+        assert!((1..=32).contains(&n));
+        let image = self.hot.code;
+        let pc = bump(self.b, self.hot.pc);
+        let (count, index, lane) = locate(self, image, pc);
+        let (first, _) = record_at(self, image, index, count);
+        let raw = if n == 1 {
+            first
+        } else {
+            let second = bump(self.b, index);
+            let (second, _) = record_at(self, image, second, count);
+            self.b.apply(join, (first, second))
+        };
+        let bytes = bytes::read::align(self.b, raw, lane, n);
+        let high = self.b.apply(zero_ext_low, (bytes, 256));
+        self.b.apply(bytes::swap_bytes, high)
+    }
+
+    /// Return the candidate PC and a bit that checks the entire stack word.
+    pub fn jump_target(&mut self, dst: Wire) -> (Wire, Wire) {
+        let (pc, high) = self.b.apply(split, (width(dst, 256), 32));
+        let fits = is_zero(self.b, high);
+        let valid = self.is_jumpdest(self.hot.code, pc);
+        (pc, self.b.and(fits, valid))
+    }
+
+    pub fn try_jumpdest(&mut self, dst: Wire) -> Option<Wire> {
+        let (pc, ok) = self.jump_target(dst);
+        self.b.branch(ok).then_some(pc)
+    }
 }

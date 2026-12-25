@@ -12,7 +12,8 @@ The registry is partial. Keep non-opcode dispatch IDs above 255.
 Check the [assignment list and helper coverage](HELPERS.md#what-can-start-now)
 before picking an instruction. Start with the [worked ADD example](OPCODES.md#first-opcode).
 Use [the handoff checklist](OPCODES.md#handoff-checklist) before submitting an opcode.
-See the [Keccak and code loading handoff](CODE_HANDOFF.md) for the current assignment.
+See [code publication and fetch](CONTROLLER.md#code-loading-and-dispatch) and the
+[Keccak fixtures](../../examples/evm_code/tests/code.rs).
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -41,6 +42,8 @@ pub fn mstore8(mut ctx: Context) -> Handoff {
 | Access the [stack](src/memory.rs#L4) | `pop`, `push`, `peek`, `replace` |
 | Access [memory by byte offset](OPCODES.md#byte-memory) | `try_mload`, `try_mstore`, `try_mstore8`, `try_mload_words`, `try_mstore_words`, `try_memory_range`. These charge expansion. |
 | [Copy a runtime byte range](OPCODES.md#copying-a-runtime-byte-range) | Charge `ctx.try_charge_words(len, 3)` and use `ctx.try_mcopy(dst, src, len)` or `view.try_copy_to_memory(dst, src, len)`. |
+| Hash a paid range | [`ctx.keccak256(range)`](HELPERS.md#hashing-and-logs) |
+| Read [sealed code](HELPERS.md#code-and-environment) | `ctx.code_size()`, `ctx.push_immediate(n)`, `ctx.try_jumpdest(dst)`, `ctx.code_view(image)` |
 | Read [input or return bytes](OPCODES.md#calldata-and-returndata) | `ctx.calldata().load_padded(offset)`, `ctx.returndata().try_slice(offset, len)` |
 | Access [storage](src/storage.rs#L43) | `ctx.get(slot)`, `ctx.set(slot, value)`. Check permissions and charge gas first. |
 | [Call a returning helper](OPCODES.md#calling-a-returning-helper) | Import `evm::Clock` for `ctx.call_tail_only` or `ctx.call_clocked`. See the [EXP loop](OPCODES.md#exp-loop). |

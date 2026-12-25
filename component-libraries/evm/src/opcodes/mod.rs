@@ -29,6 +29,7 @@ component_registry!(pub OPCODES: [
     arithmetic::signextend = 0x0b,
     arithmetic::unary = 0x15, arithmetic::unary = 0x19,
     arithmetic::clz = 0x1e,
+    keccak256 = 0x20,
     read = 0x30, read = 0x33..=0x34, read = 0x36, read = 0x3d,
     read = 0x58..=0x5a, read = 0x5f,
     calldata_load = 0x35, copy = 0x37, copy = 0x3e, copy = 0x5e,
@@ -224,6 +225,22 @@ pub fn read(mut ctx: Context) -> Handoff {
     };
     let value = stack_word(ctx.b, value);
     ctx.push(value);
+    ctx.next()
+}
+
+#[opcode]
+pub fn keccak256(mut ctx: Context) -> Handoff {
+    let Some([offset, len]) = operands(&mut ctx, 30) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    if !ctx.try_charge_words(len, 6) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let Some(range) = ctx.try_memory_range(offset, len) else {
+        return ctx.exit(Outcome::Fault);
+    };
+    let digest = ctx.keccak256(range);
+    ctx.push(digest);
     ctx.next()
 }
 

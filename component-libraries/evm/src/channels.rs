@@ -20,6 +20,7 @@ pub(crate) enum Channel {
     Rewind,            // transaction, frame mark, clock, next write
     Release,           // transaction, next committed write
     Copy,              // time, parent depth, births, source, destination, remaining bytes
+    Executable,        // image, slot, time, digest or word, byte length or JUMPDEST mask
 }
 
 impl Channel {

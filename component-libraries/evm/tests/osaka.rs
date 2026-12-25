@@ -3,16 +3,22 @@
 use evm::{
     Context, Evm, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome,
     bytes::copy,
+    keccak as hash,
     opcodes::{self, OPCODES, arithmetic},
 };
-use rcs::dsl::build::{custom::mul256, *};
+use rcs::dsl::build::{
+    custom::{keccak, mul256},
+    *,
+};
 
 use std::cell::RefCell;
 
 component_registry!(PREVIEW: [
     ...OPCODES, mul256 = 260, arithmetic::power = 261, arithmetic::power_done = 262,
     copy::mcopy_step = 270, copy::calldata_step = 271, copy::returndata_step = 272,
-    copy::rom_step = 273, copy::copy_done = 274,
+    copy::rom_step = 273, copy::copy_done = 274, copy::image_step = 275,
+    keccak = 280, hash::buffer = 281, hash::absorb = 282,
+    hash::hash_step = 283, hash::hash_done = 284, hash::read_one = 285, hash::read_two = 286,
 ]);
 
 const NEXT: u64 = 256;
@@ -21,16 +27,17 @@ const STOP: u64 = 258;
 const REVERT: u64 = 259;
 
 #[derive(Default)]
-struct Inspect(RefCell<Vec<usize>>);
+struct Observe<const FETCH: bool>(RefCell<Vec<usize>>);
+type Inspect = Observe<false>;
 
-impl Config for Inspect {
+impl<const FETCH: bool> Config for Observe<FETCH> {
     type Metadata = ();
     const COMPONENT_ID_BITS: usize = 64;
     const WORD_BITS: usize = 64;
     const FIELD_BITS: usize = 128;
 }
 
-impl CallConvention for Inspect {
+impl<const FETCH: bool> CallConvention for Observe<FETCH> {
     fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[AffineUN]) -> AffineUN {
         *b.config().0.borrow_mut() = ids.iter().collect();
         Evm::accept(b, ids, args)
@@ -63,6 +70,43 @@ impl OpcodeRunner for Inspect {
         };
         let target = ctx.b.constant(64, &[id]);
         ctx.dispatch(target)
+    }
+}
+
+impl OpcodeRunner for Observe<true> {
+    fn exit(_: Context<Self>, _: Outcome, _: Option<MemoryRange>) {
+        unreachable!("only the successful fallthrough is previewed")
+    }
+}
+
+#[test]
+fn default_fetch_reads_seal_and_word_then_dispatches_once() {
+    let c = PREVIEW
+        .target(opcodes::jumpdest::ID)
+        .preview(&Observe::<true>::default(), &[false])
+        .unwrap();
+    for side in &c.permutation {
+        let [seal, word, call] = side.tuples.as_slice() else {
+            panic!("expected two reads and one call")
+        };
+        for t in [seal, word] {
+            assert!(
+                t.iter()
+                    .map(|x| x.expression.bits())
+                    .eq([8, 32, 32, 64, 256, 32])
+            );
+        }
+        assert_eq!(c.expression(seal[2].expression).constant, [0]);
+        assert_eq!(seal[1].expression, word[1].expression);
+        assert_eq!(
+            c.expression(call[0].expression).constant,
+            [u64::from(Evm::CALL_TAG)]
+        );
+        assert!(
+            call.iter()
+                .map(|x| x.expression.bits())
+                .eq([8, 64, 64, 64, 64, 59])
+        );
     }
 }
 
@@ -139,7 +183,7 @@ fn registry_covers_only_assigned_osaka_bytes_and_one_shared_invalid_handler() {
     }
     for (byte, handler) in assigned.into_iter().enumerate() {
         let defined = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30..=0x4a|0x50..=0x9f|0xa0..=0xa4|0xf0..=0xf5|0xfa|0xfd|0xff);
-        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x30|0x33..=0x37|0x3d..=0x3e|0x50..=0x53|0x58..=0x5f|0x80..=0x9f|0xf3|0xfd);
+        let ready = matches!(byte,0x00..=0x0b|0x10..=0x1e|0x20|0x30|0x33..=0x37|0x3d..=0x3e|0x50..=0x53|0x58..=0x5f|0x80..=0x9f|0xf3|0xfd);
         assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
         assert_eq!(handler.is_some(), !defined || ready, "{byte:#x}");
         if matches!(byte, 0x37 | 0x3e | 0x5e) {
@@ -164,6 +208,22 @@ fn assert_opcode(c: &BuiltComponent, byte: u8) {
             .any(|[a, b, z]| a.expression == b.expression
                 && a.expression.bits() == 8
                 && c.expression(z.expression).constant == [u64::from(byte)])
+    );
+}
+
+#[test]
+fn keccak_checks_the_full_gas_path_before_calling_the_sponge() {
+    let id = opcodes::keccak256::ID;
+    faults(id);
+    path(id, &[false, false, false], FAULT, (3, 3));
+    path(id, &[false, false, true, false], FAULT, (3, 3));
+    let c = path(id, &[false, false, true, true], NEXT, (5, 5));
+    let reply = &c.permutation[1].tuples[2];
+    assert!(
+        reply
+            .iter()
+            .map(|x| x.expression.bits())
+            .eq([8, 64, 40, 256])
     );
 }
 

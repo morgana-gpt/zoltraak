@@ -91,6 +91,7 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
         (copy::calldata_step::ID, 2),
         (copy::returndata_step::ID, 2),
         (copy::rom_step::ID, 1),
+        (copy::image_step::ID, 1),
     ] {
         // The default data adapter reads a frame and a scratch word. ROM
         // uses a single lookup. No source access is needed for pure padding.

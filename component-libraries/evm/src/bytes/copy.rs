@@ -4,7 +4,7 @@ use super::*;
 use crate::{Clock, Clocked};
 use rcs::dsl::build::{CallConvention, component, component_registry, id};
 
-component_registry!(pub COPIES: [mcopy_step, calldata_step, returndata_step, rom_step, copy_done]);
+component_registry!(pub COPIES: [mcopy_step, calldata_step, returndata_step, rom_step, image_step, copy_done]);
 
 impl<C: CallConvention> Context<'_, '_, C> {
     /// Expand both ranges once and preserve the original source on overlap.
@@ -70,6 +70,21 @@ impl<C: CallConvention> ByteView<'_, '_, '_, C, RomWords> {
         let image = self.source.0;
         self.copy(dst, len, id!(rom_step), &[image])
     }
+}
+
+impl<C: CallConvention> ByteView<'_, '_, '_, C, crate::code::ImageWords> {
+    #[must_use]
+    pub fn try_copy_to_memory(mut self, dst: Wire, src: Wire, len: Wire) -> bool {
+        self.skip(src);
+        let image = self.source.0;
+        self.copy(dst, len, id!(image_step), &[image])
+    }
+}
+
+#[component(wtns_inputs = [64, 64, 59, 26, 26, 26, 32, 32, 32, 64, 40])]
+pub fn image_step(b: &mut Builder) {
+    let image = b.wtns_input(8);
+    view_step(b, crate::code::ImageWords(image), &[image]);
 }
 
 impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {

@@ -1,0 +1,187 @@
+//! Slot zero seals an image. Slots 1..=ceil(len/32) hold code words.
+//! Every chain starts at publication, advances strictly on reads and ends
+//! in the block's unique descending enumeration of the sealed images.
+use crate::{Context, Coordinator, EvmState, Wire, Word, bytes::is_zero, channels::*};
+use rcs::dsl::build::{
+    Builder, CallConvention, Config, U, advice, component, helpers::*, id, primitives::*,
+};
+use std::collections::VecDeque;
+
+#[derive(Clone, Copy)]
+struct Record {
+    time: u64,
+    data: Word,
+    extra: u32,
+}
+
+#[derive(Default)]
+struct Image {
+    header: Option<Record>,
+    words: Vec<Record>,
+    source: Vec<u8>,
+}
+
+#[derive(Default)]
+pub(crate) struct Images {
+    entries: Vec<Image>,
+    advice: VecDeque<Vec<u8>>,
+}
+
+impl Coordinator {
+    /// Queue bytes in the order in which the execution requests existing
+    /// account images. The expected digest comes from the caller separately.
+    pub fn supply_code(&mut self, bytes: Vec<u8>) {
+        self.images.advice.push_back(bytes);
+    }
+}
+
+impl Images {
+    fn image(&mut self, id: u32) -> &mut Image {
+        &mut self.entries[id.checked_sub(1).expect("image zero") as usize]
+    }
+    fn record(&mut self, id: u32, slot: u32) -> &mut Record {
+        let image = self.image(id);
+        let header = image.header.as_mut().expect("unsealed code image");
+        if slot == 0 {
+            header
+        } else {
+            &mut image.words[slot as usize - 1]
+        }
+    }
+}
+
+#[advice(ordered)]
+pub fn allocate<S: EvmState>(s: &mut S) -> u32 {
+    let entries = &mut s.evm().images.entries;
+    entries.push(Image::default());
+    entries.len().try_into().unwrap()
+}
+
+#[advice(ordered)]
+pub fn source_len<S: EvmState>(s: &mut S, id: u32) -> u32 {
+    let images = &mut s.evm().images;
+    let data = images.advice.pop_front().expect("missing code advice");
+    let len = data.len().try_into().unwrap();
+    images.image(id).source = data;
+    len
+}
+
+#[advice(ordered)]
+pub fn source_word<S: EvmState>(s: &mut S, id: u32, index: u32) -> U<256> {
+    let data = &s.evm().images.image(id).source;
+    let offset = index as usize * 32;
+    let mut buf = [0; 32];
+    let n = 32.min(data.len() - offset);
+    buf[..n].copy_from_slice(&data[offset..offset + n]);
+    U::from_words(std::array::from_fn(|i| {
+        u64::from_le_bytes(buf[i * 8..i * 8 + 8].try_into().unwrap())
+    }))
+}
+
+#[advice(ordered)]
+pub fn publish<S: EvmState>(s: &mut S, id: u32, slot: u32, time: u64, data: U<256>, extra: u32) {
+    let image = s.evm().images.image(id);
+    assert!(image.header.is_none(), "code image already sealed");
+    let record = Record {
+        time,
+        data: data.words(),
+        extra,
+    };
+    if slot == 0 {
+        image.header = Some(record);
+        image.source = Vec::new();
+    } else {
+        assert_eq!(slot as usize, image.words.len() + 1);
+        image.words.push(record);
+    }
+}
+
+#[advice(ordered)]
+pub fn lookup<S: EvmState>(s: &mut S, id: u32, slot: u32, time: u64) -> (u64, U<256>, u32) {
+    let record = s.evm().images.record(id, slot);
+    assert!(record.time < time, "non-increasing image timestamp");
+    let prev = std::mem::replace(&mut record.time, time);
+    (prev, U::from_words(record.data), record.extra)
+}
+
+#[advice(ordered)]
+pub fn last_image<S: EvmState>(s: &mut S) -> u32 {
+    s.evm().images.entries.len().try_into().unwrap()
+}
+
+#[advice(ordered)]
+pub fn last_access<S: EvmState>(s: &mut S, id: u32, slot: u32) -> (u64, U<256>, u32) {
+    let record = s.evm().images.record(id, slot);
+    (record.time, U::from_words(record.data), record.extra)
+}
+
+pub(super) fn put(
+    b: &mut Builder<impl Config>,
+    id: Wire,
+    slot: Wire,
+    time: Wire,
+    data: Wire,
+    extra: Wire,
+) {
+    let args = [id, slot, time, data, extra];
+    publish::apply(b, args);
+    Channel::Executable.send(b, &args);
+}
+
+pub(super) fn get(ctx: &mut Context<impl Config>, id: Wire, slot: Wire) -> (Wire, Wire) {
+    let time = ctx.tick().full(ctx.b);
+    let b = &mut *ctx.b;
+    let [prev, data, extra] =
+        lookup::apply(b, [width(id, 32), width(slot, 32), time]).map(|v| b.to_wtns(v));
+    before(b, prev, time);
+    Channel::Executable.receive(b, &[id, slot, prev, data, extra]);
+    Channel::Executable.send(b, &[id, slot, time, data, extra]);
+    (data, extra)
+}
+
+pub(super) fn word_count(b: &mut Builder<impl Config>, len: Wire) -> Wire {
+    let wide = b.apply(zero_ext_high, (width(len, 32), 33));
+    let bias = b.constant(33, &[31]);
+    let rounded = checked_add(b, wide, bias);
+    let (_, words) = b.apply(split, (rounded, 5));
+    b.apply(zero_ext_high, (words, 32))
+}
+
+/// Invoke exactly once at the block boundary, after the last code read.
+/// The endpoint is advice. Each published header and word must balance
+/// one unique close, including for an empty or reverted image.
+pub fn close_images(b: &mut Builder<impl CallConvention>) {
+    let [n] = last_image::apply(b, []);
+    let id = b.to_wtns(n);
+    let first = zero(b, 32);
+    let empty = is_zero(b, id);
+    let target = select(b, empty, id!(closed), id!(close_step));
+    b.call_sync(target, &[id, first], []);
+}
+
+#[component(wtns_inputs = [32,32])]
+pub fn close_step(b: &mut Builder) {
+    let id = b.wtns_input(0);
+    let slot = b.wtns_input(1);
+    let [time, data, extra] = last_access::apply(b, [id, slot]).map(|v| b.to_wtns(v));
+    Channel::Executable.receive(b, &[id, slot, time, data, extra]);
+    let one = b.constant(32, &[1]);
+    let prev_id = checked_sub(b, id, one);
+    let header = is_zero(b, slot);
+    let count = word_count(b, extra);
+    let prev_slot = wrapping_sub(b, slot, one);
+    let next = select(b, header, count, prev_slot);
+    let end = is_zero(b, next);
+    let id = select(b, end, prev_id, id);
+    let empty = is_zero(b, id);
+    let again = b.apply(not, empty);
+    b.finish_loop(again, &[id, next], (id!(closed), &[id, next]));
+}
+
+#[component(wtns_inputs = [32,32])]
+pub fn closed(b: &mut Builder) {
+    let clear = zero(b, 32);
+    equal(b, b.wtns_input(0), clear);
+    equal(b, b.wtns_input(1), clear);
+    b.wtns_return([]);
+}
