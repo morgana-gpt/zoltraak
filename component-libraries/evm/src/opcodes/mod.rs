@@ -14,6 +14,7 @@ use rcs::dsl::build::{
 };
 
 pub mod arithmetic;
+pub mod gas;
 pub mod word;
 
 component_registry!(pub OPCODES: [

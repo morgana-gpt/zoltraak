@@ -5,7 +5,7 @@ fn circuit() -> BuiltComponent {
     let mut p = program::Target::build();
     p.install_extraction(&affine_kernels::extract().unwrap())
         .unwrap();
-    p.components.pop().unwrap()
+    p.components.swap_remove(p.root)
 }
 
 // Independent native oracle in EVM pop order. BYTE selects from the left,
@@ -73,7 +73,10 @@ fn check(c: &BuiltComponent, x: U256, y: U256) -> Box<[u64]> {
     let w = result.images.witness;
     assert!(c.satisfies(&w));
     let outputs = c.evaluate_outputs(&w);
-    assert_eq!(outputs.len(), expected.len());
+    assert_eq!(outputs.len(), expected.len() + 1);
+    let fee = 10 + 50 * (x.bit_len() as u64).div_ceil(8);
+    assert_eq!(out[72], fee);
+    assert_eq!(outputs[18].as_deref(), Some(&[fee][..]));
     for (i, answer) in expected.iter().enumerate() {
         assert_eq!(
             &out[4 * i..4 * i + 4],

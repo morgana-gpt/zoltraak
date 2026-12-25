@@ -110,20 +110,24 @@ pub fn significant_mask(x: U<256>) -> U<256> {
 /// Extend to a genuinely affine map on arbitrary inputs for extraction.
 #[doc(hidden)]
 #[affine]
-pub fn leading_count(highest: U<256>) -> U<9> {
+pub fn leading_count(highest: U<256>) -> (U<9>, u32) {
+    // Both CLZ and the cost of EXP are affine on this one-hot encoding.
+    // With no set bit they return 256 and the base fee of 10.
     let mut count = 256;
+    let mut gas = 10;
     for (i, mut limb) in highest.words().into_iter().enumerate() {
         while limb != 0 {
             let bit = i * 64 + limb.trailing_zeros() as usize;
             count ^= 256 | (255 - bit);
+            gas ^= 10 ^ (10 + 50 * (1 + bit as u32 / 8));
             limb &= limb - 1;
         }
     }
-    U::from_words([count as u64])
+    (U::from_words([count as u64]), gas)
 }
 
 #[scoped]
-pub fn clz256(b: &mut Builder, x: Wire) -> Wire {
+pub fn leading_zeros_and_exp_cost(b: &mut Builder, x: Wire) -> (Wire, Wire) {
     // m[i] = x[i] OR m[i+1]. The high sentinel is zero, so this proves
     // the complete suffix mask with one packed product.
     let [mask] = significant_mask::apply(b, [x]);

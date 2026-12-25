@@ -48,7 +48,7 @@ pub fn clz(mut ctx: Context) -> Handoff {
         return ctx.exit(Outcome::Fault);
     }
     let x = ctx.pop();
-    let count = word::clz256(ctx.b, x);
+    let (count, _) = word::leading_zeros_and_exp_cost(ctx.b, x);
     let result = stack_word(ctx.b, count);
     ctx.push(result);
     ctx.next()
