@@ -194,10 +194,19 @@ forwarding the [maximum](https://eips.ethereum.org/EIPS/eip-150)
 256-bit words for a × b = c + 2²⁵⁶ × d. Keep both output halves even when an
 instruction only consumes the low word. The backend supplies this port.
 
-- Share unsigned and signed `div_rem` with constrained quotient and remainder.
-  Cover zero divisors and the signed minimum divided by −1.
-- Use `wide_rem` for ADDMOD's 257-bit sum and MULMOD's 512-bit product.
-  Handle a zero modulus before reduction.
+- Use the [division helpers](src/opcodes/division.rs) around the port.
+  After checking the zero-result path, bind both halves of quotient × divisor
+  to the port. The residual check only proves 0 ≤ dividend − product < divisor.
+  The [arithmetic tests](../../examples/evm_words/tests/division.rs) supply
+  the product separately. Keep these opcodes unregistered until it is bound.
+- Share `div_rem` across the signed and unsigned cases. Use unsigned
+  magnitudes for SDIV and SMOD. Restore the quotient sign from both inputs
+  and the remainder sign from the dividend. The signed minimum divided
+  by −1 retains the same bit pattern.
+- For `wide_rem`, handle moduli 0 and 1 together. For every larger modulus
+  the quotient of ADDMOD's 257-bit sum fits one word. For a 512-bit MULMOD
+  product, reduce the high word first. Its residue becomes the high half
+  of the second dividend, keeping both quotients below 2²⁵⁶.
 - Share `clz256(x)` between [CLZ](https://eips.ethereum.org/EIPS/eip-7939)
   and EXP. The count needs 9 bits because zero gives 256. CLZ (`0x1e`)
   costs [5 gas](https://raw.githubusercontent.com/ethereum/execution-specs/master/src/ethereum/forks/osaka/vm/gas.py)

@@ -2,9 +2,13 @@
 //! No control-flow decisions or simulated runner services in this fixture.
 use evm::{
     Context, Evm, HOT_WIDTHS,
-    opcodes::{arithmetic::BINARY, dup_operand, gas, swap_operand, word},
+    opcodes::{arithmetic::BINARY, division, dup_operand, gas, swap_operand, word},
 };
-use rcs::dsl::build::{primitives::zero_ext_high, *};
+use rcs::dsl::build::{
+    helpers::overflowing_add,
+    primitives::{join, xor, zero_ext_high},
+    *,
+};
 
 #[component(unconstr_inputs = [256,256])]
 pub fn words(b: &mut Builder<Evm>) {
@@ -29,6 +33,37 @@ pub fn storage(b: &mut Builder<Evm>) {
     let read = gas::sload(b, warm);
     let (write, refund) = gas::sstore(b, original, current, new, warm);
     b.unconstr_return([sentry, read, write, refund]);
+}
+
+// Exercise the residual bound with independently supplied integers.
+// These components have no multiplier and cannot certify division.
+#[component(unconstr_inputs = [256,256,256,256,256])]
+pub fn residual(b: &mut Builder<Evm>) {
+    let [x, high, divisor, lo, hi] = [0, 1, 2, 3, 4].map(|i| b.to_wtns(b.unconstr_input(i)));
+    let n = b.apply(join, (x, high));
+    let r = division::checked_residual(b, n, [lo, hi], divisor);
+    b.unconstr_return([r]);
+}
+
+#[component(unconstr_inputs = [256,256,256,256,256])]
+pub fn sum_residual(b: &mut Builder<Evm>) {
+    let [x, y, divisor, lo, hi] = [0, 1, 2, 3, 4].map(|i| b.to_wtns(b.unconstr_input(i)));
+    let sum = overflowing_add(b, x, y);
+    let n = b.apply(join, sum);
+    let r = division::checked_residual(b, n, [lo, hi], divisor);
+    b.unconstr_return([r]);
+}
+
+#[component(unconstr_inputs = [256,256,256,256,256])]
+pub fn signed_parts(b: &mut Builder<Evm>) {
+    let [x, y, q, lo, hi] = [0, 1, 2, 3, 4].map(|i| b.to_wtns(b.unconstr_input(i)));
+    let (n, sx) = division::magnitude(b, x);
+    let (divisor, sy) = division::magnitude(b, y);
+    let r = division::checked_residual(b, n, [lo, hi], divisor);
+    let negative = b.apply(xor, (sx, sy));
+    let signed_q = division::apply_sign(b, q, negative);
+    let signed_r = division::apply_sign(b, r, sx);
+    b.unconstr_return([n, divisor, signed_q, signed_r]);
 }
 
 // Use the real multi-ID acceptance and receipt, then expose only the
@@ -56,6 +91,9 @@ impl Program for Target {
         component_registry!(
             words,
             storage,
+            residual,
+            sum_residual,
+            signed_parts,
             dup_check = 0x80..=0x8f,
             swap_check = 0x90..=0x9f
         )

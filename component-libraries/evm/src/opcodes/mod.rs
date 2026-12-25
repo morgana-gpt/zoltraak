@@ -14,6 +14,7 @@ use rcs::dsl::build::{
 };
 
 pub mod arithmetic;
+pub mod division;
 pub mod gas;
 pub mod word;
 
@@ -47,13 +48,13 @@ pub fn empty<const N: usize>(x: U<N>) -> U<1> {
     U::<1>::from_words([u64::from(x.words().as_ref().iter().all(|&w| w == 0))])
 }
 
-// A fault proves that height (one operand) or height >> 1 (two) is zero.
-// The hint itself never enters the witness.
-fn underflow(b: &mut Builder<impl Config>, height: Wire, required: usize) -> bool {
-    let high = match required {
-        1 => height,
-        2 => b.apply(split, (height, 1)).1,
-        _ => unreachable!("expected one or two operands"),
+// For bounds 1 and 2 the selected path only has to prove that x or
+// x >> 1 is zero. The other path must establish its own preconditions.
+fn below_hint(b: &mut Builder<impl Config>, x: Wire, bound: usize) -> bool {
+    let high = match bound {
+        1 => x,
+        2 => b.apply(split, (x, 1)).1,
+        _ => unreachable!("expected a bound of one or two"),
     };
     let [short] = empty::apply(b, [high]);
     if !b.decide(short) {
@@ -68,7 +69,7 @@ fn underflow(b: &mut Builder<impl Config>, height: Wire, required: usize) -> boo
 // underflow hint cannot authorize a successful instruction. A gas fault
 // suffices independently, even if both checks would fail.
 fn operands<const N: usize>(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> Option<[Wire; N]> {
-    if underflow(ctx.b, ctx.hot().height(), N) {
+    if below_hint(ctx.b, ctx.hot().height(), N) {
         return None;
     }
     if gas != 0 && !charge(ctx, gas) {
@@ -295,7 +296,7 @@ mod tests {
     fn faults(b: &mut Builder) {
         for i in 0..2 {
             let height = b.to_wtns(b.unconstr_input(i));
-            underflow(b, height, i + 1);
+            below_hint(b, height, i + 1);
         }
     }
 
