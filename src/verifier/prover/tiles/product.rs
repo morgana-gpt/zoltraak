@@ -64,6 +64,32 @@ fn message(pieces: &[Piece], round: usize, witness: &[F128]) -> [F128; 3] {
     [a, F128::ZERO, b]
 }
 
+fn fold_into(out: &mut [F128], values: &[F128], r: F128) {
+    if out.len() < 2048 {
+        fold_adjacent(out, values, r);
+    } else {
+        parallel::chunks_mut(out, 2048, |i, dst| {
+            fold_adjacent(dst, &values[4096 * i..][..2 * dst.len()], r);
+        });
+    }
+}
+
+// After folding k pairs, [k, 2k) no longer holds live input. Doubling
+// the folded prefix keeps each parallel pass disjoint from its source.
+fn first_fold(values: &mut [F128], head: &mut [F128], r: F128) {
+    let n = values.len() / 2;
+    let mut k = head.len();
+    debug_assert!(0 < k && k < n);
+    fold_adjacent(head, &values[..2 * k], r);
+    values[..k].copy_from_slice(head);
+    while k < n {
+        let (out, src) = values.split_at_mut(2 * k);
+        let end = n.min(2 * k);
+        fold_into(&mut out[k..end], &src[..2 * (end - k)], r);
+        k = end;
+    }
+}
+
 pub(super) fn word_product(
     ps: &mut ProverState,
     width: usize,
@@ -72,7 +98,13 @@ pub(super) fn word_product(
 ) -> (Vec<F128>, F128) {
     let mut live = witness.len();
     witness.resize(live.next_multiple_of(2), F128::ZERO);
-    let mut scratch = vec![F128::ZERO; live.div_ceil(2).next_multiple_of(2)];
+    // The extra parallel passes only pay off for large buffers. Keep
+    // one direct fold when its temporary fits within 4 MiB.
+    let mut small =
+        (live <= 1 << 19).then(|| vec![F128::ZERO; live.div_ceil(2).next_multiple_of(2)]);
+    let mut head = [F128::ZERO; 256];
+    let mut witness = witness.as_mut_slice();
+    let mut scratch = small.as_deref_mut().unwrap_or(&mut head);
     let mut point = Vec::with_capacity(width);
     for i in 0..width {
         if !live.is_multiple_of(2) {
@@ -93,15 +125,15 @@ pub(super) fn word_product(
             pc.scale *= F128::ONE + r + q;
         }
         live = live.div_ceil(2);
-        let out = &mut scratch[..live];
-        if live < 2048 {
-            fold_adjacent(out, values, r);
+        // Only the first round can exceed the available scratch. It
+        // frees enough of the input for all later folds, including padding.
+        if live > scratch.len() {
+            first_fold(&mut witness[..2 * live], scratch, r);
+            (witness, scratch) = witness.split_at_mut(live.next_multiple_of(2));
         } else {
-            parallel::chunks_mut(out, 2048, |i, dst| {
-                fold_adjacent(dst, &values[4096 * i..][..2 * dst.len()], r);
-            });
+            fold_into(&mut scratch[..live], values, r);
+            std::mem::swap(&mut witness, &mut scratch);
         }
-        std::mem::swap(&mut witness, &mut scratch);
     }
     (point, witness.first().copied().unwrap_or(F128::ZERO))
 }
@@ -109,6 +141,20 @@ pub(super) fn word_product(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn first_fold_matches_disjoint_output_on_partial_and_full_passes() {
+        let r = F128::new(59, 137);
+        for n in [257, 511, 512, 513, 2049, 4096, 8191, 8193] {
+            let mut values = (0..2 * n)
+                .map(|i| F128::new(i as u64 + 73, 139 * i as u64))
+                .collect::<Vec<_>>();
+            let mut expected = vec![F128::ZERO; n];
+            fold_adjacent(&mut expected, &values, r);
+            first_fold(&mut values, &mut [F128::ZERO; 256], r);
+            assert_eq!(&values[..n], expected);
+        }
+    }
 
     #[test]
     fn tile_rounds_match_dense_rounds_with_overlap_and_unwritten_siblings() {
