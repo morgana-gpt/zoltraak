@@ -77,7 +77,13 @@ impl ProverWorkspace {
         words: Vec<u64>,
         wg2: Wg2<'_>,
     ) -> Result<Proof> {
-        key.prove_words(st, header, words.into(), Some(&[wg2]), Some(self))
+        key.prove_words(
+            st,
+            header,
+            words.into(),
+            Some(vec![wg2.batch()]),
+            Some(self),
+        )
     }
 }
 
@@ -100,7 +106,22 @@ impl Verifier {
         words: Vec<u64>,
         wg2: Wg2<'_>,
     ) -> Result<Proof> {
-        self.prove_words(st, header, words.into(), Some(&[wg2]), None)
+        self.prove_words(st, header, words.into(), Some(vec![wg2.batch()]), None)
+    }
+
+    /// Consume generated images, releasing each family after its last
+    /// read. Supply the header and words returned by [`pack_wg2`] for these
+    /// images. Complete word tiles can then also serve as the input to the
+    /// universal contraction. Use [`Self::prove_wg2`] to reuse the storage.
+    pub fn prove_wg2_owned(
+        &self,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        wg2: Wg2<'_, zoltraak_witness_runtime::allocation::Images<Box<[u64]>>>,
+        workspace: Option<&mut ProverWorkspace>,
+    ) -> Result<Proof> {
+        self.prove_words(st, header, words.into(), Some(vec![wg2.batch()]), workspace)
     }
 
     #[cfg(feature = "recursion")]
@@ -111,7 +132,13 @@ impl Verifier {
         words: Vec<u64>,
         batches: &[Wg2<'_>],
     ) -> Result<Proof> {
-        self.prove_words(st, header, words.into(), Some(batches), None)
+        self.prove_words(
+            st,
+            header,
+            words.into(),
+            Some(batches.iter().copied().map(Wg2::batch).collect()),
+            None,
+        )
     }
 
     fn prove_words(
@@ -119,7 +146,7 @@ impl Verifier {
         st: &Statement,
         header: &Header,
         words: std::borrow::Cow<'_, [u64]>,
-        wg2: Option<&[Wg2<'_>]>,
+        wg2: Option<Vec<generated::Batch<'_>>>,
         _workspace: Option<&mut ProverWorkspace>,
     ) -> Result<Proof> {
         shape::ensure(
@@ -127,12 +154,16 @@ impl Verifier {
             "WG2-only key requires generated images",
         )?;
         let s = Shape::new(self, st, header)?;
-        let generated = wg2.map(|batches| Wg2::collect(batches, &s)).transpose()?;
+        let generated = wg2
+            .map(|batches| generated::Batch::collect(&batches, &s))
+            .transpose()?;
         let n = 1 << header.word_bits;
         let live = words.len();
         shape::ensure(live <= n, "tiled witness exceeds word table")?;
-        let (parts, maps) = tracing::info_span!("Tiled scatter and linear maps")
+        let (mut parts, maps) = tracing::info_span!("Tiled scatter and linear maps")
             .in_scope(|| tables::scatter(&s, &words, generated.as_deref()));
+        drop(generated);
+        generated::Consumed::Field.release(&mut parts);
         let rate = st.log_inv_rate as usize;
         // WHIR commits whole lanes. Every subsequent lane is implicitly zero.
         let written = stack_words(live, s.stack);
@@ -163,9 +194,9 @@ impl Verifier {
         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
-            .in_scope(|| layer::prove(&mut ps, &s, &parts, prefix, maps));
+            .in_scope(|| layer::prove(&mut ps, &s, &mut parts, prefix, maps));
         let r = tracing::info_span!("Tiled universal contraction")
-            .in_scope(|| open::universal(&mut ps, &s, &parts, &ops, &y, &z));
+            .in_scope(|| open::universal(&mut ps, &s, &parts, &stack[..live], &ops, &y, &z));
         drop(parts);
         let ring = tracing::info_span!("Initial tiling").in_scope(|| {
             tiles::claims(

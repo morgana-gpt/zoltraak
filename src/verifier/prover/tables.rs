@@ -342,7 +342,9 @@ pub(super) fn scatter<'a>(
         .map(|(i, c)| {
             let n = s.statement.counts[i] as usize;
             let packed = if let Some(w) = wg2.filter(|_| !c.custom()) {
-                Some(Packed::Generated(w[i]))
+                Some(Packed::Generated(
+                    w[i].clone().index_witness(&tiles[i], source.len()),
+                ))
             } else if let Some(plan) = &maps.plans[i]
                 && tiles[i].iter().all(|t| s.program.whole_word(t))
             {
@@ -504,11 +506,23 @@ impl InstanceProjection {
 
     // Project ordinary WG2 words only at opening time. Fold one 64 x 256
     // rectangle in cache instead of allocating a heap vector for every bit.
-    fn frames(
+    pub(super) fn frames(
         &self,
         n: usize,
         width: usize,
         read: impl Fn(usize, usize) -> u64 + Sync,
+    ) -> Vec<F128> {
+        self.frame_blocks(n, width, |_, word| {
+            let read = &read;
+            move |i| read(i, word)
+        })
+    }
+
+    pub(super) fn frame_blocks<R: Fn(usize) -> u64>(
+        &self,
+        n: usize,
+        width: usize,
+        block: impl Fn(usize, usize) -> R + Sync,
     ) -> Vec<F128> {
         if n == 0 || width == 0 {
             return vec![];
@@ -525,6 +539,7 @@ impl InstanceProjection {
             let start = job / width * BLOCKS;
             let mut sums = [Prod8::ZERO; BLOCK / 8];
             for i in start..(start + BLOCKS).min(blocks) {
+                let read = block(i * 256, word);
                 let count = (n - i * 256).min(256);
                 // Gather eight frames per byte column. The bit transpose puts
                 // bit b of those eight words in col[b], ready for BitFold.
@@ -540,7 +555,7 @@ impl InstanceProjection {
                         .take(n - first)
                         .enumerate()
                     {
-                        let v = read(first + k, word);
+                        let v = read(first + k);
                         nonzero |= v;
                         *bytes = v.to_le_bytes();
                     }
@@ -638,13 +653,10 @@ impl Part<'_> {
         let cols = self.input.get(start..).unwrap_or_default();
         map.columns(&cols[..cols.len().min(width)], self.n)
     }
-    pub fn projections(&self, map: &InstanceProjection) -> Vec<F128> {
+    pub fn projections(&self, map: &InstanceProjection, stack: &[F64]) -> Vec<F128> {
         if let Some(input) = &self.packed {
             return match input {
-                Packed::Generated(g) => {
-                    let (frames, width) = g.frames();
-                    map.frames(self.n, width, |i, j| frames[i * width + j])
-                }
+                Packed::Generated(g) => g.projections(map, stack),
                 Packed::Words(w) => map.frames(self.n, w.columns.len(), |i, j| w.columns[j][i]),
             };
         }

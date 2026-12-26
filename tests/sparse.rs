@@ -153,12 +153,13 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
             .flat_map(|w| c.declaration().evaluate(kind, w))
             .collect::<Box<[_]>>()
     };
-    let mut images = Images {
+    let make_images = || Images {
         witness: frames.concat().into_boxed_slice(),
         boolean: std::array::from_fn(|j| image(Image::Boolean(j))),
         field: std::array::from_fn(|j| image(Image::Field(j))),
         permutation: [image(Image::Left), image(Image::Right)],
     };
+    let mut images = make_images();
     let ranges = [ComponentRange {
         count: 3,
         base: Layout::ZERO,
@@ -207,6 +208,16 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
             .prove_wg2(&lean, &st, &h, words.clone(), wg2)
             .unwrap()
     );
+    let owned = Wg2 {
+        components: &ranges,
+        images: make_images(),
+        tuple_bits: widths,
+    };
+    assert_eq!(
+        direct,
+        lean.prove_wg2_owned(&st, &h, words.clone(), owned, Some(&mut workspace))
+            .unwrap()
+    );
     lean.verify(&st, &h, &direct).unwrap();
     let children = [rcs::verifier::FoldChild {
         inherited: key.empty_matrix_pair().unwrap(),
@@ -232,7 +243,16 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
         images: &images,
         tuple_bits: widths,
     };
-    let proof = key.prove_wg2(&st, &h, words, inconsistent).unwrap();
+    let proof = key.prove_wg2(&st, &h, words.clone(), inconsistent).unwrap();
+    let owned = Wg2 {
+        components: &ranges,
+        images,
+        tuple_bits: widths,
+    };
+    assert_eq!(
+        proof,
+        key.prove_wg2_owned(&st, &h, words, owned, None).unwrap()
+    );
     assert!(key.verify(&st, &h, &proof).is_err());
     assert!(lean.verify(&st, &h, &proof).is_err());
 }
