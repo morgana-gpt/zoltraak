@@ -60,7 +60,7 @@ fn reconstruct(r: &[F], k: usize, rho: F, claims: [F; 3], sums: &[u128]) -> bool
 fn with_prime<T: Send>(q: u128, f: impl FnOnce() -> T + Send) -> T {
     static POOL: std::sync::LazyLock<rayon::ThreadPool> = std::sync::LazyLock::new(|| {
         rayon::ThreadPoolBuilder::new()
-            .num_threads(rayon::current_num_threads().min(12))
+            .num_threads(rayon::current_num_threads().min(24))
             .build()
             .unwrap()
     });
