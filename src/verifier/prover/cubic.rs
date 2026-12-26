@@ -36,7 +36,8 @@ impl Cubic {
         }
         v
     }
-    pub fn message(&self) -> [F128; 4] {
+    /// The constant, quadratic and cubic coefficients sent to the verifier.
+    pub fn message(&self) -> [F128; 3] {
         // A busy component may supply just one long row. Split on even
         // boundaries so that each adjacent pair belongs to exactly one job.
         const BLOCK: usize = 2048;
@@ -53,13 +54,13 @@ impl Cubic {
         parallel::map_reduce_with_state(
             jobs.len(),
             || (),
-            || [F128::ZERO; 4],
+            || [F128::ZERO; 3],
             |(), out, i| {
                 let (index, start, values) = jobs[i];
                 let scale = self.tail(index);
                 if scale != F128::ZERO {
                     let msg = weighted_round_part(values, &self.weights[self.axis][start..]);
-                    for j in 0..4 {
+                    for j in 0..3 {
                         out[j] += scale * msg[j];
                     }
                 }
@@ -110,25 +111,54 @@ impl Cubic {
 }
 
 /// Sum w(X) (A(X) B(X) + C(X)) over pairs, with zero extension.
-fn weighted_round_part(values: &[Abc], weights: &[F128]) -> [F128; 4] {
-    let mut h = [F128::ZERO; 4];
-    let zero = F128::ZERO;
+/// The verifier reconstructs the linear coefficient from the previous claim.
+fn weighted_round_part(values: &[Abc], weights: &[F128]) -> [F128; 3] {
+    use primitives::field::F128Unreduced;
+    let mut h = [F128Unreduced::ZERO; 3];
     for j in 0..values.len().min(weights.len()).div_ceil(2) {
-        let lo = values[2 * j];
-        let hi = values.get(2 * j + 1).copied().unwrap_or(EMPTY);
-        let w0 = weights[2 * j];
-        let w = (w0, w0 + weights.get(2 * j + 1).copied().unwrap_or(zero));
-        let [a, b, c] = std::array::from_fn(|k| (lo[k], lo[k] + hi[k]));
-        let (low, high) = (a.0 * b.0, a.1 * b.1);
-        let p = [
-            low + c.0,
-            (a.0 + a.1) * (b.0 + b.1) + low + high + c.1,
-            high,
-        ];
-        h[0] += w.0 * p[0];
-        h[1] += w.0 * p[1] + w.1 * p[0];
-        h[2] += w.0 * p[2] + w.1 * p[1];
-        h[3] += w.1 * p[2];
+        let [a, b, c] = values[2 * j];
+        let [x, y, z] = values.get(2 * j + 1).copied().unwrap_or(EMPTY);
+        let w = weights[2 * j];
+        let dw = w + weights.get(2 * j + 1).copied().unwrap_or(F128::ZERO);
+        let p0 = a * b + c;
+        let p2 = (a + x) * (b + y);
+        let p1 = (x * y + z) + p0 + p2;
+        h[0] ^= w.mul_unreduced(p0);
+        h[1] ^= w.mul_unreduced(p2) ^ dw.mul_unreduced(p1);
+        h[2] ^= dw.mul_unreduced(p2);
     }
-    h
+    h.map(F128Unreduced::reduce)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transmitted_coefficients_match_direct_interpolation() {
+        let sample = |i: usize| F128::new((i + 2) as u64, (3 * i + 7) as u64);
+        let values: Vec<Abc> = (0..4097)
+            .map(|i| std::array::from_fn(|j| sample(3 * i + j)))
+            .collect();
+        let weights: Vec<_> = (0..4098).map(|i| sample(i + 12417)).collect();
+        for n in [0, 1, 2, 7, 31, 2048, 4097] {
+            let evaluate = |r: F128| {
+                let bind = |lo: F128, hi: F128| lo + (lo + hi) * r;
+                values[..n]
+                    .chunks(2)
+                    .zip(weights.chunks_exact(2))
+                    .map(|(v, w)| {
+                        let hi = v.get(1).copied().unwrap_or(EMPTY);
+                        let [a, b, c] = std::array::from_fn(|i| bind(v[0][i], hi[i]));
+                        bind(w[0], w[1]) * (a * b + c)
+                    })
+                    .sum::<F128>()
+            };
+            let [h0, h2, h3] = weighted_round_part(&values[..n], &weights);
+            let h1 = evaluate(F128::ZERO) + evaluate(F128::ONE) + h2 + h3;
+            for r in [F128::ZERO, F128::ONE, sample(129), sample(5021)] {
+                assert_eq!(h0 + r * (h1 + r * (h2 + r * h3)), evaluate(r));
+            }
+        }
+    }
 }

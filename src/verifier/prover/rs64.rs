@@ -15,14 +15,14 @@ struct Tables {
     #[cfg(any(test, all(feature = "rs64-gfni", target_arch = "x86_64")))]
     extend: Vec<[u8; 64]>,
     /// The same values sliced: bit `x` of plane `b` is bit `b` of the value at point `x`.
-    planes: Vec<[u64; 8]>,
+    planes: Box<[[u64; 8]; 8 << 8]>,
     /// `unit[i][x]`: the value at point `x` of L of the basis polynomial of instance `i`.
     unit: Vec<F128>,
     /// Reduction of the high seven bits of a 15-bit polynomial in `u`.
     #[cfg(test)]
     reduce: [u8; 128],
     /// `convert[j][v]`: the field element `y^j` times the byte `v`.
-    convert: Vec<F128>,
+    convert: Box<[F128; 16 << 8]>,
 }
 
 fn tables() -> &'static Tables {
@@ -66,7 +66,7 @@ fn tables() -> &'static Tables {
                 extend[k << 8 | v] = row;
             }
         }
-        let planes = extend
+        let planes: Vec<_> = extend
             .iter()
             .map(|row| {
                 std::array::from_fn(|b| {
@@ -108,11 +108,11 @@ fn tables() -> &'static Tables {
             extend,
             #[cfg(all(not(test), feature = "rs64-gfni", target_arch = "x86_64"))]
             extend: extend[..256].to_vec(),
-            planes,
+            planes: planes.try_into().unwrap(),
             unit,
             #[cfg(test)]
             reduce,
-            convert,
+            convert: convert.try_into().unwrap(),
         }
     })
 }
@@ -283,22 +283,31 @@ fn portable_message(
                 let live = 128.min(packs - first);
                 let mut products = [[0u64; 64]; 2];
                 let mut linear = [[0u64; 64]; 2];
+                let mut has_product = false;
+                let mut has_linear = false;
                 for j in 0..live.div_ceil(8) {
                     let mut shifted = [0u64; 22];
                     for i in 0..8.min(live - 8 * j) {
                         let pack = first + 8 * j + i;
-                        let a = sliced(t, row.word(0, pack));
-                        let b = sliced(t, row.word(1, pack));
-                        let mut product = [0u64; 15];
-                        for x in 0..8 {
-                            for y in 0..8 {
-                                product[x + y] ^= a[x] & b[y];
+                        let [a, b, c] = std::array::from_fn(|k| row.word(k, pack));
+                        // A constant operand stays constant on L. The product then
+                        // has degree below 64 and can be extended along with C,
+                        // even for an invalid assignment with C != A & B.
+                        let constant = matches!(a, 0 | u64::MAX) || matches!(b, 0 | u64::MAX);
+                        let residual = if constant { c ^ (a & b) } else { c };
+                        linear[j / 8][8 * (j % 8) + i] = residual;
+                        has_linear |= residual != 0;
+                        if constant {
+                            continue;
+                        }
+                        has_product = true;
+                        let a = sliced(t, a);
+                        let b = sliced(t, b);
+                        for (x, ax) in a.into_iter().enumerate() {
+                            for (d, by) in shifted[i + x..i + x + 8].iter_mut().zip(b) {
+                                *d ^= ax & by;
                             }
                         }
-                        for (d, s) in shifted[i..i + 15].iter_mut().zip(product) {
-                            *d ^= s;
-                        }
-                        linear[j / 8][8 * (j % 8) + i] = row.word(2, pack);
                     }
                     // u^8 = u^4 + u^3 + u + 1, from the top plane down.
                     for p in (8..22).rev() {
@@ -310,13 +319,20 @@ fn portable_message(
                     }
                     products[j / 8][8 * (j % 8)..][..8].copy_from_slice(&shifted[..8]);
                 }
-                for half in products.iter_mut().chain(&mut linear) {
-                    transpose64(half);
-                }
                 let weight = weight * scale;
-                for x in 0..MESSAGE {
-                    out[x] += weight * convert(t, [products[0][x], products[1][x]]);
-                    out[MESSAGE + x] += weight * convert(t, [linear[0][x], linear[1][x]]);
+                let accumulate = |data: &mut [[u64; 64]; 2], dst: &mut [F128]| {
+                    for half in data.iter_mut() {
+                        transpose64(half);
+                    }
+                    for x in 0..MESSAGE {
+                        dst[x] += weight * convert(t, [data[0][x], data[1][x]]);
+                    }
+                };
+                if has_product {
+                    accumulate(&mut products, &mut out[..MESSAGE]);
+                }
+                if has_linear {
+                    accumulate(&mut linear, &mut out[MESSAGE..]);
                 }
             }
         },
@@ -361,9 +377,10 @@ pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
             (0..row.packs()).map(|p| get(row, p)).collect()
         });
     }
+    // Let the workers first-touch the large output rows as they fill them.
     let mut out: Vec<_> = rows
         .iter()
-        .map(|row| vec![[F128::ZERO; 3]; row.packs()])
+        .map(|row| primitives::uninit_vec(row.packs()))
         .collect();
     let mut jobs: Vec<_> = rows
         .iter()
@@ -377,10 +394,14 @@ pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
     parallel::chunks_mut(&mut jobs, 1, |_, job| {
         let (row, start, chunk) = &mut job[0];
         for (i, v) in chunk.iter_mut().enumerate() {
-            *v = get(row, *start + i);
+            v.write(get(row, *start + i));
         }
     });
-    out
+    // SAFETY: every output row was split into disjoint chunks, each filled
+    // completely before the parallel dispatch returned.
+    out.into_iter()
+        .map(|v| unsafe { primitives::assume_init_vec(v) })
+        .collect()
 }
 
 /// For each lane of a pack, the weighted sum of its operand bits over
@@ -515,5 +536,71 @@ mod tests {
             .zip(&weights)
             .fold(F128::ZERO, |v, ([a, b, c], &w)| v + w * (*a * *b + *c));
         assert_ne!(native(rs64::evaluate(&scalars(&sent), z)), expected);
+    }
+
+    #[test]
+    fn constant_products_retain_nonzero_residuals() {
+        let mut seed = 7;
+        let mut a = Vec::new();
+        let mut b = Vec::new();
+        let mut c = Vec::new();
+        for i in 0..385 {
+            let (x, y) = match i % 4 {
+                0 => (0, next(&mut seed)),
+                1 => (next(&mut seed), 0),
+                2 => (u64::MAX, next(&mut seed)),
+                _ => (next(&mut seed), u64::MAX),
+            };
+            a.push(x);
+            b.push(y);
+            c.push(if i < 128 { x & y } else { next(&mut seed) });
+        }
+        // Mix constant and nonconstant products within one block.
+        a[256] = 17;
+        b[256] = 11;
+        let rows = [Operands {
+            component: 0,
+            row: 0,
+            words: [&a, &b, &c],
+        }];
+        let rest = [
+            F128::ONE,
+            F128::new(17, 9),
+            F128::new(9, 77),
+            F128::new(3, 5),
+        ];
+        let scale = |_: &Operands| F128::new(11, 13);
+        assert_eq!(
+            portable_message(&rows, &rest, scale),
+            message_reference(&rows, &rest, scale)
+        );
+    }
+
+    #[test]
+    fn fold_covers_ragged_chunks_and_short_operands() {
+        let mut seed = 43;
+        let words: Vec<_> = (0..8193).map(|_| next(&mut seed)).collect();
+        let mu: Vec<_> = (0..64)
+            .map(|_| F128::new(next(&mut seed), next(&mut seed)))
+            .collect();
+        let rows = [0, 1, 4096, 4097, 8193].map(|n| Operands {
+            component: 0,
+            row: n,
+            words: [&words[..n], &words[..n / 2], &[]],
+        });
+        let output = fold(&rows, &mu);
+        for (row, values) in rows.iter().zip(output) {
+            assert_eq!(values.len(), row.packs());
+            for (i, v) in values.iter().enumerate() {
+                for (j, x) in v.iter().enumerate() {
+                    let word = row.word(j, i);
+                    let expected = (0..64)
+                        .filter(|k| word >> k & 1 == 1)
+                        .map(|k| mu[k])
+                        .sum::<F128>();
+                    assert_eq!(*x, expected);
+                }
+            }
+        }
     }
 }

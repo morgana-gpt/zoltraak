@@ -153,7 +153,7 @@ struct Bus {
     gamma: Vec<F128>,
 }
 impl Bus {
-    fn message(&self) -> [F128; 4] {
+    fn message(&self) -> [F128; 3] {
         let a = self.sides[0].message();
         let b = self.sides[1].message();
         let mut msg = std::array::from_fn(|i| a[i] + self.mix * b[i]);
@@ -306,7 +306,7 @@ impl Common {
         .flatten()
         {
             ps.add_scalar(msg[0]);
-            ps.add_scalars(&msg[2..]);
+            ps.add_scalars(&msg[1..]);
         }
         if let Some((coeff, normalized)) = k {
             ps.add_round_poly(coeff, normalized);
