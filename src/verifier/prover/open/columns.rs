@@ -6,6 +6,7 @@
 //! after any number of low coordinates have been bound.
 use super::{F128, ProverState, poly};
 use crate::kernels::sumcheck::{fold_adjacent, product_round};
+use primitives::field::F128Unreduced;
 
 const ZERO: F128 = F128::ZERO;
 const ONE: F128 = F128::ONE;
@@ -37,9 +38,18 @@ impl Term {
         support: F128,
     ) {
         let width = entries.clone().next_back().map_or(0, |(i, _)| i / 2 + 1);
-        let len = width.max(self.witness.len()).max(1).next_multiple_of(2);
-        self.matrix.resize(len, ZERO);
-        self.witness.resize(len, ZERO);
+        self.weight = weight;
+        self.support = support;
+        // Without instances the witness and its support both vanish. Only
+        // the matrix survives to the component rounds, with no pair padding.
+        if self.deferred() {
+            self.matrix.resize(width.max(1), ZERO);
+        } else {
+            let len = width.max(self.witness.len()).max(1).next_multiple_of(2);
+            self.matrix.resize(len, ZERO);
+            self.witness.resize(len, ZERO);
+            self.scratch = std::array::from_fn(|_| vec![ZERO; (len / 2).next_multiple_of(2)]);
+        }
         for (i, value) in entries {
             if i == 1 {
                 self.constant = value;
@@ -48,13 +58,14 @@ impl Term {
                 self.matrix[i / 2] = value;
             }
         }
-        self.weight = weight;
-        self.support = support;
-        self.scratch = std::array::from_fn(|_| vec![ZERO; (len / 2).next_multiple_of(2)]);
+    }
+
+    fn deferred(&self) -> bool {
+        self.witness.is_empty() && self.support == ZERO
     }
 
     pub(super) fn witness(&self) -> F128 {
-        self.witness[0]
+        self.witness.first().copied().unwrap_or(ZERO)
     }
 
     // The extra product terms from (a·m + b·constant)(a·w + b·support).
@@ -83,7 +94,17 @@ fn initial(terms: &[Term]) -> (F128, [F128; 3]) {
         |i| {
             let (m, w, weight) = jobs[i];
             let [zero, _, infinity] = product_round(m, w);
-            [weight * poly::dot(m, w), weight * zero, weight * infinity]
+            // The constant coefficient already contains the even dot.
+            let odd = m
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .zip(w.as_chunks::<2>().0)
+                .fold(F128Unreduced::ZERO, |sum, (a, b)| {
+                    sum ^ a[1].mul_unreduced(b[1])
+                })
+                .reduce();
+            [weight * (zero + odd), weight * zero, weight * infinity]
         },
         |a, b| std::array::from_fn(|j| a[j] + b[j]),
     );
@@ -109,7 +130,7 @@ fn blocks<'a>(
 // releasing its block. The last round only needs the folded scalars.
 fn fold(terms: &mut [Term], r: F128) -> [F128; 3] {
     let mut jobs = Vec::new();
-    for t in terms {
+    for t in terms.iter_mut().filter(|t| !t.deferred()) {
         let [left, right] = &mut t.scratch;
         let weight = t.weight;
         let m = blocks(&mut t.matrix, left);
@@ -142,7 +163,7 @@ pub(super) fn prove(
     // The zero coefficient pairs even entries. For the quadratic
     // coefficient add each odd entry to its even sibling before pairing.
     let mut msg = [dot, ZERO, dot];
-    for t in &*terms {
+    for t in terms.iter().filter(|t| !t.deferred()) {
         msg[2] += t.correction(ONE, ONE, t.matrix[0], t.witness[0]);
     }
     ps.add_round_poly(&msg, false);
@@ -154,7 +175,7 @@ pub(super) fn prove(
     let mut point = Vec::with_capacity(bits);
     for _ in 0..bits {
         let mut msg = dense.map(|v| v * (a * a));
-        for t in &*terms {
+        for t in terms.iter().filter(|t| !t.deferred()) {
             let (m, w) = (&t.matrix, &t.witness);
             msg[0] += t.correction(a, b, m[0], w[0]);
             msg[2] += t.correction(a, b, m[0] + m[1], w[0] + w[1]);
@@ -165,12 +186,28 @@ pub(super) fn prove(
         b *= ONE + r;
         dense = fold(terms, r);
     }
+    // A deferred matrix still mixes with live witnesses when the component
+    // axis folds. Evaluate it at the shared point once, before that mix.
+    let width = terms
+        .iter()
+        .filter(|t| t.deferred())
+        .map(|t| t.matrix.len())
+        .max();
+    if let Some(width) = width {
+        let eq = crate::kernels::packed::eq_prefix(&point, width);
+        parallel::chunks_mut(terms, 1, |_, t| {
+            let t = &mut t[0];
+            if t.deferred() {
+                t.matrix[0] = poly::dot(&t.matrix, &eq);
+            }
+        });
+    }
     let (m, f) = terms
         .iter()
         .map(|t| {
             (
                 t.weight * (a * t.matrix[0] + b * t.constant),
-                a * t.witness[0] + b * t.support,
+                a * t.witness() + b * t.support,
             )
         })
         .unzip();
@@ -199,13 +236,16 @@ mod tests {
                 (8, 17),
                 (4103, 4095),
                 (n, n),
+                (n, 0),
             ]
             .into_iter()
             .enumerate()
             {
                 let element =
                     |x: usize| F128::new((23 * c + x + 1) as u64, (x * 13 + 2 * c + 3) as u64);
-                let (weight, support) = (element(1), element(2));
+                // Slots 1 and 7 are absent, slot 0 has only its support.
+                let weight = element(1);
+                let support = if c == 1 || c == 7 { ZERO } else { element(2) };
                 let base = 2 * n * c;
                 let mut entries = vec![];
                 for i in 0..mw.min(n) {
@@ -216,7 +256,7 @@ mod tests {
                     entries.push((2 * i, v));
                     m[base + 2 * i] = weight * v;
                 }
-                if c % 2 == 0 {
+                if c % 2 == 0 || c == 7 {
                     entries.push((1, element(3)));
                     entries.sort_by_key(|&(i, _)| i);
                     m[base + 1] = weight * element(3);
@@ -231,6 +271,7 @@ mod tests {
                     .collect();
                 let mut term = Term::new(witness);
                 term.prepare(entries.into_iter(), weight, support);
+                assert_eq!(term.deferred(), c == 1 || c == 7);
                 terms.push(term);
             }
             let state = || ProverState::from_label(b"affine column product");

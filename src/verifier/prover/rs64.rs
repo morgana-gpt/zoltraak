@@ -404,41 +404,88 @@ pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
         .collect()
 }
 
+fn add_column(buckets: &mut [F128; 8 << 8], scale: F128, words: &[u64], packs: &[F128]) {
+    if scale == F128::ZERO {
+        return;
+    }
+    let mut add = |word: u64, pack: F128| {
+        let weight = scale * pack;
+        for k in 0..8 {
+            buckets[k << 8 | (word >> (8 * k)) as usize & 255] += weight;
+        }
+    };
+    // A constant column sends every weight to the same eight buckets.
+    // Sum the live prefix first, including any partial final block.
+    // Short columns skip the extra scan.
+    let n = words.len().min(packs.len());
+    if n >= 16 && words[1..n].iter().all(|&w| w == words[0]) {
+        if words[0] != 0 {
+            add(words[0], packs[..n].iter().copied().sum());
+        }
+        return;
+    }
+    for (&word, &pack) in words.iter().zip(packs) {
+        if word != 0 {
+            add(word, pack);
+        }
+    }
+}
+
 /// For each lane of a pack, the weighted sum of its operand bits over
 /// rows and packs: `scale(row) * packs[pack]` times the bit.
 ///
 /// A word adds its weight to one bucket per byte, and the buckets are split
 /// into the 64 sums at the end, so no bit is visited.
 pub(super) fn normalize(rows: &[(F128, &[u64])], packs: &[F128]) -> Vec<F128> {
+    // Adjacent columns belong to the same component. A single contiguous
+    // batch of columns may contain most of the work. Partition ragged inputs
+    // by word count, storing only each block's starting row and offset.
+    const BLOCK: usize = 16_384;
+    let mut starts = Vec::new();
+    let workers = parallel::num_threads();
+    if workers > 1
+        && packs.len() > BLOCK
+        && (rows.len() < workers
+            || rows
+                .windows(2)
+                .any(|pair| pair[0].1.len() != pair[1].1.len()))
+    {
+        // Distance to the next block boundary, measured from this row's start.
+        let mut offset = 0;
+        for (i, (_, words)) in rows.iter().enumerate() {
+            let n = words.len().min(packs.len());
+            while offset < n {
+                starts.push((i, offset));
+                offset += BLOCK;
+            }
+            offset -= n;
+        }
+    }
     let buckets = parallel::map_reduce_with_state(
-        rows.len(),
+        if starts.is_empty() {
+            rows.len()
+        } else {
+            starts.len()
+        },
         || (),
         || vec![F128::ZERO; 8 << 8],
         |(), buckets, i| {
-            let (scale, words) = rows[i];
-            if scale == F128::ZERO {
+            let buckets = buckets.as_mut_slice().try_into().unwrap();
+            if starts.is_empty() {
+                let (scale, words) = rows[i];
+                add_column(buckets, scale, words, packs);
                 return;
             }
-            let mut add = |word: u64, pack: F128| {
-                let weight = scale * pack;
-                for k in 0..8 {
-                    buckets[k << 8 | (word >> (8 * k)) as usize & 255] += weight;
+            let (first, mut offset) = starts[i];
+            let mut remaining = BLOCK;
+            for &(scale, words) in &rows[first..] {
+                let end = (offset + remaining).min(words.len()).min(packs.len());
+                add_column(buckets, scale, &words[offset..end], &packs[offset..end]);
+                remaining -= end - offset;
+                if remaining == 0 {
+                    break;
                 }
-            };
-            // A constant column sends every weight to the same eight buckets.
-            // Sum the live prefix first, including any partial final block.
-            // Short columns skip the extra scan.
-            let n = words.len().min(packs.len());
-            if n >= 16 && words[1..n].iter().all(|&w| w == words[0]) {
-                if words[0] != 0 {
-                    add(words[0], packs[..n].iter().copied().sum());
-                }
-                return;
-            }
-            for (&word, &pack) in words.iter().zip(packs) {
-                if word != 0 {
-                    add(word, pack);
-                }
+                offset = 0;
             }
         },
         |mut a, b| {
@@ -643,5 +690,35 @@ mod tests {
             }
             assert_eq!(normalize(&rows, &packs), expected, "{n} words");
         }
+    }
+
+    #[test]
+    fn normalization_keeps_pack_offsets_across_ragged_blocks() {
+        let mut seed = 97;
+        let packs: Vec<_> = (0..32_771)
+            .map(|_| F128::new(next(&mut seed), next(&mut seed)))
+            .collect();
+        let dense: Vec<_> = (0..32_773).map(|_| next(&mut seed)).collect();
+        let constant = vec![0xA59Cu64; 23_457];
+        let rows = [
+            (F128::ONE, &dense[..17]),
+            (F128::new(3, 9), dense.as_slice()),
+            (F128::ONE, &dense[..0]),
+            (F128::new(7, 17), constant.as_slice()),
+            (F128::ZERO, &dense[..1_234]),
+            (F128::new(3, 5), &dense[..16_384]),
+        ];
+        let mut expected = [F128::ZERO; 64];
+        for (scale, words) in rows {
+            for (&word, &pack) in words.iter().zip(&packs) {
+                let weight = scale * pack;
+                for (bit, v) in expected.iter_mut().enumerate() {
+                    if word >> bit & 1 != 0 {
+                        *v += weight;
+                    }
+                }
+            }
+        }
+        assert_eq!(normalize(&rows, &packs), expected);
     }
 }

@@ -129,6 +129,17 @@ pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proo
     prove_padded(ws, seed, words, words.len() / 16)
 }
 
+// A single extra instance can leave almost half of every lane padded.
+// Check the same suffix of every lane, distributing large scans like copies.
+fn nonzero_padding(words: &[u64], n: usize, live: usize) -> bool {
+    let invalid = |lane: &[u64]| lane[live..].iter().any(|&x| x != 0);
+    if (n - live) * 16 * size_of::<u64>() >= 1 << 20 && rayon::current_num_threads() > 1 {
+        words.par_chunks_exact(n).any(invalid)
+    } else {
+        words.chunks_exact(n).any(invalid)
+    }
+}
+
 /// The committed prefix is followed by zero instances in each lane.
 /// The padded domain uses the identical transcript as a full dense proof.
 pub fn prove_padded(
@@ -141,12 +152,7 @@ pub fn prove_padded(
         return None;
     }
     let n = words.len() / 16;
-    if live == 0
-        || live.checked_next_power_of_two()? != n
-        || words
-            .chunks_exact(n)
-            .any(|lane| lane[live..].iter().any(|&x| x != 0))
-    {
+    if live == 0 || live.checked_next_power_of_two()? != n || nonzero_padding(words, n, live) {
         return None;
     }
     let b = n.ilog2() as usize;
@@ -350,7 +356,7 @@ fn dense_limbs_and_binary_opening() {
 #[test]
 fn padded_transcript_matches_dense() {
     for live in [
-        3usize, 9, 17, 33, 65, 129, 193, 257, 385, 513, 779, 1023, 2049, 8193,
+        3usize, 9, 17, 33, 65, 129, 193, 257, 385, 513, 779, 1023, 2049, 8193, 16385,
     ] {
         let n = live.next_power_of_two();
         let mut w = vec![0; 16 * n];
@@ -408,5 +414,24 @@ fn gather_preserves_lane_order_and_padding() {
         );
         assert!(gather(live, blocks[1..].iter().map(Vec::as_slice)).is_none());
         assert!(gather(live, [blocks[0].as_slice(); 2]).is_none());
+    }
+}
+
+#[test]
+fn large_padding_is_checked_at_both_ends_of_every_lane() {
+    let n = 1usize << 15;
+    let live = n / 2 + 1;
+    let mut words = vec![0u64; 16 * n];
+    for lane in words.chunks_exact_mut(n) {
+        lane[live - 1] = u64::MAX;
+    }
+    assert!(!nonzero_padding(&words, n, live));
+    for lane in 0..16 {
+        for i in [live, n - 1] {
+            let offset = lane * n + i;
+            words[offset] = 1;
+            assert!(nonzero_padding(&words, n, live));
+            words[offset] = 0;
+        }
     }
 }
