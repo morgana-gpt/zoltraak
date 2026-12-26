@@ -6,6 +6,49 @@ That is 18.4% less prover time and 22.5% higher throughput. A caller
 retaining scratch across proofs reached **3.859 Mgas/s**. Proving starts
 after witness generation and packing and ends before verification.
 
+## Optimized witness generation
+
+**2.061 Mgas/s** is the measured rate from a decoded block to a locally
+verified proof. Removing only the local verification interval gives
+**2.126 Mgas/s**, including witness cleanup. Proving alone in this run
+reached **3.242 Mgas/s**. The difference from the paired prover rate
+above reflects separate runs with freshly generated witnesses.
+
+Both generated witness crates used optimization level 3 and 256 codegen
+units. The sum of the mainnet witness medians fell to **3.298 seconds**.
+The earlier run recorded 116.421 seconds with those crates at level 0.
+The optimized measurements supersede estimates based on that build.
+
+| Block or vector | Gas used | Witness s | Prover s | Prover Mgas/s | Pipeline s | Pipeline Mgas/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 25,229,957 | 9,768,139 | 1.156 | 2.661 | 3.672 | 4.388 | 2.226 |
+| 24,697,070 | 17,435,221 | 2.142 | 5.729 | 3.043 | 8.810 | 1.979 |
+| Mainnet total | 27,203,360 | 3.298 | 8.390 | 3.242 | 13.198 | 2.061 |
+| vector1348 | 116,540 | 0.010 | 0.211 | 0.551 | 0.314 | 0.371 |
+| vector1346 | 116,624 | 0.010 | 0.213 | 0.548 | 0.315 | 0.370 |
+| vector1347 | 116,624 | 0.010 | 0.211 | 0.554 | 0.313 | 0.373 |
+| vector0 | 26,011 | 0.010 | 0.212 | 0.123 | 0.314 | 0.083 |
+| vector1 | 26,011 | 0.010 | 0.206 | 0.126 | 0.307 | 0.085 |
+
+Each [pipeline sample](prover-pipeline.csv) times the default proving
+call with one prepared key. It starts after reading and decoding the
+block and ends when the call returns. It includes execution, witness
+generation, statement construction, packing, proving, releasing the
+witness and checking the proof locally. It excludes key construction
+(42.45 s once), serialization and comparison to the saved proof. The
+[stage boundaries](https://github.com/morgana-gpt/zoltraak/blob/9ba1cb5ab1d1a399975c42cda2239d618ff95070/examples/evm_block/src/lib.rs#L178-L225)
+put witness cleanup between proving and verification. The CSV records
+seconds and raw proof bytes.
+
+The host used 24 LeanVM workers, 12 Rayon threads and 48 witness workers.
+The seven inputs ran in alternating order with one warm-up and three
+measured trials each. All 28 proofs verified against both headers and
+matched the saved proofs, counts and packing headers byte for byte.
+The table uses per-block medians and sums them for the two mainnet blocks.
+Pipeline ranges were 4.109–4.883 s and 8.686–9.904 s. Each column has
+its own median, so the columns need not add up. To exclude verification,
+subtract its duration within each trial before taking medians.
+
 ## How much Mul256 work comes from ECDSA?
 
 Of 1,434,713 live multiplications, **1,311,512 (91.41%)** belonged to
@@ -120,7 +163,7 @@ vectors and two CLZ vectors with mainnet timestamps. See the
 
 The host was a 24-core EPYC 7443P with 24 LeanVM workers, 12 Rayon
 threads and 48 witness workers. Release builds used native CPU
-instructions, 16 codegen units for the prover and no LTO. Other builds
+instructions, 16 codegen units for the prover and no cross-crate LTO. Other builds
 overlapped part of the small-vector runs. Treat small deltas as noise.
 
 The verifier, DSL and RCS program were unchanged. Every component’s

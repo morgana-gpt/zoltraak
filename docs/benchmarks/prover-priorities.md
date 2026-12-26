@@ -2,7 +2,8 @@
 
 The [next prover comparison](prover-workspace.md) holds this circuit fixed
 and measures the smaller GKR buffer, row projections, quadratic packing
-and optional scratch reuse. The measurements below describe the earlier pass.
+and optional scratch reuse. See the [optimized witness measurements](prover-workspace.md#optimized-witness-generation)
+for current full pipeline rates. The measurements below describe the earlier pass.
 
 ## Verified block results
 
