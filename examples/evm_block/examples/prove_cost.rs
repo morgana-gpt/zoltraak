@@ -3,6 +3,8 @@
 //! File reads, input decoding and proof serialization are outside the timer.
 //! Use a saved proof or "-" to compare later trials with the warm-up.
 //! Timers in the output are inclusive milliseconds and can overlap.
+//! Block witness includes WG1, WG2 allocation and write, seed, releases and
+//! worker overhead. Sum allocation and write to get the WG2 time.
 //! Set EVM_BLOCK_CAPTURE_DIR to a new directory to save stats.json and
 //! proofs/<case>.json for the verified warm-ups, outside the timed region.
 use evm_block::{BlockProof, Input, Key, block_gas, decode_witness};
@@ -11,7 +13,7 @@ use std::{env, error::Error, fs, io::Write, num::NonZeroUsize, path::PathBuf, ti
 #[path = "support/phases.rs"]
 mod phases;
 
-const NAMES: [&str; 15] = [
+const NAMES: [&str; 21] = [
     "Block witness",
     "Block packing",
     "Block prover",
@@ -27,6 +29,12 @@ const NAMES: [&str; 15] = [
     "Tiled universal contraction",
     "Initial tiling",
     "Tiled PCS opening",
+    "Witness seed",
+    "WG1",
+    "Witness state release",
+    "WG2 allocation",
+    "WG2 write",
+    "Witness row release",
 ];
 
 struct Case {

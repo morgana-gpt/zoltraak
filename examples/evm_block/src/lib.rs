@@ -270,20 +270,30 @@ pub fn execute(input: Input, workers: usize) -> Result<writer::Witness> {
     if workers == 0 {
         return Err(Error::Statement("zero witness workers"));
     }
-    let (mut state, args) = input
-        .seed()
+    // Keep the outer witness timer inclusive of worker startup and teardown.
+    // The generated code stays identical with and without timing enabled.
+    macro_rules! phase {
+        ($name:literal, $work:expr) => {{
+            #[cfg(feature = "timings")]
+            let _guard = tracing::info_span!($name).entered();
+            $work
+        }};
+    }
+    let (mut state, args) = phase!("Witness seed", input.seed())
         .map_err(|_| Error::Statement("invalid execution witness inputs"))?;
     std::thread::Builder::new()
         .name("block witness".into())
         .stack_size(128 << 20)
         .spawn(move || {
-            let (rows, []) = witness::wg1(&mut state, &args);
-            drop(state);
-            writer::write(writer::allocate(
-                &rows,
-                workers,
-                &writer::BalancedStaticScheduler,
-            ))
+            let (rows, []) = phase!("WG1", witness::wg1(&mut state, &args));
+            phase!("Witness state release", drop(state));
+            let prepared = phase!(
+                "WG2 allocation",
+                writer::allocate(&rows, workers, &writer::BalancedStaticScheduler)
+            );
+            let out = phase!("WG2 write", writer::write(prepared));
+            phase!("Witness row release", drop(rows));
+            out
         })
         .map_err(|_| Error::Statement("failed to start witness thread"))?
         .join()
