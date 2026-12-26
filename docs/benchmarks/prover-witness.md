@@ -1,5 +1,9 @@
 # Parallel transaction witnesses for Osaka blocks
 
+The [follow-up comparison](prover-wg0.md) covers parallel state trie
+processing, the updated WG2 writer and independent worker counts.
+It repeats the original baseline alongside both parallel builds.
+
 With 12 physical cores, time to proof fell from
 **137.10 to 113.65 seconds** per 15-block pass. That gives
 **3.249 → 3.919 Mgas/s** (+20.6%).
