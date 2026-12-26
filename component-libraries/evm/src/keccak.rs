@@ -6,8 +6,8 @@ use crate::{
     channels::*,
 };
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, component, component_registry, custom::keccak, helpers::*, id,
-    primitives::*,
+    Builder, CallConvention, Config, Dag, component, component_registry, custom::keccak,
+    helpers::*, id, primitives::*,
 };
 
 #[doc(hidden)]
@@ -94,24 +94,19 @@ impl Keccak256 {
         let total = checked_add(b, self.used, n);
         let rate = b.constant(8, &[136]);
         let (rest, partial) = overflowing_sub(b, total, rate);
-        let data = write::place(b, chunk.word, self.used);
-        let (block, overflow) = b.apply(split, (data, 1088));
         let target = select(b, partial, id!(buffer), id!(absorb));
-        let [state] = b.call_sync(target, &[self.state, block], [1600]);
-        // At most 31 bytes spill into the next block. The chunk mask makes
-        // this suffix zero whenever the old block is still incomplete.
-        let spill = b.apply(split, (overflow, 248)).0;
-        let spill = b.apply(zero_ext_high, (spill, 1600));
-        self.state = b.apply(xor, (state, spill));
+        let [state] = b.call_sync(target, &[self.state, chunk.word, self.used], [1600]);
+        self.state = state;
         self.used = select(b, partial, total, rest);
     }
 
     /// Digest in byte order, first byte low. Always append one padding block,
     /// even if the preceding update filled the rate exactly.
     pub fn finish(self, b: &mut Builder<impl Config>) -> Wire {
-        let one = b.constant(8, &[1]);
-        let suffix = write::place(b, one, self.used);
-        let suffix = b.apply(split, (suffix, 1088)).0;
+        let rate = b.constant(8, &[136]);
+        before(b, self.used, rate);
+        let position = bounded::position(b, self.used, 8);
+        let suffix = b.apply(bounded::byte_bits, (position, 0, 1088));
         let mut end = [0; 17];
         end[16] = 1 << 63;
         let end = b.constant(1088, &end);
@@ -132,17 +127,46 @@ fn mix(b: &mut Builder<impl Config>, state: Wire, block: Wire) -> Wire {
     b.apply(xor, (state, block))
 }
 
-#[component(wtns_inputs = [1600, 1088])]
-pub fn buffer(b: &mut Builder) {
-    let state = mix(b, b.wtns_input(0), b.wtns_input(1));
-    b.wtns_return([state]);
+// Split the 136 offsets into 17 whole lanes and an in-lane shift.
+// Resolve the lane in the existing worker, so an update still costs one
+// call and the caller's own conformations are independent of alignment.
+fn update_state(b: &mut Builder<impl CallConvention>, crosses: bool) {
+    let (offset, lane) = b.apply(split, (b.wtns_input(2), 3));
+    let mut index = 0;
+    for bit in (0..5).rev() {
+        let flag = b.apply(broadcast, (lane, bit, 1));
+        if b.decide(flag) {
+            index |= 1 << bit;
+        }
+        if index == 16 {
+            break;
+        }
+    }
+    let actual = b.constant(5, &[index as u64]);
+    equal(b, lane, actual);
+    let data = write::place(b, b.wtns_input(1), offset);
+    let data = b.apply(zero_ext_high, (data, 1088 + 248));
+    let data = b.apply(shift_up, (data, index * 64));
+    let (block, spill) = b.apply(split, (data, 1088));
+    let state = mix(b, b.wtns_input(0), block);
+    let state = if crosses {
+        b.keccak_f(id!(keccak), state)
+    } else {
+        state
+    };
+    // At most 31 bytes spill. The checked chunk is zero beyond its length.
+    let out = mix(b, state, spill);
+    b.wtns_return([out]);
 }
 
-#[component(wtns_inputs = [1600, 1088])]
+#[component(wtns_inputs = [1600, 256, 8])]
+pub fn buffer(b: &mut Builder) {
+    update_state(b, false);
+}
+
+#[component(wtns_inputs = [1600, 256, 8])]
 pub fn absorb(b: &mut Builder) {
-    let state = mix(b, b.wtns_input(0), b.wtns_input(1));
-    let out = b.keccak_f(id!(keccak), state);
-    b.wtns_return([out]);
+    update_state(b, true);
 }
 
 // Read exactly the one or two physical words intersected by a nonempty

@@ -3,7 +3,7 @@
 //! including when the input length is an exact multiple of the rate.
 use super::*;
 use rcs::dsl::build::{
-    Dag, U, affine,
+    U, affine,
     uint::{Storage, Width},
 };
 

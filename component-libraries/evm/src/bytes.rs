@@ -55,11 +55,24 @@ pub use read::{RomWords, WordSource};
 // One extra word covers every byte alignment.
 const MAX_BYTES: usize = uint::MAX_BITS / 8 - 32;
 
+// Expand a single checked flag per byte, only after the mask is complete.
+#[doc(hidden)]
+#[affine]
+pub fn expand_mask<const N: usize, const M: usize>(flags: U<N>) -> U<M> {
+    use uint::Storage;
+    assert_eq!(M, N * 8);
+    let mut out = <uint::Width<M> as Storage>::zero();
+    for i in 0..N {
+        out.as_mut()[i / 8] |= (flags.bit(i) as u64 * 255) << (8 * (i % 8));
+    }
+    U::from_words(out)
+}
+
 // Select exactly the live bytes through 'last' (inclusive). At each doubling
 // the high half is flag AND mask and the low half is flag OR mask.
 #[scoped]
 pub(crate) fn through(b: &mut Builder, last: Wire) -> Wire {
-    let mut mask = b.constant(8, &[255]);
+    let mut mask = b.constant(1, &[1]);
     for bit in 0..last.bits() {
         let flag = b.apply(broadcast, (last, bit, mask.bits()));
         let upper = b.and(flag, mask);
@@ -67,7 +80,7 @@ pub(crate) fn through(b: &mut Builder, last: Wire) -> Wire {
         let lower = b.apply(xor, (diff, upper));
         mask = b.apply(join, (lower, upper));
     }
-    mask
+    b.apply(expand_mask, (mask, 8 * mask.bits()))
 }
 
 impl<C: Config> Context<'_, '_, C> {
