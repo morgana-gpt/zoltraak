@@ -21,6 +21,10 @@ includes gaps within the live witness prefix and excludes tail padding.
 At 64-bit granularity, 2,711,339,085 of 3,391,060,548 words (79.96%)
 contain at least one channel source. Round each invocation independently.
 
+For the width of an outgoing message, see the separate
+[tuple distribution](rcs-tuples.md). Across these blocks the mean was
+613.74 bits, including tags. The median was 424 bits.
+
 ## Linear combinations and reuse
 
 Each nonzero coefficient between a witness bit and a tuple output bit
