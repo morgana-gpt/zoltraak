@@ -539,6 +539,27 @@ fn header_must_commit_to_execution() {
 fn proof_binds_both_headers() {
     checks::generated(|| {
         let key = evm_block::Key::build().unwrap();
+        #[cfg(feature = "timings")]
+        {
+            let stats = serde_json::to_value(key.program_stats().unwrap()).unwrap();
+            let components = stats["components"].as_array().unwrap();
+            let sum = |field: &str| {
+                components
+                    .iter()
+                    .map(|c| c[field].as_u64().unwrap())
+                    .sum::<u64>()
+            };
+            for field in [
+                "witness_bits",
+                "io_bits",
+                "boolean_targets",
+                "field_targets",
+            ] {
+                assert_eq!(stats["total"][field], sum(field));
+            }
+            let unique = stats["total"]["vspark_ops"].as_u64().unwrap();
+            assert!(unique > 0 && unique <= sum("vspark_ops"));
+        }
         for case in [
             Case::Messages,
             Case::Mainnet,

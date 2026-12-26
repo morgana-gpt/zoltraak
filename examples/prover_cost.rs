@@ -8,6 +8,30 @@ use rcs::{
 use std::time::Instant;
 use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Layout};
 
+// The two stress cases use the same program, counts and packed layouts.
+// Each group rotates the wires of the same three words by one more bit.
+fn fill_dense(images: &mut Images<Box<[u64]>>) {
+    let mut state = 0x6a09_e667_f3bc_c909u64;
+    let mut next = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    for (i, frame) in images.witness.chunks_exact_mut(3).enumerate() {
+        let (a, b) = (next(), next());
+        frame.copy_from_slice(&[a, b, a & b]);
+        for (words, &value) in images.boolean.iter_mut().zip(frame.iter()) {
+            for (g, word) in words[i * 64..][..64].iter_mut().enumerate() {
+                *word = value.rotate_right(g as u32);
+            }
+        }
+        for tuples in &mut images.permutation {
+            tuples[i] = a;
+        }
+    }
+}
+
 fn run(kind: &str, n: usize, trials: usize) {
     // The ordinary frame uses all-one words (field inputs use the value 1).
     // Both sides carry identical tuples. Custom calls add a single send
@@ -15,6 +39,7 @@ fn run(kind: &str, n: usize, trials: usize) {
     let (width, slots, tuple_words, bits, fields) = match kind {
         "narrow" => (1, 8, 1, 64, 0),
         "wide" => (1, 2, 32, 64, 0),
+        "uniform" | "dense" => (3, 1, 1, 4096, 0),
         "boolean" => (1, 1, 1, 4096, 0),
         "witness" => (64, 1, 1, 64, 0),
         "field" => (1, 1, 1, 0, 64),
@@ -30,14 +55,23 @@ fn run(kind: &str, n: usize, trials: usize) {
             rows: vec![[x.clone(), x.clone(), x]; fields],
         }
     } else {
-        let lanes: Vec<_> = (0..bits)
-            .map(|i| AffineBit::wire((i % 64) as u32))
-            .collect();
+        let lanes = |input: usize| {
+            (0..bits)
+                .map(|i| {
+                    let bit = if matches!(kind, "uniform" | "dense") {
+                        input * 64 + (i + i / 64) % 64
+                    } else {
+                        i % 64
+                    };
+                    AffineBit::wire(bit as u32)
+                })
+                .collect()
+        };
         Relation::R1cs {
             constraints: Layer {
-                left: lanes.clone(),
-                right: lanes.clone(),
-                add: lanes,
+                left: lanes(0),
+                right: lanes(1),
+                add: lanes(2),
             },
         }
     };
@@ -116,7 +150,7 @@ fn run(kind: &str, n: usize, trials: usize) {
         tuple_bits.push([&[], &[]]);
         witness.extend(frame.repeat(n));
     }
-    let images = Images {
+    let mut images = Images {
         witness: witness.into_boxed_slice(),
         boolean: std::array::from_fn(|_| vec![value; stride.boolean * n].into_boxed_slice()),
         field: std::array::from_fn(|_| [1, 0].repeat(fields * n).into_boxed_slice()),
@@ -125,6 +159,9 @@ fn run(kind: &str, n: usize, trials: usize) {
             right.repeat(n).into_boxed_slice(),
         ],
     };
+    if kind == "dense" {
+        fill_dense(&mut images);
+    }
     let st = Statement {
         counts: vec![n.try_into().unwrap(); ranges.len()],
         left: vec![],
@@ -165,19 +202,27 @@ fn run(kind: &str, n: usize, trials: usize) {
 
 fn main() {
     let mut args = std::env::args().skip(1);
-    let trials: usize = args
-        .next()
-        .expect("prover_cost TRIALS COUNT...")
-        .parse()
-        .unwrap();
+    let usage = "prover_cost [--stress] TRIALS COUNT...";
+    let first = args.next().expect(usage);
+    let (kinds, trials): (&[&str], usize) = if first == "--stress" {
+        (
+            &["uniform", "dense"],
+            args.next().expect(usage).parse().unwrap(),
+        )
+    } else {
+        (
+            &[
+                "narrow", "wide", "boolean", "witness", "field", "keccak", "mul",
+            ],
+            first.parse().unwrap(),
+        )
+    };
     assert!(trials > 0 && args.len() > 0);
     println!("case,permutation_bits,tuples,boolean_bits,witness_bits,field_rows,keccak,bigmul,ms");
     for n in args {
         let n: usize = n.parse().unwrap();
         assert!(n > 0);
-        for kind in [
-            "narrow", "wide", "boolean", "witness", "field", "keccak", "mul",
-        ] {
+        for &kind in kinds {
             run(kind, n, trials);
         }
     }

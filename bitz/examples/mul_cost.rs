@@ -3,10 +3,11 @@ use std::time::Instant;
 use zoltraak_bitz::{Workspace, mul};
 
 fn main() {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    let dense = args.next_if(|x| x == "--dense").is_some();
     let trials: usize = args
         .next()
-        .expect("mul_cost TRIALS LIVE...")
+        .expect("mul_cost [--dense] TRIALS LIVE...")
         .parse()
         .unwrap();
     assert!(trials > 0 && args.len() > 0);
@@ -25,6 +26,15 @@ fn main() {
             words[4 * padded + i] = x;
             words[8 * padded + i] = x.wrapping_neg();
             words[12 * padded + i] = x - 1;
+            if dense {
+                // Set x's upper 192 bits too. The nonzero low word stops
+                // carry propagation in both x - 1 and 2^256 - x.
+                for j in 1..4 {
+                    words[(4 + j) * padded + i] = u64::MAX;
+                    words[(8 + j) * padded + i] = 0;
+                    words[(12 + j) * padded + i] = u64::MAX;
+                }
+            }
         }
         for trial in 0..trials {
             // Match the integration's fresh workspace. Keep inputs and seeds

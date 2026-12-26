@@ -62,15 +62,19 @@ impl Key {
     }
 
     /// Static sizes in the same component order as `BlockProof::counts`.
+    /// The program total counts each shared V-SPARK definition once.
     #[cfg(feature = "timings")]
     pub fn program_stats(&self) -> Result<impl Serialize + '_> {
         #[derive(Serialize)]
         struct Stats<'a> {
+            total: &'a rcs::verifier::ComponentStats,
             components: &'a [rcs::verifier::ComponentStats],
             layout: &'a [rcs::verifier::Component],
         }
+        let stats = self.verifier.program_stats()?;
         Ok(Stats {
-            components: &self.verifier.program_stats()?.components,
+            total: &stats.total,
+            components: &stats.components,
             layout: &self.verifier.program().components,
         })
     }
