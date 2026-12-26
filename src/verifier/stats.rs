@@ -14,6 +14,8 @@ use std::fmt::{self, Display, Formatter};
 mod channels;
 #[cfg(feature = "prover")]
 pub use channels::ChannelStats;
+#[cfg(feature = "prover")]
+pub(super) use channels::{ChannelSummary, count as count_channels};
 
 /// Sizes count the live prefix, including internal holes. Each A/B/C triple
 /// contributes one Boolean bit or one extension-field element.

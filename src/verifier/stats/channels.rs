@@ -1,6 +1,6 @@
 //! Count dependencies in the finalized permutation maps. This diagnostic
-//! runs only on request, outside key construction and proof generation.
-use super::{ComponentStats, Verifier, ensure};
+//! runs on request, or just before a WG2-only key releases the entries.
+use super::{ComponentStats, Verifier};
 use crate::{
     Result,
     verifier::{Channel, Component, Entry},
@@ -30,25 +30,34 @@ pub struct ChannelStats {
     pub mixed_bits: usize,
 }
 
+// Keep diagnostic failures observable when queried, even after dropping the entries.
+pub(in crate::verifier) type ChannelSummary = std::result::Result<Vec<ChannelStats>, &'static str>;
+
 impl Verifier {
     /// Channel usage in component ID order. Multiply by verified execution
-    /// counts to measure a workload. The sparse entries are kept by prover builds.
+    /// counts to measure a workload. WG2-only keys retain just this summary.
     pub fn channel_stats(&self) -> Result<Vec<ChannelStats>> {
+        if let Some(summary) = &self.wg2_only {
+            return summary.clone().map_err(crate::Error::Statement);
+        }
         let program = self.program();
         count(
             &self.program_stats()?.components,
             &program.components,
             &program.tensor,
         )
+        .map_err(crate::Error::Statement)
     }
 }
 
-fn count(
+pub(in crate::verifier) fn count(
     sizes: &[ComponentStats],
     components: &[Component],
     entries: &[Entry],
-) -> Result<Vec<ChannelStats>> {
-    ensure(sizes.len() == components.len(), "component sizes")?;
+) -> ChannelSummary {
+    if sizes.len() != components.len() {
+        return Err("component sizes");
+    }
     const LEFT: u8 = 1;
     const RIGHT: u8 = 2;
     const GATE: u8 = 4;
@@ -66,7 +75,7 @@ fn count(
         let source = flags
             .get_mut(id)
             .and_then(|columns| columns.get_mut(column as usize))
-            .ok_or(crate::Error::Statement("channel witness coordinate"))?;
+            .ok_or("channel witness coordinate")?;
         let side = match e.channel {
             Channel::Left => LEFT,
             Channel::Right => RIGHT,
@@ -78,7 +87,9 @@ fn count(
         // A tuple entry maps one witness bit to a mask in one 64-bit
         // output word. Constants have no source and were skipped above.
         let [mask, high] = e.coefficient;
-        ensure(high == 0, "channel coefficient width")?;
+        if high != 0 {
+            return Err("channel coefficient width");
+        }
         let n = mask.count_ones() as usize;
         if *source & PORT != 0 || n > 1 {
             *source |= REUSED;

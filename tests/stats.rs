@@ -131,6 +131,13 @@ fn keccak_uses_committed_states_and_fixed_port() {
     assert_eq!(row.io_bits, 52 * 64);
     assert_eq!((row.boolean_targets, row.field_targets), (0, 0));
     assert_eq!(row.vspark_ops, 1 + 50);
+    #[cfg(feature = "prover")]
+    {
+        let wg2 = Verifier::vspark_wg2_only(&built, Default::default()).unwrap();
+        assert_eq!(key.program_id(), wg2.program_id());
+        assert_eq!(report, wg2.program_stats().unwrap());
+        assert_eq!(key.channel_stats().unwrap(), wg2.channel_stats().unwrap());
+    }
     assert!(
         Verifier::naive(built.lower_sparse(Default::default()).unwrap())
             .unwrap()

@@ -98,6 +98,9 @@ impl Key {
         Ok(Self {
             entry_paths: built.paths(built.root).to_vec(),
             components: built.components.len(),
+            #[cfg(feature = "proof")]
+            verifier: Verifier::vspark_wg2_only(&built, Profile::default())?,
+            #[cfg(not(feature = "proof"))]
             verifier: Verifier::vspark(&built, Profile::default())?,
         })
     }

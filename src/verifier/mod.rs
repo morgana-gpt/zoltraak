@@ -66,6 +66,10 @@ pub struct Verifier {
     id: Digest,
     #[cfg(feature = "prover")]
     maps: [std::sync::OnceLock<prover::PreparedMaps>; 2],
+    // Only the explicit WG2-only constructor discards the direct prover's
+    // entries. A regular key can have an empty tensor too.
+    #[cfg(feature = "prover")]
+    wg2_only: Option<stats::ChannelSummary>,
     #[cfg(feature = "prover")]
     fold_axes: std::sync::OnceLock<prover::FoldAxes>,
 }
@@ -86,6 +90,8 @@ impl Verifier {
             #[cfg(feature = "prover")]
             maps: Default::default(),
             #[cfg(feature = "prover")]
+            wg2_only: None,
+            #[cfg(feature = "prover")]
             fold_axes: Default::default(),
         })
     }
@@ -97,11 +103,25 @@ impl Verifier {
     pub fn vspark(built: &crate::dsl::build::BuiltProgram, profile: Profile) -> Result<Self> {
         Self::new(VsparkMatrix::new(built, profile, 3)?)
     }
+    /// A V-SPARK key for proving exclusively from complete WG2 images.
+    /// Build and validate the same matrix as [`Self::vspark`], then release
+    /// the expanded entries used by the direct prover. This lowers retained
+    /// memory after construction. Verification and folding are unchanged.
+    #[cfg(feature = "prover")]
+    pub fn vspark_wg2_only(
+        built: &crate::dsl::build::BuiltProgram,
+        profile: Profile,
+    ) -> Result<Self> {
+        let (matrix, channels) = VsparkMatrix::wg2_only(built, profile, 3)?;
+        let mut key = Self::new(matrix)?;
+        key.wg2_only = Some(channels);
+        Ok(key)
+    }
     pub fn matrix(&self) -> &dyn ProgramMatrix {
         self.matrix.as_ref()
     }
-    /// Program layout. V-SPARK retains sparse entries only in prover builds
-    /// for direct witness reconstruction. Use lower_sparse for an explicit key.
+    /// Program layout. V-SPARK retains sparse entries only on keys that
+    /// support direct proving. Use `lower_sparse` for an explicit key.
     pub fn program(&self) -> &Program {
         self.matrix.program()
     }

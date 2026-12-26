@@ -122,6 +122,10 @@ impl Verifier {
         wg2: Option<&[Wg2<'_>]>,
         _workspace: Option<&mut ProverWorkspace>,
     ) -> Result<Proof> {
+        shape::ensure(
+            wg2.is_some() || self.wg2_only.is_none(),
+            "WG2-only key requires generated images",
+        )?;
         let s = Shape::new(self, st, header)?;
         let generated = wg2.map(|batches| Wg2::collect(batches, &s)).transpose()?;
         let n = 1 << header.word_bits;

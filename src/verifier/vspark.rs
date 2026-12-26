@@ -110,10 +110,32 @@ fn windows<'a>(built: &BuiltProgram, p: &Program, maps: &'a ProgramMatrices) -> 
     result
 }
 
+type Lowered = (Program, ProgramMatrices, super::ProgramStats);
+
 impl VsparkMatrix {
     /// Choose 1..=16 bits per scalar opening table. The fold prover
     /// plans its own equality tables independently for each direction.
     pub fn new(built: &BuiltProgram, profile: Profile, chunk: usize) -> Result<Self> {
+        Self::compile(built, chunk, Self::lower(built, profile)?)
+    }
+
+    #[cfg(feature = "prover")]
+    pub(super) fn wg2_only(
+        built: &BuiltProgram,
+        profile: Profile,
+        chunk: usize,
+    ) -> Result<(Self, super::stats::ChannelSummary)> {
+        let (mut program, maps, sizes) = Self::lower(built, profile)?;
+        let channels =
+            super::stats::count_channels(&sizes.components, &program.components, &program.tensor);
+        // Lowering validated the complete tensor. Release it before building
+        // the product plans and both opening evaluators from the dictionary.
+        program.tensor = Vec::new();
+        let matrix = Self::compile(built, chunk, (program, maps, sizes))?;
+        Ok((matrix, channels))
+    }
+
+    fn lower(built: &BuiltProgram, profile: Profile) -> Result<Lowered> {
         let (program, mut maps, sizes) = built.lower_key(profile)?;
         for (i, c) in program
             .components
@@ -123,13 +145,22 @@ impl VsparkMatrix {
         {
             maps.components[i].right = fixed_port(&mut maps.dictionary, i, c);
         }
+        let sizes = super::ProgramStats::new(sizes, &maps);
+        Ok((program, maps, sizes))
+    }
+
+    fn compile(
+        built: &BuiltProgram,
+        chunk: usize,
+        (program, maps, sizes): Lowered,
+    ) -> Result<Self> {
         let w = windows(built, &program, &maps);
         let d = &maps.dictionary;
         #[cfg(feature = "prover")]
         let products = products::Products::new(&program, d, &w);
         Ok(Self {
             digest: identity::digest(d, &w),
-            sizes: super::ProgramStats::new(sizes, &maps),
+            sizes,
             point: expression(&program, d, &w, chunk, false)?,
             fresh: expression(&program, d, &w, chunk, true)?,
             #[cfg(feature = "prover")]
