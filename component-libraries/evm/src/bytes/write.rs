@@ -6,11 +6,14 @@ use super::*;
 #[scoped]
 pub(crate) fn place(b: &mut Builder, mut data: Wire, lane: Wire) -> Wire {
     for bit in 0..lane.bits() {
+        // Mask before widening. Only the original bits need AND rows.
+        let flags = b.apply(broadcast, (lane, bit, data.bits()));
+        let moved = b.and(flags, data);
+        let kept = b.apply(xor, (data, moved));
         let width = data.bits() + (8 << bit);
-        let left = b.apply(zero_ext_low, (data, width));
-        let same = b.apply(zero_ext_high, (data, width));
-        let flag = b.apply(broadcast, (lane, bit, 1));
-        data = select(b, flag, left, same);
+        let left = b.apply(zero_ext_low, (moved, width));
+        let same = b.apply(zero_ext_high, (kept, width));
+        data = b.apply(xor, (same, left));
     }
     data
 }

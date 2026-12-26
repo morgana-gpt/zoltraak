@@ -5,13 +5,15 @@ use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag, U, advice, component, component_registry, helpers::*, id,
     primitives::*,
 };
+#[doc(hidden)]
+pub mod align;
 pub mod proof;
 mod rlp;
 pub use proof::{Account, Proof};
 pub use rlp::creation_address;
 use rlp::*;
 
-component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward,extension]);
+component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward,extension,align::slide]);
 
 fn resize(b: &mut Builder<impl Config>, x: Wire, n: usize) -> Wire {
     if x.bits() > n {
@@ -256,10 +258,9 @@ pub fn forward(b: &mut Builder) {
 pub fn branch(b: &mut Builder) {
     let [key, depth, start] = std::array::from_fn(|i| b.wtns_input(i));
     let fields = children(b, true).map(|x| child_field(b, x));
-    let mut items = fields.to_vec();
-    items.push(Bytes(b.constant(8, &[128]), num(b, 1)));
+    let body = align::payload(b, fields);
     let at_root = is_zero(b, depth);
-    let branch = node(b, &items, at_root);
+    let branch = node_body(b, body, at_root);
     let out = wrap(b, key, depth, start, branch);
     b.wtns_return([out.bytes, out.len]);
 }
@@ -292,6 +293,9 @@ pub fn extension(b: &mut Builder) {
     let v = Visit::receive(b);
     let [path, end, digest] = proof::extension::apply(b, []).map(|x| b.to_wtns(x));
     v.check(b, path);
+    for start in v.start {
+        at_most(b, start, v.depth);
+    }
     at_most(b, v.depth, end);
     let limit = b.constant(7, &[64]);
     before(b, end, limit);

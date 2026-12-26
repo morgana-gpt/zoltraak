@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     bytes::{swap_bytes, write::place},
-    keccak::Keccak256,
+    keccak::bounded,
     opcodes::word::leading_zeros_and_exp_cost,
 };
 
@@ -114,37 +114,25 @@ pub(super) fn compact(b: &mut Builder<impl Config>, key: Wire, n: Wire, leaf: bo
     encode(b, Bytes(head, len), false)
 }
 
-pub(super) fn hash(b: &mut Builder<impl CallConvention>, v: Bytes) -> Wire {
-    let count = v.0.bits().div_ceil(256);
-    let mut data = resize(b, v.0, count * 256);
-    let mut words = Vec::with_capacity(count);
-    while data.bits() > 256 {
-        let (word, rest) = b.apply(split, (data, 256));
-        words.push(word);
-        data = rest;
-    }
-    words.push(data);
-    let mut sponge = Keccak256::new(b);
-    let len = resize(b, v.1, 32);
-    sponge.update_words(b, &words, len);
-    sponge.finish(b)
-}
-
 pub(super) fn secure_key(b: &mut Builder<impl CallConvention>, key: Wire) -> Wire {
     let n = key.bits();
     let key = resize(b, key, 256);
     let raw = b.apply(swap_bytes, key);
     let raw = b.apply(shift_down, (raw, 256 - n));
-    let input = Bytes(raw, num(b, (n / 8) as u64));
-    let digest = hash(b, input);
+    let input = resize(b, raw, n);
+    let digest = bounded::fixed(b, input);
     b.apply(swap_bytes, digest)
 }
 
 // A root is always hashed, even when a non-root child would be embedded.
 pub(super) fn node(b: &mut Builder<impl CallConvention>, fields: &[Bytes], root: Wire) -> Ref {
     let body = concat(b, fields);
+    node_body(b, body, root)
+}
+
+pub(super) fn node_body(b: &mut Builder<impl CallConvention>, body: Bytes, root: Wire) -> Ref {
     let v = encode(b, body, true);
-    let digest = hash(b, v);
+    let digest = bounded::hash(b, v.0, v.1);
     let full = num(b, 32);
     let (_, short) = overflowing_sub(b, v.1, full);
     let child = b.apply(not, root);
@@ -157,10 +145,12 @@ pub(super) fn node(b: &mut Builder<impl CallConvention>, fields: &[Bytes], root:
 }
 
 pub(super) fn child_field(b: &mut Builder<impl Config>, child: Ref) -> Bytes {
-    let none = b.constant(264, &[128, 0, 0, 0, 0]);
     let empty = is_zero(b, child.len);
     let inline = resize(b, child.bytes, 264);
-    let data = select(b, empty, none, inline);
+    // Every empty Ref has all-zero bytes. Toggle just the RLP tag.
+    let tag = b.apply(zero_ext_low, (empty, 8));
+    let tag = resize(b, tag, 264);
+    let data = b.apply(xor, (tag, inline));
     let one = num(b, 1);
     let len = select(b, empty, one, child.len);
     let digest = digest_field(b, child.bytes);
@@ -183,12 +173,12 @@ pub fn creation_address(
     let high = b.apply(zero_ext_low, (width(owner, 160), 256));
     let raw = b.apply(swap_bytes, high);
     let owner = resize(b, raw, 160);
-    let input = if let Some((salt, digest)) = salt_and_hash {
+    let digest = if let Some((salt, digest)) = salt_and_hash {
         let ff = b.constant(8, &[255]);
         let salt = b.apply(swap_bytes, width(salt, 256));
         let digest = b.apply(swap_bytes, width(digest, 256));
         let data = join_words(b, &[ff, owner, salt, digest]);
-        fixed(b, data)
+        bounded::fixed(b, data)
     } else {
         let tag = b.constant(8, &[0x94]);
         let address = b.apply(join, (tag, owner));
@@ -197,9 +187,9 @@ pub fn creation_address(
         let n = num(b, 21);
         let len = checked_add(b, n, scalar.1);
         let list = encode(b, Bytes(body, len), true);
-        Bytes(resize(b, list.0, 256), list.1)
+        let raw = resize(b, list.0, 256);
+        bounded::hash(b, raw, list.1)
     };
-    let digest = hash(b, input);
     let word = b.apply(swap_bytes, digest);
     resize(b, word, 160)
 }

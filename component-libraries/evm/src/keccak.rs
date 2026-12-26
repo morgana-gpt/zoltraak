@@ -10,6 +10,9 @@ use rcs::dsl::build::{
     primitives::*,
 };
 
+#[doc(hidden)]
+pub mod bounded;
+
 component_registry!(pub HASHING: [buffer, absorb, hash_step, hash_done, read_one, read_two]);
 
 /// Consume up to a word of the remaining byte count, without narrowing the
