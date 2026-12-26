@@ -1,5 +1,61 @@
 # Prover priorities and cost checks
 
+## Verified block results
+
+Each cell shows the earlier and updated medians in seconds. The first
+row measures only proving. The BitZ IOP is part of the Mul256 reduction.
+The GKR and scratch intervals are nested further inside the IOP.
+
+| Interval | 25,229,957 | 24,697,070 |
+| --- | ---: | ---: |
+| Prover | 3.850 → 2.982 | 7.825 → 5.974 |
+| Mul256 reduction | 1.661 → 1.078 | 3.816 → 2.479 |
+| BitZ IOP | 1.301 → 0.884 | 3.014 → 2.062 |
+| GKR | 1.096 → 0.794 | 2.539 → 1.835 |
+| Scratch | 0.181 → 0.093 | 0.436 → 0.218 |
+| Common quadratic layer | 0.891 → 0.715 | 2.029 → 1.493 |
+| Initial tiling | 0.275 → 0.265 | 0.273 → 0.247 |
+| Commitment | 0.288 → 0.288 | 0.563 → 0.577 |
+| PCS opening | 0.417 → 0.422 | 0.833 → 0.836 |
+| Packing, outside prover | 0.104 → 0.104 | 0.235 → 0.238 |
+| Verification, outside prover | 0.138 → 0.138 | 0.142 → 0.143 |
+
+Prover time fell **22.6% and 23.7%** for 415,112 and 1,019,601 live
+Mul256 calls. The BitZ IOP fell 32.1% and 31.6%. It still accounts for
+29.6% and 34.5% of the updated prover. Including the rest of the reduction
+raises those shares to 36.1% and 41.5%. The common quadratic layer
+accounts for another 24.0% and 25.0%. These are the two largest
+remaining stages. The five small Osaka cases saved 2.8–4.6% each.
+
+The [individual trials](prover-stages.csv) are in seconds. Earlier prover
+times spanned 3.638–3.959 s and 7.559–8.745 s.
+Updated times spanned 2.902–3.213 s and 5.886–6.094 s.
+Initial tiling varied across trials, especially on the smaller block.
+The pinned commitment and PCS implementations are unchanged. Witness
+generation took 38.5 and 78.0 seconds with the low-optimization build.
+Production witness settings could materially change end-to-end latency.
+
+We reran 25,229,957 separately after another test suite finished. The
+overlapping run gave 3.808 → 3.063 seconds (19.6% saved). Only the
+isolated run enters the table and cost model. A separate experiment
+gathering eight columns per packing job was slower on both block layouts.
+It was removed before collecting the final timings.
+
+### Check against the seven-factor fit
+
+The [fit data](prover-cost.csv) contain 28 standalone medians (three
+trials each), the five small vectors and the two mainnet medians in
+milliseconds. The model uses [seven counts](bitz-blocks.md#fit-the-local-model)
+plus separate intercepts for standalone and block proofs. With both
+mainnet blocks held out, the prediction errors were +20.5% and
++36.4%. Training with the other mainnet block included gave
+−11.2% and +13.4%. Use the nested timers for stage shares. The
+linear model misses padding and input-dependent work.
+
+```sh
+python3 scripts/fit_prover_cost.py docs/benchmarks/prover-cost.csv --offsets --holdout 25229957 --holdout 24697070
+```
+
 ## Paired replay
 
 The timed comparison holds the **updated** Osaka program fixed. The earlier
@@ -8,7 +64,7 @@ parallel scratch initialization. The updated prover is from
 `348939b742d04326ea7fbc0e11792bbdc54c755c`. This isolates prover changes.
 The circuit savings are counted separately below.
 
-A local timing harness linked both versions, built each key once and
+A local timing harness linked both versions, built each key once per process and
 checked identical program statistics. It generated each witness once per
 replay. Both versions packed the same witness and verified each proof
 against the expected parent and child hashes. Each input had one warm-up
