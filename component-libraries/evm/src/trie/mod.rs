@@ -2,7 +2,7 @@
 //! controller's persistent histories terminate here, after all reverts.
 use crate::{Table, Wire, boundary::close_history, bytes::is_zero, channels::*, keccak::Chunk};
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, U, advice, component, component_registry, helpers::*, id,
+    Builder, CallConvention, Config, Dag, U, advice, component, component_registry, helpers::*, id,
     primitives::*,
 };
 pub mod proof;
@@ -11,7 +11,7 @@ pub use proof::{Account, Proof};
 pub use rlp::creation_address;
 use rlp::*;
 
-component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward]);
+component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward,extension]);
 
 fn resize(b: &mut Builder<impl Config>, x: Wire, n: usize) -> Wire {
     if x.bits() > n {
@@ -94,7 +94,8 @@ impl Visit {
         let a = select(b, lo, id!(storage), id!(keep));
         let c = select(b, lo, id!(sibling), id!(account));
         let terminal = select(b, mid, c, a);
-        let target = select(b, hi, id!(fork), terminal);
+        let inner = select(b, lo, id!(extension), id!(fork));
+        let target = select(b, hi, inner, terminal);
         let [x, y] = self.start;
         let args = [self.storage, self.owner, self.depth, self.prefix, x, y];
         let [a, n, c, m] = b.call_sync(target, &args, [256, 16, 256, 16]);
@@ -259,15 +260,49 @@ pub fn branch(b: &mut Builder) {
     items.push(Bytes(b.constant(8, &[128]), num(b, 1)));
     let at_root = is_zero(b, depth);
     let branch = node(b, &items, at_root);
+    let out = wrap(b, key, depth, start, branch);
+    b.wtns_return([out.bytes, out.len]);
+}
+
+// At a split exactly at the endpoint the new parent references the
+// underlying branch directly. A zero-length extension is never encoded.
+fn wrap(
+    b: &mut Builder<impl CallConvention>,
+    key: Wire,
+    depth: Wire,
+    start: Wire,
+    branch: Ref,
+) -> Ref {
     let n = checked_sub(b, depth, start);
+    let direct = is_zero(b, n);
+    if b.branch(direct) {
+        return branch;
+    }
     let path = compact(b, key, n, false);
     let child = child_field(b, branch);
     let root = is_zero(b, start);
-    let ext = node(b, &[path, child], root);
-    let direct = is_zero(b, n);
-    let bytes = select(b, direct, branch.bytes, ext.bytes);
-    let len = select(b, direct, branch.len, ext.len);
-    b.wtns_return([bytes, len]);
+    node(b, &[path, child], root)
+}
+
+// An original, nonempty extension authenticates both the endpoint and
+// the hash of the branch there. Preserve both across a change of start.
+// An arbitrary frozen hash still needs its top node if it moves.
+#[component(wtns_inputs=VISIT)]
+pub fn extension(b: &mut Builder) {
+    let v = Visit::receive(b);
+    let [path, end, digest] = proof::extension::apply(b, []).map(|x| b.to_wtns(x));
+    v.check(b, path);
+    at_most(b, v.depth, end);
+    let limit = b.constant(7, &[64]);
+    before(b, end, limit);
+    before(b, v.start[0], end);
+    let key = top(b, path, end);
+    let child = Ref {
+        bytes: digest,
+        len: num(b, 32),
+    };
+    let sides = v.start.map(|start| wrap(b, key, end, start, child));
+    reply(b, sides)
 }
 
 fn leaf(b: &mut Builder<impl CallConvention>, path: Wire, start: Wire, payload: Bytes) -> Ref {

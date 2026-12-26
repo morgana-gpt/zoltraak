@@ -36,6 +36,13 @@ pub enum Proof {
         path: Word,
         payload: Vec<u8>,
     },
+    /// Known extension in the original trie. The unchanged branch below
+    /// it need not be opened when every requested key diverges above it.
+    Extension {
+        path: Word,
+        end: u8,
+        child: Word,
+    },
     /// Use the first depth nibbles of path as the common prefix.
     Split {
         path: Word,
@@ -170,6 +177,7 @@ pub fn kind<S: EvmState>(s: &mut S) -> U<3> {
         Proof::Account { .. } => 2,
         Proof::Sibling { .. } => 3,
         Proof::Split { .. } => 4,
+        Proof::Extension { .. } => 5,
     }])
 }
 
@@ -250,5 +258,17 @@ pub fn sibling<S: EvmState>(s: &mut S) -> (U<256>, U<1024>, u8) {
         U::from_words(path),
         U::from_words(words),
         payload.len() as u8,
+    )
+}
+
+#[advice(ordered)]
+pub fn extension<S: EvmState>(s: &mut S) -> (U<256>, U<7>, U<256>) {
+    let Proof::Extension { path, end, child } = pop(s) else {
+        unreachable!()
+    };
+    (
+        U::from_words(path),
+        U::from_words([end as u64]),
+        U::from_words(child),
     )
 }

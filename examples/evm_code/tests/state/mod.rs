@@ -68,10 +68,10 @@ fn slot_path(i: u8) -> Vec<u8> {
     hash(&key)
 }
 
-fn account_root(storage: &[u8]) -> Word {
+fn account_node(storage: &[u8]) -> Vec<u8> {
     let path = hash(&[0; 20]);
     let code = hash(&[]);
-    let node = [
+    [
         &[0xf8, 106, 0xa1, 0x20][..],
         &path,
         &[0xb8, 70, 0xf8, 68, 0x80, 0x80, 0xa0],
@@ -79,8 +79,11 @@ fn account_root(storage: &[u8]) -> Word {
         &[0xa0],
         &code,
     ]
-    .concat();
-    word(&hash(&node))
+    .concat()
+}
+
+fn account_root(storage: &[u8]) -> Word {
+    word(&hash(&account_node(storage)))
 }
 
 #[test]
@@ -290,4 +293,100 @@ fn check_reset() {
     assert!(!run(true, true, cleared, slot()));
     assert!(!run(false, true, pre, slot()));
     assert!(!run(true, false, pre, unopened()));
+}
+
+#[test]
+fn sparse_extension() {
+    super::generated(check_sparse_extension);
+}
+
+fn check_sparse_extension() {
+    use evm::block::{ExecutionWitness, Input};
+    let p = super::program();
+    let id = witness::id!(program::state);
+    let path = slot_path(1);
+    let digit = usize::from(path[0] >> 4);
+    assert_ne!(digit, 2);
+
+    // The parent only supplies its state root here. The storage proof ends
+    // at an extension whose branch is outside the requested path.
+    let mut fields = vec![vec![0x80]; 17];
+    for i in [6, 9] {
+        fields[i] = [vec![0xa0], hash(&[i as u8])].concat();
+    }
+    let body = [vec![0xf8, 81], fields.concat()].concat();
+    let child = hash(&body);
+    let ext = |key: &[u8]| hash(&[key, &child].concat());
+    for (prefix, retained) in [
+        (vec![0xe2, 0x12, 0xa0], child.clone()),
+        (vec![0xe4, 0x82, 0, 0x2b, 0xa0], ext(&[0xe2, 0x1b, 0xa0])),
+    ] {
+        let node = account_node(&ext(&prefix));
+        let root = hash(&node);
+        let pre = word(&root);
+        let parent = [vec![0xe4, 0x80, 0x80, 0x80, 0xa0], root].concat();
+        let leaf = [&[0xe2, 0xa0, 0x30 | (path[0] & 15)][..], &path[1..], &[7]].concat();
+        let mut fields = vec![vec![0x80]; 17];
+        fields[2] = [vec![0xa0], retained].concat();
+        fields[digit] = [vec![0xa0], hash(&leaf)].concat();
+        let post = account_root(&hash(&[vec![0xf8, 81], fields.concat()].concat()));
+        let run = |expand, value, expected: Word| {
+            let mut state = vec![node.clone(), [&prefix[..], &child].concat()];
+            if expand {
+                state.push(body.clone());
+            }
+            let (mut s, _) = Input {
+                header: vec![],
+                transactions: vec![],
+                withdrawals: vec![0xc0],
+                witness: ExecutionWitness {
+                    headers: vec![parent.clone()],
+                    state,
+                    codes: vec![],
+                },
+            }
+            .seed()
+            .unwrap();
+            hints::begin(&mut s, U::from_words([1]));
+            let time = (1u64 << 40) + 1;
+            let slot = [1, 0, 0, 0];
+            let (_, old, ..) = hints::write_slot(
+                &mut s,
+                U::from_words([0]),
+                U::from_words([0; 3]),
+                U::from_words(slot),
+                time,
+                U::from_words([value, 0, 0, 0]),
+            );
+            assert_eq!(old.words(), [0; 4]);
+            evm::trie::prepare_state(&mut s);
+            let entry = pack(&[
+                (8, &[Evm::CALL_TAG as u64]),
+                (64, &[id as u64]),
+                (256, &pre),
+                (256, &expected),
+            ]);
+            let row = |t, v| {
+                pack(&[
+                    (8, &[8]),
+                    (27, &[0]),
+                    (160, &[0; 3]),
+                    (256, &slot),
+                    (64, &[t]),
+                    (256, &[v, 0, 0, 0]),
+                ])
+            };
+            let (rows, _) = witness::wg1_at::<0>(&mut s, id, &[pre, expected].concat());
+            valid(
+                &p,
+                &super::write(&rows),
+                [vec![entry, row(time, value)], vec![row(0, 0)]],
+            )
+        };
+        for expanded in [false, true] {
+            assert!(run(expanded, 0, pre));
+            assert!(run(expanded, 7, post));
+        }
+        assert!(!run(false, 7, pre));
+    }
 }

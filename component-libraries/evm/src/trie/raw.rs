@@ -86,13 +86,9 @@ impl<'a> Link<'a> {
             Self::Digest(h) => h.as_slice(),
             Self::Inline(v) => *v,
         };
-        let mut bytes = [0; 4];
-        for (i, &x) in raw.iter().enumerate() {
-            bytes[i / 8] |= u64::from(x) << (8 * (i % 8));
-        }
         Proof::Opaque {
             len: raw.len() as u8,
-            bytes,
+            bytes: serialized(raw),
         }
     }
     fn decode(self, nodes: &'a Nodes, mut path: Path, at: usize) -> Node<'a> {
@@ -295,6 +291,22 @@ enum Value<'a> {
     Frozen(usize, Link<'a>),
 }
 
+fn serialized(raw: &[u8]) -> Word {
+    let mut bytes = [0; 4];
+    for (i, &x) in raw.iter().enumerate() {
+        bytes[i / 8] |= u64::from(x) << (8 * (i % 8));
+    }
+    bytes
+}
+
+fn extension(p: Path, end: usize, child: Hash) -> Proof {
+    Proof::Extension {
+        path: path_word(p),
+        end: end as u8,
+        child: serialized(&child),
+    }
+}
+
 fn sibling(nodes: &Nodes, link: Link<'_>, path: Path, at: usize) -> Proof {
     match link.decode(nodes, path, at) {
         Node::Empty => Proof::Empty,
@@ -302,6 +314,7 @@ fn sibling(nodes: &Nodes, link: Link<'_>, path: Path, at: usize) -> Proof {
             path: path_word(key),
             payload: value.to_vec(),
         },
+        Node::Extension(p, end, Link::Digest(hash)) => extension(p, end, hash),
         Node::Extension(p, end, next) => sibling(nodes, next, p, end),
         Node::Branch(children) => Proof::Split {
             path: path_word(path),
@@ -348,7 +361,17 @@ fn collect<'a>(
         Node::Extension(p, end, child) => {
             let lo = keys.partition_point(|k| k[..end] < p[..end]);
             let hi = keys.partition_point(|k| k[..end] <= p[..end]);
-            collect(nodes, child, p, end, &keys[lo..hi], out);
+            // The extension itself authenticates the endpoint. Keep that
+            // information even when no requested key reaches its child.
+            if let (true, Link::Digest(hash)) = (lo == hi, child) {
+                out.push(Entry {
+                    path: p,
+                    present: [true; 2],
+                    value: Value::Known(extension(p, end, hash)),
+                });
+            } else {
+                collect(nodes, child, p, end, &keys[lo..hi], out);
+            }
         }
         Node::Branch(children) => {
             let mut rest = keys;
@@ -420,4 +443,37 @@ fn assemble(
     }));
     entries.sort_unstable_by_key(|e| e.path);
     merge(nodes, entries, [0, 0])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[should_panic(expected = "missing witness node")]
+    fn query_below_extension_still_opens_the_child() {
+        let rlp = [vec![0xe2, 0x12, 0xa0], vec![7; 32]].concat();
+        let root = keccak256::hash(&rlp);
+        let nodes = Nodes::from([(root, rlp)]);
+        let mut entries = Vec::new();
+        collect(
+            &nodes,
+            Link::root(root),
+            [0; 64],
+            0,
+            &[[2; 64]],
+            &mut entries,
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "missing witness node")]
+    fn moved_sibling_without_known_kind_still_needs_its_body() {
+        let entry = Entry {
+            path: [0; 64],
+            present: [true; 2],
+            value: Value::Frozen(1, Link::Digest([7; 32])),
+        };
+        merge(&Nodes::new(), vec![entry], [1, 0]);
+    }
 }
