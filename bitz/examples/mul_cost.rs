@@ -27,14 +27,16 @@ fn fill_products(words: &mut [u64], live: usize, dense: bool) {
 
 fn main() {
     let mut args = std::env::args().skip(1).peekable();
+    let reuse = args.next_if(|x| x == "--reuse").is_some();
     let mode = args.next_if(|x| x == "--dense" || x == "--zero");
     let trials: usize = args
         .next()
-        .expect("mul_cost [--dense|--zero] TRIALS LIVE...")
+        .expect("mul_cost [--reuse] [--dense|--zero] TRIALS LIVE...")
         .parse()
         .unwrap();
     assert!(trials > 0 && args.len() > 0);
-    println!("live,padded,trial,threads,prove_ms,verify_ms,proof_bytes");
+    println!("live,padded,trial,threads,prove_ms,verify_ms,proof_bytes,scratch_bytes,release_ms");
+    let mut ws = Workspace::default();
     for arg in args {
         let live: usize = arg.parse().unwrap();
         assert!(live > 0);
@@ -44,14 +46,21 @@ fn main() {
             fill_products(&mut words, live, mode.as_deref() == Some("--dense"));
         }
         for trial in 0..trials {
-            // Match the integration's fresh workspace. Keep inputs and seeds
-            // identical across runs when comparing implementations.
-            let mut ws = Workspace::default();
+            // Trial zero includes growth when reusing a smaller workspace.
+            // The same trial always has the same seed in both modes.
             let mut seed = [0u8; 32];
             seed[..8].copy_from_slice(&(trial as u64).to_le_bytes());
             let start = Instant::now();
             let (proof, query) = mul::prove_padded(&mut ws, &seed, &words, live).unwrap();
             let prove_ms = start.elapsed().as_secs_f64() * 1e3;
+            let scratch = ws.scratch_bytes();
+            let release_ms = if reuse {
+                0.0
+            } else {
+                let start = Instant::now();
+                drop(std::mem::take(&mut ws));
+                start.elapsed().as_secs_f64() * 1e3
+            };
             let start = Instant::now();
             assert_eq!(
                 mul::verify(&seed, padded.ilog2() as usize, &proof),
@@ -60,7 +69,7 @@ fn main() {
             let verify_ms = start.elapsed().as_secs_f64() * 1e3;
             let bytes = proof.narg_string.len() + proof.hints.len();
             println!(
-                "{live},{padded},{trial},{},{prove_ms:.3},{verify_ms:.3},{bytes}",
+                "{live},{padded},{trial},{},{prove_ms:.3},{verify_ms:.3},{bytes},{scratch},{release_ms:.3}",
                 rayon::current_num_threads()
             );
         }

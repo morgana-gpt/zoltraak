@@ -60,10 +60,12 @@ matrix key, including a program with both Keccak and Mul256.
 ## Measure Mul256
 
 The example generates valid synthetic products, uses a fresh workspace for
-each trial and verifies the returned query. It times the nested BitZ proof
-separately from verification. Gathering, projection, tiling and the shared
-commitment are outside this benchmark. The first argument is the number
-of trials per live count.
+each trial and verifies the returned query. The nested BitZ proof,
+workspace release and verification are timed separately. Gathering,
+projection, tiling and the shared commitment are outside this benchmark.
+Pass `--reuse` first to keep one workspace across all trials and sizes.
+Trial zero then includes any growth. The final drop is outside the timer.
+The first positional argument is the number of trials per live count.
 
 ```sh
 RUSTFLAGS="-C target-cpu=native" RAYON_NUM_THREADS=12 \
