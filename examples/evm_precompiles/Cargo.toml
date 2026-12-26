@@ -4,7 +4,13 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[[example]]
+name = "signature_cost"
+required-features = ["proof"]
+
 [dev-dependencies]
+parallel = { package = "experimental_parallel", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
+rayon = "1"
 program = { package = "evm_precompiles-program", path = "program" }
 evm = { path = "../../component-libraries/evm" }
 rcs = { path = "../..", default-features = false, features = ["bitz"] }
