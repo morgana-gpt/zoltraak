@@ -511,12 +511,19 @@ impl<C: Config> Context<'_, '_, C> {
     /// Read n bytes following the current PC as a big-endian stack integer.
     /// The final physical word is canonically padded, missing words are zero.
     pub fn push_immediate(&mut self, n: usize) -> Wire {
+        self.immediate(n, 0)
+    }
+
+    // Only the PUSH opcode chooses one width per component. A caller
+    // reading several widths would multiply the paths for the same PC.
+    pub(crate) fn opcode_immediate(&mut self, n: usize) -> Wire {
+        self.immediate(n, if n <= 2 { 2 } else { 0 })
+    }
+
+    fn immediate(&mut self, n: usize, high_bits: usize) -> Wire {
         assert!((1..=32).contains(&n));
         let image = self.hot.code;
         let pc = bump(self.b, self.hot.pc);
-        // Split the two common widths after checking the opcode. Truncation,
-        // presence and padding still use the same one- or two-word window.
-        let high_bits = if n <= 2 { 2 } else { 0 };
         let bytes = code_bytes(self, image, pc, n, high_bits);
         let high = self.b.apply(zero_ext_low, (bytes, 256));
         self.b.apply(bytes::swap_bytes, high)

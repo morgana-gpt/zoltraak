@@ -253,7 +253,7 @@ pub fn push(mut ctx: Context) -> Handoff {
     }
     let ids: [u8; 32] = std::array::from_fn(|i| 0x60 + i as u8);
     let n = instruction(&mut ctx, &ids) - 0x5f;
-    let value = ctx.push_immediate(n.into());
+    let value = ctx.opcode_immediate(n.into());
     ctx.push(value);
     let advance = ctx.b.constant(32, &[u64::from(n) + 1]);
     let pc = checked_add(ctx.b, ctx.hot().pc(), advance);
