@@ -48,6 +48,18 @@ class ProfileTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 replay(self.components, [0, 1, 0], "tuple_slots", layout)
 
+    def test_channel_sources_and_references_are_distinct_measures(self):
+        channels = [dict(channel_bits=n, references=m) for n, m in [(4, 9), (6, 6), (7, 10)]]
+        counts = [2, 1, 0]
+        self.assertEqual(replay(self.components, counts, "channel_bits", channels=channels),
+                         [("a", 2, 8, 14), ("b", 1, 6, 6)])
+        self.assertEqual(replay(self.components, counts, "references", channels=channels),
+                         [("a", 2, 18, 20), ("b", 1, 6, 6)])
+        for bad in [None, channels[:2], channels + [{}], [{}] * 3,
+                    [dict(channel_bits=n) for n in [True, 0, -1]]]:
+            with self.assertRaises(ValueError):
+                replay(self.components, counts, "channel_bits", channels=bad)
+
     def test_rejects_invalid_counts_and_nonadditive_metric(self):
         for counts in [[1, 2], [0, 1, 0, 2], [-1, 0, 0]]:
             with self.assertRaises(ValueError):

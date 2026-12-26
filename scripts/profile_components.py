@@ -6,7 +6,9 @@ from pathlib import Path
 
 SIZES = ("witness_bits", "io_bits", "boolean_targets", "field_targets")
 TOTALS = (*SIZES, "vspark_ops")
-MEASURES = (*SIZES, "boolean_packs", "tuple_slots")
+CHANNELS = ("send_bits", "receive_bits", "channel_bits", "channel_words", "reused_bits",
+            "shared_gate_bits", "references", "variable_bits", "mixed_bits")
+MEASURES = (*SIZES, "boolean_packs", "tuple_slots", *CHANNELS)
 
 
 def static_sizes(stats):
@@ -46,12 +48,14 @@ def aggregate_counts(components, proofs):
     return totals
 
 
-def replay(components, counts, field, layout=None):
+def replay(components, counts, field, layout=None, channels=None):
     """Keep calls per symbol fixed, allowing any physical variant for each call."""
     if field not in MEASURES:
         raise ValueError("expected an additive per-call measure")
     if field == "tuple_slots" and (layout is None or len(layout) != len(components)):
         raise ValueError("tuple slots require matching component layout")
+    if field in CHANNELS and (channels is None or len(channels) != len(components)):
+        raise ValueError("regenerate stats with matching channel maps")
     calls = defaultdict(int)
     observed = defaultdict(int)
     maximum = defaultdict(int)
@@ -61,6 +65,10 @@ def replay(components, counts, field, layout=None):
             size = (c["boolean_targets"] + 63) // 64
         elif field == "tuple_slots":
             size = sum(layout[i]["slots"])
+        elif field in CHANNELS:
+            size = channels[i].get(field)
+            if type(size) is not int or size < 0:
+                raise ValueError(f"bad channel measure {field} at component {i}")
         else:
             size = c[field]
         name = c["name"]
@@ -110,9 +118,13 @@ def main():
         counts = aggregate_counts(stats["components"], (values for _, values in inputs))
         inputs = [("aggregate", counts)]
     for label, counts in inputs:
-        rows = replay(stats["components"], counts, args.by, stats.get("layout"))
+        rows = replay(stats["components"], counts, args.by, stats.get("layout"),
+                      stats.get("channels"))
         total = sum(row[2] for row in rows)
         print(label, args.by, total, "fixed_call_upper_bound", sum(row[3] for row in rows))
+        if args.by == "channel_bits":
+            witness = sum(c["witness_bits"] * n for c, n in zip(stats["components"], counts))
+            print("witness_bits", witness, "channel_share", f"{total / witness if witness else 0:.2%}")
         print("symbol calls observed fixed_call_upper_bound share")
         for name, calls, actual, upper in rows[:args.top]:
             share = actual / total if total else 0

@@ -10,6 +10,11 @@ use crate::{
 };
 use std::fmt::{self, Display, Formatter};
 
+#[cfg(feature = "prover")]
+mod channels;
+#[cfg(feature = "prover")]
+pub use channels::ChannelStats;
+
 /// Sizes count the live prefix, including internal holes. Each A/B/C triple
 /// contributes one Boolean bit or one extension-field element.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]

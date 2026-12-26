@@ -35,7 +35,7 @@ pub fn decode_witness(json: &[u8]) -> serde_json::Result<ExecutionWitness> {
 /// Read only the block number and execution gas used. The actual header
 /// checks are part of execution. Never report these values before verification.
 #[cfg(feature = "timings")]
-fn block_gas(mut header: &[u8]) -> Option<(u64, u64)> {
+pub fn block_gas(mut header: &[u8]) -> Option<(u64, u64)> {
     use alloy_rlp::{Header, PayloadView, decode_exact};
     let PayloadView::List(fields) = Header::decode_raw(&mut header).ok()? else {
         return None;
@@ -113,6 +113,7 @@ impl Key {
             vspark_bytes: usize,
             components: &'a [rcs::verifier::ComponentStats],
             layout: &'a [rcs::verifier::Component],
+            channels: Vec<rcs::verifier::ChannelStats>,
         }
         let stats = self.verifier.program_stats()?;
         Ok(Stats {
@@ -120,6 +121,7 @@ impl Key {
             vspark_bytes: witness::vspark::PROGRAM.stats().total_bytes,
             components: &stats.components,
             layout: &self.verifier.program().components,
+            channels: self.verifier.channel_stats()?,
         })
     }
 
