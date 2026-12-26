@@ -258,9 +258,9 @@ pub fn forward(b: &mut Builder) {
 pub fn branch(b: &mut Builder) {
     let [key, depth, start] = std::array::from_fn(|i| b.wtns_input(i));
     let fields = children(b, true).map(|x| child_field(b, x));
-    let body = align::payload(b, fields);
+    let encoded = align::encode_branch(b, fields);
     let at_root = is_zero(b, depth);
-    let branch = node_body(b, body, at_root);
+    let branch = node_encoded(b, encoded, at_root);
     let out = wrap(b, key, depth, start, branch);
     b.wtns_return([out.bytes, out.len]);
 }

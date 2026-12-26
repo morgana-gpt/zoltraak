@@ -18,7 +18,11 @@ fn fixed(b: &mut Builder<impl Config>, data: Wire) -> Bytes {
     Bytes(data, num(b, (data.bits() / 8) as u64))
 }
 
-fn append(b: &mut Builder<impl Config>, Bytes(a, n): Bytes, Bytes(c, m): Bytes) -> Bytes {
+pub(super) fn append(
+    b: &mut Builder<impl Config>,
+    Bytes(a, n): Bytes,
+    Bytes(c, m): Bytes,
+) -> Bytes {
     let width = a.bits() + c.bits();
     let k = (a.bits() / 8).ilog2() as usize + 1;
     let offset = b.apply(split, (n, k)).0;
@@ -40,38 +44,42 @@ pub(super) fn concat(b: &mut Builder<impl Config>, fields: &[Bytes]) -> Bytes {
 }
 
 pub(super) fn encode(b: &mut Builder<impl Config>, v: Bytes, list: bool) -> Bytes {
-    let base = if list { 0xc0 } else { 0x80 };
+    let prefix = header(b, v.1, (!list).then_some(v.0));
+    append(b, prefix, v)
+}
+
+pub(super) fn header(b: &mut Builder<impl Config>, n: Wire, string: Option<Wire>) -> Bytes {
+    let base = if string.is_none() { 0xc0 } else { 0x80 };
     let one = num(b, 1);
     let zero16 = num(b, 0);
-    let (lo, hi) = b.apply(split, (v.1, 8));
+    let (lo, hi) = b.apply(split, (n, 8));
     let small = is_zero(b, hi);
     let limit = num(b, 56);
-    let (_, short) = overflowing_sub(b, v.1, limit);
+    let (_, short) = overflowing_sub(b, n, limit);
     let two = num(b, 2);
     let long_size = select(b, small, one, two);
     let bias = num(b, 55);
     let long = checked_add(b, bias, long_size);
-    let code = select(b, short, v.1, long);
+    let code = select(b, short, n, long);
     let base = num(b, base);
     let tag = checked_add(b, base, code);
     let tag = resize(b, tag, 8);
     let swapped = b.apply(join, (hi, lo));
-    let length = select(b, small, v.1, swapped);
+    let length = select(b, small, n, swapped);
     let extra = select(b, short, zero16, length);
     let hdr = b.apply(join, (tag, extra));
     let size = select(b, short, zero16, long_size);
     let size = checked_add(b, one, size);
-    let header = if list {
-        Bytes(hdr, size)
-    } else {
-        let single = eq(b, v.1, one);
-        let high = b.apply(broadcast, (v.0, 7, 1));
+    if let Some(data) = string {
+        let single = eq(b, n, one);
+        let high = b.apply(broadcast, (data, 7, 1));
         let low = b.apply(not, high);
         let bare = b.and(single, low);
         let none = zero(b, 24);
         Bytes(select(b, bare, none, hdr), select(b, bare, zero16, size))
-    };
-    append(b, header, v)
+    } else {
+        Bytes(hdr, size)
+    }
 }
 
 // Input is an EVM integer. Strip exactly its leading zero bytes.
@@ -127,11 +135,11 @@ pub(super) fn secure_key(b: &mut Builder<impl CallConvention>, key: Wire) -> Wir
 // A root is always hashed, even when a non-root child would be embedded.
 pub(super) fn node(b: &mut Builder<impl CallConvention>, fields: &[Bytes], root: Wire) -> Ref {
     let body = concat(b, fields);
-    node_body(b, body, root)
+    let encoded = encode(b, body, true);
+    node_encoded(b, encoded, root)
 }
 
-pub(super) fn node_body(b: &mut Builder<impl CallConvention>, body: Bytes, root: Wire) -> Ref {
-    let v = encode(b, body, true);
+pub(super) fn node_encoded(b: &mut Builder<impl CallConvention>, v: Bytes, root: Wire) -> Ref {
     let digest = bounded::hash(b, v.0, v.1);
     let full = num(b, 32);
     let (_, short) = overflowing_sub(b, v.1, full);
