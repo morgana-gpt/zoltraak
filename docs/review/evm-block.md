@@ -114,9 +114,11 @@ roots in one pass. The circuit recomputes transactions, cumulative gas,
 blob gas, receipts, logs bloom, withdrawals and requests. The prover
 does not need intermediate roots or receipts.
 
-**Sparse witness limitation.** If a missing key diverges inside an extension
-node, the current paired walk may need the referenced branch body as well.
-Some minimal proofs omit it. A missing preimage stops witness generation.
+A query that diverges inside a supplied extension can leave its hashed
+branch unopened. The [paired walk](evm-state.md#extension-endpoints) preserves
+the child reference while checking the compressed path on both sides.
+A query into that branch still needs its body. Deletion may also require
+a sibling head to establish its node kind and path.
 
 ## Rust interface
 

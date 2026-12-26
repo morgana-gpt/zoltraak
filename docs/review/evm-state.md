@@ -136,6 +136,50 @@ This preserves field boundaries even for opaque siblings. The
 from wire values. Hash the root even if short. The empty root is Keccak
 of the single byte `0x80`.
 
+## Extension endpoints
+
+If all queries diverge inside a known extension, WG1 retains its path,
+endpoint and serialized child digest in `Proof::Extension`. The
+[terminal](../../component-libraries/evm/src/trie/mod.rs) checks the incoming
+prefix and `start <= depth <= end < 64` on both sides. It requires
+`old_start < end`. The pre-state root thus authenticates a nonempty
+extension to this exact digest. As with the rest of the walk, the incoming
+root is assumed to describe a canonical state trie.
+
+For each side, re-encode the path from its physical start to the same
+endpoint. When an insertion consumes the last nibble, return the digest
+directly. The terminal emits no history. A key reaching the branch needs
+the branch body, and a moved sibling of unknown kind still needs its head.
+
+## Branch costs
+
+Each child contributes at most 33 bytes. Including the final empty value
+and the list header gives at most 532 bytes, or four 136-byte Keccak
+blocks with padding. An optional extension needs at most one more.
+The [packer](../../component-libraries/evm/src/trie/align.rs) merges halves
+of `m` children at a time. Divide the left length into `q*m + r`. Shift the
+right half by `r` bytes and shift each of its `m` interleaved byte columns
+by `q` positions. Each level makes eight calls to the same checked
+0–33 byte shift. The generated branch has eight paths across the four
+rate counts and two extension choices. There is no occupancy-mask table.
+
+The table gives independent maxima per branch against `8859dbc6`. These
+include all descendant alignment, buffering and Keccak calls. Witness
+bits include the Keccak midpoint. The Boolean peak is on a short branch
+with an extension, while witness and communication peak on a long one.
+
+| Resource | Previous | Current |
+|---|---:|---:|
+| Live witness bits | 387,999 | 98,620 |
+| Boolean constraints | 270,864 | 41,775 |
+| Keccak permutations | 5 | 5 |
+| L and R tuples | 51 | 75 |
+| Fingerprint words | 3,358 | 1,494 |
+
+The complete block program has 1,035 physical paths and 703,934 static
+V-SPARK operations, up from 950 and 639,818. These bounds apply to an
+individual merge. Total block cost depends on how many nodes are opened.
+
 ## Why a missing read needs a terminal
 
 A touched key must hash to a path under its caller's prefix. In the example

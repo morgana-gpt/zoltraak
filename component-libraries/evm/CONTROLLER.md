@@ -323,8 +323,12 @@ all publications and accesses, including those in reverted frames.
   The hash is in EVM stack order. The coordinator also retains code produced by
   CREATE, CREATE2 and authorization processing within the block. Call
   `ctx.load_advised_code(expected)` with the authenticated account hash.
-  Each chunk feeds the scanner, ROM and [sponge](src/keccak.rs) on the same
-  wires. The caller owns authentication of the expected hash.
+  The [resolver](src/code.rs) can reuse a sealed image by reading its
+  timestamped header, checking its digest and returning its recorded length.
+  On a miss, each chunk feeds the scanner, ROM and [sponge](src/keccak.rs)
+  on the same wires. The caller owns authentication of the expected hash.
+  **Workload-dependent, review separately.** Budget a full load and a
+  resolver call for every lookup when estimating worst-case costs.
 - For an already paid range, `ctx.load_memory_code(range)` publishes the
   exact bytes. Both entry points return `SealedImage { id, byte_len, digest }`
   with the digest in EVM stack order. `CodeLoader` also accepts explicit
