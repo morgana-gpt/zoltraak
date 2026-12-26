@@ -18,7 +18,14 @@ pub(super) struct Cubic {
     scale: F128,
 }
 impl Cubic {
-    pub fn new(widths: [usize; 3], rows: Vec<Row>, weights: [Vec<F128>; 3]) -> Self {
+    pub fn new(widths: [usize; 3], mut rows: Vec<Row>, weights: [Vec<F128>; 3]) -> Self {
+        // The pool claims large contiguous batches first and smaller ones
+        // near the end. Give it short rows first so that a cluster of long
+        // rows can be shared by more workers, especially during binding.
+        // The original row index still determines every weight.
+        if widths[0] >= 10 && parallel::num_threads() > 1 {
+            rows.sort_by_key(|row| row.values.len());
+        }
         Self {
             widths,
             axis: 0,
@@ -91,6 +98,11 @@ impl Cubic {
         self.scale *= self.weights[self.axis][0];
         self.axis += 1;
         let b = self.widths[self.axis];
+        // Restore component order before draining the instance rows. This
+        // keeps releases of the large buffers together by allocation group.
+        if self.axis == 1 && self.widths[0] >= 10 && parallel::num_threads() > 1 {
+            self.rows.sort_by_key(|row| row.index & ((1 << b) - 1));
+        }
         let mut groups = BTreeMap::<usize, Vec<Abc>>::new();
         for row in self.rows.drain(..) {
             let j = row.index & ((1 << b) - 1);
@@ -115,17 +127,32 @@ impl Cubic {
 fn weighted_round_part(values: &[Abc], weights: &[F128]) -> [F128; 3] {
     use primitives::field::F128Unreduced;
     let mut h = [F128Unreduced::ZERO; 3];
-    for j in 0..values.len().min(weights.len()).div_ceil(2) {
-        let [a, b, c] = values[2 * j];
-        let [x, y, z] = values.get(2 * j + 1).copied().unwrap_or(EMPTY);
-        let w = weights[2 * j];
-        let dw = w + weights.get(2 * j + 1).copied().unwrap_or(F128::ZERO);
+    let mut add = |[a, b, c]: Abc, [x, y, z]: Abc, w: F128, v: F128| {
+        let dw = w + v;
         let p0 = a * b + c;
         let p2 = (a + x) * (b + y);
         let p1 = (x * y + z) + p0 + p2;
         h[0] ^= w.mul_unreduced(p0);
         h[1] ^= w.mul_unreduced(p2) ^ dw.mul_unreduced(p1);
         h[2] ^= dw.mul_unreduced(p2);
+    };
+    // Keep the zero-extension checks out of the complete pairs.
+    for (&[a, b], &[w, v]) in values
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .zip(weights.as_chunks::<2>().0)
+    {
+        add(a, b, w, v);
+    }
+    let n = values.len().min(weights.len());
+    if n % 2 != 0 {
+        add(
+            values[n - 1],
+            values.get(n).copied().unwrap_or(EMPTY),
+            weights[n - 1],
+            weights.get(n).copied().unwrap_or(F128::ZERO),
+        );
     }
     h.map(F128Unreduced::reduce)
 }
@@ -133,6 +160,34 @@ fn weighted_round_part(values: &[Abc], weights: &[F128]) -> [F128; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ragged_instance_rows_keep_their_component_and_group() {
+        let widths = [12, 3, 2];
+        let weights = widths.map(|bits| vec![F128::ONE; 1 << bits]);
+        let rows = [(1, 2049), (17, 2049), (3, 1), (14, 17), (22, 17)].map(|(index, n)| Row {
+            index,
+            values: vec![[F128::new(index as u64, 1); 3]; n],
+        });
+        let mut cubic = Cubic::new(widths, Vec::from(rows), weights);
+        // Binding at zero preserves each row's first entry.
+        for _ in 0..widths[0] {
+            cubic.bind(F128::ZERO);
+        }
+        cubic.next();
+        assert_eq!(cubic.rows.len(), 3);
+        for row in &cubic.rows {
+            for (component, &value) in row.values.iter().enumerate() {
+                let index = (row.index << widths[1]) | component;
+                let expected = if [1, 17, 3, 14, 22].contains(&index) {
+                    [F128::new(index as u64, 1); 3]
+                } else {
+                    EMPTY
+                };
+                assert_eq!(value, expected);
+            }
+        }
+    }
 
     #[test]
     fn transmitted_coefficients_match_direct_interpolation() {

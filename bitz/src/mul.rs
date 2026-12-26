@@ -52,7 +52,7 @@ fn reconstruct(r: &[F], k: usize, rho: F, claims: [F; 3], sums: &[u128]) -> bool
 fn with_prime<T: Send>(q: u128, f: impl FnOnce() -> T + Send) -> T {
     static POOL: std::sync::LazyLock<rayon::ThreadPool> = std::sync::LazyLock::new(|| {
         rayon::ThreadPoolBuilder::new()
-            .num_threads(rayon::current_num_threads().min(4))
+            .num_threads(rayon::current_num_threads().min(12))
             .build()
             .unwrap()
     });
@@ -163,24 +163,33 @@ pub fn prove_padded(
         let tau: Vec<F> = (0..b).map(|_| ps.squeeze()).collect();
         let radix = F::from(1u128 << 64);
         let radix2 = radix * radix;
-        // Keep prime-field work inside the pool protected by with_prime.
-        let instances = || (0..live).into_par_iter().with_min_len(4096);
+        // A 256-instance job writes 4 KiB per table and leaves enough work
+        // to spread even a 12k-instance batch across the prime pool.
+        let instances = || (0..live).into_par_iter().with_min_len(256);
         let mle = |start: usize, end: usize| {
             let values: Vec<_> = instances()
                 .map(|i| {
-                    (start..end).step_by(2).rev().fold(F::ZERO, |acc, l| {
+                    let pair = |l: usize| {
                         let x = words[l * n + i] as u128 | ((words[(l + 1) * n + i] as u128) << 64);
-                        acc * radix2 + F::from(x)
-                    })
+                        F::from(x)
+                    };
+                    // Start with the high pair to avoid multiplying zero.
+                    (start..end - 2)
+                        .step_by(2)
+                        .rev()
+                        .fold(pair(end - 2), |acc, l| acc * radix2 + pair(l))
                 })
                 .chain(rayon::iter::repeat_n(F::ZERO, n - live))
                 .collect();
             DenseMultilinearExtension::from_evaluations(b, values).ok()
         };
+        // The product has twice as many limbs as either operand. Build
+        // all three tables inside the pool protected by with_prime.
+        let (cz, (az, bz)) = rayon::join(|| mle(8, 16), || rayon::join(|| mle(0, 4), || mle(4, 8)));
         let products = R1csProductMles {
-            az: mle(0, 4)?,
-            bz: mle(4, 8)?,
-            cz: mle(8, 16)?,
+            az: az?,
+            bz: bz?,
+            cz: cz?,
         };
         // Upstream assumes a satisfying witness and asserts the terminal identity.
         if instances().any(|i| products.az[i] * products.bz[i] != products.cz[i]) {

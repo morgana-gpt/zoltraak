@@ -77,14 +77,75 @@ pub fn pack_wg2(
     components: &[zoltraak_witness_runtime::allocation::ComponentRange],
     witness: &[u64],
 ) -> Result<(Header, Vec<u64>)> {
-    let frames = wg2_frames(components, witness)?;
+    let frames = wg2_rows(components, witness)?;
     pack(program, &frames, 0, None)
 }
 
+// The packer only needs read access to each frame. WG2 already stores
+// its rows at a fixed stride, so avoid allocating and walking one slice
+// descriptor per invocation. Recursive callers can still edit a row list.
+trait Rows: Sync {
+    fn count(&self) -> usize;
+    fn row(&self, index: usize) -> &[u64];
+    fn uniform(&self, width: usize) -> bool;
+}
+
+impl<T: std::ops::Deref<Target = [u64]> + Sync> Rows for Vec<T> {
+    fn count(&self) -> usize {
+        self.len()
+    }
+
+    fn row(&self, index: usize) -> &[u64] {
+        &self[index]
+    }
+
+    fn uniform(&self, width: usize) -> bool {
+        self.iter().all(|row| row.len() == width)
+    }
+}
+
+struct StridedRows<'a> {
+    words: &'a [u64],
+    count: usize,
+    stride: usize,
+}
+
+impl<'a> StridedRows<'a> {
+    fn frame(&self, index: usize) -> &'a [u64] {
+        let start = index * self.stride;
+        &self.words[start..start + self.stride]
+    }
+}
+
+impl Rows for StridedRows<'_> {
+    fn count(&self) -> usize {
+        self.count
+    }
+
+    fn row(&self, index: usize) -> &[u64] {
+        self.frame(index)
+    }
+
+    fn uniform(&self, width: usize) -> bool {
+        self.stride == width
+    }
+}
+
+#[cfg(feature = "recursion")]
 pub(crate) fn wg2_frames<'a>(
     components: &[zoltraak_witness_runtime::allocation::ComponentRange],
     witness: &'a [u64],
 ) -> Result<Vec<Vec<&'a [u64]>>> {
+    Ok(wg2_rows(components, witness)?
+        .into_iter()
+        .map(|rows| (0..rows.count).map(|i| rows.frame(i)).collect())
+        .collect())
+}
+
+fn wg2_rows<'a>(
+    components: &[zoltraak_witness_runtime::allocation::ComponentRange],
+    witness: &'a [u64],
+) -> Result<Vec<StridedRows<'a>>> {
     let mut frames = Vec::with_capacity(components.len());
     let mut next = 0;
     for c in components {
@@ -98,14 +159,11 @@ pub(crate) fn wg2_frames<'a>(
             c.count <= u32::MAX as usize && c.base.witness == next && end <= witness.len(),
             "WG2 component range",
         )?;
-        frames.push(
-            (0..c.count)
-                .map(|i| {
-                    let start = next + i * stride;
-                    &witness[start..start + stride]
-                })
-                .collect(),
-        );
+        frames.push(StridedRows {
+            words: &witness[next..end],
+            count: c.count,
+            stride,
+        });
         next = end;
     }
     shape::ensure(next == witness.len(), "WG2 witness length")?;
@@ -114,7 +172,7 @@ pub(crate) fn wg2_frames<'a>(
 
 fn pack(
     program: &Program,
-    frames: &[Vec<impl std::ops::Deref<Target = [u64]> + Sync>],
+    frames: &[impl Rows],
     tile_price: usize,
     keccak_input: Option<KeccakInputBlocks>,
 ) -> Result<(Header, Vec<u64>)> {
@@ -131,11 +189,13 @@ fn pack(
             .iter()
             .zip(frames)
             .try_fold(0usize, |total, (c, rows)| {
-                let words = rows
-                    .first()
-                    .map_or(0, |row| row.len())
-                    .checked_add(25 * usize::from(c.keccak))?;
-                let mut used = words.checked_mul(rows.len())?;
+                let width = if rows.count() == 0 {
+                    0
+                } else {
+                    rows.row(0).len()
+                };
+                let words = width.checked_add(25 * usize::from(c.keccak))?;
+                let mut used = words.checked_mul(rows.count())?;
                 if let (true, Some(s)) = (c.keccak, &keccak_input) {
                     let kept: usize = s.lanes.iter().map(|(lo, hi)| hi - lo).sum();
                     used -= (25 - kept) * s.instances;
@@ -152,12 +212,14 @@ fn pack(
     let mut ymax = 0;
     let mut checkpoints = Vec::new();
     for (id, (c, rows)) in program.components.iter().zip(frames).enumerate() {
-        let Some(first) = rows.first() else { continue };
-        let n = rows.len();
-        let words = first.len();
+        let n = rows.count();
+        if n == 0 {
+            continue;
+        }
+        let words = rows.row(0).len();
         shape::ensure(
             n <= u32::MAX as usize
-                && rows.iter().all(|r| r.len() == words)
+                && rows.uniform(words)
                 && (!c.mul256 || words == 16)
                 && (!c.keccak || words == 50),
             "tiled frame shape",
@@ -169,10 +231,8 @@ fn pack(
             shape::ensure(checkpoints.is_empty(), "multiple Keccak components")?;
             const BLOCK: usize = donor::witness::BLOCK;
             checkpoints = parallel::map_collect(n.div_ceil(BLOCK), |g| {
-                let inputs = rows[g * BLOCK..]
-                    .iter()
-                    .take(BLOCK)
-                    .map(|r| r[25..50].try_into().unwrap())
+                let inputs = (g * BLOCK..((g + 1) * BLOCK).min(n))
+                    .map(|i| rows.row(i)[25..50].try_into().unwrap())
                     .collect::<Vec<[u64; 25]>>();
                 donor::witness::block_lanes(crate::programs::keccak::HALF_ROUNDS, &inputs)
                     .split_off(25 * BLOCK)
@@ -243,30 +303,44 @@ fn pack(
         let (dst, tail) = rest.split_at_mut(1 << word_log(t));
         rest = tail;
         let n = 1usize << t.instance_bits;
-        // Every chunk owns complete columns. Even the largest tile can be
-        // transposed by several workers directly into the commitment buffer.
-        let chunk = if workers == 1 { dst.len() } else { n.max(8192) };
+        // Both the chunk length and the column height are powers of two.
+        // A word job owns whole columns or a slice of a single tall column.
+        // The bit transpose still needs a complete column.
+        let chunk = if workers == 1 {
+            dst.len()
+        } else if program.whole_word(t) {
+            8192
+        } else {
+            n.max(8192)
+        };
         for (j, part) in dst.chunks_mut(chunk).enumerate() {
-            jobs.push((t, j * chunk / n, part));
+            jobs.push((t, j * chunk, part));
         }
     }
+    // Tiles are largest first, but pool claims are widest at the start.
+    // Dispatch small tiles first so the long copies reach more workers.
+    // This only changes scheduling, never the offsets in the commitment.
+    if workers > 1 {
+        jobs.reverse();
+    }
     parallel::chunks_mut(&mut jobs, 1, |_, job| {
-        let (t, first, dst) = &mut job[0];
+        let (t, start, dst) = &mut job[0];
         let rows = &frames[t.component as usize];
         let n = 1usize << t.instance_bits;
-        let y = offset(rows.len() as u64, t.instance_bits as usize) as usize;
+        let first = *start / n;
+        let y = (*start % n) + offset(rows.count() as u64, t.instance_bits as usize) as usize;
         let x = t.local.offset as usize;
         let component = &program.components[t.component as usize];
         if program.whole_word(t) {
-            let x = x / 64 + *first;
-            let live = rows[0].len().saturating_sub(x);
-            for (j, col) in dst.chunks_exact_mut(n).take(live).enumerate() {
-                for (d, row) in col.iter_mut().zip(&rows[y..y + n]) {
-                    *d = row[x + j];
+            let x = x / 64 + first;
+            let live = rows.row(0).len().saturating_sub(x);
+            for (j, col) in dst.chunks_mut(n).take(live).enumerate() {
+                for (i, d) in col.iter_mut().enumerate() {
+                    *d = rows.row(y + i)[x + j];
                 }
             }
         } else if component.keccak && x & !((1 << 11) - 1) == keccak::MIDDLE {
-            let lane = (x - keccak::MIDDLE) / 64 + *first;
+            let lane = (x - keccak::MIDDLE) / 64 + first;
             pack_bits(dst, n, |i, j| {
                 let i = y + i;
                 let block = donor::witness::BLOCK;
@@ -281,9 +355,9 @@ fn pack(
                 }
             } else {
                 x / 64
-            } + *first;
-            let live = (dst.len() / n).min(rows[0].len().saturating_sub(lane));
-            pack_bits(&mut dst[..live * n], n, |i, j| rows[y + i][lane + j]);
+            } + first;
+            let live = (dst.len() / n).min(rows.row(0).len().saturating_sub(lane));
+            pack_bits(&mut dst[..live * n], n, |i, j| rows.row(y + i)[lane + j]);
         }
     });
     Ok((
@@ -407,6 +481,66 @@ mod tests {
             }
         }
         assert_eq!(seen, counts.map(|n| n * width * 64));
+    }
+
+    #[test]
+    fn strided_word_jobs_cover_tall_columns_and_empty_rows() {
+        use zoltraak_witness_runtime::allocation::{ComponentRange, Layout};
+
+        let program = Program {
+            profile: Profile::default(),
+            input_bits: 10,
+            output_bits: 0,
+            tuple_words: 2,
+            components: vec![
+                Component {
+                    keccak: false,
+                    mul256: false,
+                    slots: [0, 0],
+                };
+                4
+            ],
+            tensor: vec![],
+        };
+        let mut base = Layout::ZERO;
+        let mut ranges = [(3, 2), (7, 0), (0, 5), (49_155, 7)].map(|(count, witness)| {
+            let stride = Layout {
+                witness,
+                ..Layout::ZERO
+            };
+            let range = ComponentRange {
+                count,
+                base,
+                stride,
+            };
+            base.witness += count * witness;
+            range
+        });
+        let witness: Vec<u64> = (1..=base.witness as u64).collect();
+        let (header, packed) = pack_wg2(&program, &ranges, &witness).unwrap();
+        assert_eq!(packed.len(), witness.len());
+        let mut seen = 0;
+        for t in header.tiles {
+            let c = &ranges[t.component as usize];
+            let first = offset(c.count as u64, t.instance_bits as usize) as usize;
+            let height = 1 << t.instance_bits;
+            let width = 1 << (t.local.free_bits - 6);
+            assert_eq!(t.source_offset as usize / 64, seen);
+            for j in 0..width {
+                let lane = t.local.offset as usize / 64 + j;
+                for row in first..first + height {
+                    assert_eq!(
+                        packed[seen],
+                        witness[c.base.witness + row * c.stride.witness + lane]
+                    );
+                    seen += 1;
+                }
+            }
+        }
+        assert_eq!(seen, witness.len());
+        assert!(pack_wg2(&program, &ranges, &witness[1..]).is_err());
+        ranges[3].base.witness -= 1;
+        assert!(pack_wg2(&program, &ranges, &witness).is_err());
     }
 
     #[test]

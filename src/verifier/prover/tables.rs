@@ -485,6 +485,7 @@ pub(super) fn scatter<'a>(
 /// multiplier per row. Each packed column is already in the donor's row order.
 pub(super) struct InstanceProjection {
     low: BitFold,
+    short: BitFold,
     high: Vec<F128>,
 }
 impl InstanceProjection {
@@ -494,6 +495,9 @@ impl InstanceProjection {
         eq.resize(256, F128::ZERO);
         Self {
             low: BitFold::new(&eq),
+            // Short tiles still carry every low-coordinate weight, including
+            // the factors for the implicit zero extension up to 256 rows.
+            short: BitFold::new(&eq[..64]),
             high: eq_table(high),
         }
     }
@@ -514,36 +518,53 @@ impl InstanceProjection {
         const BLOCKS: usize = 32;
         let blocks = n.div_ceil(256);
         let jobs = blocks.div_ceil(BLOCKS);
-        let mut out = vec![F128::ZERO; jobs * 64 * width];
-        parallel::chunks_mut(&mut out, 64, |job, dst| {
+        // Each worker writes one complete 64-bit projection. Flatten the
+        // arrays in place so the dispatcher never zeroes the output first.
+        let mut out = parallel::map_collect(jobs * width, |job| {
             let word = job % width;
             let start = job / width * BLOCKS;
             let mut sums = [Prod8::ZERO; BLOCK / 8];
             for i in start..(start + BLOCKS).min(blocks) {
-                let mut rows = [[0u8; 32]; 64];
                 let count = (n - i * 256).min(256);
-                for j in 0..count.div_ceil(64) {
-                    let mut plane = [0u64; 64];
-                    let first = i * 256 + j * 64;
-                    for (k, v) in plane.iter_mut().take(n - first).enumerate() {
-                        *v = read(first + k, word);
+                // Gather eight frames per byte column. The bit transpose puts
+                // bit b of those eight words in col[b], ready for BitFold.
+                let mut columns = [[0u8; 64]; 32];
+                let mut nonzero = 0u64;
+                for (j, col) in columns.iter_mut().take(count.div_ceil(8)).enumerate() {
+                    let first = i * 256 + 8 * j;
+                    let mut values = [0u8; 64];
+                    for (k, bytes) in values
+                        .as_chunks_mut::<8>()
+                        .0
+                        .iter_mut()
+                        .take(n - first)
+                        .enumerate()
+                    {
+                        let v = read(first + k, word);
+                        nonzero |= v;
+                        *bytes = v.to_le_bytes();
                     }
-                    donor::__generic::transpose64(&mut plane);
-                    for (row, value) in rows.iter_mut().zip(plane) {
-                        row[j * 8..j * 8 + 8].copy_from_slice(&value.to_le_bytes());
-                    }
+                    primitives::bits::bit_transpose_64bytes(&values, col);
+                }
+                if nonzero == 0 {
+                    continue;
                 }
                 let mut partial = [F128::ZERO; BLOCK];
-                self.low.fold_block(&rows, &mut partial);
+                if count <= 64 {
+                    self.short
+                        .fold_columns::<8>(columns.first_chunk().unwrap(), &mut partial);
+                } else {
+                    self.low.fold_columns(&columns, &mut partial);
+                }
                 let weight = F128x8::splat(self.high[i]);
                 for (sum, lanes) in sums.iter_mut().zip(partial.as_chunks::<8>().0) {
                     *sum ^= weight.mul_unreduced(F128x8::from_array(lanes));
                 }
             }
-            for (dst, sum) in dst.chunks_exact_mut(8).zip(sums) {
-                dst.copy_from_slice(&sum.reduce_lanes().to_array());
-            }
-        });
+            sums.map(|sum| sum.reduce_lanes().to_array())
+        })
+        .into_flattened()
+        .into_flattened();
         let (first, rest) = out.split_at_mut(64 * width);
         for group in rest.chunks_exact(first.len()) {
             for (dst, &v) in first.iter_mut().zip(group) {
@@ -706,6 +727,31 @@ mod tests {
                 }
                 assert_eq!(v, expected);
             }
+        }
+    }
+
+    #[test]
+    fn packed_words_match_individual_bit_projections() {
+        let point: Vec<_> = (0..14).map(|i| F128::new(7 * i + 11, 9 * i + 37)).collect();
+        let map = InstanceProjection::new(&point);
+        let eq = eq_table(&point);
+        for n in [0usize, 7, 8, 9, 63, 64, 65, 255, 256, 257, 320, 321, 8193] {
+            let read = |i: usize, word: usize| match word {
+                0 => (i as u64 + 1).wrapping_mul(0x5eabf140965abe39),
+                1 if i / 256 == 0 => 0,
+                1 => 1 << (i % 64),
+                _ => 0,
+            };
+            let got = map.frames(n, 3, read);
+            let mut expected = vec![F128::ZERO; if n == 0 { 0 } else { 3 * 64 }];
+            for (i, &weight) in eq.iter().take(n).enumerate() {
+                for (j, value) in expected.iter_mut().enumerate() {
+                    if read(i, j / 64) >> (j % 64) & 1 != 0 {
+                        *value += weight;
+                    }
+                }
+            }
+            assert_eq!(got, expected, "n={n}");
         }
     }
 
