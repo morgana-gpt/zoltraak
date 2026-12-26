@@ -19,6 +19,10 @@ fn shape(b: usize) -> (usize, usize) {
     (k, b + 10 - k)
 }
 
+#[cfg_attr(
+    feature = "profile-verifier",
+    tracing::instrument(name = "BitZ weights", skip_all)
+)]
 fn weights(r: &[F], k: usize) -> Vec<u128> {
     let mut out = Vec::with_capacity(1 << k);
     for mut x in poly::eq_table(&r[..k - 6]) {
@@ -30,6 +34,10 @@ fn weights(r: &[F], k: usize) -> Vec<u128> {
     out
 }
 
+#[cfg_attr(
+    feature = "profile-verifier",
+    tracing::instrument(name = "BitZ reconstruction", skip_all)
+)]
 fn reconstruct(r: &[F], k: usize, rho: F, claims: [F; 3], sums: &[u128]) -> bool {
     let eq = poly::eq_table(&r[k - 6..]);
     let radix = F::from(1u128 << 64);

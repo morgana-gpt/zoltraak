@@ -27,5 +27,6 @@ alloy-trie = { version = "0.9.9", features = ["ethereum"], default-features = fa
 k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
 
 [features]
+profile-verifier = ["rcs/profile-verifier", "dep:tracing"]
 proof = ["rcs/prover", "rcs/rs64-gfni", "dep:tracing"]
 timings = ["proof", "dep:alloy-rlp", "dep:tracing-subscriber"]

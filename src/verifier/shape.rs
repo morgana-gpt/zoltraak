@@ -280,6 +280,10 @@ pub(super) struct Shape<'a> {
 }
 pub(crate) const HEADER_DOMAIN: &[u8] = b"Morglir/tiled-RCS/0.3/keccak-12-12/bit-tiling/header\0";
 impl Header {
+    #[cfg_attr(
+        feature = "profile-verifier",
+        tracing::instrument(name = "Hash tiled header", skip_all)
+    )]
     pub(crate) fn digest(&self, st: &Statement) -> Digest {
         let mut bytes = st.transcript_bytes();
         bytes.extend(HEADER_DOMAIN);

@@ -51,6 +51,10 @@ fn read(t: &mut ProofTranscript, n: usize) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+#[cfg_attr(
+    feature = "profile-verifier",
+    tracing::instrument(name = "Verify BitZ", skip_all)
+)]
 pub(super) fn verify(
     t: &mut ProofTranscript,
     s: &Shape,
@@ -68,6 +72,8 @@ pub(super) fn verify(
         hints: read(t, h)?,
     };
     let q = mul::verify(&seed, b, &proof).ok_or(crate::Error::Statement("BitZ multiplication"))?;
+    #[cfg(feature = "profile-verifier")]
+    let _row = tracing::info_span!("Verify BitZ row opening").entered();
     let mut terminal = sumcheck::verify(
         t,
         E::new(q.value.c0, q.value.c1),

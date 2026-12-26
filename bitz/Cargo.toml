@@ -7,6 +7,9 @@ license = "MIT"
 
 [workspace]
 
+[features]
+profile-verifier = []
+
 [profile.release]
 lto = true
 codegen-units = 1

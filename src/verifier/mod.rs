@@ -208,6 +208,8 @@ impl Verifier {
             value,
             endpoints,
         } = quadratic::reduce(&mut t, &s, prefix, &mut projections)?;
+        #[cfg(feature = "profile-verifier")]
+        let affine = tracing::info_span!("Verify affine contraction").entered();
         let linear = sumcheck::verify(&mut t, value, 1 + s.x() + s.z(), 2)?;
         let mut u = linear.point;
         let z = u.split_off(1 + s.x());
@@ -231,6 +233,8 @@ impl Verifier {
             z,
             value: m,
         };
+        #[cfg(feature = "profile-verifier")]
+        drop(affine);
         close(
             &mut t,
             &s,

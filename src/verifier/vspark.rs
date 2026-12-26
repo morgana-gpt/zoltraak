@@ -181,6 +181,8 @@ impl ProgramMatrix for VsparkMatrix {
         inputs.extend(scales);
         inputs.extend((0..p.components.len()).map(|i| eq_index(&q.z0, i) * eq_index(&q.z, i)));
         inputs.extend_from_slice(&o.gamma);
+        #[cfg(feature = "profile-verifier")]
+        let _opening = tracing::info_span!("Evaluate V-SPARK opening").entered();
         self.fresh.evaluate(&inputs)
     }
 }

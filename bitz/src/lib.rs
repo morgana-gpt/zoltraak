@@ -51,6 +51,10 @@ pub fn generator() -> E {
     })
 }
 
+#[cfg_attr(
+    feature = "profile-verifier",
+    tracing::instrument(name = "BitZ images", skip_all)
+)]
 fn images(values: &[u128]) -> Vec<E> {
     static COMB: OnceLock<Vec<[E; 256]>> = OnceLock::new();
     let table = COMB.get_or_init(|| {
@@ -94,6 +98,10 @@ pub struct Query {
     pub value: E,
 }
 
+#[cfg_attr(
+    feature = "profile-verifier",
+    tracing::instrument(name = "BitZ terminal", skip_all)
+)]
 fn terminal(mut point: Vec<E>, leaf: E, images: &[E]) -> Query {
     let row_point = point.split_off(point.len() - images.len().ilog2() as usize);
     let mut row = eq_table_serial(&row_point);

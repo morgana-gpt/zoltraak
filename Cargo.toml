@@ -14,7 +14,7 @@ bitz = ["dep:zoltraak-bitz"]
 # Runtime detection keeps the portable kernel available on every machine.
 rs64-gfni = ["prover"]
 prover = ["dep:primitives", "dep:pcs", "dep:parallel", "dep:donor", "dep:tracing"]
-profile-verifier = ["dep:tracing"]
+profile-verifier = ["dep:tracing", "zoltraak-bitz?/profile-verifier"]
 recursion = []
 xmss-root = []
 
