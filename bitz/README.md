@@ -45,3 +45,19 @@ cargo test --locked --release --manifest-path examples/evm_words/Cargo.toml --fe
 
 The last suite uses generated WG1 and WG2 calls, V-SPARK and the explicit
 matrix key, including a program with both Keccak and Mul256.
+
+## Measure Mul256
+
+The example generates valid synthetic products, uses a fresh workspace for
+each trial and verifies the returned query. It times the nested BitZ proof
+separately from verification. Gathering, projection, tiling and the shared
+commitment are outside this benchmark. The first argument is the number
+of trials per live count.
+
+```sh
+RUSTFLAGS="-C target-cpu=native" RAYON_NUM_THREADS=12 \
+  cargo run --locked --release --manifest-path bitz/Cargo.toml \
+  --example mul_cost -- 4 3249 415112 1019601
+```
+
+For a complete block use the [block timing guide](../docs/benchmarks/bitz-blocks.md).
