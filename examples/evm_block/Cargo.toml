@@ -30,3 +30,7 @@ k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
 profile-verifier = ["rcs/profile-verifier", "dep:tracing"]
 proof = ["rcs/prover", "rcs/rs64-gfni", "dep:tracing"]
 timings = ["proof", "dep:alloy-rlp", "dep:tracing-subscriber"]
+
+[[example]]
+name = "prove_cost"
+required-features = ["timings"]

@@ -1,0 +1,116 @@
+//! Replay verified blocks with one resident key. Trial zero warms up each
+//! case. The pipeline includes fresh witness generation through verification.
+//! File reads, input decoding and proof serialization are outside the timer.
+//! Use a saved proof or "-" to compare later trials with the warm-up.
+//! Timers in the output are inclusive milliseconds and can overlap.
+use evm_block::{BlockProof, Input, Key, block_gas, decode_witness};
+use std::{env, error::Error, fs, num::NonZeroUsize, time::Instant};
+
+#[path = "support/phases.rs"]
+mod phases;
+
+const NAMES: [&str; 15] = [
+    "Block witness",
+    "Block packing",
+    "Block prover",
+    "Block verification",
+    "Tiled commitment",
+    "Mul256 reduction",
+    "Prove GKR",
+    "Tiled paired Keccak rounds 11 through 1",
+    "Tiled common quadratic layer",
+    "Common component RS64 projection",
+    "Tiled product preparation",
+    "Common RS64 component normalization",
+    "Tiled universal contraction",
+    "Initial tiling",
+    "Tiled PCS opening",
+];
+
+struct Case {
+    parent: [u8; 32],
+    child: [u8; 32],
+    block: Vec<u8>,
+    witness: Vec<u8>,
+    expected: Option<Vec<u8>>,
+}
+
+fn main() -> Result<(), Box<dyn Error>> {
+    let usage = concat!(
+        "expected TRIALS fresh|reuse followed by one or more groups of ",
+        "PARENT CHILD BLOCK.rlp WITNESS.json PROOF.json|-"
+    );
+    let mut args = env::args().skip(1);
+    let trials: NonZeroUsize = args.next().ok_or(usage)?.parse()?;
+    let mut workspace = match args.next().as_deref() {
+        Some("fresh") => None,
+        Some("reuse") => Some(rcs::ProverWorkspace::default()),
+        _ => return Err(usage.into()),
+    };
+    let mut cases = Vec::new();
+    while let Some(parent) = args.next() {
+        let child = args.next().ok_or(usage)?;
+        let block = args.next().ok_or(usage)?;
+        let witness = args.next().ok_or(usage)?;
+        let proof = args.next().ok_or(usage)?;
+        cases.push(Case {
+            parent: const_hex::decode_to_array::<_, 32>(parent)?,
+            child: const_hex::decode_to_array::<_, 32>(child)?,
+            block: fs::read(block)?,
+            witness: fs::read(witness)?,
+            expected: if proof == "-" {
+                None
+            } else {
+                let proof: BlockProof = serde_json::from_slice(&fs::read(proof)?)?;
+                Some(serde_json::to_vec(&proof)?)
+            },
+        });
+    }
+    if cases.is_empty() {
+        return Err(usage.into());
+    }
+    let workers = std::thread::available_parallelism()?.get();
+    let start = Instant::now();
+    let key = Key::build()?;
+    eprintln!(
+        "witness_workers={workers} key_build_ms={:.6}",
+        start.elapsed().as_secs_f64() * 1000.0
+    );
+    let timers = phases::install()?;
+    println!(
+        "case,trial,block_number,gas_used,proof_bytes,scratch_bytes,pipeline_ms,{}",
+        NAMES.join(",")
+    );
+    for trial in 0..=trials.get() {
+        for (case, data) in cases.iter_mut().enumerate() {
+            let input = Input::from_rlp(&data.block, decode_witness(&data.witness)?)?;
+            let (block, gas) = block_gas(&input.header).ok_or("invalid block header")?;
+            let start = Instant::now();
+            let proof = key.prove_with_workspace(
+                data.parent,
+                data.child,
+                input,
+                workers,
+                workspace.as_mut(),
+            )?;
+            let elapsed = start.elapsed().as_secs_f64() * 1000.0;
+            let times = timers.take_ms();
+            let encoded = serde_json::to_vec(&proof)?;
+            if let Some(expected) = &data.expected {
+                if expected != &encoded {
+                    return Err(format!("case {case}, trial {trial} differs from reference").into());
+                }
+            } else {
+                data.expected = Some(encoded);
+            }
+            let bytes = proof.proof.len();
+            let scratch = workspace.as_ref().map_or(0, |w| w.scratch_bytes());
+            print!("{case},{trial},{block},{gas},{bytes},{scratch},{elapsed:.6}");
+            for ms in times {
+                print!(",{ms:.6}");
+            }
+            println!();
+        }
+    }
+    Ok(())
+}

@@ -8,8 +8,29 @@ use evm_block::{BlockProof, Key};
 use std::{env, error::Error, fs, num::NonZeroUsize, time::Instant};
 
 #[cfg(feature = "profile-verifier")]
-#[path = "verify_cost/phases.rs"]
+#[path = "support/phases.rs"]
 mod phases;
+
+#[cfg(feature = "profile-verifier")]
+const NAMES: [&str; 17] = [
+    "Verify tiled header",
+    "Hash tiled header",
+    "Verify BitZ",
+    "BitZ weights",
+    "BitZ reconstruction",
+    "BitZ images",
+    "Verify GKR",
+    "BitZ terminal",
+    "Verify BitZ row opening",
+    "Verify Keccak prefix",
+    "Verify common quadratic layer",
+    "Verify affine contraction",
+    "Verify tiling and PCS",
+    "Evaluate tiling matrix",
+    "Verify WHIR opening",
+    "Decide program tensor",
+    "Evaluate V-SPARK opening",
+];
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut args = env::args().skip(1);
@@ -35,7 +56,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let timers = phases::install()?;
     print!("case,trial,proof_bytes,json_bytes,decode_ms,verify_ms");
     #[cfg(feature = "profile-verifier")]
-    print!(",{}", phases::NAMES.join(","));
+    print!(",{}", NAMES.join(","));
     println!();
     for trial in 0..=trials.get() {
         for (case, (parent, child, bytes)) in inputs.iter().enumerate() {

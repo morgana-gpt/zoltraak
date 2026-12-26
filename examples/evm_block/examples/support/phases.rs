@@ -1,5 +1,6 @@
-//! The proof is verified synchronously. Record spans on all threads because
-//! the BitZ verifier can enter GKR on its private Rayon pool.
+//! Accumulate inclusive timings for one synchronous call at a time.
+//! Record all threads since both provers and verifiers use worker pools.
+use super::NAMES;
 use std::{
     sync::{Arc, Mutex},
     time::{Duration, Instant},
@@ -9,26 +10,6 @@ use tracing::{
     span::{Attributes, Id, Record},
     subscriber::SetGlobalDefaultError,
 };
-
-pub const NAMES: [&str; 17] = [
-    "Verify tiled header",
-    "Hash tiled header",
-    "Verify BitZ",
-    "BitZ weights",
-    "BitZ reconstruction",
-    "BitZ images",
-    "Verify GKR",
-    "BitZ terminal",
-    "Verify BitZ row opening",
-    "Verify Keccak prefix",
-    "Verify common quadratic layer",
-    "Verify affine contraction",
-    "Verify tiling and PCS",
-    "Evaluate tiling matrix",
-    "Verify WHIR opening",
-    "Decide program tensor",
-    "Evaluate V-SPARK opening",
-];
 
 #[derive(Default)]
 pub struct Timers(Mutex<Vec<(usize, Instant, Duration)>>);
