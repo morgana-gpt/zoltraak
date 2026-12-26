@@ -13,6 +13,12 @@
 //! With transaction replay, WG1 includes the prelude, WG0, postlude and
 //! the wait for outstanding replays. WG0 includes parallel signer discovery.
 //! These nested intervals overlap replay and must not be added to WG1.
+//! Block to proof ends before verification and includes statement setup.
+//! For disjoint IOP timings, subtract Common rounds inside Keccak base
+//! from the packed base and add the paired Keccak prefix. Boolean includes
+//! preparation, projection, rounds and normalization. Add product rounds
+//! to product preparation, which already includes the upper tree. Add
+//! field rounds to field setup. Mul256 to binary is the nested BitZ IOP.
 //! Set EVM_BLOCK_CAPTURE_DIR to a new directory to save stats.json and
 //! proofs/<case>.json for the verified warm-ups, outside the timed region.
 use evm_block::{BlockProof, Input, Key, block_gas, decode_witness};
@@ -21,7 +27,7 @@ use std::{env, error::Error, fs, io::Write, num::NonZeroUsize, path::PathBuf, ti
 #[path = "support/phases.rs"]
 mod phases;
 
-const NAMES: [&str; 25] = [
+const NAMES: [&str; 36] = [
     "Block witness",
     "Block packing",
     "Block prover",
@@ -47,6 +53,17 @@ const NAMES: [&str; 25] = [
     "Witness prelude",
     "Witness postlude",
     "WG0 signers",
+    "Block to proof",
+    "Tiled scatter and linear maps",
+    "Mul256 to binary",
+    "Tiled upper product tree",
+    "Tiled packed Keccak base with R1CS",
+    "Common rounds inside Keccak base",
+    "Common Boolean preparation",
+    "Common Boolean rounds",
+    "Common product rounds",
+    "Common field setup",
+    "Common field rounds",
 ];
 
 struct Case {

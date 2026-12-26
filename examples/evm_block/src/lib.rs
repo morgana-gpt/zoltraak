@@ -275,6 +275,8 @@ impl Key {
         let gas = block_gas(&input.header);
         #[cfg(feature = "timings")]
         let pipeline_start = std::time::Instant::now();
+        #[cfg(feature = "timings")]
+        let to_proof = tracing::info_span!("Block to proof").entered();
         let previous = cache.as_deref_mut().map(|c| &mut c.previous);
         let w = tracing::info_span!("Block witness")
             .in_scope(|| execute_inner(input, workers, previous))?;
@@ -322,6 +324,8 @@ impl Key {
         #[cfg(feature = "timings")]
         let prover_seconds = prover_start.elapsed().as_secs_f64();
         drop(proving);
+        #[cfg(feature = "timings")]
+        drop(to_proof);
         tracing::info_span!("Block verification")
             .in_scope(|| self.verifier.verify(&statement, &header, &proof))?;
         if let Some((cache, w)) = pending {

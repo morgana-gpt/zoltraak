@@ -468,6 +468,16 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &mut [Part], maps: &PreparedMaps)
         gamma,
     }
 }
+// Time each family at the common schedule's call sites. This includes
+// rounds run by the Keccak callback without timing individual worker jobs.
+macro_rules! phase {
+    ($name:literal, $work:expr) => {{
+        #[cfg(feature = "profile-prover")]
+        let _span = tracing::info_span!($name).entered();
+        $work
+    }};
+}
+
 struct Common<'a> {
     schedule: quadratic::Schedule<F128>,
     axis: usize,
@@ -478,18 +488,18 @@ struct Common<'a> {
 impl Common<'_> {
     fn align(&mut self) {
         while self.axis < self.schedule.axis().min(2) {
-            self.nat.next();
-            self.bit.next();
-            self.bus.next();
+            phase!("Common field rounds", self.nat.next());
+            phase!("Common Boolean rounds", self.bit.next());
+            phase!("Common product rounds", self.bus.next());
             self.axis += 1;
         }
     }
     fn round(&mut self, ps: &mut ProverState, k: Option<(&[F128], bool)>) -> F128 {
         let [n, b, p] = self.schedule.active();
         for msg in [
-            n.then(|| self.nat.message()),
-            b.then(|| self.bit.message()),
-            p.then(|| self.bus.message()),
+            n.then(|| phase!("Common field rounds", self.nat.message())),
+            b.then(|| phase!("Common Boolean rounds", self.bit.message())),
+            p.then(|| phase!("Common product rounds", self.bus.message())),
         ]
         .into_iter()
         .flatten()
@@ -504,13 +514,13 @@ impl Common<'_> {
         }
         let r = ps.sample();
         if n {
-            self.nat.bind(r);
+            phase!("Common field rounds", self.nat.bind(r));
         }
         if b {
-            self.bit.bind(r);
+            phase!("Common Boolean rounds", self.bit.bind(r));
         }
         if p {
-            self.bus.bind(r);
+            phase!("Common product rounds", self.bus.bind(r));
         }
         self.schedule.push(r);
         self.align();
@@ -527,6 +537,10 @@ impl Common<'_> {
         if matches!(axis, LayerAxis::Pack(0)) {
             return prefix::challenge(ps, axis, coeff, normalized);
         }
+        // Local can advance several shared rounds. Subtract this interval
+        // from the inclusive Keccak base before adding the paired prefix.
+        #[cfg(feature = "profile-prover")]
+        let _shared = tracing::info_span!("Common rounds inside Keccak base").entered();
         if matches!(axis, LayerAxis::Local) {
             while self.schedule.axis() < 2 {
                 self.round(ps, None);
@@ -551,10 +565,17 @@ pub(super) fn prove(
         || LocalPoint::from_rounds(scalars(&query(ps, s.a() + s.y() + s.z())), s.a(), s.y());
     let tau = random();
     let q = random();
-    let nat = native_cubic(native_rows(parts, s.z()), &tau);
+    let nat = phase!(
+        "Common field setup",
+        native_cubic(native_rows(parts, s.z()), &tau)
+    );
+    #[cfg(feature = "profile-prover")]
+    let prepare = tracing::info_span!("Common Boolean preparation").entered();
     let packed = component_packs(parts);
     generated::Consumed::Boolean.release(parts);
     let operands: Vec<_> = packed.iter().flat_map(ComponentPack::operands).collect();
+    #[cfg(feature = "profile-prover")]
+    drop(prepare);
     let (bit, mu) = tracing::info_span!("Common component RS64 projection")
         .in_scope(|| packed_component_rs64(ps, s, &operands, &q));
     let bus = tracing::info_span!("Tiled product preparation").in_scope(|| bus(ps, s, parts, maps));
