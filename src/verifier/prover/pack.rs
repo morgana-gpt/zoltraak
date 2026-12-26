@@ -313,9 +313,7 @@ fn pack(
         } else {
             n.max(8192)
         };
-        for (j, part) in dst.chunks_mut(chunk).enumerate() {
-            jobs.push((t, j * chunk, part));
-        }
+        queue_chunks(dst, n, chunk, |start, part| jobs.push((t, start, part)));
     }
     // Tiles are largest first, but pool claims are widest at the start.
     // Dispatch small tiles first so the long copies reach more workers.
@@ -368,6 +366,35 @@ fn pack(
         },
         words,
     ))
+}
+
+// On tall whole-word tiles, queue the same row interval from neighboring
+// columns together. They read adjacent words in the same WG2 frames. Each
+// destination chunk remains a separate job at its original column offset.
+fn queue_chunks<'a>(
+    dst: &'a mut [u64],
+    height: usize,
+    chunk: usize,
+    mut push: impl FnMut(usize, &'a mut [u64]),
+) {
+    if height <= chunk || dst.len() <= height {
+        for (j, part) in dst.chunks_mut(chunk).enumerate() {
+            push(j * chunk, part);
+        }
+        return;
+    }
+
+    // Tiles, column heights and chunk lengths are powers of two.
+    assert!(height.is_multiple_of(chunk) && dst.len().is_multiple_of(height));
+    let mut columns: Vec<_> = dst
+        .chunks_exact_mut(height)
+        .map(|col| col.chunks_exact_mut(chunk))
+        .collect();
+    for row in (0..height).step_by(chunk) {
+        for (j, col) in columns.iter_mut().enumerate() {
+            push(j * height + row, col.next().unwrap());
+        }
+    }
 }
 
 /// A tile has one output word per instance per input lane. For large tiles,
@@ -481,6 +508,25 @@ mod tests {
             }
         }
         assert_eq!(seen, counts.map(|n| n * width * 64));
+    }
+
+    #[test]
+    fn tall_word_jobs_keep_their_offsets_across_columns() {
+        let mut dst = [0; 32];
+        let mut jobs = Vec::new();
+        queue_chunks(&mut dst, 8, 2, |start, part| jobs.push((start, part)));
+        let order: Vec<_> = jobs.iter().map(|(start, _)| *start).collect();
+        assert_eq!(
+            order,
+            [0, 8, 16, 24, 2, 10, 18, 26, 4, 12, 20, 28, 6, 14, 22, 30]
+        );
+        for (start, part) in jobs.into_iter().rev() {
+            assert_eq!(part.len(), 2);
+            for (i, word) in part.iter_mut().enumerate() {
+                *word = (start + i + 1) as u64;
+            }
+        }
+        assert_eq!(dst, std::array::from_fn(|i| i as u64 + 1));
     }
 
     #[test]
