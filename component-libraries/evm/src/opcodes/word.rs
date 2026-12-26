@@ -17,17 +17,9 @@ fn sar(b: &mut Builder<impl Config>, value: Wire, amount: Wire) -> Wire {
     b.apply(xor, (shifted, sign))
 }
 
-// Select one of 32 lanes, starting at the least significant end. Each
-// step halves the remaining word. The full tree costs 31 products per
-// result bit for both the byte lookup and the sign-bit lookup.
 #[scoped]
-fn lane_at(b: &mut Builder, index: Wire, mut lanes: Wire) -> Wire {
-    for bit in (0..5).rev() {
-        let (low, high) = b.apply(split, (lanes, lanes.bits() / 2));
-        let take_high = b.apply(broadcast, (index, bit, 1));
-        lanes = select(b, take_high, high, low);
-    }
-    lanes
+fn lane_at(b: &mut Builder, index: Wire, lanes: Wire) -> Wire {
+    crate::bytes::read::lane_at(b, index, lanes)
 }
 
 #[doc(hidden)]

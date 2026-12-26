@@ -402,27 +402,66 @@ pub fn seal(b: &mut Builder) {
     call.reply([image.digest]);
 }
 
-/// The first access always authenticates the seal. An out-of-range lookup
-/// addresses the header again and gates its payload to zero. This also works
-/// for an empty image, without reserving a synthetic data word.
-fn record_at(ctx: &mut Context<impl Config>, image: Wire, slot: Wire, count: Wire) -> (Wire, Wire) {
-    let (_, past) = overflowing_sub(ctx.b, count, slot);
-    let header = zero(ctx.b, 32);
-    let address = select(ctx.b, past, header, slot);
-    let (word, jumps) = history::get(ctx, image, address);
-    let none = zero(ctx.b, 256);
-    (
-        select(ctx.b, past, none, word),
-        select(ctx.b, past, header, jumps),
-    )
+/// Slot zero authenticates the seal. A missing data word reads that slot
+/// again, so every result derived from it must be gated by `present`.
+struct CodeWord {
+    next: Wire,
+    present: Wire,
+    word: Wire,
+    jumps: Wire,
 }
 
-fn locate(ctx: &mut Context<impl Config>, image: Wire, offset: Wire) -> (Wire, Wire, Wire) {
+impl CodeWord {
+    fn read(ctx: &mut Context<impl Config>, image: Wire, len: Wire, index: Wire) -> Self {
+        // A physical word exists iff its first byte is before the end.
+        // The first index has 27 bits. The second can reach 2^27, so
+        // keep its byte address in 33 bits for the comparison.
+        let bits = index.bits() + 5;
+        let base = ctx.b.apply(zero_ext_low, (index, bits));
+        let end = ctx.b.apply(zero_ext_high, (len, bits));
+        let (_, present) = overflowing_sub(ctx.b, base, end);
+        let index = ctx.b.apply(zero_ext_high, (index, 28));
+        let next = bump(ctx.b, index);
+        // The one-based slot is also the next zero-based word index.
+        let header = zero(ctx.b, 28);
+        let slot = select(ctx.b, present, next, header);
+        let slot = ctx.b.apply(zero_ext_high, (slot, 32));
+        let (word, jumps) = history::get(ctx, image, slot);
+        Self {
+            next,
+            present,
+            word,
+            jumps,
+        }
+    }
+
+    fn gate(&self, b: &mut Builder<impl Config>, value: Wire) -> Wire {
+        let mask = b.apply(broadcast, (self.present, 0, value.bits()));
+        b.and(mask, value)
+    }
+}
+
+fn locate(ctx: &mut Context<impl Config>, image: Wire, offset: Wire) -> (CodeWord, Wire, Wire) {
     let len = ctx.code_len(image);
-    let count = history::word_count(ctx.b, len);
     let (lane, index) = ctx.b.apply(split, (width(offset, 32), 5));
-    let index = ctx.b.apply(zero_ext_high, (index, 32));
-    (count, bump(ctx.b, index), lane)
+    (CodeWord::read(ctx, image, len, index), lane, len)
+}
+
+/// At most n - 1 bytes can come from the second word. Gate that prefix
+/// before alignment, then the n-byte result. A missing first word implies
+/// a missing second one, and the final physical word has canonical padding.
+fn code_bytes(ctx: &mut Context<impl Config>, image: Wire, offset: Wire, n: usize) -> Wire {
+    let (first, lane, len) = locate(ctx, image, offset);
+    let raw = if n == 1 {
+        first.word
+    } else {
+        let second = CodeWord::read(ctx, image, len, first.next);
+        let (prefix, _) = ctx.b.apply(split, (second.word, 8 * (n - 1)));
+        let prefix = second.gate(ctx.b, prefix);
+        ctx.b.apply(join, (first.word, prefix))
+    };
+    let bytes = bytes::read::align(ctx.b, raw, lane, n);
+    first.gate(ctx.b, bytes)
 }
 
 impl<C: Config> CodeReader for Context<'_, '_, C> {
@@ -431,15 +470,12 @@ impl<C: Config> CodeReader for Context<'_, '_, C> {
         history::get(self, image, header).1
     }
     fn code_byte(&mut self, image: Wire, offset: Wire) -> Wire {
-        let (count, index, lane) = locate(self, image, offset);
-        let (word, _) = record_at(self, image, index, count);
-        bytes::read::align(self.b, word, lane, 1)
+        code_bytes(self, image, offset, 1)
     }
     fn is_jumpdest(&mut self, image: Wire, offset: Wire) -> Wire {
-        let (count, index, lane) = locate(self, image, offset);
-        let (_, flags) = record_at(self, image, index, count);
-        let flags = shr(self.b, flags, lane);
-        self.b.apply(split, (flags, 1)).0
+        let (record, lane, _) = locate(self, image, offset);
+        let flags = bytes::read::lane_at(self.b, lane, record.jumps);
+        record.gate(self.b, flags)
     }
 }
 
@@ -466,16 +502,7 @@ impl<C: Config> Context<'_, '_, C> {
         assert!((1..=32).contains(&n));
         let image = self.hot.code;
         let pc = bump(self.b, self.hot.pc);
-        let (count, index, lane) = locate(self, image, pc);
-        let (first, _) = record_at(self, image, index, count);
-        let raw = if n == 1 {
-            first
-        } else {
-            let second = bump(self.b, index);
-            let (second, _) = record_at(self, image, second, count);
-            self.b.apply(join, (first, second))
-        };
-        let bytes = bytes::read::align(self.b, raw, lane, n);
+        let bytes = code_bytes(self, image, pc, n);
         let high = self.b.apply(zero_ext_low, (bytes, 256));
         self.b.apply(bytes::swap_bytes, high)
     }
@@ -499,9 +526,9 @@ impl<C: Config> Context<'_, '_, C> {
     /// Decode the first authenticated word in network order.
     pub fn delegation(&mut self, image: Wire) -> (Wire, Wire) {
         let length = self.code_len(image);
-        let words = history::word_count(self.b, length);
-        let first = self.b.constant(32, &[1]);
-        let (raw, _) = record_at(self, image, first, words);
+        let index = zero(self.b, 27);
+        let first = CodeWord::read(self, image, length, index);
+        let raw = first.gate(self.b, first.word);
         let marker = self.b.constant(24, &[0x01ef]);
         let prefix = self.b.apply(split, (raw, 24)).0;
         let matches = crate::account::same(self.b, prefix, marker);

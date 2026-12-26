@@ -197,6 +197,55 @@ fn scan_carries_across_words_and_fetch_obeys_the_seal() {
 }
 
 #[test]
+fn missing_words_read_the_header_and_never_expose_it() {
+    let p = program();
+    let reader = witness::component_index(witness::id!(program::image_inner));
+    let c = &p.components[reader];
+    for len in [0, 1, 31, 32, 33] {
+        let bytes = vec![0x5b; len];
+        let hash = digest(&bytes);
+        // At the final PC, the immediate starts at u32::MAX. Its second
+        // word starts at 2^32 and must never wrap back to slot 1.
+        for pc in [0, 30, 31, 32, u64::from(u32::MAX) - 1] {
+            let (w, tuple) = image(&bytes, hash, pc, [pc, 0, 0, 0]);
+            let op = bytes.get(pc as usize).copied().unwrap_or(0);
+            let jump = u64::from(op == 0x5b);
+            assert_eq!(&tuple[12..15], &[u64::from(op), jump, jump]);
+            assert_eq!(&tuple[15..], push32(&bytes, pc as usize));
+            assert!(checks::balanced(&p, &w, vec![tuple], vec![]));
+
+            // Skip the initial resolver call. Read back each authenticated
+            // slot from the size, fetch, two jump and four PUSH lookups.
+            let r = &w.components[reader];
+            let values = &w.images.witness[r.base.witness..][..r.stride.witness];
+            let slots: Vec<_> = c.permutation[0].tuples[1..]
+                .iter()
+                .map(|t| c.evaluate(t[2].expression, values)[0])
+                .collect();
+            let slot = |at: u64| {
+                let index = at / 32;
+                if index < len.div_ceil(32) as u64 {
+                    index + 1
+                } else {
+                    0
+                }
+            };
+            let here = slot(pc);
+            let first = slot(pc + 1);
+            let second = slot(pc + 33);
+            assert_eq!(
+                slots,
+                [
+                    0, 0, here, 0, here, 0, here, 0, first, second, 0, first, 0, first, second, 0,
+                    first, second
+                ],
+                "len={len}, pc={pc}"
+            );
+        }
+    }
+}
+
+#[test]
 fn loader_binds_code_to_hash_count_and_zero_padding() {
     let p = program();
     let bytes = [0x5b, 0x60, 0];

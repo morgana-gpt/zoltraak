@@ -33,6 +33,18 @@ impl<C: Config> WordSource<C> for RomWords {
     }
 }
 
+// Select one of 32 lanes, starting at the least significant end. Each
+// step halves the remaining word. The full tree costs 31 products per
+// result bit for bytes, sign bits and jump-destination flags.
+pub(crate) fn lane_at(b: &mut Builder<impl Config>, index: Wire, mut lanes: Wire) -> Wire {
+    for bit in (0..5).rev() {
+        let (low, high) = b.apply(split, (lanes, lanes.bits() / 2));
+        let take_high = b.apply(broadcast, (index, bit, 1));
+        lanes = select(b, take_high, high, low);
+    }
+    lanes
+}
+
 // Keep only the bits needed by the remaining smaller shifts. A 1-byte
 // window takes 31 byte selections. Each additional byte costs five more.
 #[scoped]
