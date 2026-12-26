@@ -1,0 +1,184 @@
+//! Verified standalone inputs for the seven-factor block cost fit.
+//! Build WG2 images before timing so the interval matches Block prover.
+use rcs::{
+    Component, Program, Statement, Verifier,
+    description::{AffineBit, FieldAffine, Layer, Relation, WordSource},
+    verifier::{self, Wg2, pack_wg2},
+};
+use std::time::Instant;
+use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Layout};
+
+fn run(kind: &str, n: usize, trials: usize) {
+    // The ordinary frame uses all-one words (field inputs use the value 1).
+    // Both sides carry identical tuples. Custom calls add a single send
+    // per instance, matched by the custom component's fixed receive port.
+    let (width, slots, tuple_words, bits, fields) = match kind {
+        "narrow" => (1, 8, 1, 64, 0),
+        "wide" => (1, 2, 32, 64, 0),
+        "boolean" => (1, 1, 1, 4096, 0),
+        "witness" => (64, 1, 1, 64, 0),
+        "field" => (1, 1, 1, 0, 64),
+        "mul" | "keccak" => (1, 0, 0, 64, 0),
+        _ => panic!("unknown case"),
+    };
+    let relation = if fields > 0 {
+        let x = FieldAffine {
+            constant: [0, 0],
+            terms: vec![(0, [1, 0])],
+        };
+        Relation::FieldR1cs {
+            rows: vec![[x.clone(), x.clone(), x]; fields],
+        }
+    } else {
+        let lanes: Vec<_> = (0..bits)
+            .map(|i| AffineBit::wire((i % 64) as u32))
+            .collect();
+        Relation::R1cs {
+            constraints: Layer {
+                left: lanes.clone(),
+                right: lanes.clone(),
+                add: lanes,
+            },
+        }
+    };
+    let tuples = vec![vec![WordSource::Witness(0); tuple_words]; slots];
+    let mut caller = Component {
+        witness_words: width as u32,
+        relation,
+        left: tuples.clone(),
+        right: tuples,
+    };
+    let value = if fields > 0 { 1 } else { u64::MAX };
+    let mut left = vec![value; slots * tuple_words];
+    let right = left.clone();
+    let mut widths = [vec![64 * tuple_words; slots], vec![64 * tuple_words; slots]];
+    let mut child = None;
+    let mut frame = Vec::new();
+    let mut committed = width * 64;
+    if kind == "mul" {
+        child = Some(rcs::programs::mul256::callable(1));
+        frame = vec![0; 16];
+        frame[0] = 17;
+        frame[4] = 23;
+        frame[8] = 17 * 23;
+        committed += 1024;
+    } else if kind == "keccak" {
+        child = Some(rcs::programs::keccak::callable_permutation(1));
+        let mut output = [0; 25];
+        keccak256::keccak_f(&mut output);
+        frame = [output, [0; 25]].concat();
+        committed += 4800;
+    }
+    if let Some(c) = &child {
+        let send: Vec<_> = c.right[0]
+            .iter()
+            .map(|word| word.evaluate(&frame))
+            .collect();
+        widths[0].push(send.len() * 64);
+        left.extend_from_slice(&send);
+        caller
+            .left
+            .push(send.into_iter().map(WordSource::Constant).collect());
+    }
+    let custom = usize::from(child.is_some());
+    let source = Program {
+        version: rcs::PROTOCOL_VERSION,
+        entry: 0,
+        components: std::iter::once(caller).chain(child).collect(),
+    };
+    let program = verifier::Program::from_rcs(&source, Default::default()).unwrap();
+    let key = Verifier::naive(program).unwrap();
+    let stride = Layout {
+        witness: width,
+        boolean: bits / 64,
+        field: fields * 2,
+        permutation: [left.len(), right.len()],
+    };
+    let mut ranges = vec![ComponentRange {
+        count: n,
+        base: Layout::ZERO,
+        stride,
+    }];
+    let mut tuple_bits = vec![[widths[0].as_slice(), widths[1].as_slice()]];
+    let mut witness = vec![value; width * n];
+    if custom != 0 {
+        ranges.push(ComponentRange {
+            count: n,
+            base: Layout {
+                witness: witness.len(),
+                ..Layout::ZERO
+            },
+            stride: Layout {
+                witness: frame.len(),
+                ..Layout::ZERO
+            },
+        });
+        tuple_bits.push([&[], &[]]);
+        witness.extend(frame.repeat(n));
+    }
+    let images = Images {
+        witness: witness.into_boxed_slice(),
+        boolean: std::array::from_fn(|_| vec![value; stride.boolean * n].into_boxed_slice()),
+        field: std::array::from_fn(|_| [1, 0].repeat(fields * n).into_boxed_slice()),
+        permutation: [
+            left.repeat(n).into_boxed_slice(),
+            right.repeat(n).into_boxed_slice(),
+        ],
+    };
+    let st = Statement {
+        counts: vec![n.try_into().unwrap(); ranges.len()],
+        left: vec![],
+        right: vec![],
+        log_inv_rate: 1,
+    };
+    let (header, words) = pack_wg2(key.program(), &ranges, &images.witness).unwrap();
+    let wg = Wg2 {
+        components: &ranges,
+        images: &images,
+        tuple_bits: &tuple_bits,
+    };
+    let mut times = Vec::new();
+    for _ in 0..trials {
+        let owned = words.clone();
+        let start = Instant::now();
+        let proof = key.prove_wg2(&st, &header, owned, wg).unwrap();
+        times.push(start.elapsed().as_secs_f64() * 1e3);
+        key.verify(&st, &header, &proof).unwrap();
+    }
+    times.sort_by(f64::total_cmp);
+    let factors = [
+        (left.len() + right.len()) * 64 + custom * left.len() * 64,
+        2 * (slots + custom),
+        bits,
+        committed,
+        fields,
+        usize::from(kind == "keccak"),
+        usize::from(kind == "mul"),
+    ]
+    .map(|x| x * n);
+    println!(
+        "{kind}-{n},{},{:.6}",
+        factors.map(|x| x.to_string()).join(","),
+        (times[trials / 2] + times[(trials - 1) / 2]) / 2.
+    );
+}
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let trials: usize = args
+        .next()
+        .expect("prover_cost TRIALS COUNT...")
+        .parse()
+        .unwrap();
+    assert!(trials > 0 && args.len() > 0);
+    println!("case,permutation_bits,tuples,boolean_bits,witness_bits,field_rows,keccak,bigmul,ms");
+    for n in args {
+        let n: usize = n.parse().unwrap();
+        assert!(n > 0);
+        for kind in [
+            "narrow", "wide", "boolean", "witness", "field", "keccak", "mul",
+        ] {
+            run(kind, n, trials);
+        }
+    }
+}

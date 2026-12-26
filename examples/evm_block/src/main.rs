@@ -16,8 +16,20 @@ fn prove(
     use std::io::Write;
     let witness = decode_witness(&fs::read(preimages)?)?;
     let input = Input::from_rlp(&fs::read(rlp)?, witness)?;
+    #[cfg(feature = "timings")]
+    tracing_subscriber::fmt()
+        .with_writer(std::io::stderr)
+        .with_ansi(false)
+        .with_span_events(tracing_subscriber::fmt::format::FmtSpan::CLOSE)
+        .init();
     let workers = std::thread::available_parallelism()?.get();
-    let proof = Key::build()?.prove(parent, child, input, workers)?;
+    let key = Key::build()?;
+    #[cfg(feature = "timings")]
+    if let Some(path) = env::var_os("EVM_BLOCK_STATS") {
+        let stats = serde_json::to_vec(&key.program_stats()?)?;
+        fs::File::create_new(path)?.write_all(&stats)?;
+    }
+    let proof = key.prove(parent, child, input, workers)?;
     let encoded = serde_json::to_vec(&proof)?;
     fs::File::create_new(out)?.write_all(&encoded)?;
     println!(

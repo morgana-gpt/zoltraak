@@ -324,7 +324,9 @@ fn dense_limbs_and_binary_opening() {
 
 #[test]
 fn padded_transcript_matches_dense() {
-    for live in [3usize, 9, 17, 33, 65, 129, 193, 257, 385, 513, 779, 1023] {
+    for live in [
+        3usize, 9, 17, 33, 65, 129, 193, 257, 385, 513, 779, 1023, 2049,
+    ] {
         let n = live.next_power_of_two();
         let mut w = vec![0; 16 * n];
         for i in 0..live {

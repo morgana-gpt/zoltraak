@@ -1,0 +1,51 @@
+//! Time the same padded reduction used by the tiled prover, without building an EVM key.
+use std::time::Instant;
+use zoltraak_bitz::{Workspace, mul};
+
+fn main() {
+    let mut args = std::env::args().skip(1);
+    let trials: usize = args
+        .next()
+        .expect("mul_cost TRIALS LIVE...")
+        .parse()
+        .unwrap();
+    assert!(trials > 0 && args.len() > 0);
+    println!("live,padded,trial,threads,prove_ms,verify_ms,proof_bytes");
+    for arg in args {
+        let live: usize = arg.parse().unwrap();
+        assert!(live > 0);
+        let padded = live.next_power_of_two();
+        let mut words = vec![0; padded * 16];
+        // (2^256 - 1) * x = (x - 1) * 2^256 + (2^256 - x).
+        for i in 0..live {
+            let x = (i as u64).wrapping_mul(0x9e3779b97f4a7c15) | 1;
+            for lane in [0, 1, 2, 3, 9, 10, 11] {
+                words[lane * padded + i] = u64::MAX;
+            }
+            words[4 * padded + i] = x;
+            words[8 * padded + i] = x.wrapping_neg();
+            words[12 * padded + i] = x - 1;
+        }
+        for trial in 0..trials {
+            // Match the integration's fresh workspace. Keep inputs and seeds
+            // identical across runs when comparing implementations.
+            let mut ws = Workspace::default();
+            let mut seed = [0u8; 32];
+            seed[..8].copy_from_slice(&(trial as u64).to_le_bytes());
+            let start = Instant::now();
+            let (proof, query) = mul::prove_padded(&mut ws, &seed, &words, live).unwrap();
+            let prove_ms = start.elapsed().as_secs_f64() * 1e3;
+            let start = Instant::now();
+            assert_eq!(
+                mul::verify(&seed, padded.ilog2() as usize, &proof),
+                Some(query)
+            );
+            let verify_ms = start.elapsed().as_secs_f64() * 1e3;
+            let bytes = proof.narg_string.len() + proof.hints.len();
+            println!(
+                "{live},{padded},{trial},{},{prove_ms:.3},{verify_ms:.3},{bytes}",
+                rayon::current_num_threads()
+            );
+        }
+    }
+}

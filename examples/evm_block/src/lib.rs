@@ -61,6 +61,20 @@ impl Key {
         })
     }
 
+    /// Static sizes in the same component order as `BlockProof::counts`.
+    #[cfg(feature = "timings")]
+    pub fn program_stats(&self) -> Result<impl Serialize + '_> {
+        #[derive(Serialize)]
+        struct Stats<'a> {
+            components: &'a [rcs::verifier::ComponentStats],
+            layout: &'a [rcs::verifier::Component],
+        }
+        Ok(Stats {
+            components: &self.verifier.program_stats()?.components,
+            layout: &self.verifier.program().components,
+        })
+    }
+
     /// The DSL splits different branch choices into separate physical
     /// components. Exactly one root path must occur across the entire block.
     fn statement(&self, counts: Vec<u32>, parent: [u8; 32], child: [u8; 32]) -> Result<Statement> {
@@ -99,7 +113,7 @@ impl Key {
         input: Input,
         workers: usize,
     ) -> Result<BlockProof> {
-        let w = execute(input, workers)?;
+        let w = tracing::info_span!("Block witness").in_scope(|| execute(input, workers))?;
         let counts = w
             .components
             .iter()
@@ -108,8 +122,10 @@ impl Key {
             })
             .collect::<Result<_>>()?;
         let statement = self.statement(counts, parent, child)?;
-        let (header, words) =
-            rcs::verifier::pack_wg2(self.verifier.program(), &w.components, &w.images.witness)?;
+        let program = self.verifier.program();
+        let (header, words) = tracing::info_span!("Block packing")
+            .in_scope(|| rcs::verifier::pack_wg2(program, &w.components, &w.images.witness))?;
+        let proving = tracing::info_span!("Block prover").entered();
         let proof = self.verifier.prove_wg2(
             &statement,
             &header,
@@ -120,8 +136,10 @@ impl Key {
                 tuple_bits: &writer::TUPLE_BITS,
             },
         )?;
+        drop(proving);
         drop(w);
-        self.verifier.verify(&statement, &header, &proof)?;
+        tracing::info_span!("Block verification")
+            .in_scope(|| self.verifier.verify(&statement, &header, &proof))?;
         Ok(BlockProof {
             counts: statement.counts,
             header,
