@@ -31,7 +31,12 @@ fn project(words: &[u64], column: &[F128]) -> Vec<F128> {
     rows
 }
 
-pub(super) fn prove(ps: &mut ProverState, s: &Shape, stack: &[F64]) -> Result<Option<Vec<E>>> {
+pub(super) fn prove(
+    ps: &mut ProverState,
+    s: &Shape,
+    stack: &[F64],
+    workspace: Option<&mut Workspace>,
+) -> Result<Option<Vec<E>>> {
     let Some((id, live)) = bitz::batch(s) else {
         return Ok(None);
     };
@@ -50,9 +55,10 @@ pub(super) fn prove(ps: &mut ProverState, s: &Shape, stack: &[F64]) -> Result<Op
         .collect::<Result<Vec<_>>>()?;
     let block = mul::gather(live, blocks).ok_or(crate::Error::Statement("Mul256 layout"))?;
     let seed = bitz::seed(scalar(ps.sample()), scalar(ps.sample()));
-    let mut ws = Workspace::default();
+    let mut local = Workspace::default();
+    let ws = workspace.unwrap_or(&mut local);
     let (proof, q) = tracing::info_span!("Mul256 to binary", live, padded = block.len() / 16)
-        .in_scope(|| mul::prove_padded(&mut ws, &seed, &block, live))
+        .in_scope(|| mul::prove_padded(ws, &seed, &block, live))
         .ok_or(crate::Error::Statement("BitZ multiplication"))?;
     for bytes in [&proof.narg_string, &proof.hints] {
         for chunk in bytes.as_chunks::<16>().0 {

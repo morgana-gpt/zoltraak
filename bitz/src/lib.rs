@@ -215,6 +215,11 @@ fn sum_word(mut w: u128, weights: &[u128]) -> u128 {
 #[derive(Default)]
 pub struct Workspace(Vec<E>);
 impl Workspace {
+    /// Bytes reserved for GKR scratch. Dropping the workspace releases it.
+    pub fn scratch_bytes(&self) -> usize {
+        self.0.capacity() * size_of::<E>()
+    }
+
     /// The caller must bind the commitment and prime claim first, then
     /// authenticate the returned factored functional in the same commitment.
     pub fn reduce(&mut self, ps: &mut ProverState, bits: &[u128], weights: &[u128]) -> Query {

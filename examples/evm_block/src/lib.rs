@@ -120,6 +120,20 @@ impl Key {
         input: Input,
         workers: usize,
     ) -> Result<BlockProof> {
+        self.prove_with_workspace(parent, child, input, workers, None)
+    }
+
+    /// Reuse a caller-owned workspace for a stream of blocks. Pass `None`
+    /// to release the Mul256 scratch before the later proving stages.
+    #[cfg(feature = "proof")]
+    pub fn prove_with_workspace(
+        &self,
+        parent: [u8; 32],
+        child: [u8; 32],
+        input: Input,
+        workers: usize,
+        workspace: Option<&mut rcs::ProverWorkspace>,
+    ) -> Result<BlockProof> {
         let w = tracing::info_span!("Block witness").in_scope(|| execute(input, workers))?;
         let counts = w
             .components
@@ -133,16 +147,15 @@ impl Key {
         let (header, words) = tracing::info_span!("Block packing")
             .in_scope(|| rcs::verifier::pack_wg2(program, &w.components, &w.images.witness))?;
         let proving = tracing::info_span!("Block prover").entered();
-        let proof = self.verifier.prove_wg2(
-            &statement,
-            &header,
-            words,
-            rcs::verifier::Wg2 {
-                components: &w.components,
-                images: &w.images,
-                tuple_bits: &writer::TUPLE_BITS,
-            },
-        )?;
+        let images = rcs::verifier::Wg2 {
+            components: &w.components,
+            images: &w.images,
+            tuple_bits: &writer::TUPLE_BITS,
+        };
+        let proof = match workspace {
+            Some(ws) => ws.prove_wg2(&self.verifier, &statement, &header, words, images),
+            None => self.verifier.prove_wg2(&statement, &header, words, images),
+        }?;
         drop(proving);
         drop(w);
         tracing::info_span!("Block verification")

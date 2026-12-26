@@ -588,6 +588,14 @@ fn mul256_padded_calls() {
     h.tiles.reverse();
     let proof = key.prove(&statement, &h, &words).unwrap();
     key.verify(&statement, &h, &proof).unwrap();
+    let mut workspace = rcs::ProverWorkspace::default();
+    assert_eq!(workspace.scratch_bytes(), 0);
+    let reused = workspace
+        .prove_owned(&key, &statement, &h, words.clone())
+        .unwrap();
+    assert!(proof == reused);
+    let bytes = workspace.scratch_bytes();
+    assert!(bytes > 0);
     let tile = h
         .tiles
         .iter()
@@ -597,7 +605,17 @@ fn mul256_padded_calls() {
     let high = tile.source_offset as usize / 64 + 15;
     words[high] ^= 1;
     assert!(key.prove(&statement, &h, &words).is_err());
+    assert!(
+        workspace
+            .prove_owned(&key, &statement, &h, words.clone())
+            .is_err()
+    );
     words[high] ^= 1;
+    let retry = workspace
+        .prove_owned(&key, &statement, &h, words.clone())
+        .unwrap();
+    assert!(proof == retry);
+    assert_eq!(workspace.scratch_bytes(), bytes);
     h.tiles.push(tile);
     assert!(key.prove(&statement, &h, &words).is_err());
 }

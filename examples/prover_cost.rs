@@ -1,5 +1,7 @@
 //! Verified standalone inputs for the seven-factor block cost fit.
 //! Build WG2 images before timing so the interval matches Block prover.
+//! Pass --reuse first to warm up once per case and retain Mul256 scratch.
+//! The default includes allocation and release of the workspace per proof.
 use rcs::{
     Component, Program, Statement, Verifier,
     description::{AffineBit, FieldAffine, Layer, Relation, WordSource},
@@ -32,7 +34,7 @@ fn fill_dense(images: &mut Images<Box<[u64]>>) {
     }
 }
 
-fn run(kind: &str, n: usize, trials: usize) {
+fn run(kind: &str, n: usize, trials: usize, reuse: bool) {
     // The ordinary frame uses all-one words (field inputs use the value 1).
     // Both sides carry identical tuples. Custom calls add a single send
     // per instance, matched by the custom component's fixed receive port.
@@ -174,13 +176,24 @@ fn run(kind: &str, n: usize, trials: usize) {
         images: &images,
         tuple_bits: &tuple_bits,
     };
+    let mut workspace = rcs::ProverWorkspace::default();
     let mut times = Vec::new();
-    for _ in 0..trials {
+    for i in 0..trials + usize::from(reuse) {
         let owned = words.clone();
         let start = Instant::now();
-        let proof = key.prove_wg2(&st, &header, owned, wg).unwrap();
-        times.push(start.elapsed().as_secs_f64() * 1e3);
+        let proof = if reuse {
+            workspace.prove_wg2(&key, &st, &header, owned, wg)
+        } else {
+            key.prove_wg2(&st, &header, owned, wg)
+        }
+        .unwrap();
+        if !reuse || i != 0 {
+            times.push(start.elapsed().as_secs_f64() * 1e3);
+        }
         key.verify(&st, &header, &proof).unwrap();
+    }
+    if reuse {
+        eprintln!("{kind}-{n} retained {} bytes", workspace.scratch_bytes());
     }
     times.sort_by(f64::total_cmp);
     let factors = [
@@ -201,8 +214,9 @@ fn run(kind: &str, n: usize, trials: usize) {
 }
 
 fn main() {
-    let mut args = std::env::args().skip(1);
-    let usage = "prover_cost [--stress] TRIALS COUNT...";
+    let mut args = std::env::args().skip(1).peekable();
+    let usage = "prover_cost [--reuse] [--stress] TRIALS COUNT...";
+    let reuse = args.next_if(|arg| arg == "--reuse").is_some();
     let first = args.next().expect(usage);
     let (kinds, trials): (&[&str], usize) = if first == "--stress" {
         (
@@ -223,7 +237,7 @@ fn main() {
         let n: usize = n.parse().unwrap();
         assert!(n > 0);
         for &kind in kinds {
-            run(kind, n, trials);
+            run(kind, n, trials, reuse);
         }
     }
 }

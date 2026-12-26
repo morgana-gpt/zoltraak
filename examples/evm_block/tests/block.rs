@@ -539,6 +539,7 @@ fn header_must_commit_to_execution() {
 fn proof_binds_both_headers() {
     checks::generated(|| {
         let key = evm_block::Key::build().unwrap();
+        let mut workspace = rcs::ProverWorkspace::default();
         #[cfg(feature = "timings")]
         {
             let stats = serde_json::to_value(key.program_stats().unwrap()).unwrap();
@@ -575,6 +576,16 @@ fn proof_binds_both_headers() {
             let mut child = keccak256(&input.header).0;
             let block = key.prove(parent, child, input, 2).unwrap();
             let wire = serde_json::to_vec(&block).unwrap();
+            let reused = key
+                .prove_with_workspace(
+                    parent,
+                    child,
+                    fixture(case, Alter::None),
+                    2,
+                    Some(&mut workspace),
+                )
+                .unwrap();
+            assert!(wire == serde_json::to_vec(&reused).unwrap());
             let mut proof: evm_block::BlockProof = serde_json::from_slice(&wire).unwrap();
             key.verify(parent, child, &proof).unwrap();
             parent[0] ^= 1;
@@ -589,6 +600,7 @@ fn proof_binds_both_headers() {
             proof.counts.fill(0);
             assert!(key.verify(parent, child, &proof).is_err());
         }
+        assert!(workspace.scratch_bytes() > 0);
     });
 }
 

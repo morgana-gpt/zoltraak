@@ -37,14 +37,58 @@ fn query(ps: &mut ProverState, n: usize) -> Vec<F128> {
 fn scalars(v: &[F128]) -> Vec<E> {
     v.iter().copied().map(scalar).collect()
 }
+
+/// Optional scratch for sequential proofs. A large Mul256 batch can leave
+/// several GiB allocated. Drop the workspace to release it between batches.
+/// Each proof constructs a fresh transcript and overwrites the scratch it uses.
+/// Unused capacity may still hold data from previous witnesses.
+#[derive(Default)]
+pub struct ProverWorkspace {
+    #[cfg(feature = "bitz")]
+    mul256: zoltraak_bitz::Workspace,
+}
+
+impl ProverWorkspace {
+    /// Total bytes held between calls, excluding the key and caller's inputs.
+    pub fn scratch_bytes(&self) -> usize {
+        #[cfg(feature = "bitz")]
+        return self.mul256.scratch_bytes();
+        #[cfg(not(feature = "bitz"))]
+        0
+    }
+
+    /// Like [`Verifier::prove_owned`], retaining scratch for the next proof.
+    pub fn prove_owned(
+        &mut self,
+        key: &Verifier,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+    ) -> Result<Proof> {
+        key.prove_words(st, header, words.into(), None, Some(self))
+    }
+
+    /// Like [`Verifier::prove_wg2`], retaining scratch for the next proof.
+    pub fn prove_wg2(
+        &mut self,
+        key: &Verifier,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        wg2: Wg2<'_>,
+    ) -> Result<Proof> {
+        key.prove_words(st, header, words.into(), Some(&[wg2]), Some(self))
+    }
+}
+
 impl Verifier {
     pub fn prove(&self, st: &Statement, header: &Header, words: &[u64]) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Borrowed(words), None)
+        self.prove_words(st, header, words.into(), None, None)
     }
 
     /// Transfers the packed witness buffer directly to the commitment and opening.
     pub fn prove_owned(&self, st: &Statement, header: &Header, words: Vec<u64>) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Owned(words), None)
+        self.prove_words(st, header, words.into(), None, None)
     }
 
     /// Consume the same commitment as prove_owned while taking the ordinary
@@ -56,7 +100,7 @@ impl Verifier {
         words: Vec<u64>,
         wg2: Wg2<'_>,
     ) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(&[wg2]))
+        self.prove_words(st, header, words.into(), Some(&[wg2]), None)
     }
 
     #[cfg(feature = "recursion")]
@@ -67,7 +111,7 @@ impl Verifier {
         words: Vec<u64>,
         batches: &[Wg2<'_>],
     ) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Owned(words), Some(batches))
+        self.prove_words(st, header, words.into(), Some(batches), None)
     }
 
     fn prove_words(
@@ -76,6 +120,7 @@ impl Verifier {
         header: &Header,
         words: std::borrow::Cow<'_, [u64]>,
         wg2: Option<&[Wg2<'_>]>,
+        _workspace: Option<&mut ProverWorkspace>,
     ) -> Result<Proof> {
         let s = Shape::new(self, st, header)?;
         let generated = wg2.map(|batches| Wg2::collect(batches, &s)).transpose()?;
@@ -103,8 +148,14 @@ impl Verifier {
         ps.add_root(&commitment.root);
         let ood = pcs::ood::ood_sample(&mut ps, &stack, s.stack);
         #[cfg(feature = "bitz")]
-        let products = tracing::info_span!("Mul256 reduction")
-            .in_scope(|| bitz_open::prove(&mut ps, &s, &stack[..live]))?;
+        let products = tracing::info_span!("Mul256 reduction").in_scope(|| {
+            bitz_open::prove(
+                &mut ps,
+                &s,
+                &stack[..live],
+                _workspace.map(|w| &mut w.mul256),
+            )
+        })?;
         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
