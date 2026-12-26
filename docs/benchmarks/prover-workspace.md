@@ -114,6 +114,9 @@ mainnet total.
 
 ### Where the time went
 
+See the [RS64 and Flock comparison](rs64-flock.md) for the Boolean R1CS
+measurements inside the common quadratic layer.
+
 The BitZ IOP is inside the Mul256 reduction. GKR and its scratch timer
 are nested further inside. Packing and verification are outside the
 prover. The scratch timer measures allocation and initialization. It
