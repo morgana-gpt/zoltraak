@@ -563,6 +563,22 @@ fn proof_binds_both_headers() {
             let description = witness::vspark::PROGRAM.stats();
             assert!(description.total_bytes > description.dictionary_bytes);
             assert_eq!(stats["vspark_bytes"], description.total_bytes);
+            let widths = stats["tuple_bits"].as_array().unwrap();
+            assert_eq!(widths.len(), components.len());
+            for (i, entry) in widths.iter().enumerate() {
+                let [send, receive]: [Vec<usize>; 2] =
+                    serde_json::from_value(entry.clone()).unwrap();
+                let layout = &stats["layout"][i];
+                assert_eq!(layout["slots"][0], send.len());
+                assert_eq!(layout["slots"][1], receive.len());
+                if layout["keccak"] == true {
+                    assert_eq!(receive, [3328]);
+                } else if layout["mul256"] == true {
+                    assert_eq!(receive, [1152]);
+                } else {
+                    assert_eq!([send.as_slice(), receive.as_slice()], writer::TUPLE_BITS[i]);
+                }
+            }
         }
         for case in [
             Case::Messages,

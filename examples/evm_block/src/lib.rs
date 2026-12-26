@@ -117,14 +117,32 @@ impl Key {
             components: &'a [rcs::verifier::ComponentStats],
             layout: &'a [rcs::verifier::Component],
             channels: Vec<rcs::verifier::ChannelStats>,
+            // Declared widths of individual sends and receives, including
+            // tags and trailing constants, before any 64-bit rounding.
+            tuple_bits: Vec<[&'a [usize]; 2]>,
         }
         let stats = self.verifier.program_stats()?;
+        let layout = &self.verifier.program().components;
+        let tuple_bits = layout
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                if c.keccak || c.mul256 {
+                    // These ports are supplied by the verifier. Their
+                    // single receive spans the entire fixed image.
+                    [&[][..], std::slice::from_ref(&stats.components[i].io_bits)]
+                } else {
+                    writer::TUPLE_BITS[i]
+                }
+            })
+            .collect();
         Ok(Stats {
             total: &stats.total,
             vspark_bytes: witness::vspark::PROGRAM.stats().total_bytes,
             components: &stats.components,
-            layout: &self.verifier.program().components,
+            layout,
             channels: self.verifier.channel_stats()?,
+            tuple_bits,
         })
     }
 

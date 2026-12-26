@@ -1,6 +1,7 @@
 import unittest
 
-from profile_components import aggregate_counts, replay, static_sizes
+from profile_components import (aggregate_counts, replay, static_sizes,
+                                tuple_histogram, tuple_summary)
 
 
 class ProfileTest(unittest.TestCase):
@@ -47,6 +48,27 @@ class ProfileTest(unittest.TestCase):
         for layout in [None, [], [{"slots": [0, 0]}] * 4]:
             with self.assertRaises(ValueError):
                 replay(self.components, [0, 1, 0], "tuple_slots", layout)
+
+    def test_tuple_widths_weight_messages_and_keep_directions_separate(self):
+        stats = dict(components=self.components,
+                     layout=[dict(slots=p) for p in [[2, 1], [0, 1], [1, 1]]],
+                     tuple_bits=[[[1, 65], [66]], [[], [1152]], [[99], [99]]])
+        counts = aggregate_counts(self.components, [[2, 0, 0], [1, 1, 0]])
+        widths = tuple_histogram(stats, counts, "send")
+        self.assertEqual(widths, {1: 3, 65: 3})
+        self.assertEqual(tuple_summary(widths),
+                         dict(tuples=6, bits=198, mean_bits=33, mean_words=1.5,
+                              p50_bits=1, p90_bits=65, p99_bits=65))
+        self.assertEqual(tuple_histogram(stats, counts, "receive"), {66: 3, 1152: 1})
+        self.assertEqual(tuple_summary(tuple_histogram(stats, [0, 0, 0], "send")),
+                         {"tuples": 0})
+
+    def test_tuple_widths_reject_mismatched_layout_and_invalid_lengths(self):
+        stats = dict(components=self.components, layout=[dict(slots=[1, 0])] * 3)
+        for widths in (None, [], [None] * 3, [[[], []]] * 3, [[[True], []]] * 3,
+                       [[[1], None]] * 3, [[[-1], []]] * 3):
+            with self.assertRaises(ValueError):
+                tuple_histogram(dict(stats, tuple_bits=widths), [1, 0, 0], "send")
 
     def test_channel_sources_and_references_are_distinct_measures(self):
         channels = [dict(channel_bits=n, references=m) for n, m in [(4, 9), (6, 6), (7, 10)]]
