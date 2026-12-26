@@ -1,5 +1,34 @@
 # Prover priorities and cost checks
 
+## Paired replay
+
+The timed comparison holds the **updated** Osaka program fixed. The earlier
+prover is from `47efc6cf837d597b279acbd1fd034d3d941a21b0`, which includes
+parallel scratch initialization. The updated prover is from
+`348939b742d04326ea7fbc0e11792bbdc54c755c`. This isolates prover changes.
+The circuit savings are counted separately below.
+
+A local timing harness linked both versions, built each key once and
+checked identical program statistics. It generated each witness once per
+replay. Both versions packed the same witness and verified each proof
+against the expected parent and child hashes. Each input had one warm-up
+per version, followed by the order A B B A B A A B, where A is the
+earlier prover. The tables use the median of four measured runs per
+version. Every proof, including the header and execution counts, had to
+match the corresponding saved proof from an independent first replay.
+Proof equality applies within this circuit revision.
+
+The host was a 24-core AMD EPYC 7443P with 24 LeanVM workers, 12 Rayon
+workers and 48 witness workers. The release builds used native CPU
+instructions, 16 codegen units and no LTO. Both generated witness crates
+used optimization level 0 to limit build memory. The
+[prover interval](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/examples/evm_block/src/lib.rs#L123-L149)
+excludes witness generation, packing, verification, key construction and
+file I/O. See the [replay instructions](bitz-blocks.md#replay) for the
+individual CLI runs and [input provenance](bitz-blocks.md#block-measurements).
+The two mainnet blocks come from ZisK. The other cases are three unchanged
+beacon-root vectors and two CLZ vectors adapted to mainnet timestamps.
+
 ## Size of the Osaka program
 
 The comparison covers every physical path in the registry. Both versions
@@ -39,6 +68,40 @@ Two changes reduce work on every affected path.
   bits. The most expensive JUMP and JUMPI paths each save 480 targets.
   A PUSH spanning two words gates only the needed prefix of the second word.
 
+## Work per block
+
+The updated circuit shifts the ranking from the [older block
+profile](bitz-blocks.md#block-measurements). The following shares count
+logical Boolean targets on the actual paths. Time in the common quadratic
+layer also depends on the contents and shape of the packed rows.
+
+| Operation | 25,229,957 | 24,697,070 |
+| --- | ---: | ---: |
+| Point addition with 256-bit coordinates | 36.47% | 35.86% |
+| Opcode fetch | 12.52% | 14.44% |
+| Trie branch | 9.47% | 7.33% |
+| PUSH | 5.33% | 6.39% |
+| Code advice step | 4.51% | 2.68% |
+
+There were 334,411 fetches and 7,691 branches on the first block,
+878,378 fetches and 13,581 branches on the second. Applying just the two
+per-call savings above to these counts removes 181,118,456 and 418,849,984
+logical Boolean targets, respectively. This estimate holds call counts
+fixed and excludes savings in other paths.
+
+To estimate sensitivity to path choices, replace each call by the most
+expensive physical path of that symbol, separately for each measure.
+The bounds below include unused paths. All units are millions.
+
+| Block | Boolean observed / bound | Witness bits observed / bound | I/O bits observed / bound |
+| --- | ---: | ---: | ---: |
+| 25,229,957 | 1,800 / 2,254 | 4,276 / 4,796 | 4,807 / 5,088 |
+| 24,697,070 | 4,100 / 5,147 | 9,603 / 10,798 | 10,796 / 11,393 |
+
+The bounds permit about 25–26% more Boolean work at fixed call counts.
+A different mix of operations changes the counts themselves. A worst case
+over all gas-valid blocks, including pathological workloads, remains open.
+
 ## Candidate for a later experiment — 256-bit EVM shifts
 
 Measure SHL, SHR and SAR against the eight-stage Boolean barrel shifter.
@@ -55,6 +118,23 @@ experiment would use 64-bit limbs, sharing the count checks and including
 the cost of routing bits across limbs. No verifier or DSL primitive change
 is part of this experiment.
 
+The updated Osaka program spends 3,138 Boolean targets on each complete
+shift opcode path, including stack and control work. The five small vectors
+in the replay execute no shifts.
+
+| Block | SHL | SHR | SAR | All three | Share of Boolean targets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 25,229,957 | 3,456 | 1,699 | 52 | 5,207 | 0.91% |
+| 24,697,070 | 5,581 | 2,250 | 103 | 7,934 | 0.61% |
+
+These are physical paths 295, 296 and 297 (zero-based) for this key only.
+The [binary instruction list](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/opcodes/arithmetic.rs#L16-L28)
+is split by [opcode bits](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/opcodes/mod.rs#L124-L139).
+The last three successful paths select
+[SHL, SHR and SAR](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/opcodes/word.rs#L119-L121).
+
+### Checks for the proposed shift experiment
+
 - Measure isolated cases and the opcode counts in real blocks. Include a
   shift-heavy block and a block without shifts to expose fixed overhead.
 - Check counts 0, 1, 63, 64, 65, 127, 128, 191, 192, 255, 256 and 2²⁵⁶ − 1
@@ -64,12 +144,45 @@ is part of this experiment.
   verified proof time and proof size. Count all physical paths even when a
   benchmark never selects them.
 
-The current circuit is defined in
+The original circuit is defined in
 [component-libraries/evm/src/opcodes/word.rs:125-130](https://github.com/morgana-gpt/zoltraak/blob/96f454b0b391435af81fe8131986d1736b615336/component-libraries/evm/src/opcodes/word.rs#L125-L130)
 and [component-libraries/evm/src/opcodes/word.rs:13-18](https://github.com/morgana-gpt/zoltraak/blob/96f454b0b391435af81fe8131986d1736b615336/component-libraries/evm/src/opcodes/word.rs#L13-L18).
 See the selection logic in
 [src/dsl/build/helpers/shift.rs:98-121](https://github.com/morgana-gpt/zoltraak/blob/96f454b0b391435af81fe8131986d1736b615336/src/dsl/build/helpers/shift.rs#L98-L121)
 and [src/dsl/build/helpers/shift.rs:147-175](https://github.com/morgana-gpt/zoltraak/blob/96f454b0b391435af81fe8131986d1736b615336/src/dsl/build/helpers/shift.rs#L147-L175).
+
+### Memory alignment is counted separately
+
+The SHL, SHR and SAR counts omit byte alignment inside other opcodes.
+MLOAD and MSTORE split off the low five address bits. When they are zero,
+the [reader](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/bytes/read.rs#L100-L126)
+and [writer](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/bytes/write.rs#L46-L83)
+operate on a single word. Otherwise they use two words and select a byte
+offset in [five read stages](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/bytes/read.rs#L48-L66)
+or [five write stages](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/bytes/write.rs#L4-L19).
+
+| Block | Aligned MLOAD / total | Aligned MSTORE / total | Combined aligned |
+| --- | ---: | ---: | ---: |
+| 25,229,957 | 5,731 / 6,318 | 7,381 / 9,368 | 83.6% |
+| 24,697,070 | 9,850 / 11,018 | 13,219 / 16,389 | 84.2% |
+
+These are successful full-word operations. The unaligned and aligned paths
+are 381 and 382 for MLOAD, 385 and 386 for MSTORE on this key. The table
+excludes MSTORE8 (6 and 59 calls), bulk copies and other memory users.
+Relative to aligned access, an unaligned load adds 2,002 Boolean targets
+and an unaligned store adds 2,873. That includes the extra RAM access and
+masking. The combined difference accounts for 0.38% and 0.28% of all
+Boolean targets on these blocks. An all-unaligned workload would pay
+that difference on every full-word access.
+
+One much more frequent use of byte alignment is the
+[instruction fetch](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/transaction/engine.rs#L231-L240).
+Its [single-byte read](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/component-libraries/evm/src/code.rs#L453-L474)
+always selects a byte within a word. The five stages select 16, 8, 4, 2
+and 1 bytes. At [one Boolean product per selected bit](https://github.com/morgana-gpt/zoltraak/blob/b91e9b19f90cca749ed06ee41ed28b60ae7ba958/src/dsl/build/helpers/select.rs#L58-L60),
+that is 248 products per fetch. Multiplying by the fetch counts gives
+an estimated 4.61% and 5.31% of block Boolean targets. This work is
+already included in the fetch shares above.
 
 ## How to compare changes
 
@@ -96,7 +209,7 @@ its actual calls. It also computes a bound by taking the largest path
 of each symbol for every call to that symbol, including paths unused
 in this run. The bound holds for this vector of call counts. The path
 choices can be mutually exclusive, and changing the input can change
-the number of calls. It is not a block gas bound or a wall-time bound.
+the number of calls. It gives no bound on gas or elapsed time.
 
 ## Input sensitivity
 
