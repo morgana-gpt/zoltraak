@@ -26,6 +26,12 @@ a word, instance and lane. The verifier weights the live subcubes by
 their fixed instance coordinates and mixes the result into the same
 tiling sumcheck and WHIR opening as the ordinary witness.
 
+The prover binds the first two leaf coordinates in the lookup tables.
+Only the remaining quarter of the leaf values needs to be written to
+the GKR workspace. The workspace uses 4 KiB per product after rounding
+the live count up to whole groups of columns. Dense and padded layouts
+use the same proof format.
+
 The upstream dynamic field uses a process-global modulus. The prime work
 uses a lock and a dedicated Rayon pool. Applications sharing that field
 must coordinate modulus changes. The binary prover runs outside the lock.
@@ -60,4 +66,6 @@ RUSTFLAGS="-C target-cpu=native" RAYON_NUM_THREADS=12 \
   --example mul_cost -- 4 3249 415112 1019601
 ```
 
-For a complete block use the [block timing guide](../docs/benchmarks/bitz-blocks.md).
+See the [isolated BitZ measurements](../docs/benchmarks/bitz-compact.md),
+[combined prover measurements](../docs/benchmarks/prover-priorities.md)
+and [block timing guide](../docs/benchmarks/bitz-blocks.md#replay).

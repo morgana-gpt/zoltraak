@@ -1,5 +1,9 @@
 # Measuring BitZ in Osaka block proofs
 
+These measurements cover the first change to scratch initialization.
+See the subsequent [isolated BitZ measurements](bitz-compact.md) and
+[prover measurements on the updated EVM program](prover-priorities.md).
+
 The direct BitZ IOP accounted for **29.4% and 35.2%** of prover wall
 time on two mainnet blocks. Parallel initialization cut those shares to
 **16.1% and 18.6%**. Full prover time fell by 15.5% and 16.1%. All seven saved
