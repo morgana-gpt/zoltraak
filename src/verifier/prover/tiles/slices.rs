@@ -1,5 +1,5 @@
-//! Project packed bit columns at each tile's word point. As in the PCS
-//! opening, a single byte-column fold consumes up to 1,024 packed words.
+//! Project packed bit columns at each tile's word point. A single tile
+//! can fold up to 1,024 groups of LANES adjacent words at a time.
 use super::*;
 use crate::kernels::packed::{BitColumnWeights, eq_prefix};
 use primitives::field::{F128x8, xor_into8};
@@ -46,9 +46,15 @@ pub(super) fn projections<const LANES: usize>(
     let mut jobs = Vec::new();
     let mut highs = Vec::with_capacity(tiles.len());
     for (tile, &Projection { base, point, .. }) in tiles.iter().enumerate() {
-        // Keccak's 256-word projection per tile, the PCS's 1,024-word
-        // projection when one map covers the whole opening.
-        let chunk_bits = if tiles.len() == 1 { 10 } else { 8 };
+        // With multiple tiles, keep each interleaved fold within 1,024
+        // words so both window widths can skip short repeated blocks.
+        let chunk_bits = if tiles.len() == 1 {
+            10
+        } else if LANES == 8 {
+            7
+        } else {
+            8
+        };
         let (low, high) = point.split_at(point.len().min(chunk_bits));
         let size = 1 << low.len();
         let live = words

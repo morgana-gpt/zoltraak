@@ -128,11 +128,43 @@ fn bits<const LANES: usize, const BYTES: usize>(
     }
 }
 
+// On AVX2 without GFNI, the donor's row fold looks up 64 byte tables.
+// Transpose a 64-by-64 block so its column fold can use vector shuffles.
+#[cfg(all(
+    target_arch = "x86_64",
+    target_feature = "avx2",
+    not(target_feature = "gfni")
+))]
+#[target_feature(enable = "avx2")]
+fn fold_wide(rows: &[[u8; 64]], fold: &BitFold, out: &mut [F128; BLOCK]) {
+    use core::arch::x86_64::_mm256_set_m128i;
+
+    let mut columns = [[0u8; BLOCK]; 64];
+    for (k, group) in columns.as_chunks_mut::<16>().0.iter_mut().enumerate() {
+        for first in [0, 32] {
+            // Each 128-bit lane carries one 16-row square.
+            let mut block = std::array::from_fn(|i| {
+                _mm256_set_m128i(
+                    primitives::load_at(&rows[first + 16 + i], 16 * k),
+                    primitives::load_at(&rows[first + i], 16 * k),
+                )
+            });
+            primitives::bits::transpose_bytes16x16_per_lane256(&mut block);
+            for (column, bytes) in group.iter_mut().zip(block) {
+                primitives::store_at(column, first, bytes);
+            }
+        }
+    }
+    fold.fold_columns(&columns, out);
+}
+
 fn bind_words<const BYTES: usize>(stack: &[F64], point: &[F128]) -> Vec<F128> {
     let lanes = BYTES / 8;
     let n = stack.len().div_ceil(lanes);
     let fold = BitFold::new(&eq_table(point));
-    let mut values = vec![F128::ZERO; n];
+    // The first word round pairs an odd tail with a zero sibling.
+    let mut values = vec![F128::ZERO; n.next_multiple_of(2)];
+    values.truncate(n);
     parallel::chunks_mut(&mut values, BLOCK, |i, out| {
         let start = BLOCK * i * lanes;
         let words = &stack[start..stack.len().min(start + BLOCK * lanes)];
@@ -142,6 +174,28 @@ fn bind_words<const BYTES: usize>(stack: &[F64], point: &[F128]) -> Vec<F128> {
         #[cfg(target_endian = "little")]
         if words.len() == BLOCK * lanes {
             let rows: &[[u8; BYTES]] = primitives::cast_slice(words);
+            if rows[1..] == rows[..BLOCK - 1] {
+                let mut first = [F128::ZERO; BLOCK];
+                fold.fold_block(&rows[..1], &mut first);
+                out.fill(first[0]);
+                return;
+            }
+            #[cfg(all(
+                target_arch = "x86_64",
+                target_feature = "avx2",
+                not(target_feature = "gfni")
+            ))]
+            if BYTES == 64 {
+                // SAFETY: AVX2 is enabled at compile time.
+                unsafe {
+                    fold_wide(
+                        primitives::cast_slice(words),
+                        &fold,
+                        out.try_into().unwrap(),
+                    )
+                };
+                return;
+            }
             fold.fold_block(rows, out.try_into().unwrap());
             return;
         }
@@ -179,9 +233,12 @@ pub(super) fn claims(
         #[cfg(feature = "bitz")]
         products.map(|point| (point, ps.sample())),
     );
-    // Keep the six-bit window for short or heavily fragmented commitments.
-    // The wider window projects 256 field elements per piece.
-    let claim = if width >= 2 && stack.len() / 256 >= tiles.len().max(1) {
+    // Group eight words when the smaller word-fold buffer offsets the
+    // larger 512-entry selectors. Keep the narrower windows on short or
+    // heavily fragmented commitments.
+    let claim = if width >= 3 && stack.len() / 2048 >= tiles.len().max(512) {
+        bits::<8, 64>(ps, stack, width, tiles)
+    } else if width >= 2 && stack.len() / 256 >= tiles.len().max(1) {
         bits::<4, 32>(ps, stack, width, tiles)
     } else {
         bits::<1, 8>(ps, stack, width, tiles)
@@ -248,6 +305,55 @@ mod tests {
             assert_eq!(opening.suffix_point, point[6..]);
             assert_eq!(opening.s_hat_v.as_deref(), Some(expected.as_slice()));
             assert_eq!(actual.into_proof(), reference.into_proof());
+        }
+    }
+
+    #[test]
+    fn wide_window_matches_four_words_on_full_partial_and_repeated_rows() {
+        const WIDTH: usize = 14;
+        let stack: Vec<_> = (0..1 << WIDTH)
+            .map(|i| {
+                let x = match i / 512 {
+                    1 => 0,
+                    2 => i % 8,
+                    _ => i,
+                };
+                F64((x as u64).wrapping_mul(0x9379ab7de4752fc1))
+            })
+            .collect();
+        for (n, single) in [
+            (511, false),
+            (512, false),
+            (513, false),
+            (1536, false),
+            (1543, false),
+            (8191, true),
+            (8192, true),
+            (8193, true),
+            (stack.len(), false),
+            (stack.len(), true),
+        ] {
+            let pieces = || {
+                [(0, WIDTH + 6), (0, WIDTH + 2), (256, 8)]
+                    .into_iter()
+                    .take(if single { 1 } else { 3 })
+                    .map(|(base, bits)| Piece {
+                        base,
+                        point: (0..bits)
+                            .map(|i| F128::new(11 * i as u64 + bits as u64, 31 + i as u64))
+                            .collect(),
+                        scale: F128::new(3, bits as u64),
+                    })
+                    .collect()
+            };
+            let state = || ProverState::from_label(b"tiled wide window");
+            let mut old = state();
+            let mut new = state();
+            let before = bits::<4, 32>(&mut old, &stack[..n], WIDTH, pieces());
+            let after = bits::<8, 64>(&mut new, &stack[..n], WIDTH, pieces());
+            assert_eq!(before.suffix_point, after.suffix_point);
+            assert_eq!(before.s_hat_v, after.s_hat_v);
+            assert_eq!(old.into_proof(), new.into_proof(), "words={n}");
         }
     }
 }
