@@ -10,25 +10,55 @@ use rcs::dsl::build::{
     uint::{Storage, Width},
 };
 
+// Each stride in route divides eight. Pack or unpack one full word at a time so
+// every byte in a given lane uses the same positions in every word.
 #[affine]
 pub fn gather<const N: usize>(x: U<N>, #[constant] lane: usize) -> U<272> {
-    let mut out = [0; 5];
-    let w = x.words();
     let stride = N / 272;
-    for j in 0..34 {
-        let i = j * stride + lane;
-        out[j / 8] |= ((w.as_ref()[i / 8] >> (8 * (i % 8))) & 255) << (8 * (j % 8));
+    if !matches!(stride, 1 | 2 | 4 | 8) || lane >= stride {
+        // Keep the general byte map for callers outside the trie router.
+        let mut out = [0; 5];
+        let w = x.words();
+        for j in 0..34 {
+            let i = j * stride + lane;
+            out[j / 8] |= ((w.as_ref()[i / 8] >> (8 * (i % 8))) & 255) << (8 * (j % 8));
+        }
+        return U::<272>::from_words(out);
     }
-    U::<272>::from_words(out)
+    let mut out = [[0u8; 8]; 5];
+    let groups = out.as_flattened_mut().chunks_exact_mut(8 / stride);
+    let words = x.words();
+    for (word, group) in words.as_ref().iter().zip(groups) {
+        let bytes = word.to_le_bytes();
+        for (i, dst) in group.iter_mut().enumerate() {
+            *dst = bytes[i * stride + lane];
+        }
+    }
+    out.as_flattened_mut()[34..].fill(0);
+    U::<272>::from_words(out.map(u64::from_le_bytes))
 }
 #[affine]
 pub fn scatter<const N: usize>(x: U<552>, #[constant] lane: usize) -> U<N> {
-    let mut out = <Width<N> as Storage>::zero();
-    let w = x.words();
     let stride = N / 552;
-    for j in 0..69 {
-        let i = j * stride + lane;
-        out.as_mut()[i / 8] |= ((w[j / 8] >> (8 * (j % 8))) & 255) << (8 * (i % 8));
+    if !matches!(stride, 1 | 2 | 4 | 8) || lane >= stride {
+        let mut out = <Width<N> as Storage>::zero();
+        let w = x.words();
+        for j in 0..69 {
+            let i = j * stride + lane;
+            out.as_mut()[i / 8] |= ((w[j / 8] >> (8 * (j % 8))) & 255) << (8 * (i % 8));
+        }
+        return U::from_words(out);
+    }
+    let mut input = x.words().map(u64::to_le_bytes);
+    input.as_flattened_mut()[69..].fill(0);
+    let groups = input.as_flattened().chunks_exact(8 / stride);
+    let mut out = <Width<N> as Storage>::zero();
+    for (word, group) in out.as_mut().iter_mut().zip(groups) {
+        let mut bytes = [0; 8];
+        for (i, &src) in group.iter().enumerate() {
+            bytes[i * stride + lane] = src;
+        }
+        *word = u64::from_le_bytes(bytes);
     }
     U::from_words(out)
 }
@@ -114,6 +144,56 @@ pub(super) fn encode_branch(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn columns_match_every_input_bit_and_ignore_padding() {
+        fn check<const N: usize, const M: usize>()
+        where
+            Width<N>: Storage,
+            Width<M>: Storage,
+        {
+            let stride = N / 272;
+            for lane in 0..stride {
+                let zero = U::<N>::from_words(Width::<N>::zero());
+                assert_eq!(gather::native(zero, lane).words(), [0; 5]);
+                let zero = scatter::native::<M>(U::from_words([0; 9]), lane);
+                assert_eq!(zero.words().as_ref(), Width::<M>::zero().as_ref());
+                // Include unused bits in the native final words. The result
+                // of each padding probe must be the all-zero vector.
+                for bit in 0..N.next_multiple_of(64) {
+                    let mut source = Width::<N>::zero();
+                    source.as_mut()[bit / 64] = 1 << (bit % 64);
+                    let mut expected = [0u64; 5];
+                    if bit < N && (bit / 8) % stride == lane {
+                        let pos = (bit / 8 / stride) * 8 + bit % 8;
+                        expected[pos / 64] = 1 << (pos % 64);
+                    }
+                    let actual = gather::native(U::<N>::from_words(source), lane);
+                    assert_eq!(actual.words(), expected, "gather {stride} {lane} {bit}");
+                }
+                for bit in 0..9 * 64 {
+                    let mut source = [0u64; 9];
+                    source[bit / 64] = 1 << (bit % 64);
+                    let mut expected = Width::<M>::zero();
+                    if bit < 552 {
+                        let pos = ((bit / 8) * stride + lane) * 8 + bit % 8;
+                        expected.as_mut()[pos / 64] = 1 << (pos % 64);
+                    }
+                    let actual = scatter::native::<M>(U::from_words(source), lane).words();
+                    assert_eq!(
+                        actual.as_ref(),
+                        expected.as_ref(),
+                        "scatter {stride} {lane} {bit}"
+                    );
+                }
+            }
+        }
+        check::<272, 552>();
+        check::<544, 1104>();
+        check::<816, 1656>();
+        check::<1088, 2208>();
+        check::<2176, 4416>();
+    }
 
     #[test]
     fn slide_accepts_only_its_full_offset() {

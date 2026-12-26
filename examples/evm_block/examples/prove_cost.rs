@@ -1,6 +1,9 @@
 //! Replay verified blocks with one resident key. Trial zero warms up each
 //! case. The pipeline includes fresh witness generation through verification.
 //! File reads, input decoding and proof serialization are outside the timer.
+//! Pass --image-cache-bytes N after fresh|reuse to retain at most N bytes
+//! of verified WG2 output across all cases, independently of prover scratch.
+//! The optional image_cache_bytes column measures storage after each call.
 //! Use a saved proof or "-" to compare later trials with the warm-up.
 //! Timers in the output are inclusive milliseconds and can overlap.
 //! Block witness includes WG1, WG2 allocation and write, seed, releases and
@@ -54,15 +57,22 @@ struct Case {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let usage = concat!(
-        "expected TRIALS fresh|reuse followed by one or more groups of ",
+        "expected TRIALS fresh|reuse [--image-cache-bytes N] followed by one or more groups of ",
         "PARENT CHILD BLOCK.rlp WITNESS.json PROOF.json|-"
     );
-    let mut args = env::args().skip(1);
+    let mut args = env::args().skip(1).peekable();
     let trials: NonZeroUsize = args.next().ok_or(usage)?.parse()?;
     let mut workspace = match args.next().as_deref() {
         Some("fresh") => None,
         Some("reuse") => Some(rcs::ProverWorkspace::default()),
         _ => return Err(usage.into()),
+    };
+    let mut cache = if args.next_if(|s| s == "--image-cache-bytes").is_some() {
+        Some(evm_block::ImageCache::new(
+            args.next().ok_or(usage)?.parse()?,
+        ))
+    } else {
+        None
     };
     let mut cases = Vec::new();
     while let Some(parent) = args.next() {
@@ -104,20 +114,26 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let timers = phases::install()?;
     println!(
-        "case,trial,block_number,gas_used,proof_bytes,scratch_bytes,pipeline_ms,{}",
-        NAMES.join(",")
+        "case,trial,block_number,gas_used,proof_bytes,scratch_bytes,pipeline_ms,{}{}",
+        NAMES.join(","),
+        if cache.is_some() {
+            ",image_cache_bytes"
+        } else {
+            ""
+        }
     );
     for trial in 0..=trials.get() {
         for (case, data) in cases.iter_mut().enumerate() {
             let input = Input::from_rlp(&data.block, decode_witness(&data.witness)?)?;
             let (block, gas) = block_gas(&input.header).ok_or("invalid block header")?;
             let start = Instant::now();
-            let proof = key.prove_with_workspace(
+            let proof = key.prove_with_buffers(
                 data.parent,
                 data.child,
                 input,
                 workers,
                 workspace.as_mut(),
+                cache.as_mut(),
             )?;
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
             let times = timers.take_ms();
@@ -141,6 +157,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             print!("{case},{trial},{block},{gas},{bytes},{scratch},{elapsed:.6}");
             for ms in times {
                 print!(",{ms:.6}");
+            }
+            if let Some(cache) = &cache {
+                print!(",{}", cache.retained_bytes());
             }
             println!();
         }

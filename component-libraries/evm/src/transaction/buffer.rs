@@ -10,6 +10,8 @@ use crate::{
 
 component_registry!(pub BUFFERS:[word,done,absorb,finish]);
 
+const MAX_INPUT_BYTES: usize = 1 << 23;
+
 impl Coordinator {
     /// Supply raw inputs in publication order. Returns the one-based ROM ID.
     pub fn supply_input(&mut self, bytes: Vec<u8>) -> u32 {
@@ -27,6 +29,16 @@ impl Coordinator {
             ..Default::default()
         };
         (state, bytes.len().try_into().unwrap())
+    }
+
+    /// Isolate a speculative decoder only when this input can be opened.
+    /// Reject out-of-range lengths before cloning any transaction bytes.
+    pub fn try_isolated_input(&self, image: u32) -> Option<(Self, u32)> {
+        let pos = (image.checked_sub(1)? as usize).checked_sub(self.code_origin)?;
+        let n = self.buffers.get(pos)?.len();
+        (1..=MAX_INPUT_BYTES)
+            .contains(&n)
+            .then(|| self.isolated_input(image))
     }
 
     fn input(&self, image: u32) -> &[u8] {
@@ -69,7 +81,7 @@ impl Buffer {
         let b = call.clock().b;
         let [len] = input_len::apply(b, [width(image, 32)]);
         let len = b.to_wtns(len);
-        let max = b.constant(32, &[1 << 23]);
+        let max = b.constant(32, &[MAX_INPUT_BYTES as u64]);
         let none = zero(b, 32);
         before(b, none, len);
         at_most(b, len, max);
@@ -168,4 +180,25 @@ pub fn absorb(b: &mut Builder) {
 pub fn finish(b: &mut Builder) {
     let result = [b.wtns_input(3), b.wtns_input(4)];
     Clocked::receive(b).reply(result);
+}
+
+#[test]
+fn speculative_decoding_checks_the_image_and_size_before_copying() {
+    let mut state = Coordinator::default();
+    let empty = state.supply_input(Vec::new());
+    let valid = state.supply_input(vec![17, 29]);
+    let limit = state.supply_input(vec![0; MAX_INPUT_BYTES]);
+    let large = state.supply_input(vec![0; MAX_INPUT_BYTES + 1]);
+    assert_eq!(
+        state.try_isolated_input(limit).unwrap().1 as usize,
+        MAX_INPUT_BYTES
+    );
+    for image in [0, empty, large, large + 1] {
+        assert!(state.try_isolated_input(image).is_none());
+    }
+    let (single, n) = state.try_isolated_input(valid).unwrap();
+    assert_eq!(n, 2);
+    assert_eq!(single.input(valid), &[17, 29]);
+    assert!(single.try_isolated_input(empty).is_none());
+    assert_eq!(single.try_isolated_input(valid).unwrap().1, 2);
 }

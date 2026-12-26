@@ -335,13 +335,13 @@ fn collect<'a>(
     mut prefix: Path,
     at: usize,
     keys: &[Path],
-    out: &mut Vec<Entry<'a>>,
+    emit: &mut impl FnMut(Entry<'a>),
 ) {
     if matches!(link, Link::Empty) {
         return;
     }
     if keys.is_empty() {
-        out.push(Entry {
+        emit(Entry {
             path: prefix,
             present: [true; 2],
             value: Value::Frozen(at, link),
@@ -356,7 +356,7 @@ fn collect<'a>(
                     path: path_word(path),
                     payload: v.to_vec(),
                 };
-                out.push(Entry {
+                emit(Entry {
                     path,
                     present: [true; 2],
                     value: Value::Known(proof),
@@ -369,13 +369,13 @@ fn collect<'a>(
             // The extension itself authenticates the endpoint. Keep that
             // information even when no requested key reaches its child.
             if let (true, Link::Digest(hash)) = (lo == hi, child) {
-                out.push(Entry {
+                emit(Entry {
                     path: p,
                     present: [true; 2],
                     value: Value::Known(extension(p, end, hash)),
                 });
             } else {
-                collect(nodes, child, p, end, &keys[lo..hi], out);
+                collect(nodes, child, p, end, &keys[lo..hi], emit);
             }
         }
         Node::Branch(children) => {
@@ -383,7 +383,7 @@ fn collect<'a>(
             for (i, child) in children.into_iter().take(16).map(Link::read).enumerate() {
                 prefix[at] = i as u8;
                 let n = rest.partition_point(|k| k[at] == i as u8);
-                collect(nodes, child, prefix, at + 1, &rest[..n], out);
+                collect(nodes, child, prefix, at + 1, &rest[..n], emit);
                 rest = &rest[n..];
             }
         }
@@ -446,15 +446,33 @@ fn assemble(
     state: &Coordinator,
     owner: crate::Address,
 ) -> Proof {
+    let root = Link::root(root);
+    if leaves.is_empty() {
+        return root.opaque();
+    }
+    let paths = match root {
+        Link::Empty => Vec::new(),
+        _ => leaves.keys().copied().collect(),
+    };
     let mut entries = Vec::with_capacity(leaves.len());
-    let paths: Vec<_> = leaves.keys().copied().collect();
-    collect(nodes, Link::root(root), [0; 64], 0, &paths, &mut entries);
-    entries.extend(leaves.into_iter().map(|(path, proof)| Entry {
-        path,
-        present: proof.occupied(state, owner),
-        value: Value::Known(proof),
-    }));
-    entries.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+    let mut known = leaves
+        .into_iter()
+        .map(|(path, proof)| Entry {
+            path,
+            present: proof.occupied(state, owner),
+            value: Value::Known(proof),
+        })
+        .peekable();
+    // collect visits disjoint prefixes in nibble order. Interleave the
+    // sorted map here so we never sort the combined proof entries.
+    collect(nodes, root, [0; 64], 0, &paths, &mut |sibling| {
+        while known.peek().is_some_and(|leaf| leaf.path < sibling.path) {
+            entries.push(known.next().unwrap());
+        }
+        entries.push(sibling);
+    });
+    entries.extend(known);
+    debug_assert!(entries.windows(2).all(|pair| pair[0].path < pair[1].path));
     merge(nodes, &mut entries, [0, 0])
 }
 
@@ -462,6 +480,90 @@ fn assemble(
 mod tests {
     use super::*;
     use crate::trie::proof;
+
+    #[test]
+    fn untouched_roots_do_not_need_a_preimage() {
+        let mut state = Coordinator::default();
+        for (root, len) in [(*EMPTY_ROOT, 0), ([42; 32], 32)] {
+            let proof = assemble(
+                &Nodes::new(),
+                root,
+                BTreeMap::new(),
+                &state,
+                U::from_words([0; 3]),
+            );
+            state.trie.push(proof);
+            let (actual, data) = proof::kept(&mut state);
+            assert_eq!(actual.words(), [len]);
+            assert_eq!(
+                data.words(),
+                if len == 0 { [0; 4] } else { serialized(&root) }
+            );
+        }
+    }
+
+    #[test]
+    fn interleaves_first_middle_and_last_insertions_with_frozen_children() {
+        let owner = U::from_words([0; 3]);
+        let mut state = Coordinator::default();
+        let mut leaves = BTreeMap::new();
+        let mut branch = vec![0xf8, 17 + 4 * 32];
+        for digit in 0..16u8 {
+            if matches!(digit, 1 | 3 | 9 | 14) {
+                branch.push(0xa0);
+                branch.extend([digit; 32]);
+            } else {
+                branch.push(0x80);
+                if matches!(digit, 0 | 2 | 7 | 10 | 15) {
+                    let slot = [u64::from(digit), 0, 0, 0];
+                    let key = Key {
+                        account: owner.words(),
+                        domain: 0,
+                        slot,
+                    };
+                    state.slots.insert(
+                        key,
+                        Cell {
+                            time: 1,
+                            word: [1; 4],
+                        },
+                    );
+                    leaves.insert(
+                        [digit; 64],
+                        Proof::Storage {
+                            slot,
+                            initial: [0; 4],
+                        },
+                    );
+                }
+            }
+        }
+        branch.push(0x80);
+        let root = keccak256::hash(&branch);
+        let nodes = Nodes::from([(root, branch)]);
+        let proof = assemble(&nodes, root, leaves, &state, owner);
+        state.trie.push(proof);
+        let (path, depth, old, new) = proof::fork(&mut state, owner);
+        assert_eq!(path.words(), [0; 4]);
+        assert_eq!([depth.words(), old.words(), new.words()], [[0], [1], [1]]);
+        for digit in 0..16u8 {
+            match digit {
+                1 | 3 | 9 | 14 => {
+                    let (len, data) = proof::kept(&mut state);
+                    assert_eq!(len.words(), [32]);
+                    assert_eq!(data.words(), serialized(&[digit; 32]));
+                }
+                0 | 2 | 7 | 10 | 15 => {
+                    assert_eq!(
+                        proof::slot(&mut state).0.words(),
+                        [u64::from(digit), 0, 0, 0]
+                    );
+                }
+                _ => assert_eq!(proof::kept(&mut state).0.words(), [0]),
+            }
+        }
+        assert!(state.trie.is_empty());
+    }
 
     #[test]
     fn mixed_insert_and_delete_decide_each_side_independently() {
@@ -555,14 +657,13 @@ mod tests {
         let rlp = [vec![0xe2, 0x12, 0xa0], vec![7; 32]].concat();
         let root = keccak256::hash(&rlp);
         let nodes = Nodes::from([(root, rlp)]);
-        let mut entries = Vec::new();
         collect(
             &nodes,
             Link::root(root),
             [0; 64],
             0,
             &[[2; 64]],
-            &mut entries,
+            &mut |_| {},
         );
     }
 

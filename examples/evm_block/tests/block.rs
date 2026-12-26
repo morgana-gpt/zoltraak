@@ -186,6 +186,7 @@ enum Case {
     Deployment,
     StorageReset,
     FaultThenCall,
+    NestedRevert,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Alter {
@@ -244,6 +245,28 @@ fn fixture(case: Case, alter: Alter) -> Input {
             install(BEACON, &[0x5f, 0x35, 0x5f, 0x55, 0]);
             install(HISTORY, &[0x5f, 0x5f, 0xfd]);
         }
+        if case == Case::NestedRevert {
+            // The signed call sends 7 wei. The zero-value self-CALL enters the
+            // child with the same storage and a separate memory.
+            #[rustfmt::skip]
+            const CODE: &[u8] = &[
+                0x34, 0x15, 0x60, 0x34, 0x57, // if CALLVALUE == 0, jump to child
+                0x60, 1, 0x5f, 0x55,          // SSTORE(0, 1)
+                0x60, 42, 0x5f, 0x52,         // MSTORE(0, 42)
+                0x60, 32, 0x60, 32, 0x5f, 0x5f, 0x5f, 0x30, 0x61, 0x80, 0, 0xf1,
+                // CALL must return 0. OR in each mismatch and revert on any error.
+                0x5f, 0x54, 0x60, 1, 0x18, 0x17,  // SLOAD(0) == 1
+                0x5f, 0x51, 0x60, 42, 0x18, 0x17, // MLOAD(0) == 42
+                0x60, 32, 0x51, 0x60, 2, 0x18, 0x17, // MLOAD(32) == 2
+                0x60, 0x30, 0x57, 0,          // JUMPI to failure, otherwise STOP
+                0x5b, 0x5f, 0x5f, 0xfd,       // 0x30: revert
+                0x5b, 0x60, 2, 0x5f, 0x55,    // 0x34: child SSTORE(0, 2)
+                0x5f, 0x54, 0x5f, 0x52,       // MSTORE(0, SLOAD(0))
+                0x60, 32, 0x5f, 0xfd,         // REVERT with the child's word
+            ];
+            install(STORE, CODE);
+            install(LOGGER, &[0x5f, 0x5f, 0xa0, 0]);
+        }
         if let Case::Environment(distance) = case {
             // Store BLOCKHASH(number - distance) and BLOBHASH(0) separately.
             let mut code = vec![0x63];
@@ -296,6 +319,18 @@ fn fixture(case: Case, alter: Alter) -> Input {
         }
         let calls = if case == Case::FaultThenCall {
             vec![(Some(REVERTER), 100_000), (Some(LOGGER), 21_379)]
+        } else if case == Case::NestedRevert {
+            after.get_mut(&STORE).unwrap().storage_root =
+                storage_root_unhashed([(B256::ZERO, U256::from(1))]);
+            // Cold set, one memory word, then warm self-CALL expanding to two.
+            let parent = 18 + (5 + 22_100) + 11 + (17 + 100 + 3);
+            // Warm dirty write and warm read. The child returns unused gas.
+            let child = 18 + 1 + (5 + 100) + (2 + 100 + 8) + 5;
+            let checks = (2 + 100 + 9) + 14 + 15 + 13;
+            vec![
+                (Some(STORE), 21_000 + parent + child + checks),
+                (Some(LOGGER), 21_379),
+            ]
         } else if case == Case::Deployment {
             // The only STOP preimage is created by the first transaction.
             vec![(None, 53_274), (Some(sender.create(5)), 21_000)]
@@ -570,6 +605,7 @@ fn transaction_workers_match_serial_discovery() {
         for case in [
             Case::Empty,
             Case::FaultThenCall,
+            Case::NestedRevert,
             Case::Messages,
             Case::StorageReset,
             Case::Deployment,
@@ -609,6 +645,7 @@ fn stateless_execution() {
         for case in [
             Case::Empty,
             Case::FaultThenCall,
+            Case::NestedRevert,
             Case::Messages,
             Case::Deployment,
             Case::StorageReset,
@@ -653,6 +690,7 @@ fn proof_binds_both_headers() {
     checks::generated(|| {
         let key = evm_block::Key::build().unwrap();
         let mut workspace = rcs::ProverWorkspace::default();
+        let mut cache = evm_block::ImageCache::new(0);
         #[cfg(feature = "timings")]
         {
             let stats = serde_json::to_value(key.program_stats().unwrap()).unwrap();
@@ -713,6 +751,7 @@ fn proof_binds_both_headers() {
         for case in [
             Case::Messages,
             Case::FaultThenCall,
+            Case::NestedRevert,
             Case::Mainnet,
             Case::BlobLimit,
             Case::Environment(256),
@@ -726,14 +765,21 @@ fn proof_binds_both_headers() {
             let block = key.prove(parent, child, input, 1).unwrap();
             let wire = serde_json::to_vec(&block).unwrap();
             let reused = key
-                .prove_with_workspace(
+                .prove_with_buffers(
                     parent,
                     child,
                     fixture(case, Alter::None),
                     2,
                     Some(&mut workspace),
+                    Some(&mut cache),
                 )
                 .unwrap();
+            if case == Case::Messages {
+                assert_eq!(cache.retained_bytes(), 0);
+                cache = evm_block::ImageCache::new(usize::MAX);
+            } else {
+                assert!(cache.retained_bytes() > size_of::<writer::Witness>());
+            }
             assert!(wire == serde_json::to_vec(&reused).unwrap());
             let mut proof: evm_block::BlockProof = serde_json::from_slice(&wire).unwrap();
             key.verify(parent, child, &proof).unwrap();
@@ -750,6 +796,25 @@ fn proof_binds_both_headers() {
             assert!(key.verify(parent, child, &proof).is_err());
         }
         assert!(workspace.scratch_bytes() > 0);
+
+        // Invalid inputs before seeding preserve the last verified witness.
+        let held = cache.retained_bytes();
+        let mut invalid = fixture(Case::Messages, Alter::None);
+        invalid.witness.headers.clear();
+        assert!(
+            key.prove_with_buffers([0; 32], [0; 32], invalid, 2, None, Some(&mut cache))
+                .is_err()
+        );
+        assert_eq!(cache.retained_bytes(), held);
+
+        // A malformed header passes the seed check, then fails discovery.
+        let mut malformed = fixture(Case::Messages, Alter::None);
+        malformed.header.clear();
+        assert!(
+            key.prove_with_buffers([0; 32], [0; 32], malformed, 2, None, Some(&mut cache))
+                .is_err()
+        );
+        assert_eq!(cache.retained_bytes(), 0);
     });
 }
 

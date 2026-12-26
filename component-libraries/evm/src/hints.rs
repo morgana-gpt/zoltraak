@@ -454,9 +454,15 @@ pub fn close_slot<S: EvmState>(
     account: Address,
     slot: U<256>,
 ) -> (u64, U<256>) {
-    let cell = s
-        .evm()
-        .access_slot(Key::new(domain, account, slot), |cell| *cell);
+    let state = s.evm();
+    let key = Key::new(domain, account, slot);
+    let cell = if let Some(slots) = &state.trie_slots
+        && !key.transient()
+    {
+        *slots.get(&key).expect("undeclared persistent key")
+    } else {
+        state.access_slot(key, |cell| *cell)
+    };
     (cell.time, U::from_words(cell.word))
 }
 

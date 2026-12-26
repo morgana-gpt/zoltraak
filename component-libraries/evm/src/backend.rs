@@ -4,7 +4,7 @@ use crate::{
     storage::{ACCOUNT_DOMAIN, FRESH_DOMAIN, KIND_BITS, LocalCursor, SlotDomain},
 };
 use rcs::dsl::build::{U, state_extension};
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 pub type Word = [u64; 4];
 pub type Address = U<160>;
@@ -135,6 +135,8 @@ pub struct Coordinator {
     pub(crate) ordered: crate::trie::ordered::Pending,
     pub(crate) buffers: Vec<Vec<u8>>,
     pub(crate) trie: Vec<crate::trie::Proof>,
+    pub(crate) trie_walk: crate::trie::proof::Walk,
+    pub(crate) trie_slots: Option<Arc<HashMap<Key, Cell>>>,
     pub(crate) tx: u32,
     pub(crate) levels: Vec<Level>,
     pub(crate) frames: Vec<Frame>,
@@ -286,6 +288,12 @@ impl Coordinator {
         visit(cell)
     }
 
+    // Only the detached state-root walk shares final cells. Execution and
+    // transaction replay keep their ordinary mutable histories.
+    pub(crate) fn final_slots(&self) -> &HashMap<Key, Cell> {
+        self.trie_slots.as_deref().unwrap_or(&self.slots)
+    }
+
     /// A read-only view for the host after settlement.
     pub fn storage(&self, account: Address, slot: Word) -> Option<Word> {
         let marker = Key {
@@ -293,8 +301,9 @@ impl Coordinator {
             account: account.words(),
             slot: [4, 0, 0, 0],
         };
-        let fresh = self.slots.get(&marker).is_some_and(|x| x.word[0] != 0);
-        self.slots
+        let slots = self.final_slots();
+        let fresh = slots.get(&marker).is_some_and(|x| x.word[0] != 0);
+        slots
             .get(&Key {
                 domain: if fresh { FRESH_DOMAIN } else { 0 },
                 account: account.words(),

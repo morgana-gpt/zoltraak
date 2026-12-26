@@ -2,6 +2,8 @@
 //! retains first touches and one continuation for each signed transaction.
 //! It precomputes signer calls in parallel using the generated decoder.
 //! Replay emits ordinary WG1 records. WG2 consumes them in serial order.
+mod trie;
+
 use super::*;
 use evm::{
     Coordinator,
@@ -95,11 +97,13 @@ fn trace<const M: usize>(
 fn signer(state: &Coordinator, extra: u64, index: usize) -> CallMemo {
     let image = 3 + extra + index as u64;
     let tx = runner::START + index as u64;
-    let (mut input, len) = state.isolated_input(image.try_into().unwrap());
     let mut memo = CallMemo::new(witness::id!(evm::precompile::signature::recover));
-    if len == 0 || len > 1 << 23 || tx >= 1 << 24 {
+    if tx >= 1 << 24 {
         return memo;
     }
+    let Some((mut input, len)) = state.try_isolated_input(image.try_into().unwrap()) else {
+        return memo;
+    };
     let time = tx << 40;
     let open = [image, 0, len.into(), 0, time | 2];
     let ([], next) = trace(&mut input, witness::id!(buffer::word), &open, &mut memo);
@@ -121,11 +125,9 @@ fn record_segment(
     state: &mut Coordinator,
     root: usize,
     args: &[u64],
-    groups: &mut [writer::SparseRecords],
+    groups: &mut [writer::SparseRecords; 3],
 ) -> Option<Vec<u64>> {
-    let [head, body, tail] = groups else {
-        unreachable!("each segment has three phases");
-    };
+    let [head, body, tail] = groups;
     segment(
         state,
         root,
@@ -136,13 +138,22 @@ fn record_segment(
 
 fn discover(state: &mut Coordinator, args: &[u64; 3]) -> Vec<writer::SparseRecords> {
     let count = usize::try_from(args[0]).unwrap();
+    if count <= 1 {
+        // No transaction can overlap a predecessor. Still collect by
+        // component so WG2 can partition large streams across workers.
+        let mut rows = writer::SparseRecords::default();
+        let [] = witness::wg1_at_into(state, RUN, args, &mut rows.sink());
+        return vec![rows];
+    }
     let slots = count
         .checked_add(2)
         .and_then(|n| n.checked_mul(3))
         .expect("transaction group count overflow");
     let mut groups = Vec::new();
     groups.resize_with(slots, writer::SparseRecords::default);
-    let mut parts = groups.chunks_exact_mut(3);
+    let (chunks, remainder) = groups.as_chunks_mut::<3>();
+    assert!(remainder.is_empty());
+    let mut parts = chunks.iter_mut();
     let first = parts.next().unwrap();
     let last = parts.next_back().unwrap();
     let mut start = phase!("Witness prelude", record_segment(state, RUN, args, first))
@@ -150,7 +161,7 @@ fn discover(state: &mut Coordinator, args: &[u64; 3]) -> Vec<writer::SparseRecor
 
     // Publish snapshots as soon as possible. The serial pass and the
     // independent WG1 jobs share a fixed number of workers.
-    rayon::scope_fifo(|scope| {
+    let split = rayon::scope_fifo(|scope| {
         phase!("WG0", {
             let signers: Vec<_> = phase!(
                 "WG0 signers",
@@ -177,11 +188,7 @@ fn discover(state: &mut Coordinator, args: &[u64; 3]) -> Vec<writer::SparseRecor
                 start = next;
             }
         });
-        let end = phase!(
-            "Witness postlude",
-            record_segment(state, NEXT, &start, last)
-        );
-        assert!(end.is_none(), "extra transaction");
+        phase!("Witness postlude", trie::finish(state, &start, last))
     });
     // Let H, B, T denote a synchronous head, queued body and returning tail.
     // Serial order is H₀ B₀ H₁ T₀ B₁ H₂ T₁ … Bₙ Tₙ.
@@ -191,6 +198,9 @@ fn discover(state: &mut Coordinator, args: &[u64; 3]) -> Vec<writer::SparseRecor
     for pos in (3..groups.len()).step_by(3) {
         groups.swap(pos - 1, pos);
     }
+    if let Some(split) = split {
+        split.insert(&mut groups);
+    }
     groups
 }
 
@@ -198,6 +208,7 @@ pub(super) fn generate(
     mut state: Coordinator,
     args: &[u64; 3],
     workers: usize,
+    previous: Previous,
 ) -> Result<writer::Witness> {
     rayon::ThreadPoolBuilder::new()
         .num_threads(workers)
@@ -211,7 +222,7 @@ pub(super) fn generate(
                     phase!("Witness state release", drop(state));
                     #[cfg(feature = "timings")]
                     let allocate = tracing::info_span!("WG2 allocation").entered();
-                    let out = writer::write_sparse_groups(&groups, None, |jobs| {
+                    let out = writer::write_sparse_groups(&groups, previous.map(|w| *w), |jobs| {
                         #[cfg(feature = "timings")]
                         drop(allocate);
                         phase!("WG2 write", jobs.par_iter_mut().for_each(|job| job.run()));

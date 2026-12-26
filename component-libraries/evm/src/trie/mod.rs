@@ -468,6 +468,9 @@ pub fn prepare_state<S: crate::EvmState>(s: &mut S) {
             "cannot mix raw and structured inputs"
         );
         let proof = raw.finish(state);
+        if matches!(proof, Proof::Split { .. }) {
+            state.trie_walk = proof::Walk::Prepared;
+        }
         state.trie.push(proof);
     }
 }

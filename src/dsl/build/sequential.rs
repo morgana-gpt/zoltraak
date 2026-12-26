@@ -219,23 +219,34 @@ impl CallMemo {
 }
 
 // The normal WG1 instantiation has no cache storage or lookup.
-trait MemoAccess {
+trait MemoAccess<R> {
+    #[inline]
+    fn batch(&mut self, _state: &mut State, _rows: &mut R, _id: usize, _inputs: &[u64], _outputs: &mut [u64]) -> bool { false }
     #[inline]
     fn for_call(&mut self, _id: usize) -> Option<&mut CallMemo> { None }
 }
-impl MemoAccess for () {}
-impl MemoAccess for &mut CallMemo {
+impl<R> MemoAccess<R> for () {}
+impl<R> MemoAccess<R> for &mut CallMemo {
     #[inline]
     fn for_call(&mut self, id: usize) -> Option<&mut CallMemo> {
         (id == self.component).then_some(self)
     }
 }
+struct Batches<F>(F);
+
+impl<R, F: FnMut(&mut State, &mut R, usize, &[u64], &mut [u64]) -> bool> MemoAccess<R> for Batches<F> {
+    #[inline]
+    fn batch(&mut self, state: &mut State, rows: &mut R, id: usize, inputs: &[u64], outputs: &mut [u64]) -> bool {
+        (self.0)(state, rows, id, inputs, outputs)
+    }
+}
+
 struct Sink<'a, R, C> {
     rows: &'a mut R,
     cache: C,
 }
 
-fn call(state: &mut Run<'_>, records: &mut Sink<'_, impl RecordSink, impl MemoAccess>, id: usize,
+fn call<R: RecordSink>(state: &mut Run<'_>, records: &mut Sink<'_, R, impl MemoAccess<R>>, id: usize,
         inputs: &[u64], outputs: &mut [u64], signature: Option<(&[usize], &[usize])>) {
     match component_index(id) {
 "#,
@@ -250,6 +261,7 @@ fn call(state: &mut Run<'_>, records: &mut Sink<'_, impl RecordSink, impl MemoAc
                     let expected: &[usize] = &{inputs:?}; assert_eq!(args, expected, \"wrong argument widths\");
                     let expected: &[usize] = &{outputs:?}; assert_eq!(results, expected, \"wrong result widths\");
                 }}
+                if signature.is_some() && !outputs.is_empty() && records.cache.batch(state.state, records.rows, id, inputs, outputs) {{ return; }}
                 if signature.is_some() && outputs.is_empty() && records.rows.defer(id, inputs) {{ return; }}
                 if signature.is_some() && let Some(memo) = records.cache.for_call(id) && let Some(result) = memo.lookup(inputs) {{
                     outputs.copy_from_slice(result);
@@ -274,7 +286,7 @@ fn call(state: &mut Run<'_>, records: &mut Sink<'_, impl RecordSink, impl MemoAc
         // A FIFO job has no reply or synchronous signature. Match the
         // original IDs directly, including aliases, checking the input
         // width at the visit. Keep the checked dispatcher for invalid jobs.
-        out.push_str("fn queued(state: &mut Run<'_>, records: &mut Sink<'_, impl RecordSink, impl MemoAccess>, id: usize, inputs: &[u64]) {\n    match id {\n");
+        out.push_str("fn queued<R: RecordSink>(state: &mut Run<'_>, records: &mut Sink<'_, R, impl MemoAccess<R>>, id: usize, inputs: &[u64]) {\n    match id {\n");
         for (i, c) in self.components.iter().take(self.dispatch.len()).enumerate() {
             if c.ir.execution().output_words == 0 {
                 let ids = self.dispatch_pattern(i);
@@ -299,7 +311,17 @@ pub fn wg1_at_into<const M:usize>(state: &mut State, component: usize, inputs: &
 pub fn wg0_at_into<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut impl RecordSink, memo: &mut CallMemo) -> [u64;M] {{
     run_at(state, component, inputs, &mut Sink {{ rows: records, cache: memo }})
 }}
-fn run_at<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut Sink<'_, impl RecordSink, impl MemoAccess>) -> [u64;M] {{
+/// Returning true supplies all rows, state changes and outputs of the
+/// complete synchronous subtree. Only batch subtrees with no effects on
+/// the parent queue. Returning false runs the ordinary checked call and
+/// requires the callback to leave state, rows and outputs untouched.
+pub fn wg1_batched<const M: usize, R: RecordSink>(
+    state: &mut State, component: usize, inputs: &[u64], records: &mut R,
+    handle: impl FnMut(&mut State, &mut R, usize, &[u64], &mut [u64]) -> bool,
+) -> [u64;M] {{
+    run_at(state, component, inputs, &mut Sink {{ rows: records, cache: Batches(handle) }})
+}}
+fn run_at<const M:usize, R: RecordSink>(state: &mut State, component: usize, inputs: &[u64], records: &mut Sink<'_, R, impl MemoAccess<R>>) -> [u64;M] {{
     Target::init_root(state,component,&METADATA[component_index(component)]);
     let mut outputs = [0;M];
     let mut run = Run {{ state, pending: Default::default() }};
@@ -363,7 +385,7 @@ impl BuiltProgram {
                 .as_ref()
                 .is_some_and(|end| end.repeat.is_some())
         });
-        writeln!(out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut Run<'_>, records:&mut Sink<'_, impl RecordSink, impl MemoAccess>, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
+        writeln!(out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}<R: RecordSink>(state:&mut Run<'_>, records:&mut Sink<'_, R, impl MemoAccess<R>>, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
             let mut inputs = *inputs;
             let mut frame = [0u64;{size}];").unwrap();
         if repeat {
