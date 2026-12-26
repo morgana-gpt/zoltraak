@@ -496,11 +496,15 @@ impl<C: Config> bytes::WordSource<C> for ImageWords {
     }
 }
 
+/// High bits of the byte offset checked by opcode fetch and each PUSH1–PUSH32.
+/// They select one of 16 groups. The remaining bit selects within the group.
+pub const OPCODE_OFFSET_BITS: usize = 4;
+
 impl<C: Config> Context<'_, '_, C> {
     /// Only the dedicated fetch component splits by PC. Other callers of
     /// code_byte can have their own independent branch decisions.
     pub(crate) fn fetch_opcode(&mut self) -> Wire {
-        code_bytes(self, self.hot.code, self.hot.pc, 1, 2)
+        code_bytes(self, self.hot.code, self.hot.pc, 1, OPCODE_OFFSET_BITS)
     }
 
     pub fn code_size(&mut self) -> Wire {
@@ -517,7 +521,7 @@ impl<C: Config> Context<'_, '_, C> {
     // Only the PUSH opcode chooses one width per component. A caller
     // reading several widths would multiply the paths for the same PC.
     pub(crate) fn opcode_immediate(&mut self, n: usize) -> Wire {
-        self.immediate(n, if n <= 2 { 2 } else { 0 })
+        self.immediate(n, OPCODE_OFFSET_BITS)
     }
 
     fn immediate(&mut self, n: usize, high_bits: usize) -> Wire {

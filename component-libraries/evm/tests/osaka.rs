@@ -3,6 +3,7 @@
 use evm::{
     Context, Evm, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome,
     bytes::copy,
+    code::OPCODE_OFFSET_BITS,
     opcodes::{self, OPCODES, arithmetic},
 };
 use rcs::dsl::build::*;
@@ -84,14 +85,15 @@ fn check_lane_bits(c: &BuiltComponent, bits: usize) {
 #[test]
 fn block_fetch_checks_each_offset_group() {
     use evm::{block::Osaka, transaction::engine};
-    for prefix in 0..4 {
-        let choices = [prefix & 2 != 0, prefix & 1 != 0];
+    for prefix in 0usize..1 << OPCODE_OFFSET_BITS {
+        let choices: [bool; OPCODE_OFFSET_BITS] =
+            std::array::from_fn(|i| prefix & (1 << (OPCODE_OFFSET_BITS - 1 - i)) != 0);
         let c = engine::ENGINE
             .target(engine::fetch::ID)
             .preview(&Osaka, &choices)
             .unwrap();
         assert!(c.decisions().iter().map(|d| d.taken).eq(choices));
-        check_lane_bits(&c, 2);
+        check_lane_bits(&c, OPCODE_OFFSET_BITS);
         for side in &c.permutation {
             assert_eq!(side.tuples.len(), 3);
         }
@@ -590,7 +592,7 @@ fn push_width_and_jump_decisions() {
     for &op in &bytes {
         // Seal, one or two word slots, stack push, dispatch.
         let n = if op == 0x60 { 4 } else { 5 };
-        let bits = if op <= 0x61 { 2 } else { 0 };
+        let bits = OPCODE_OFFSET_BITS;
         for prefix in 0..1 << bits {
             let mut decisions = choices(&bytes, op);
             decisions.extend((0..bits).rev().map(|i| prefix & (1 << i) != 0));
