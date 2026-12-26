@@ -166,3 +166,175 @@ fn a_second_publication_cannot_replace_code() {
     publish(&mut state, 1, 0, word(1));
     publish(&mut state, 1, 0, word(2));
 }
+
+#[test]
+fn signed_transactions_replay_independently_in_reverse_order() {
+    use crate::{
+        transaction::buffer::{input_len, input_word},
+        trie::ordered::plan,
+    };
+
+    fn run(r: &mut Recorder, i: u32) -> ([(u64, U<256>); 4], Vec<Vec<u64>>) {
+        let tx = 4 + u64::from(i);
+        let t = tx << 40;
+        let image = 4 + i;
+        let owner = U::from_words([tx, 0, 0]);
+        let account = U::from_words([1, 0, 0]);
+        let aux = U::from_words([3 << 24]);
+        let storage = U::from_words([0]);
+        // Progress::save opens these before the transaction's begin hint.
+        open_slot(r, aux, owner, word(2), word(tx));
+        begin(r, U::from_words([tx]));
+        open_frame(r, t + 1, owner, account, word(0), U::from_words([0, 0]));
+        assert_eq!(input_len(r, image), 33);
+        for index in 0..2 {
+            let data = input_word(r, image, index);
+            publish(r, image, index, data);
+        }
+        let prior = code_word(r, 1, 0, t + 2);
+        assert_eq!(code_word(r, 1, 0, t + 3).0, t + 2);
+        assert_eq!(code_word(r, image, 1, t + 4), (0, word(tx)));
+        let (stamp, old, _, _) = write_slot(r, storage, account, word(42), t + 5, word(tx));
+        write_slot(r, U::from_words([tx]), account, word(0), t + 6, word(9));
+        write_slot(r, storage, account, word(42), t + 7, word(99));
+        let target = U::from_words([0]);
+        rewind(r, target, U::from_words([8]), U::from_words([6]));
+        let restored = read_slot(r, storage, account, word(42), t + 10);
+        assert_eq!(restored, (t + 9, word(tx)));
+        assert_eq!(
+            write_scratch(r, 0, U::from_words([11]), word(tx)),
+            (U::from_words([0]), word(0))
+        );
+        frame_info(r, t + 1, U::from_words([12]), true);
+        for tree in [0, 1] {
+            plan::record(r, tree, i, word(tx), 32);
+        }
+        assert_eq!(close_slot(r, aux, owner, word(2)), (0, word(tx)));
+        let last = close_code(r, image, 1);
+        release(r, target, target, target, U::from_words([13]));
+        close_local(r, t + 14, target, target);
+        (
+            [prior, (stamp, old), restored, last],
+            std::mem::take(&mut r.rows),
+        )
+    }
+
+    fn initial() -> Recorder {
+        let mut serial = Recorder::default();
+        begin(&mut serial, U::from_words([3]));
+        // Three header images precede the envelopes. Another input follows.
+        for image in 1..=6 {
+            let id = serial
+                .state
+                .supply_input(vec![image; if image < 4 { 1 } else { 33 }]);
+            if image < 4 {
+                publish(&mut serial, id, 0, word(u64::from(image)));
+            }
+        }
+        for key in [42, 43] {
+            open_slot(
+                &mut serial,
+                U::from_words([0]),
+                U::from_words([1, 0, 0]),
+                word(key),
+                word(3),
+            );
+        }
+        serial
+    }
+    let mut serial = initial();
+    let mut trace = initial();
+    let mut jobs = Vec::new();
+    for i in 0..2 {
+        let expected = run(&mut serial, i);
+        assert!(!expected.1.is_empty());
+        trace.state.begin_recording();
+        let (reads, jobs_issued) = run(&mut trace, i);
+        let seed = trace.state.finish_recording();
+        assert_eq!(expected.0, reads);
+        assert!(jobs_issued.is_empty());
+        assert_eq!(seed.slots.len(), 1);
+        assert_eq!(seed.prior_code.len(), 1);
+        assert!(seed.code.is_empty() && seed.levels.is_empty());
+        assert_eq!(seed.buffers, [vec![4 + i as u8; 33]]);
+        jobs.push((i, seed, expected));
+    }
+    for (i, state, expected) in jobs.into_iter().rev() {
+        let mut replay = Recorder {
+            state,
+            rows: vec![],
+        };
+        assert_eq!(run(&mut replay, i), expected);
+    }
+}
+
+#[test]
+fn signed_transaction_records_lazy_slots_after_resolution() {
+    use crate::{
+        storage::{ACCOUNT_DOMAIN, FRESH_DOMAIN},
+        trie::raw::Witness,
+    };
+    let mut serial = Coordinator {
+        prestate: Some(Witness::new(keccak256::hash(&[0x80]), vec![])),
+        ..Default::default()
+    };
+    let run = |s: &mut Coordinator| {
+        let owner = U::from_words([1, 2, 0]);
+        begin(s, U::from_words([4]));
+        for (domain, key, step) in [(0, 5, 1), (ACCOUNT_DOMAIN, 4, 2), (FRESH_DOMAIN, 5, 3)] {
+            let t = (4 << 40) + step;
+            let observed = read_slot(s, U::from_words([domain.into()]), owner, word(key), t);
+            assert_eq!(observed, (0, word(0)));
+        }
+    };
+    serial.begin_recording();
+    run(&mut serial);
+    let mut seed = serial.finish_recording();
+    assert!(serial.prestate.is_some() && seed.prestate.is_none());
+    assert_eq!(seed.slots.len(), 3);
+    run(&mut seed);
+}
+
+#[test]
+fn recording_keeps_slot_values_before_begin_and_after_repeated_reads() {
+    let owner = U::from_words([7, 0, 0]);
+    let storage = U::from_words([0]);
+    let (previous, now) = (3u64 << 40, 4u64 << 40);
+    let mut serial = Coordinator::default();
+    begin(&mut serial, U::from_words([3]));
+    for i in 1..=2 {
+        open_slot(&mut serial, storage, owner, word(i), word(11 * i));
+        read_slot(&mut serial, storage, owner, word(i), previous + i);
+    }
+    let run = |s: &mut Coordinator| {
+        // The first key is needed only before the transaction's begin hint.
+        assert_eq!(
+            close_slot(s, storage, owner, word(1)),
+            (previous + 1, word(11))
+        );
+        begin(s, U::from_words([4]));
+        let mut last = previous + 2;
+        for t in now + 1..=now + 8 {
+            assert_eq!(read_slot(s, storage, owner, word(2), t), (last, word(22)));
+            last = t;
+        }
+        assert_eq!(close_slot(s, storage, owner, word(2)), (last, word(22)));
+    };
+    serial.begin_recording();
+    run(&mut serial);
+    let mut replay = serial.finish_recording();
+    assert_eq!(replay.slots.len(), 2);
+    run(&mut replay);
+    assert_eq!(serial.slots, replay.slots);
+}
+
+#[test]
+#[should_panic(expected = "undeclared persistent key")]
+fn missing_persistent_slot_still_requires_a_witness() {
+    close_slot(
+        &mut Coordinator::default(),
+        U::from_words([0]),
+        U::from_words([1, 0, 0]),
+        word(0),
+    );
+}

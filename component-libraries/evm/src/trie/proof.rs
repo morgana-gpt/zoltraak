@@ -155,13 +155,31 @@ impl Proof {
                 *initial != [0; 4],
                 final_word(Table::Storage, owner, *slot) != [0; 4],
             ],
-            Self::Split { children, .. } => children.iter().fold([false; 2], |[x, y], child| {
-                let [u, v] = child.occupied(s, owner);
-                [x || u, y || v]
-            }),
+            Self::Split { children, .. } => enough_children(s, owner, children, 1),
             _ => [true; 2],
         }
     }
+}
+
+// Presence needs one occupied child, a real branch needs two. Once
+// both sides reach the threshold, later siblings cannot change either bit.
+// The caller still schedules every child, including empty ones, in order.
+fn enough_children(
+    state: &Coordinator,
+    owner: Address,
+    children: &[Proof; 16],
+    minimum: u8,
+) -> [bool; 2] {
+    let mut count = [0u8; 2];
+    for child in children {
+        let [old, new] = child.occupied(state, owner);
+        count[0] += u8::from(old);
+        count[1] += u8::from(new);
+        if count[0] >= minimum && count[1] >= minimum {
+            return [true; 2];
+        }
+    }
+    count.map(|n| n >= minimum)
 }
 
 fn pop(s: &mut impl EvmState) -> Proof {
@@ -191,15 +209,9 @@ pub fn fork<S: EvmState>(s: &mut S, owner: Address) -> (U<256>, U<7>, U<1>, U<1>
     else {
         unreachable!()
     };
-    let mut count = [0; 2];
-    for child in &*children {
-        let occupied = child.occupied(s.evm(), owner);
-        for j in 0..2 {
-            count[j] += occupied[j] as usize;
-        }
-    }
+    let real = enough_children(s.evm(), owner, &children, 2);
     s.evm().trie.extend((*children).into_iter().rev());
-    let [old, new] = count.map(|n| U::from_words([(n >= 2) as u64]));
+    let [old, new] = real.map(|on| U::from_words([u64::from(on)]));
     (U::from_words(path), U::from_words([depth as u64]), old, new)
 }
 

@@ -44,7 +44,7 @@ impl BuiltProgram {
 pub type InputRecords = ::rcs::dsl::build::Frozen<State>;
 fn context(records: &InputRecords) -> &State { records.state() }
 pub fn write_groups(groups: &::rcs::dsl::build::Frozen<State, Vec<Records>>, previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness {
-    write_groups_inner(groups.state(), groups, previous, schedule)
+    write_groups_inner(groups.state(), grouped::Groups::Dense(groups), previous, schedule)
 }
 "#
         } else {
@@ -52,7 +52,11 @@ pub fn write_groups(groups: &::rcs::dsl::build::Frozen<State, Vec<Records>>, pre
 pub type InputRecords = [Instance];
 fn context(_: &InputRecords) -> &State { &() }
 pub fn write_groups(groups: &[Records], previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness {
-    write_groups_inner(&(), groups, previous, schedule)
+    write_groups_inner(&(), grouped::Groups::Dense(groups), previous, schedule)
+}
+pub type SparseRecords = grouped::SparseRecords<C>;
+pub fn write_sparse_groups(groups: &[SparseRecords], previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness {
+    write_groups_inner(&(), grouped::Groups::Sparse(groups), previous, schedule)
 }
 "#
         });
@@ -126,10 +130,10 @@ pub fn reserve_records(records: &mut Records, hints: &[(usize, usize)], roots: u
 }
 
 /// Reuse equally sized images from a previous proof. Each word is written anew.
-fn write_groups_inner(state: &State, groups: &[Records], previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness {
-    let (components, buffers) = grouped::write(state, &LAYOUTS, groups, previous.map(|w| w.images), schedule,
-        |state, id, stream, dst| write_rows(state, id, stream.rows(), dst));
-    // SAFETY: grouped::write checks that every disjoint job completed.
+fn write_groups_inner(state: &State, groups: grouped::Groups<'_, C>, previous: Option<Witness>, schedule: impl FnOnce(&mut [Job<'_>])) -> Witness {
+    let (components, buffers) = grouped::write_group_chunks(state, &LAYOUTS, groups, previous.map(|w| w.images), schedule,
+        |state, id, stream, rows, dst| write_rows(state, id, stream.rows_in(rows), dst));
+    // SAFETY: grouped::write_group_chunks checks that every disjoint job completed.
     // write_rows exhausts its destinations and WGC checks every kernel store.
     unsafe { finish(components, buffers) }
 }

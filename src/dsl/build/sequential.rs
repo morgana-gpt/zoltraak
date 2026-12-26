@@ -194,7 +194,48 @@ impl BuiltProgram {
 pub use zoltraak_witness_runtime::discovery::RecordSink;
 
 type Run<'a> = zoltraak_witness_runtime::discovery::Execution<'a, State>;
-fn call(state: &mut Run<'_>, records: &mut impl RecordSink, id: usize,
+
+/// A single synchronous call during a discovery pass. Only the generated
+/// dispatcher can populate it, after a real execution of the whole subtree.
+/// Use only for deterministic subtrees without state or queue effects.
+pub struct CallMemo {
+    component: usize,
+    entry: Option<(Box<[u64]>, Box<[u64]>)>,
+}
+
+impl CallMemo {
+    pub fn new(component: usize) -> Self {
+        Self {component, entry: None}
+    }
+
+    pub fn inputs(&self) -> Option<&[u64]> {
+        self.entry.as_ref().map(|(key, _)| key.as_ref())
+    }
+
+    pub fn lookup(&self, inputs: &[u64]) -> Option<&[u64]> {
+        let (key, result) = self.entry.as_ref()?;
+        (key.as_ref() == inputs).then_some(result.as_ref())
+    }
+}
+
+// The normal WG1 instantiation has no cache storage or lookup.
+trait MemoAccess {
+    #[inline]
+    fn for_call(&mut self, _id: usize) -> Option<&mut CallMemo> { None }
+}
+impl MemoAccess for () {}
+impl MemoAccess for &mut CallMemo {
+    #[inline]
+    fn for_call(&mut self, id: usize) -> Option<&mut CallMemo> {
+        (id == self.component).then_some(self)
+    }
+}
+struct Sink<'a, R, C> {
+    rows: &'a mut R,
+    cache: C,
+}
+
+fn call(state: &mut Run<'_>, records: &mut Sink<'_, impl RecordSink, impl MemoAccess>, id: usize,
         inputs: &[u64], outputs: &mut [u64], signature: Option<(&[usize], &[usize])>) {
     match component_index(id) {
 "#,
@@ -209,6 +250,11 @@ fn call(state: &mut Run<'_>, records: &mut impl RecordSink, id: usize,
                     let expected: &[usize] = &{inputs:?}; assert_eq!(args, expected, \"wrong argument widths\");
                     let expected: &[usize] = &{outputs:?}; assert_eq!(results, expected, \"wrong result widths\");
                 }}
+                if signature.is_some() && outputs.is_empty() && records.rows.defer(id, inputs) {{ return; }}
+                if signature.is_some() && let Some(memo) = records.cache.for_call(id) && let Some(result) = memo.lookup(inputs) {{
+                    outputs.copy_from_slice(result);
+                    return;
+                }}
                 visit_{i}(state,records,inputs.try_into().unwrap(),outputs.try_into().unwrap());
             }},"
             )
@@ -216,19 +262,51 @@ fn call(state: &mut Run<'_>, records: &mut impl RecordSink, id: usize,
             writeln!(functions, "// {}", self.symbols[i]).unwrap();
             self.emit_family(&mut functions, i, &kernels);
         }
-        out.push_str("_ => panic!(\"unknown component\"),\n}}\n");
+        out.push_str(
+            r#"_ => panic!("unknown component"),
+    }
+    if signature.is_some() && let Some(memo) = records.cache.for_call(id) && memo.entry.is_none() {
+        memo.entry = Some((inputs.into(), outputs.to_vec().into_boxed_slice()));
+    }
+}
+"#,
+        );
+        // A FIFO job has no reply or synchronous signature. Match the
+        // original IDs directly, including aliases, checking the input
+        // width at the visit. Keep the checked dispatcher for invalid jobs.
+        out.push_str("fn queued(state: &mut Run<'_>, records: &mut Sink<'_, impl RecordSink, impl MemoAccess>, id: usize, inputs: &[u64]) {\n    match id {\n");
+        for (i, c) in self.components.iter().take(self.dispatch.len()).enumerate() {
+            if c.ir.execution().output_words == 0 {
+                let ids = self.dispatch_pattern(i);
+                writeln!(
+                    out,
+                    "        {ids} => visit_{i}(state,records,inputs.try_into().unwrap(),&mut []),"
+                )
+                .unwrap();
+            }
+        }
+        out.push_str("        _ => call(state,records,id,inputs,&mut [],None),\n    }\n}\n");
         out.push_str(&functions);
         let root = self.component_ids(self.root).primary();
         let plan = self.components[self.root].ir.execution();
         let (n, m) = (plan.input_words, plan.output_words);
         writeln!(out, r#"
 pub fn wg1_at_into<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut impl RecordSink) -> [u64;M] {{
+    run_at(state, component, inputs, &mut Sink {{ rows: records, cache: () }})
+}}
+/// Discovery only. The sink will not see rows for a cached subtree.
+/// A witness must always be emitted through the ordinary WG1 entry points.
+pub fn wg0_at_into<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut impl RecordSink, memo: &mut CallMemo) -> [u64;M] {{
+    run_at(state, component, inputs, &mut Sink {{ rows: records, cache: memo }})
+}}
+fn run_at<const M:usize>(state: &mut State, component: usize, inputs: &[u64], records: &mut Sink<'_, impl RecordSink, impl MemoAccess>) -> [u64;M] {{
     Target::init_root(state,component,&METADATA[component_index(component)]);
     let mut outputs = [0;M];
     let mut run = Run {{ state, pending: Default::default() }};
     call(&mut run,records,component,inputs,&mut outputs,None);
+    records.rows.root_complete();
     while let Some((id, args)) = run.pending.pop_front() {{
-        call(&mut run,records,id,&args,&mut [],None);
+        queued(&mut run,records,id,&args);
     }}
     outputs
 }}
@@ -285,7 +363,7 @@ impl BuiltProgram {
                 .as_ref()
                 .is_some_and(|end| end.repeat.is_some())
         });
-        writeln!(out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut Run<'_>, records:&mut impl RecordSink, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
+        writeln!(out, "#[allow(unused_variables, unused_mut)]\nfn visit_{i}(state:&mut Run<'_>, records:&mut Sink<'_, impl RecordSink, impl MemoAccess>, inputs:&[u64;{n}], outputs:&mut [u64;{m}]) {{
             let mut inputs = *inputs;
             let mut frame = [0u64;{size}];").unwrap();
         if repeat {
@@ -419,7 +497,7 @@ fn emit_leaf(e: &mut Emitter<'_>, i: usize) {
     let end = plan.frame_words;
     writeln!(
         e.out,
-        " records.record({i}, &frame[..{n}], &frame[{n}..{end}]);"
+        " records.rows.record({i}, &frame[..{n}], &frame[{n}..{end}]);"
     )
     .unwrap();
     if let Some((again, next)) = repeat {

@@ -5,6 +5,9 @@
 //! Timers in the output are inclusive milliseconds and can overlap.
 //! Block witness includes WG1, WG2 allocation and write, seed, releases and
 //! worker overhead. Sum allocation and write to get the WG2 time.
+//! With transaction replay, WG1 includes the prelude, WG0, postlude and
+//! the wait for outstanding replays. WG0 includes parallel signer discovery.
+//! These nested intervals overlap replay and must not be added to WG1.
 //! Set EVM_BLOCK_CAPTURE_DIR to a new directory to save stats.json and
 //! proofs/<case>.json for the verified warm-ups, outside the timed region.
 use evm_block::{BlockProof, Input, Key, block_gas, decode_witness};
@@ -13,7 +16,7 @@ use std::{env, error::Error, fs, io::Write, num::NonZeroUsize, path::PathBuf, ti
 #[path = "support/phases.rs"]
 mod phases;
 
-const NAMES: [&str; 21] = [
+const NAMES: [&str; 25] = [
     "Block witness",
     "Block packing",
     "Block prover",
@@ -35,6 +38,10 @@ const NAMES: [&str; 21] = [
     "WG2 allocation",
     "WG2 write",
     "Witness row release",
+    "WG0",
+    "Witness prelude",
+    "Witness postlude",
+    "WG0 signers",
 ];
 
 struct Case {

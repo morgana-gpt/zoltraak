@@ -112,10 +112,25 @@ pub(crate) struct Frame {
     pub child_memory: U<113>,
 }
 
+// Cells are copied before their first access, including their preceding
+// timestamps. The serial coordinator keeps the trie and all final histories.
+#[derive(Default)]
+pub(crate) struct Recording {
+    tx: u32,
+    slots: HashMap<Key, Cell>,
+    opened: Vec<Key>,
+    ordered: crate::trie::ordered::Pending,
+    code_origin: usize,
+    prior_code: HashMap<(u32, u32), Cell>,
+}
+
 /// State belongs to a producer. Frame exit retains the backing arrays.
 /// History boundaries reclaim the logical cells at the end of a transaction.
 #[derive(Default)]
 pub struct Coordinator {
+    pub(crate) recording: Option<Box<Recording>>,
+    pub(crate) code_origin: usize,
+    pub(crate) prior_code: HashMap<(u32, u32), Cell>,
     pub(crate) prestate: Option<crate::trie::raw::Witness>,
     pub(crate) ordered: crate::trie::ordered::Pending,
     pub(crate) buffers: Vec<Vec<u8>>,
@@ -138,12 +153,87 @@ impl EvmState for Coordinator {
 }
 
 impl Coordinator {
-    pub(crate) fn begin(&mut self, tx: u32) {
-        assert!(self.tx < tx && tx < 1 << 24, "invalid transaction order");
+    fn settled(&self) {
         assert!(self.frames.is_empty() && self.parents.is_empty());
         assert!(self.transient.is_empty() && self.journal.writes.is_empty());
+    }
+
+    /// Begin a signed transaction at the block runner's next component.
+    /// The caller saves that component's inputs separately.
+    pub fn begin_recording(&mut self) {
+        self.settled();
+        assert!(self.recording.is_none(), "already recording a transaction");
+        self.images.begin_recording();
+        self.recording = Some(Box::new(Recording {
+            tx: self.tx,
+            ordered: self.ordered.for_replay(),
+            // Raw image zero is reserved once publication has started.
+            code_origin: self.code_origin + self.code.len().saturating_sub(1),
+            ..Default::default()
+        }));
+    }
+
+    /// Finish immediately before the next call to next. Return independent
+    /// state for replaying this transaction. Block settlement stays serial.
+    pub fn finish_recording(&mut self) -> Self {
+        self.settled();
+        let mut r = *self.recording.take().expect("no transaction recording");
+        // Progress and transaction environment words are opened by the
+        // transaction itself, some before its begin hint.
+        for key in r.opened {
+            r.slots.remove(&key);
+        }
+        // Inputs are published consecutively. Copy just the new envelope,
+        // retaining its absolute image number even after many transactions.
+        let first = r.code_origin - self.code_origin;
+        let end = self.code.len().saturating_sub(1);
+        let buffers = self.buffers[first..end].to_vec();
+        Self {
+            tx: r.tx,
+            slots: r.slots,
+            ordered: r.ordered,
+            code_origin: r.code_origin,
+            prior_code: r.prior_code,
+            buffers,
+            images: self.images.finish_recording(),
+            // begin resets the journal. Settlement cleared all local cells.
+            ..Default::default()
+        }
+    }
+
+    pub(crate) fn begin(&mut self, tx: u32) {
+        assert!(self.tx < tx && tx < 1 << 24, "invalid transaction order");
+        self.settled();
         self.journal.frontier = 0;
         self.tx = tx;
+    }
+
+    pub(crate) fn code_cell(&mut self, image: u32, index: u32) -> &mut Cell {
+        let key = (image, index);
+        let cell = if image as usize <= self.code_origin {
+            self.prior_code
+                .get_mut(&key)
+                .expect("missing prior ROM word")
+        } else {
+            &mut self.code[image as usize - self.code_origin][index as usize]
+        };
+        if let Some(r) = &mut self.recording
+            && image as usize <= r.code_origin
+        {
+            r.prior_code.entry(key).or_insert(*cell);
+        }
+        cell
+    }
+
+    pub(crate) fn open_slot(&mut self, key: Key, cell: Cell) {
+        assert!(!key.transient());
+        assert!(
+            self.slots.insert(key, cell).is_none(),
+            "duplicate persistent key"
+        );
+        if let Some(r) = &mut self.recording {
+            r.opened.push(key);
+        }
     }
 
     #[inline]
@@ -163,22 +253,37 @@ impl Coordinator {
         &mut cells[index]
     }
 
+    // Consume the borrow here so a hit needs only one lookup and a miss
+    // can still populate several account fields from the trie.
     #[inline]
-    pub(crate) fn slot(&mut self, key: Key) -> &mut Cell {
+    pub(crate) fn access_slot(&mut self, key: Key, visit: impl FnOnce(&mut Cell) -> Cell) -> Cell {
         if key.transient() {
             assert_eq!(key.domain & 0xff_ffff, self.tx);
-            self.slots.entry(key).or_insert_with(|| {
+            let cell = self.slots.entry(key).or_insert_with(|| {
                 self.transient.push(key);
                 Cell::default()
-            })
-        } else {
-            if let Some(witness) = &mut self.prestate
-                && !self.slots.contains_key(&key)
-            {
-                witness.open(key, &mut self.slots);
-            }
-            self.slots.get_mut(&key).expect("undeclared persistent key")
+            });
+            return visit(cell);
         }
+        let cell = match self.slots.get_mut(&key) {
+            Some(cell) => cell,
+            None => {
+                self.prestate
+                    .as_mut()
+                    .expect("undeclared persistent key")
+                    .open(key, &mut self.slots);
+                self.slots.get_mut(&key).expect("undeclared persistent key")
+            }
+        };
+        // The high 24 bits identify the last transaction to advance the
+        // slot. Before begin, the current ID still names the preceding
+        // transaction, so a matching timestamp cannot yet skip capture.
+        if let Some(r) = &mut self.recording
+            && (r.tx == self.tx || cell.time >> 40 != u64::from(self.tx))
+        {
+            r.slots.entry(key).or_insert(*cell);
+        }
+        visit(cell)
     }
 
     /// A read-only view for the host after settlement.

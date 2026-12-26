@@ -61,7 +61,7 @@ pub fn patch_scratch<S: EvmState>(s: &mut S, addr: u32, step: U<40>, word: U<256
 
 #[advice(ordered)]
 pub fn code_word<S: EvmState>(s: &mut S, code: u32, index: u32, time: u64) -> (u64, U<256>) {
-    let cell = &mut s.evm().code[code as usize][index as usize];
+    let cell = s.evm().code_cell(code, index);
     let old = cell.replace(time, cell.word);
     (old.time, U::from_words(old.word))
 }
@@ -74,8 +74,11 @@ pub fn read_slot<S: EvmState>(
     slot: U<256>,
     time: u64,
 ) -> (u64, U<256>) {
-    let cell = s.evm().slot(Key::new(domain, account, slot));
-    let old = cell.replace(time, cell.word);
+    let old = s
+        .evm()
+        .access_slot(Key::new(domain, account, slot), |cell| {
+            cell.replace(time, cell.word)
+        });
     (old.time, U::from_words(old.word))
 }
 
@@ -91,7 +94,7 @@ pub fn write_slot<S: EvmState>(
     let state = s.evm();
     let at = time & LOCAL_MASK;
     let key = Key::new(domain, account, slot);
-    let old = state.slot(key).replace(time, value.words());
+    let old = state.access_slot(key, |cell| cell.replace(time, value.words()));
     let (frontier, head) = state.journal.advance(at);
     state.journal.writes.push(Write {
         at,
@@ -104,7 +107,13 @@ pub fn write_slot<S: EvmState>(
 // Worker inputs are packed in declaration order. Keep this stack-only,
 // including for the many tiny scratch boundaries at transaction settlement.
 #[inline(always)]
-fn issue<const N: usize>(s: &mut impl SpawnExt<64>, target: U<64>, fields: &[&[u64]]) {
+fn issue<const N: usize>(s: &mut (impl SpawnExt<64> + EvmState), target: U<64>, fields: &[&[u64]]) {
+    // The trace has already applied the state transition. Passive workers
+    // consume immutable arguments and only produce rows, all regenerated
+    // by WG1. Opcode continuations go through dispatch and must still run.
+    if s.evm().recording.is_some() {
+        return;
+    }
     let mut row = [0; N];
     let mut dst = row.as_mut_slice();
     for field in fields {
@@ -135,7 +144,7 @@ pub fn rewind<S: EvmState + SpawnExt<64>>(
         let time = (u64::from(state.tx) << 40) | step;
         step += 1;
         assert!(step < TICK_LIMIT, "rollback clock overflow");
-        let current = state.slot(key).replace(time + 1, old);
+        let current = state.access_slot(key, |cell| cell.replace(time + 1, old));
         issue::<21>(
             s,
             target,
@@ -190,7 +199,8 @@ pub fn release<S: EvmState + SpawnExt<64>>(
                     account: key.account,
                     slot: [i as u64, 0, 0, 0],
                 };
-                s.evm().slot(slot).replace(stamp, [0; 4])
+                s.evm()
+                    .access_slot(slot, |cell| cell.replace(stamp, [0; 4]))
             });
             issue::<35>(
                 s,
@@ -212,15 +222,17 @@ pub fn release<S: EvmState + SpawnExt<64>>(
                 ],
             );
         } else {
-            let marker = s.evm().slot(Key {
+            let marker = Key {
                 domain: flags,
                 account: key.account,
                 slot: [0; 4],
-            });
-            let prior = marker.replace(stamp, marker.word);
+            };
+            let prior = s
+                .evm()
+                .access_slot(marker, |cell| cell.replace(stamp, cell.word));
             let deleted = prior.word[0];
             let cell = if deleted == 1 {
-                s.evm().slot(key).replace(stamp, [0; 4])
+                s.evm().access_slot(key, |cell| cell.replace(stamp, [0; 4]))
             } else {
                 Cell::default()
             };
@@ -387,22 +399,20 @@ pub fn copy_return<S: EvmState + SpawnExt<64>>(
 
 #[advice(ordered)]
 pub fn publish<S: EvmState>(s: &mut S, image: u32, index: u32, word: U<256>) {
-    let code = &mut s.evm().code;
+    let state = s.evm();
+    let image = image as usize - state.code_origin;
+    let code = &mut state.code;
     if code.is_empty() {
         code.push(vec![]);
     }
     assert_ne!(image, 0, "code ID zero is reserved");
-    if image as usize == code.len() {
+    if image == code.len() {
         assert_eq!(index, 0, "start each image at word zero");
         code.push(vec![]);
     } else {
-        assert_eq!(
-            image as usize,
-            code.len() - 1,
-            "publish consecutive images in order"
-        );
+        assert_eq!(image, code.len() - 1, "publish consecutive images in order");
     }
-    let words = &mut code[image as usize];
+    let words = &mut code[image];
     assert_eq!(
         index as usize,
         words.len(),
@@ -416,7 +426,7 @@ pub fn publish<S: EvmState>(s: &mut S, image: u32, index: u32, word: U<256>) {
 
 #[advice(ordered)]
 pub fn close_code<S: EvmState>(s: &mut S, image: u32, index: u32) -> (u64, U<256>) {
-    let cell = s.evm().code[image as usize][index as usize];
+    let cell = s.evm().code_cell(image, index);
     (cell.time, U::from_words(cell.word))
 }
 
@@ -428,20 +438,12 @@ pub fn open_slot<S: EvmState>(
     slot: U<256>,
     value: U<256>,
 ) {
-    let key = Key::new(domain, account, slot);
-    assert!(!key.transient());
-    assert!(
-        s.evm()
-            .slots
-            .insert(
-                key,
-                Cell {
-                    time: 0,
-                    word: value.words()
-                }
-            )
-            .is_none(),
-        "duplicate persistent key"
+    s.evm().open_slot(
+        Key::new(domain, account, slot),
+        Cell {
+            time: 0,
+            word: value.words(),
+        },
     );
 }
 
@@ -452,7 +454,9 @@ pub fn close_slot<S: EvmState>(
     account: Address,
     slot: U<256>,
 ) -> (u64, U<256>) {
-    let cell = s.evm().slot(Key::new(domain, account, slot));
+    let cell = s
+        .evm()
+        .access_slot(Key::new(domain, account, slot), |cell| *cell);
     (cell.time, U::from_words(cell.word))
 }
 

@@ -130,6 +130,22 @@ fn default_convention_requires_a_single_id() {
         .unwrap();
 }
 
+#[advice(ordered)]
+pub fn enqueue_pair<S: SpawnExt<64>>(state: &mut S, target: U<64>) {
+    if target.words()[0] == 2 {
+        state.spawn(U::from_words([12]), &[]);
+    } else if target.words()[0] > 1 {
+        state.spawn(target, &[0]);
+        state.spawn(target, &[1]);
+    }
+}
+
+#[component(unconstr_inputs = [64])]
+pub fn schedule(b: &mut Builder<Opcodes>) {
+    let target = b.to_wtns(b.unconstr_input(0));
+    enqueue_pair::apply(b, [target]);
+}
+
 #[test]
 fn generated_dispatch_uses_ids_and_records_dense_indices() {
     use std::{fs, path::Path, process::Command};
@@ -176,12 +192,26 @@ fn main() {
         assert_eq!(records[0].component,1);
     }
     assert!(std::panic::catch_unwind(||wg1::component_index(7)).is_err());
+    for id in 12..=15 {
+        let (records, []) = wg1::wg1_at::<0>(&mut State, 12, &[id]);
+        assert_eq!(records.len(), 3);
+        assert!(records.iter().all(|r| r.component == 2));
+        assert_eq!(records[1].inputs(), &[0]);
+        assert_eq!(records[2].inputs(), &[1]);
+    }
+    // Reject an invalid width, an unknown ID and a job requiring a reply.
+    for id in [2, 7, 8] {
+        assert!(std::panic::catch_unwind(||wg1::wg1_at::<0>(&mut State,12,&[id])).is_err());
+    }
 }
 "#,
     )
     .unwrap();
     {
-        let p = Target::build();
+        let p = component_registry!(...DIRECT, schedule = 12..=15)
+            .target(direct::ID)
+            .build(&Opcodes)
+            .unwrap();
         fs::write(src.join("wg1.rs"), p.emit_wg1::<Opcodes>()).unwrap();
         fs::write(src.join("wg2.rs"), p.emit_wg2()).unwrap();
         let result = Command::new(env!("CARGO"))

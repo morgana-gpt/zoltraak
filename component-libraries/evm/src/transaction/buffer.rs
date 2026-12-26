@@ -14,23 +14,36 @@ impl Coordinator {
     /// Supply raw inputs in publication order. Returns the one-based ROM ID.
     pub fn supply_input(&mut self, bytes: Vec<u8>) -> u32 {
         self.buffers.push(bytes);
-        self.buffers.len().try_into().unwrap()
+        (self.code_origin + self.buffers.len()).try_into().unwrap()
+    }
+
+    /// An isolated raw buffer for speculative decoding. Keep the original
+    /// image number, without copying earlier inputs or their ROM histories.
+    pub fn isolated_input(&self, image: u32) -> (Self, u32) {
+        let bytes = self.input(image);
+        let state = Self {
+            code_origin: image as usize - 1,
+            buffers: vec![bytes.to_vec()],
+            ..Default::default()
+        };
+        (state, bytes.len().try_into().unwrap())
+    }
+
+    fn input(&self, image: u32) -> &[u8] {
+        &self.buffers[(image - 1) as usize - self.code_origin]
     }
 }
 
 #[doc(hidden)]
 #[advice(ordered)]
 pub fn input_len<S: EvmState>(s: &mut S, image: u32) -> u32 {
-    s.evm().buffers[(image - 1) as usize]
-        .len()
-        .try_into()
-        .unwrap()
+    s.evm().input(image).len().try_into().unwrap()
 }
 
 #[doc(hidden)]
 #[advice(ordered)]
 pub fn input_word<S: EvmState>(s: &mut S, image: u32, index: u32) -> U<256> {
-    let input = &s.evm().buffers[(image - 1) as usize];
+    let input = s.evm().input(image);
     let start = index as usize * 32;
     let n = 32.min(input.len() - start);
     let mut word = [0; 32];

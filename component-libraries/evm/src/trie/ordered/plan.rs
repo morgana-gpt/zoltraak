@@ -19,8 +19,21 @@ enum Step {
 
 #[derive(Default)]
 pub(crate) struct Pending {
+    origin: [usize; 3],
     items: [Vec<Entry>; 3],
     walk: Vec<Step>,
+}
+
+impl Pending {
+    // Signed transactions append indexed leaves. Only the serial postlude
+    // prepares and consumes the full lists.
+    pub(crate) fn for_replay(&self) -> Self {
+        assert!(self.walk.is_empty());
+        Self {
+            origin: std::array::from_fn(|i| self.origin[i] + self.items[i].len()),
+            ..Default::default()
+        }
+    }
 }
 
 // Lexicographic order of the big-endian RLP key, with the first byte high.
@@ -76,8 +89,9 @@ pub fn path_start<S: EvmState>(_: &mut S, index: u32, count: u32) -> U<7> {
 
 #[advice(ordered)]
 pub fn record<S: EvmState>(s: &mut S, tree: u8, index: u32, bytes: U<256>, len: u16) {
-    let items = &mut s.evm().ordered.items[tree as usize];
-    assert_eq!(items.len(), index as usize);
+    let pending = &mut s.evm().ordered;
+    let items = &mut pending.items[tree as usize];
+    assert_eq!(pending.origin[tree as usize] + items.len(), index as usize);
     items.push(Entry {
         key: key(index),
         index,
@@ -106,7 +120,12 @@ fn schedule(items: &[Entry], out: &mut Vec<Step>) {
 
 #[advice(ordered)]
 pub fn prepare<S: EvmState>(s: &mut S, tree: u8) {
-    let Pending { items, walk } = &mut s.evm().ordered;
+    let Pending {
+        origin,
+        items,
+        walk,
+    } = &mut s.evm().ordered;
+    assert_eq!(origin[tree as usize], 0, "partial ordered trie");
     assert!(walk.is_empty());
     let mut entries = std::mem::take(&mut items[tree as usize]);
     entries.sort_unstable_by_key(|e| e.key);

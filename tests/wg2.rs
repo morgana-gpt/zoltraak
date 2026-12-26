@@ -151,6 +151,41 @@ fn main() {
     });
     assert_eq!(grouped.components, result.components);
     assert_eq!(grouped.images, result.images);
+    // The same component spans several groups, a large stream, and its short tail.
+    // Run jobs in reverse and compare every image with stable counting sort.
+    let mut many = vec![];
+    let mut chunks = [Records::default(), Records::default(), Records::default()];
+    for i in 0u64..4099 {
+        let group = if i < 4097 { 0 } else { 2 };
+        for r in [Instance::new(0, &[i, i + 1], &[i + 2, i + 3]), Instance::new(1, &[], &[])] {
+            chunks[group].record(r.component, r.inputs(), r.advice());
+            many.push(r);
+        }
+    }
+    let serial = write(allocate(&many, 1, &BalancedStaticScheduler));
+    let partitioned = write_groups(&chunks, None, |jobs| {
+        assert!(jobs.len() > 4);
+        for job in jobs.iter_mut().rev() { job.run() }
+    });
+    assert_eq!(partitioned.components, serial.components);
+    assert_eq!(partitioned.images, serial.images);
+    // Per-component order is independent of sparse insertion order, phase
+    // swaps, empty producers and worker completion order. Reopen one sink.
+    let mut sparse = [SparseRecords::default(), SparseRecords::default(), SparseRecords::default()];
+    for (id, rows) in [(2, &many[..2]), (2, &many[2..8194]), (0, &many[8194..])] {
+        let mut sink = sparse[id].sink();
+        for pair in rows.chunks_exact(2) {
+            for r in pair.iter().rev() {
+                sink.record(r.component, r.inputs(), r.advice());
+            }
+        }
+    }
+    sparse.swap(0, 2);
+    let result_sparse = write_sparse_groups(&sparse, Some(partitioned), |jobs| {
+        for job in jobs.iter_mut().rev() { job.run() }
+    });
+    assert_eq!(result_sparse.components, serial.components);
+    assert_eq!(result_sparse.images, serial.images);
     // A component with no inputs, advice or output words still has a count.
     groups[0].record(1, &[], &[]);
     groups[2].clear();

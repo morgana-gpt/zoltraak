@@ -213,10 +213,42 @@ where
     fn spawn(&mut self, target: U<N>, inputs: &[u64]);
 }
 
+// Keep a short continuation in the FIFO slot itself. The dispatcher owns
+// the popped arguments while the call may enqueue more work on the same FIFO.
+#[doc(hidden)]
+pub enum PendingInputs {
+    Inline([u64; 4], u8),
+    Wide(Vec<u64>),
+}
+
+impl PendingInputs {
+    #[inline]
+    fn new(inputs: &[u64]) -> Self {
+        let mut words = [0; 4];
+        if inputs.len() > words.len() {
+            return Self::Wide(inputs.to_vec());
+        }
+        words[..inputs.len()].copy_from_slice(inputs);
+        Self::Inline(words, inputs.len() as u8)
+    }
+}
+
+impl std::ops::Deref for PendingInputs {
+    type Target = [u64];
+
+    #[inline]
+    fn deref(&self) -> &[u64] {
+        match self {
+            Self::Inline(words, len) => &words[..usize::from(*len)],
+            Self::Wide(words) => words,
+        }
+    }
+}
+
 #[doc(hidden)]
 pub struct Execution<'a, S> {
     pub state: &'a mut S,
-    pub pending: std::collections::VecDeque<(usize, Vec<u64>)>,
+    pub pending: std::collections::VecDeque<(usize, PendingInputs)>,
 }
 impl<S> AsMut<S> for Execution<'_, S> {
     fn as_mut(&mut self) -> &mut S {
@@ -242,7 +274,7 @@ where
             assert!(N <= 64);
         }
         let id = usize::try_from(target.words().as_ref()[0]).unwrap();
-        self.pending.push_back((id, inputs.to_vec()));
+        self.pending.push_back((id, PendingInputs::new(inputs)));
     }
 }
 
@@ -257,6 +289,19 @@ pub struct Instance {
 /// Synchronous WG1 emits a completed call before returning to its parent.
 pub trait RecordSink {
     fn record(&mut self, component: usize, inputs: &[u64], advice: &[u64]);
+
+    /// Offer a synchronous call with no return values to the scheduler.
+    /// Returning true saves its arguments for later execution by the sink.
+    /// The sink must arrange that execution, including its effects, before
+    /// any code that consumes them. Root calls and queued jobs always run.
+    #[inline]
+    fn defer(&mut self, _id: usize, _inputs: &[u64]) -> bool {
+        false
+    }
+
+    /// The synchronous root returned. Jobs spawned by that root follow.
+    #[inline]
+    fn root_complete(&mut self) {}
 }
 
 impl RecordSink for Vec<Instance> {
@@ -285,5 +330,42 @@ impl Instance {
     }
     pub fn advice(&self) -> &[u64] {
         &self.words[self.split..]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn spawned_inputs_survive_nested_dispatch_and_fifo_growth() {
+        const WIDTHS: [usize; 9] = [0, 1, 2, 3, 4, 5, 8, 35, 257];
+        fn check(id: usize, inputs: &[u64]) {
+            let len = WIDTHS[id % WIDTHS.len()];
+            assert_eq!(inputs.len(), len);
+            assert!(inputs.iter().all(|&v| v == id as u64));
+        }
+        let mut run = Execution {
+            state: &mut (),
+            pending: Default::default(),
+        };
+        assert_eq!(run.pending.capacity(), 0);
+        run.spawn(U::<64>::from_words([4]), &[4; 4]);
+        run.spawn(U::<64>::from_words([5]), &[5; 5]);
+        let (id, args) = run.pending.pop_front().unwrap();
+        assert_eq!(id, 4);
+        for id in 6..100 {
+            let mut inputs = vec![id as u64; WIDTHS[id % WIDTHS.len()]];
+            run.spawn(U::<64>::from_words([id as u64]), &inputs);
+            inputs.fill(u64::MAX);
+        }
+        check(id, &args);
+        for expected in 5..100 {
+            let (id, args) = run.pending.pop_front().unwrap();
+            assert_eq!(id, expected);
+            assert_eq!(matches!(args, PendingInputs::Inline(..)), args.len() <= 4);
+            check(id, &args);
+        }
+        assert!(run.pending.pop_front().is_none());
     }
 }
