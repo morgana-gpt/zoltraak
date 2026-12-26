@@ -1,7 +1,9 @@
 //! Replay verified blocks with one resident key. Trial zero warms up each
 //! case. The pipeline includes fresh witness generation through verification.
 //! File reads, input decoding and proof serialization are outside the timer.
-//! Pass --image-cache-bytes N after fresh|reuse to retain at most N bytes
+//! Use --witness-workers N to set the witness pool size without limiting
+//! the other proof stages. It defaults to the available parallelism.
+//! Pass --image-cache-bytes N to retain at most N bytes
 //! of verified WG2 output across all cases, independently of prover scratch.
 //! The optional image_cache_bytes column measures storage after each call.
 //! Use a saved proof or "-" to compare later trials with the warm-up.
@@ -57,7 +59,8 @@ struct Case {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let usage = concat!(
-        "expected TRIALS fresh|reuse [--image-cache-bytes N] followed by one or more groups of ",
+        "expected TRIALS fresh|reuse [--witness-workers N] [--image-cache-bytes N] ",
+        "followed by one or more groups of ",
         "PARENT CHILD BLOCK.rlp WITNESS.json PROOF.json|-"
     );
     let mut args = env::args().skip(1).peekable();
@@ -66,6 +69,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         Some("fresh") => None,
         Some("reuse") => Some(rcs::ProverWorkspace::default()),
         _ => return Err(usage.into()),
+    };
+    let workers = if args.next_if(|s| s == "--witness-workers").is_some() {
+        args.next().ok_or(usage)?.parse::<NonZeroUsize>()?.get()
+    } else {
+        std::thread::available_parallelism()?.get()
     };
     let mut cache = if args.next_if(|s| s == "--image-cache-bytes").is_some() {
         Some(evm_block::ImageCache::new(
@@ -101,7 +109,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::create_dir(dir)?;
         fs::create_dir(dir.join("proofs"))?;
     }
-    let workers = std::thread::available_parallelism()?.get();
     let start = Instant::now();
     let key = Key::build()?;
     eprintln!(
