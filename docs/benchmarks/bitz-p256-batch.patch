@@ -1,0 +1,504 @@
+Benchmark extension to albert-garreta/BitZ-PoC at 0648220b59dc41359e9d8c2146ee56ab1b740535.
+Apply to a clean copy with git apply. Upstream license follows.
+
+MIT License
+
+Copyright (c) 2026 The BitZ authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+diff --git a/benches/ligerito_bounds.rs b/benches/ligerito_bounds.rs
+--- a/benches/ligerito_bounds.rs
++++ b/benches/ligerito_bounds.rs
+@@ -284,6 +284,7 @@
+     let point = key.verifying_key().to_encoded_point(false);
+     let (r, s) = sig.split_bytes();
+     let statement = Sha256EcdsaStatement {
++        additional: Vec::new(),
+         log_compressions: 3,
+         qx: point.x().unwrap().as_slice().try_into()?,
+         qy: point.y().unwrap().as_slice().try_into()?,
+diff --git a/benches/sha256_ecdsa.rs b/benches/sha256_ecdsa.rs
+--- a/benches/sha256_ecdsa.rs
++++ b/benches/sha256_ecdsa.rs
+@@ -53,6 +53,7 @@
+     let point = key.verifying_key().to_encoded_point(false);
+     let (r, s) = signature.split_bytes();
+     let statement = Sha256EcdsaStatement {
++        additional: Vec::new(),
+         log_compressions: exponent as u8,
+         qx: point.x().unwrap().as_slice().try_into()?,
+         qy: point.y().unwrap().as_slice().try_into()?,
+diff --git a/benches/sha256_ecdsa_compare.rs b/benches/sha256_ecdsa_compare.rs
+--- a/benches/sha256_ecdsa_compare.rs
++++ b/benches/sha256_ecdsa_compare.rs
+@@ -86,6 +86,7 @@
+
+ fn statement(fixture: &Fixture) -> Sha256EcdsaStatement {
+     Sha256EcdsaStatement {
++        additional: Vec::new(),
+         log_compressions: fixture.log_compressions,
+         qx: fixture.qx,
+         qy: fixture.qy,
+diff --git a/src/piop/spartan/ecdsa_sha256/inner_reduction.rs b/src/piop/spartan/ecdsa_sha256/inner_reduction.rs
+--- a/src/piop/spartan/ecdsa_sha256/inner_reduction.rs
++++ b/src/piop/spartan/ecdsa_sha256/inner_reduction.rs
+@@ -89,7 +89,7 @@
+             &(claimed_sum),
+             &(&(cfg.mul(&(linear_weights.at(public_start)), &(&linear_batch_weight)))),
+         );
+-        for bit in 0..1024 {
++        for bit in 0..relation.local.public_h.len() {
+             if statement.bit(bit) {
+                 claimed_sum = cfg.add(
+                     &(claimed_sum),
+@@ -372,7 +372,7 @@
+     ///
+     /// With `P = S + |linear|`, the remaining weights are
+     /// `constant = γ e_l(P)` and `public_bits[b] = γ e_l(P + 1 + b)`
+-    /// for `0 ≤ b < 1024`.
++    /// for `0 ≤ b < the public bit count`.
+     fn build_row_weights(
+         &self,
+         relation: &PreparedSha256Ecdsa,
+@@ -418,7 +418,7 @@
+         }
+         let public_start = public_row_start(relation);
+         let constant = ctx.mul_raw(linear.at(public_start), linear_batch);
+-        let public_bits = (0..1024)
++        let public_bits = (0..relation.local.public_h.len())
+             .map(|bit| ctx.mul_raw(linear.at(public_start + 1 + bit), linear_batch))
+             .collect();
+         RowWeights {
+@@ -477,7 +477,7 @@
+         }
+         let public_start = public_row_start(relation);
+         let constant = cfg.mul(&(linear.at(public_start)), &(&claim.linear_batch_weight));
+-        let public_bits = (0..1024)
++        let public_bits = (0..relation.local.public_h.len())
+             .map(|bit| {
+                 ctx.raw(
+                     &(cfg.mul(
+diff --git a/src/piop/spartan/ecdsa_sha256/mod.rs b/src/piop/spartan/ecdsa_sha256/mod.rs
+--- a/src/piop/spartan/ecdsa_sha256/mod.rs
++++ b/src/piop/spartan/ecdsa_sha256/mod.rs
+@@ -1,4 +1,4 @@
+-//! One padded SHA-256 message and one P-256 verification, sharing a bit oracle.
++//! SHA-256 and ECDSA verification, with a P-256 batch benchmark.
+ //!
+ //! Linear rows bypass the nonlinear outer sumcheck and join its matrix claims
+ //! in one packed inner sumcheck. The terminal scaled claim is opened via BitZ.
+@@ -23,7 +23,7 @@
+ pub use circuit::ecdsa::EcdsaCircuit;
+ pub use relation::{
+     DenseOpening, OuterMode, PreparedSha256Ecdsa, Sha256EcdsaStatement,
+-    prepare_sha256_ecdsa, prepare_sha256_ecdsa_on,
++    prepare_p256_batch, prepare_sha256_ecdsa, prepare_sha256_ecdsa_on,
+ };
+ pub use security::{ChallengeSecurity, Sha256EcdsaSecurity};
+ pub use witness::{Sha256EcdsaWitness, generate_sha256_ecdsa_witness};
+diff --git a/src/piop/spartan/ecdsa_sha256/proof.rs b/src/piop/spartan/ecdsa_sha256/proof.rs
+--- a/src/piop/spartan/ecdsa_sha256/proof.rs
++++ b/src/piop/spartan/ecdsa_sha256/proof.rs
+@@ -88,7 +88,9 @@
+     commitment: &Commitment,
+     security: &Sha256EcdsaSecurity,
+ ) -> Result<()> {
+-    if statement.log_compressions as usize != prepared.log_n {
++    if statement.log_compressions as usize != prepared.log_n
++        || statement.additional.len() + 1 != prepared.signatures()
++    {
+         return Err(error("statement layout mismatch"));
+     }
+     absorb_spartan_message(
+diff --git a/src/piop/spartan/ecdsa_sha256/relation.rs b/src/piop/spartan/ecdsa_sha256/relation.rs
+--- a/src/piop/spartan/ecdsa_sha256/relation.rs
++++ b/src/piop/spartan/ecdsa_sha256/relation.rs
+@@ -65,6 +65,8 @@
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct Sha256EcdsaStatement {
+     pub log_compressions: u8,
++    /// Additional independent P-256 signatures in Q.x, Q.y, r, s order.
++    pub additional: Vec<[[u8; 32]; 4]>,
+     pub qx: [u8; 32],
+     pub qy: [u8; 32],
+     pub r: [u8; 32],
+@@ -76,17 +78,27 @@
+         if !(3..=16).contains(&self.log_compressions) {
+             return Err(error("compression exponent must be in 3..=16"));
+         }
+-        Ok(64 * ((1usize << self.log_compressions) - 1))
++        Ok((self.additional.len() + 1) * 64 * ((1usize << self.log_compressions) - 1))
+     }
+     pub(crate) fn bytes(&self) -> Vec<u8> {
+         let mut bytes = vec![self.log_compressions];
+         for word in [&self.qx, &self.qy, &self.r, &self.s] {
+             bytes.extend_from_slice(word);
+         }
++        for signature in &self.additional {
++            for word in signature {
++                bytes.extend_from_slice(word);
++            }
++        }
+         bytes
+     }
+     pub(crate) fn bit(&self, bit: usize) -> bool {
+-        let words = [&self.qx, &self.qy, &self.r, &self.s];
++        let words = if bit < 1024 {
++            [&self.qx, &self.qy, &self.r, &self.s]
++        } else {
++            self.additional[bit / 1024 - 1].each_ref()
++        };
++        let bit = bit % 1024;
+         words[bit / 256][31 - (bit % 256) / 8] >> (bit % 8) & 1 != 0
+     }
+ }
+@@ -165,7 +177,7 @@
+     pub tape: WengertTape,
+     pub nonlinear: Vec<usize>,
+     pub linear: Vec<usize>,
+-    pub public_h: [usize; 1024],
++    pub public_h: Vec<usize>,
+     pub digest: [u8; 32],
+     pub defect_bits: u32,
+ }
+@@ -188,7 +200,36 @@
+     PreparedVirtualMap::new(CscMatrix::try_from_rows(columns, rows).map_err(error)?).map_err(error)
+ }
+
+-fn build_local(circuit: EcdsaCircuit) -> Result<LocalRelation, super::Sha256EcdsaError> {
++// Keep the native chain and its digest aliases for the first item. Each
++// subsequent item supplies four public words, two private hints and its
++// own message. All three generators must visit exactly the same circuit.
++const MESSAGE_BITS: usize = 448 * 8;
++const WORDS_BITS: usize = circuit::ecdsa_sha256::VERIFY_2KB_P256_INPUT_BITS;
++const EXTRA_BITS: usize = WORDS_BITS + MESSAGE_BITS;
++
++pub(super) fn build_batch<CS: circuit::Circuit>(
++    circuit: EcdsaCircuit,
++    generator: &mut CS,
++    inputs: &[CS::Bool],
++) {
++    let (first, others) = inputs.split_at(circuit.input_bits());
++    circuit.build(generator, first);
++    assert!(others.len().is_multiple_of(EXTRA_BITS));
++    for item in others.chunks_exact(EXTRA_BITS) {
++        let (words, message) = item.split_at(WORDS_BITS);
++        circuit::ecdsa_sha256::verify_block_aligned_message_circuit(
++            generator,
++            MESSAGE_BITS,
++            |i| message[i].clone(),
++            words.try_into().expect("six P-256 words"),
++        );
++    }
++}
++
++fn build_local(
++    circuit: EcdsaCircuit,
++    batch: usize,
++) -> Result<LocalRelation, super::Sha256EcdsaError> {
+     let mut generator = ConstraintGenerator::new(sha256::COMPRESSION_INPUT_BITS);
+     let inputs = generator.inputs();
+     let outputs = sha256::compression_circuit(&mut generator, &inputs);
+@@ -231,17 +272,31 @@
+     let sha_c = interner.rows(&sha.c);
+     drop(sha);
+
+-    let mut generator = ConstraintGenerator::new(circuit.input_bits());
+-    let inputs: Vec<_> = (0..circuit.input_bits())
++    let input_bits = circuit.input_bits() + (batch - 1) * EXTRA_BITS;
++    let mut generator = ConstraintGenerator::new(input_bits);
++    let inputs: Vec<_> = (0..input_bits)
+         .map(|index| generator.input(index))
+         .collect();
+-    circuit.build(&mut generator, &inputs);
++    build_batch(circuit, &mut generator, &inputs);
+     let p = generator.into_matrices();
+-    let mut public_h = [usize::MAX; 1024];
++    // Source zero is the constant. Only the four public words per
++    // signature are pinned. Digest, message and inverse hints stay private.
++    let mut public_h = vec![usize::MAX; 1024 * batch];
++    let mut public_input = vec![None; input_bits + 1];
++    for item in 0..batch {
++        let first = if item == 0 {
++            P_INPUT_ALIAS
++        } else {
++            1 + circuit.input_bits() + (item - 1) * EXTRA_BITS
++        };
++        for bit in 0..1024 {
++            public_input[first + bit] = Some(item * 1024 + bit);
++        }
++    }
+     for (h, row) in p.m.rows().enumerate() {
+         if let [source] = row.indices() {
+-            if (257..1281).contains(source) && public_h[*source - 257] == usize::MAX {
+-                public_h[*source - 257] = h;
++            if let Some(&Some(bit)) = public_input.get(*source) {
++                public_h[bit] = public_h[bit].min(h);
+             }
+         }
+     }
+@@ -257,9 +312,9 @@
+     let c = interner.rows(&p.c);
+     let tail = tail_columns(p.m.row_count(), [&a, &b, &c])?;
+     drop(p);
+-    let mut tape_generator = WengertGenerator::new(circuit.input_bits());
++    let mut tape_generator = WengertGenerator::new(input_bits);
+     let tape_inputs = tape_generator.take_inputs();
+-    circuit.build(&mut tape_generator, &tape_inputs);
++    build_batch(circuit, &mut tape_generator, &tape_inputs);
+     let tape = tape_generator.finish();
+     if tape.row_count() != a.row_count() || tape.column_count() != tail.column_count() {
+         return Err(error(
+@@ -945,7 +1000,10 @@
+         self.map.n
+     }
+     pub fn message_bytes(&self) -> usize {
+-        64 * (self.compressions() - 1)
++        64 * (self.compressions() - 1) * self.signatures()
++    }
++    pub(super) fn signatures(&self) -> usize {
++        self.local.public_h.len() / 1024
+     }
+     pub fn nonlinear_rows(&self) -> usize {
+         self.local.nonlinear.len()
+@@ -969,7 +1027,7 @@
+         rows.next_power_of_two().ilog2() as usize
+     }
+     pub fn linear_rows(&self) -> usize {
+-        self.compressions() * SHA_ROWS + self.local.linear.len() + 1025
++        self.compressions() * SHA_ROWS + self.local.linear.len() + 1 + self.local.public_h.len()
+     }
+     pub fn live_assignment_bits(&self) -> usize {
+         self.map.h_offset + self.local.p_map.rows()
+@@ -996,7 +1054,7 @@
+         padding(self.compressions())
+     }
+     pub(crate) fn linear_vars(&self) -> usize {
+-        (256 * self.compressions() + self.local.linear.len() + 1025)
++        (256 * self.compressions() + self.local.linear.len() + 1 + self.local.public_h.len())
+             .next_power_of_two()
+             .ilog2() as usize
+     }
+@@ -1041,13 +1099,39 @@
+         .expect("every circuit has a cache slot");
+     let local = LOCALS[slot]
+         .get_or_init(|| {
+-            build_local(circuit)
++            build_local(circuit, 1)
+                 .map(Arc::new)
+                 .map_err(|e| e.to_string())
+         })
+         .as_ref()
+         .map_err(error)?
+         .clone();
++    finish_relation(local, log_compressions, lambda, mode)
++}
++
++/// Benchmark one statement containing independent 448-byte messages.
++pub fn prepare_p256_batch(
++    batch: usize,
++    dense_control: bool,
++) -> Result<PreparedSha256Ecdsa, super::Sha256EcdsaError> {
++    if !(1..=64).contains(&batch) {
++        return Err(error("benchmark expects between 1 and 64 signatures"));
++    }
++    let local = Arc::new(build_local(EcdsaCircuit::P256Paper, batch)?);
++    let mut prepared = finish_relation(local, 3, 100, OuterMode::Split)?;
++    if dense_control {
++        // Select the same built-in fallback for the single-signature control.
++        prepared.bitz = None;
++    }
++    Ok(prepared)
++}
++
++fn finish_relation(
++    local: Arc<LocalRelation>,
++    log_compressions: usize,
++    lambda: u32,
++    mode: OuterMode,
++) -> Result<PreparedSha256Ecdsa, super::Sha256EcdsaError> {
+     let n = 1usize << log_compressions;
+     let h_offset = SHA_H * n;
+     let f_offset = 1 + SHA_F * n;
+diff --git a/src/piop/spartan/ecdsa_sha256/tests.rs b/src/piop/spartan/ecdsa_sha256/tests.rs
+--- a/src/piop/spartan/ecdsa_sha256/tests.rs
++++ b/src/piop/spartan/ecdsa_sha256/tests.rs
+@@ -38,6 +38,7 @@
+     let s = (&digest + &gx) % n;
+     (
+         Sha256EcdsaStatement {
++            additional: Vec::new(),
+             log_compressions: exponent,
+             qx: word(&gx),
+             qy: word(&gy),
+@@ -63,6 +64,7 @@
+     let (r, s) = signature.split_bytes();
+     (
+         Sha256EcdsaStatement {
++            additional: Vec::new(),
+             log_compressions: exponent,
+             qx: (*point.x().unwrap()).into(),
+             qy: (*point.y().unwrap()).into(),
+@@ -90,9 +92,44 @@
+     let exponent = statement.log_compressions;
+     let prepared =
+         prepare_sha256_ecdsa_on(circuit, exponent as usize, 100, OuterMode::Split).unwrap();
+-    let witness = generate_sha256_ecdsa_witness(&prepared, &statement, message).unwrap();
+     assert_eq!(prepared.local.rows(), circuit.r1cs_rows());
+     assert_eq!(prepared.circuit(), circuit);
++    check_assignment(&prepared, &statement, message);
++}
++
++#[test]
++fn independent_p256_batch_matches_map_and_products() {
++    use p256::ecdsa::{Signature, SigningKey, signature::Signer};
++    let (mut statement, mut message) = fixture();
++    let second: Vec<_> = (0..448).map(|i| (i * 7 + 3) as u8).collect();
++    let key = SigningKey::from_bytes((&[23u8; 32]).into()).unwrap();
++    let signature: Signature = key.sign(&second);
++    let point = key.verifying_key().to_encoded_point(false);
++    let (r, s) = signature.split_bytes();
++    statement.additional.push([
++        (*point.x().unwrap()).into(),
++        (*point.y().unwrap()).into(),
++        r.into(),
++        s.into(),
++    ]);
++    message.extend_from_slice(&second);
++    let prepared = prepare_p256_batch(2, false).unwrap();
++    assert_eq!(prepared.message_bytes(), message.len());
++    assert_eq!(statement.message_bytes().unwrap(), message.len());
++    assert_eq!(prepared.local.public_h.len(), 2048);
++    check_assignment(&prepared, &statement, &message);
++    assert!(generate_sha256_ecdsa_witness(&prepared, &statement, &message[..448]).is_err());
++    statement.additional.clear();
++    assert!(generate_sha256_ecdsa_witness(&prepared, &statement, &message).is_err());
++}
++
++fn check_assignment(
++    prepared: &PreparedSha256Ecdsa,
++    statement: &Sha256EcdsaStatement,
++    message: &[u8],
++) {
++    let circuit = prepared.circuit();
++    let witness = generate_sha256_ecdsa_witness(prepared, statement, message).unwrap();
+     let mut mapped = vec![false; prepared.map.rows()];
+     let mut nnz = 0;
+     for c in 0..prepared.live_source_bits() {
+@@ -124,7 +161,7 @@
+     {
+         assert_eq!(integer(a) * integer(b), integer(c), "{circuit:?} row {i}");
+     }
+-    for bit in 0..1024 {
++    for bit in 0..prepared.local.public_h.len() {
+         assert_eq!(
+             witness.h_bit(
+                 prepared.map.h_offset + prepared.local.public_h[bit],
+diff --git a/src/piop/spartan/ecdsa_sha256/witness.rs b/src/piop/spartan/ecdsa_sha256/witness.rs
+--- a/src/piop/spartan/ecdsa_sha256/witness.rs
++++ b/src/piop/spartan/ecdsa_sha256/witness.rs
+@@ -389,12 +389,14 @@
+     message: &[u8],
+ ) -> Result<Sha256EcdsaWitness> {
+     if statement.log_compressions as usize != prepared.log_n
++        || statement.additional.len() + 1 != prepared.signatures()
+         || message.len() != prepared.message_bytes()
+     {
+         return Err(error(
+             "message length or compression count differs from the prepared relation",
+         ));
+     }
++    let (message, remaining) = message.split_at(64 * (prepared.compressions() - 1));
+     let blocks: Vec<[u32; 16]> = message
+         .chunks_exact(64)
+         .map(|bytes| {
+@@ -445,11 +447,20 @@
+     let digest: [u8; 32] =
+         array::from_fn(|byte| states.last().unwrap()[byte / 4].to_be_bytes()[byte % 4]);
+     let circuit = prepared.circuit();
+-    let input = circuit
++    let mut input = circuit
+         .input_bits_from_words(&digest, &statement.qx, &statement.qy, &statement.r, &statement.s)
+         .map_err(error)?;
+-    let mut generator = ProductWitgen::with_inputs_and_capacity(&input, circuit.witness_bits());
+-    circuit.build(&mut generator, &input);
++    for ([qx, qy, r, s], msg) in statement.additional.iter().zip(remaining.chunks_exact(448)) {
++        // The circuit computes its own digest. Discard the placeholder word.
++        let words = circuit.input_bits_from_words(&[0; 32], qx, qy, r, s).map_err(error)?;
++        input.extend_from_slice(&words[256..]);
++        for &byte in msg {
++            input.extend((0..8).rev().map(|i| (byte >> i) & 1 != 0));
++        }
++    }
++    let mut generator =
++        ProductWitgen::with_inputs_and_capacity(&input, prepared.local.p_map.cols() - 1);
++    super::relation::build_batch(circuit, &mut generator, &input);
+     let (p_f, p_h, products) = generator.into_parts();
+     if p_h.bit_len() != prepared.local.p_map.rows()
+         || p_f.bit_len() + 1 != prepared.local.p_map.cols()
+diff --git a/tests/ecdsa_reduction_regression.rs b/tests/ecdsa_reduction_regression.rs
+--- a/tests/ecdsa_reduction_regression.rs
++++ b/tests/ecdsa_reduction_regression.rs
+@@ -29,6 +29,7 @@
+             let point = key.verifying_key().to_encoded_point(false);
+             let (r, s) = signature.split_bytes();
+             let statement = Sha256EcdsaStatement {
++                additional: Vec::new(),
+                 log_compressions: 3,
+                 qx: point.x().unwrap().as_slice().try_into().unwrap(),
+                 qy: point.y().unwrap().as_slice().try_into().unwrap(),
+diff --git a/tests/sha256_ecdsa_comparison.rs b/tests/sha256_ecdsa_comparison.rs
+--- a/tests/sha256_ecdsa_comparison.rs
++++ b/tests/sha256_ecdsa_comparison.rs
+@@ -61,6 +61,7 @@
+         let prepared = prepare_sha256_ecdsa(3, 100, mode).unwrap();
+         for f in &fixtures {
+             let statement = Sha256EcdsaStatement {
++                additional: Vec::new(),
+                 log_compressions: 3,
+                 qx: f.qx,
+                 qy: f.qy,
+@@ -134,6 +135,7 @@
+         let f = fixture::SignedFixture::generate(fixture::Curve::Secp256k1, 3, seed).unwrap();
+         assert_eq!(f.schema, fixture::SECP256K1_SCHEMA);
+         let statement = Sha256EcdsaStatement {
++            additional: Vec::new(),
+             log_compressions: 3,
+             qx: f.qx,
+             qy: f.qy,
+@@ -193,6 +195,7 @@
+ fn changed_private_message_cannot_prove_the_original_signature() {
+     let fixture = fixture::SignedFixture::generate(fixture::Curve::P256, 3, 0).unwrap();
+     let statement = Sha256EcdsaStatement {
++        additional: Vec::new(),
+         log_compressions: 3,
+         qx: fixture.qx,
+         qy: fixture.qy,
+diff --git a/tests/transcript_state_pins.rs b/tests/transcript_state_pins.rs
+--- a/tests/transcript_state_pins.rs
++++ b/tests/transcript_state_pins.rs
+@@ -561,6 +561,7 @@
+     let digest = hex(b"afcdb4646801a7f0c78048754ff01adec0da00eb73b20dc0dde7f089c2c24640");
+     let message: Vec<u8> = (0..448).map(|i| i as u8).collect();
+     let statement = Sha256EcdsaStatement {
++        additional: Vec::new(),
+         log_compressions: 3,
+         qx: word(&gx),
+         qy: word(&gy),
