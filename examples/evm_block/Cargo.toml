@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+alloy-rlp = { version = "0.3.15", optional = true }
 tracing = { version = "0.1", optional = true }
 tracing-subscriber = { version = "0.3.23", optional = true, default-features = false, features = ["fmt"] }
 serde = { version = "1", features = ["derive"] }
@@ -27,4 +28,4 @@ k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
 
 [features]
 proof = ["rcs/prover", "rcs/rs64-gfni", "dep:tracing"]
-timings = ["proof", "dep:tracing-subscriber"]
+timings = ["proof", "dep:alloy-rlp", "dep:tracing-subscriber"]

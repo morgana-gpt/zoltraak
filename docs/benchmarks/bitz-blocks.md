@@ -65,8 +65,16 @@ exe="${CARGO_TARGET_DIR:-$PWD/target}/release/evm-block"
 RAYON_NUM_THREADS=12 EVM_BLOCK_STATS="$out/components.json" \
   "$exe" prove "$parent" "$child" "$block" "$witness" "$out/proof.json" 2>"$out/timings"
 "$exe" verify "$parent" "$child" "$out/proof.json"
+grep -F 'Verified block throughput' "$out/timings"
 grep -E '(Block prover|Mul256|BitZ scratch|Prove GKR).*close' "$out/timings"
 ```
+
+With `timings` enabled, successful verification produces a
+`Verified block throughput` event. It reports the block number, execution
+gas used, elapsed seconds and gas/s for proving and for the pipeline from
+witness generation through verification. Key setup and file I/O are
+outside both intervals. Gas excludes blob gas. Divide gas/s by one million
+for Mgas/s. For several blocks, divide total gas by total elapsed time.
 
 The CLI formats diagnostic spans on stderr. Formatting can affect
 short runs. The tables above use a lightweight subscriber recording

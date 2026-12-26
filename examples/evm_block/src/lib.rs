@@ -32,6 +32,47 @@ pub fn decode_witness(json: &[u8]) -> serde_json::Result<ExecutionWitness> {
     })
 }
 
+/// Read only the block number and execution gas used. The actual header
+/// checks are part of execution. Never report these values before verification.
+#[cfg(feature = "timings")]
+fn block_gas(mut header: &[u8]) -> Option<(u64, u64)> {
+    use alloy_rlp::{Header, PayloadView, decode_exact};
+    let PayloadView::List(fields) = Header::decode_raw(&mut header).ok()? else {
+        return None;
+    };
+    if !header.is_empty() {
+        return None;
+    }
+    Some((
+        decode_exact(*fields.get(8)?).ok()?,
+        decode_exact(*fields.get(10)?).ok()?,
+    ))
+}
+
+#[cfg(all(test, feature = "timings"))]
+#[test]
+fn block_gas_excludes_the_limit_and_blob_gas() {
+    for (raw, expected) in [
+        (
+            include_bytes!("../tests/data/26709514.rlp").as_slice(),
+            (26_709_514, 21_000),
+        ),
+        (
+            include_bytes!("../tests/data/blob-limit.rlp").as_slice(),
+            (23_000_001, 84_000),
+        ),
+    ] {
+        let alloy_rlp::PayloadView::List(block) =
+            alloy_rlp::Header::decode_raw(&mut &raw[..]).unwrap()
+        else {
+            panic!("expected RLP block");
+        };
+        assert_eq!(block_gas(block[0]), Some(expected));
+    }
+    assert_eq!(block_gas(&[0xc0]), None);
+    assert_eq!(block_gas(&[0x80]), None);
+}
+
 pub struct Key {
     verifier: Verifier,
     entry_paths: Vec<usize>,
@@ -134,6 +175,10 @@ impl Key {
         workers: usize,
         workspace: Option<&mut rcs::ProverWorkspace>,
     ) -> Result<BlockProof> {
+        #[cfg(feature = "timings")]
+        let gas = block_gas(&input.header);
+        #[cfg(feature = "timings")]
+        let pipeline_start = std::time::Instant::now();
         let w = tracing::info_span!("Block witness").in_scope(|| execute(input, workers))?;
         let counts = w
             .components
@@ -147,6 +192,8 @@ impl Key {
         let (header, words) = tracing::info_span!("Block packing")
             .in_scope(|| rcs::verifier::pack_wg2(program, &w.components, &w.images.witness))?;
         let proving = tracing::info_span!("Block prover").entered();
+        #[cfg(feature = "timings")]
+        let prover_start = std::time::Instant::now();
         let images = rcs::verifier::Wg2 {
             components: &w.components,
             images: &w.images,
@@ -156,10 +203,25 @@ impl Key {
             Some(ws) => ws.prove_wg2(&self.verifier, &statement, &header, words, images),
             None => self.verifier.prove_wg2(&statement, &header, words, images),
         }?;
+        #[cfg(feature = "timings")]
+        let prover_seconds = prover_start.elapsed().as_secs_f64();
         drop(proving);
         drop(w);
         tracing::info_span!("Block verification")
             .in_scope(|| self.verifier.verify(&statement, &header, &proof))?;
+        #[cfg(feature = "timings")]
+        if let Some((block_number, gas_used)) = gas {
+            let pipeline_seconds = pipeline_start.elapsed().as_secs_f64();
+            tracing::info!(
+                block_number,
+                gas_used,
+                prover_seconds,
+                prover_gas_per_second = gas_used as f64 / prover_seconds,
+                pipeline_seconds,
+                pipeline_gas_per_second = gas_used as f64 / pipeline_seconds,
+                "Verified block throughput"
+            );
+        }
         Ok(BlockProof {
             counts: statement.counts,
             header,
