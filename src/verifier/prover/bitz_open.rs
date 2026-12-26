@@ -51,7 +51,7 @@ pub(super) fn prove(ps: &mut ProverState, s: &Shape, stack: &[F64]) -> Result<Op
     let block = mul::gather(live, blocks).ok_or(crate::Error::Statement("Mul256 layout"))?;
     let seed = bitz::seed(scalar(ps.sample()), scalar(ps.sample()));
     let mut ws = Workspace::default();
-    let (proof, q) = tracing::info_span!("Mul256 to binary")
+    let (proof, q) = tracing::info_span!("Mul256 to binary", live, padded = block.len() / 16)
         .in_scope(|| mul::prove_padded(&mut ws, &seed, &block, live))
         .ok_or(crate::Error::Statement("BitZ multiplication"))?;
     for bytes in [&proof.narg_string, &proof.hints] {

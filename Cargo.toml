@@ -42,3 +42,7 @@ codegen-units = 1
 [[example]]
 name = "boolean"
 required-features = ["prover"]
+
+[[example]]
+name = "prover_cost"
+required-features = ["prover", "bitz"]
