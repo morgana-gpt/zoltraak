@@ -159,11 +159,60 @@ impl<S> Writer<S> {
     }
 }
 
+/// The end offsets are exclusive. Splitting by component rows lets one job
+/// cover many small producers without moving their inputs or advice.
+struct Column<'a> {
+    stride: Layout,
+    count: usize,
+    parts: Vec<(usize, &'a Stream)>,
+}
+
+#[derive(Clone, Copy)]
+enum Source<'a> {
+    Single(&'a Stream),
+    Column(&'a Column<'a>),
+}
+
+impl Source<'_> {
+    fn count(self) -> usize {
+        match self {
+            Self::Single(s) => s.count,
+            Self::Column(c) => c.count,
+        }
+    }
+}
+
+impl Column<'_> {
+    fn write<S>(
+        &self,
+        state: &S,
+        id: usize,
+        mut rows: Range<usize>,
+        mut dst: Destinations<'_>,
+        kernel: ChunkKernel<S>,
+    ) {
+        let first = self.parts.partition_point(|&(end, _)| end <= rows.start);
+        for &(end, stream) in &self.parts[first..] {
+            let base = end - stream.count;
+            let start = rows.start - base;
+            if rows.end <= end {
+                kernel(state, id, stream, start..rows.end - base, dst);
+                return;
+            }
+            // Only split at producer boundaries inside the current job.
+            let size = Layout::ZERO.advance(self.stride, end - rows.start);
+            kernel(state, id, stream, start..stream.count, dst.take(size));
+            rows.start = end;
+        }
+        unreachable!("incomplete WG2 column")
+    }
+}
+
 /// One disjoint output slice. The application may run jobs in any order.
 pub struct Job<'a, S = ()> {
     state: &'a S,
     id: usize,
-    records: &'a Stream,
+    records: Source<'a>,
     destinations: Option<Destinations<'a>>,
     rows: Range<usize>,
     write: &'a Writer<S>,
@@ -173,10 +222,18 @@ pub struct Job<'a, S = ()> {
 impl<S> Job<'_, S> {
     pub fn run(&mut self) {
         let dst = self.destinations.take().expect("WG2 job already started");
-        match self.write {
-            Writer::Whole(write) => write(self.state, self.id, self.records, dst),
-            Writer::Chunked(write) => {
-                write(self.state, self.id, self.records, self.rows.clone(), dst)
+        match (self.write, self.records) {
+            (Writer::Whole(write), Source::Single(stream)) => {
+                write(self.state, self.id, stream, dst)
+            }
+            (Writer::Chunked(write), Source::Single(stream)) => {
+                write(self.state, self.id, stream, self.rows.clone(), dst)
+            }
+            (Writer::Chunked(write), Source::Column(column)) => {
+                column.write(self.state, self.id, self.rows.clone(), dst, *write)
+            }
+            (Writer::Whole(_), Source::Column(_)) => {
+                unreachable!("whole streams cannot span producers")
             }
         }
         self.complete = true;
@@ -196,7 +253,11 @@ pub fn write<const C: usize, S>(
     write_inner(
         state,
         layouts,
-        |id| groups.iter().map(move |group| &group.streams[id]),
+        |id| {
+            groups
+                .iter()
+                .map(move |group| Source::Single(&group.streams[id]))
+        },
         previous,
         schedule,
         Writer::Whole(kernel),
@@ -215,7 +276,11 @@ pub fn write_chunks<const C: usize, S>(
     write_inner(
         state,
         layouts,
-        |id| groups.iter().map(move |group| &group.streams[id]),
+        |id| {
+            groups
+                .iter()
+                .map(move |group| Source::Single(&group.streams[id]))
+        },
         previous,
         schedule,
         Writer::Chunked(kernel),
@@ -241,16 +306,33 @@ pub fn write_group_chunks<const C: usize, S>(
         Groups::Sparse(groups) => {
             // Transpose references only. Appending in producer order preserves
             // the exact order of each component, even across empty groups.
-            let mut columns = vec![Vec::<&Stream>::new(); C];
+            let mut columns: Vec<_> = layouts
+                .iter()
+                .map(|&stride| Column {
+                    stride,
+                    count: 0,
+                    parts: Vec::new(),
+                })
+                .collect();
             for group in groups {
                 for (id, stream) in &group.streams {
-                    columns[*id].push(stream);
+                    let column = &mut columns[*id];
+                    column.count = column
+                        .count
+                        .checked_add(stream.count)
+                        .expect("record count overflow");
+                    column.parts.push((column.count, stream));
                 }
             }
             write_inner(
                 state,
                 layouts,
-                |id| columns[id].iter().copied(),
+                |id| {
+                    std::iter::once(match columns[id].parts.as_slice() {
+                        [(_, stream)] => Source::Single(stream),
+                        _ => Source::Column(&columns[id]),
+                    })
+                },
                 previous,
                 schedule,
                 Writer::Chunked(kernel),
@@ -259,7 +341,7 @@ pub fn write_group_chunks<const C: usize, S>(
     }
 }
 
-fn write_inner<'a, const C: usize, S, I: Iterator<Item = &'a Stream>>(
+fn write_inner<'a, const C: usize, S, I: Iterator<Item = Source<'a>>>(
     state: &S,
     layouts: &[Layout; C],
     streams: impl Fn(usize) -> I,
@@ -272,7 +354,7 @@ fn write_inner<'a, const C: usize, S, I: Iterator<Item = &'a Stream>>(
         let batch = writer.batch_rows(layouts[i]);
         streams(i)
             .try_fold(0usize, |n, stream| {
-                let rows = stream.count;
+                let rows = stream.count();
                 job_count = job_count.checked_add(rows.div_ceil(batch))?;
                 n.checked_add(rows)
             })
@@ -285,9 +367,10 @@ fn write_inner<'a, const C: usize, S, I: Iterator<Item = &'a Stream>>(
     for (id, &stride) in layouts.iter().enumerate() {
         let batch = writer.batch_rows(stride);
         for records in streams(id) {
+            let count = records.count();
             let mut first = 0;
-            while first < records.count {
-                let len = batch.min(records.count - first);
+            while first < count {
+                let len = batch.min(count - first);
                 let size = Layout::ZERO.advance(stride, len);
                 jobs.push(Job {
                     state,
@@ -315,6 +398,65 @@ fn write_inner<'a, const C: usize, S, I: Iterator<Item = &'a Stream>>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sparse_jobs_cross_producer_boundaries_in_component_order() {
+        fn render(groups: Groups<'_, 2>) -> (usize, Vec<u64>, [ComponentRange; 2]) {
+            let seen = std::cell::RefCell::new(Vec::new());
+            let mut jobs_seen = 0;
+            let (components, _) = write_group_chunks(
+                &seen,
+                &[
+                    Layout {
+                        witness: 1,
+                        permutation: [0, 1],
+                        ..Layout::ZERO
+                    },
+                    Layout::ZERO,
+                ],
+                groups,
+                None,
+                |jobs| {
+                    jobs_seen = jobs.len();
+                    jobs.iter_mut().rev().for_each(Job::run);
+                },
+                |seen, id, records, rows, mut dst| {
+                    for (inputs, advice) in records.rows_in(rows) {
+                        if id == 0 {
+                            seen.borrow_mut().push(inputs[0]);
+                            take_words::<1>(&mut dst.witness)[0].write(inputs[0]);
+                            take_words::<1>(&mut dst.permutation[1])[0].write(advice[0]);
+                        } else {
+                            assert!(inputs.is_empty() && advice.is_empty());
+                            seen.borrow_mut().push(u64::MAX);
+                        }
+                    }
+                    assert!(dst.is_empty());
+                },
+            );
+            (jobs_seen, seen.into_inner(), components)
+        }
+
+        let mut dense = Records::<2>::default();
+        let mut sparse = Vec::new();
+        let mut row = 0u64;
+        for n in [0, 1, 1023, 2, 2047, 1, 0, 7] {
+            let mut group = SparseRecords::<2>::default();
+            {
+                let mut sink = group.sink();
+                for _ in 0..n {
+                    sink.record(1, &[], &[]);
+                    sink.record(0, &[row], &[row + 1]);
+                    dense.record(0, &[row], &[row + 1]);
+                    dense.record(1, &[], &[]);
+                    row += 1;
+                }
+            }
+            sparse.push(group);
+        }
+        let reference = render(Groups::Dense(&[dense]));
+        assert_eq!(render(Groups::Sparse(&sparse)), reference);
+    }
 
     #[test]
     fn initial_hints_allow_underestimates_and_missing_components() {

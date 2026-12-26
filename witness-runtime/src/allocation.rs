@@ -65,13 +65,27 @@ impl<T> Images<T> {
 
 impl Buffers {
     fn new(size: Layout, previous: Option<Images<Box<[u64]>>>) -> Self {
-        fn buffer(words: Box<[u64]>, len: usize) -> Buffer {
-            if words.len() != len {
-                return Box::<[u64]>::new_uninit_slice(len);
-            }
+        fn reuse(words: Box<[u64]>) -> Buffer {
             // SAFETY: MaybeUninit<u64> has the same size and alignment as
             // u64. Preserve the slice length and transfer exclusive ownership.
             unsafe { Box::from_raw(Box::into_raw(words) as *mut [Word]) }
+        }
+        fn buffer(words: Box<[u64]>, len: usize) -> Buffer {
+            if words.is_empty() || len == 0 {
+                return Box::<[u64]>::new_uninit_slice(len);
+            }
+            let buffer = reuse(words);
+            if buffer.len() == len {
+                return buffer;
+            }
+            // Each job overwrites its entire destination. Grow without
+            // zeroing and avoid geometric capacity growth for large images.
+            let mut words = buffer.into_vec();
+            if len > words.len() {
+                words.reserve_exact(len - words.len());
+            }
+            words.resize_with(len, Word::uninit);
+            words.into_boxed_slice()
         }
         let old = previous.unwrap_or_default();
         let [left, right] = old.permutation;

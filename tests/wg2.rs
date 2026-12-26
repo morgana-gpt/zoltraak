@@ -181,7 +181,30 @@ fn main() {
         }
     }
     sparse.swap(0, 2);
-    let result_sparse = write_sparse_groups(&sparse, Some(partitioned), |jobs| {
+    // Even a complete old image is unusable if any job is skipped.
+    assert!(std::panic::catch_unwind(|| {
+        write_sparse_groups(&sparse, Some(partitioned), |_| {});
+    }).is_err());
+    // Poison every previous word. Exercise growth, same-size reuse, shrink
+    // and the zero-length transitions. Compare all nine images and ranges.
+    let mut previous = write_groups(&groups, None, |jobs| jobs.iter_mut().for_each(Job::run));
+    for target in [true, true, false] {
+        previous.images = previous.images.map(|mut words| {
+            words.fill(0xaaaaaaaaaaaaaaaa);
+            words
+        });
+        previous = if target {
+            write_sparse_groups(&sparse, Some(previous), |jobs| {
+                for job in jobs.iter_mut().rev() { job.run() }
+            })
+        } else {
+            write_groups(&groups, Some(previous), |jobs| jobs.iter_mut().for_each(Job::run))
+        };
+        let expected = if target { &serial } else { &result };
+        assert_eq!(previous.components, expected.components);
+        assert_eq!(previous.images, expected.images);
+    }
+    let result_sparse = write_sparse_groups(&sparse, Some(previous), |jobs| {
         for job in jobs.iter_mut().rev() { job.run() }
     });
     assert_eq!(result_sparse.components, serial.components);
