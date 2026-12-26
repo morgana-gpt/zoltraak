@@ -28,6 +28,39 @@ struct ColumnBlock {
     weighted: Vec<(usize, usize, F128)>,
 }
 
+impl super::VsparkMatrix {
+    // Count the compiled plan on demand, even when a WG2-only key has
+    // released the original tensor. No need to expand the dictionary.
+    pub(super) fn product_stats(&self) -> crate::verifier::LinearLayerStats {
+        let p = &self.products;
+        let mut s = crate::verifier::LinearLayerStats {
+            component_bits: self.program.z(),
+            input_bits: self.program.input_bits,
+            output_bits: self.program.output_bits,
+            support_rows: p.rows.len(),
+            support_columns: p.columns.len(),
+            nonzeros: 0,
+            copies: 0,
+            weighted: 0,
+            packed_columns: 0,
+            packed_rows: 0,
+            point: self.point.stats(),
+            fresh: self.fresh.stats(),
+        };
+        for block in &p.blocks {
+            s.copies += block.copies.len();
+            s.weighted += block.weighted.len();
+            for pack in &block.packs {
+                s.packed_columns += pack.columns.len();
+                s.packed_rows += pack.rows.len();
+                s.nonzeros += pack.columns.len() * pack.rows.len();
+            }
+        }
+        s.nonzeros += s.copies + s.weighted;
+        s
+    }
+}
+
 fn basis(bit: usize) -> F128 {
     if bit < 64 {
         F128::new(1 << bit, 0)

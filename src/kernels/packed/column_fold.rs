@@ -151,22 +151,33 @@ impl BitColumnWeights {
         words: &[u64],
         lane: usize,
     ) -> [primitives::field::F128; 64] {
+        debug_assert!(lane < LANES && words.len() <= BYTES * 8 * LANES);
         if LANES == 1 {
             return self.fold_words::<BYTES>(words);
         }
         let mut columns = [[0u8; 64]; BYTES];
-        for (col, block) in columns.iter_mut().zip(words.chunks(8 * LANES)) {
-            let (full, tail) = block.as_chunks::<LANES>();
-            let mut v = [0u64; 8];
-            for (dst, row) in v.iter_mut().zip(full) {
-                *dst = row[lane].to_le();
-            }
-            if let Some(w) = tail.get(lane) {
-                v[full.len()] = w.to_le();
-            }
+        // Gather complete groups with a fixed stride. Only the last
+        // group can contain a partial row or need zero padding.
+        let (rows, tail) = words.as_chunks::<LANES>();
+        let (blocks, rest) = rows.as_chunks::<8>();
+        for (col, block) in columns.iter_mut().zip(blocks) {
+            let v: [u64; 8] = std::array::from_fn(|i| block[i][lane].to_le());
             primitives::bits::bit_transpose_64bytes(
                 primitives::cast_slice(&v).try_into().unwrap(),
                 col,
+            );
+        }
+        if !rest.is_empty() || !tail.is_empty() {
+            let mut v = [0u64; 8];
+            for (dst, row) in v.iter_mut().zip(rest) {
+                *dst = row[lane].to_le();
+            }
+            if let Some(w) = tail.get(lane) {
+                v[rest.len()] = w.to_le();
+            }
+            primitives::bits::bit_transpose_64bytes(
+                primitives::cast_slice(&v).try_into().unwrap(),
+                &mut columns[blocks.len()],
             );
         }
         let mut values = [primitives::field::F128::ZERO; 64];
@@ -201,5 +212,45 @@ impl BitColumnWeights {
         let mut values = [primitives::field::F128::ZERO; 64];
         self.0.fold_columns(&columns, &mut values);
         values
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use primitives::field::F128;
+
+    #[test]
+    fn interleaved_groups_match_individual_lanes() {
+        fn check<const LANES: usize>() {
+            let weights: [_; 64] =
+                std::array::from_fn(|i| F128::new(13 * i as u64 + 7, 19 + i as u64));
+            let fold = BitColumnWeights::new(&weights);
+            let input: Vec<_> = (0..64 * LANES)
+                .map(|i| (i as u64 + 1).wrapping_mul(0x9379ab7de4752fc1))
+                .collect();
+            for n in [
+                0,
+                1,
+                LANES - 1,
+                8 * LANES - 1,
+                8 * LANES,
+                8 * LANES + 1,
+                19 * LANES + 2,
+                input.len() - 1,
+                input.len(),
+            ] {
+                let words = &input[..n];
+                for lane in 0..LANES {
+                    let values: Vec<_> = words.iter().skip(lane).step_by(LANES).copied().collect();
+                    assert_eq!(
+                        fold.fold_interleaved::<8, LANES>(words, lane),
+                        fold.fold_words::<8>(&values),
+                    );
+                }
+            }
+        }
+        check::<4>();
+        check::<8>();
     }
 }

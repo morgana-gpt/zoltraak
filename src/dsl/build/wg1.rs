@@ -76,22 +76,26 @@ pub fn target(index:usize) -> U<ID_BITS> {
             .any(|(i, ranges)| ranges != &[(i, i)])
     }
 
+    pub(super) fn dispatch_pattern(&self, index: usize) -> String {
+        self.dispatch[index]
+            .iter()
+            .map(|&(lo, hi)| {
+                if lo == hi {
+                    lo.to_string()
+                } else {
+                    format!("{lo}..={hi}")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(" | ")
+    }
+
     pub(super) fn emit_dispatch(&self, out: &mut String) {
         out.push_str("/// Resolve a program dispatch ID to its entry index.\n#[inline]\npub const fn component_index(id: usize) -> usize {\n");
         if self.has_aliases() {
             out.push_str("    match id {\n");
-            for (index, ranges) in self.dispatch.iter().enumerate() {
-                let patterns = ranges
-                    .iter()
-                    .map(|&(lo, hi)| {
-                        if lo == hi {
-                            lo.to_string()
-                        } else {
-                            format!("{lo}..={hi}")
-                        }
-                    })
-                    .collect::<Vec<_>>()
-                    .join(" | ");
+            for index in 0..self.dispatch.len() {
+                let patterns = self.dispatch_pattern(index);
                 writeln!(out, "        {patterns} => {index},").unwrap();
             }
             out.push_str("        _ => panic!(\"unknown component\"),\n    }\n");

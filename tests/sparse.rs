@@ -153,12 +153,13 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
             .flat_map(|w| c.declaration().evaluate(kind, w))
             .collect::<Box<[_]>>()
     };
-    let mut images = Images {
+    let make_images = || Images {
         witness: frames.concat().into_boxed_slice(),
         boolean: std::array::from_fn(|j| image(Image::Boolean(j))),
         field: std::array::from_fn(|j| image(Image::Field(j))),
         permutation: [image(Image::Left), image(Image::Right)],
     };
+    let mut images = make_images();
     let ranges = [ComponentRange {
         count: 3,
         base: Layout::ZERO,
@@ -179,11 +180,60 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
     let direct = key.prove_wg2(&st, &h, words.clone(), wg2).unwrap();
     key.verify(&st, &h, &direct).unwrap();
     assert!(direct == key.prove(&st, &h, &words).unwrap());
+    // The WG2-only key retains the same matrix and diagnostics but no
+    // sparse backing allocation for the ordinary prover.
+    let lean = Verifier::vspark_wg2_only(&built, Profile::default()).unwrap();
+    assert!(!key.program().tensor.is_empty());
+    assert_eq!(lean.program().tensor.capacity(), 0);
+    assert_eq!(lean.program_id(), key.program_id());
+    assert_eq!(lean.program_stats().unwrap(), key.program_stats().unwrap());
+    assert_eq!(lean.channel_stats().unwrap(), key.channel_stats().unwrap());
+    let mut workspace = rcs::ProverWorkspace::default();
+    for result in [
+        lean.prove(&st, &h, &words),
+        lean.prove_owned(&st, &h, words.clone()),
+        workspace.prove_owned(&lean, &st, &h, words.clone()),
+    ] {
+        assert!(matches!(
+            result,
+            Err(rcs::Error::Statement(
+                "WG2-only key requires generated images"
+            ))
+        ));
+    }
+    assert_eq!(direct, lean.prove_wg2(&st, &h, words.clone(), wg2).unwrap());
+    assert_eq!(
+        direct,
+        workspace
+            .prove_wg2(&lean, &st, &h, words.clone(), wg2)
+            .unwrap()
+    );
+    let owned = Wg2 {
+        components: &ranges,
+        images: make_images(),
+        tuple_bits: widths,
+    };
+    assert_eq!(
+        direct,
+        lean.prove_wg2_owned(&st, &h, words.clone(), owned, Some(&mut workspace))
+            .unwrap()
+    );
+    lean.verify(&st, &h, &direct).unwrap();
+    let children = [rcs::verifier::FoldChild {
+        inherited: key.empty_matrix_pair().unwrap(),
+        fresh: key.child_obligations(&st, &h, &direct).unwrap(),
+    }];
+    assert_eq!(
+        key.prove_child_fold(&children).unwrap(),
+        lean.prove_child_fold(&children).unwrap()
+    );
+
     let wrong = Wg2 {
         tuple_bits: &[[&[131], &[256]]],
         ..wg2
     };
     assert!(key.prove_wg2(&st, &h, words.clone(), wrong).is_err());
+    assert!(lean.prove_wg2(&st, &h, words.clone(), wrong).is_err());
 
     // The verifier derives C from the committed witness and the V-SPARK key,
     // even when the prover takes a shortcut through the generated images.
@@ -193,8 +243,18 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
         images: &images,
         tuple_bits: widths,
     };
-    let proof = key.prove_wg2(&st, &h, words, inconsistent).unwrap();
+    let proof = key.prove_wg2(&st, &h, words.clone(), inconsistent).unwrap();
+    let owned = Wg2 {
+        components: &ranges,
+        images,
+        tuple_bits: widths,
+    };
+    assert_eq!(
+        proof,
+        key.prove_wg2_owned(&st, &h, words, owned, None).unwrap()
+    );
     assert!(key.verify(&st, &h, &proof).is_err());
+    assert!(lean.verify(&st, &h, &proof).is_err());
 }
 
 #[test]

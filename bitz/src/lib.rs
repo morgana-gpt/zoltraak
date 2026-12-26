@@ -221,11 +221,11 @@ fn sum_word(mut w: u128, weights: &[u128]) -> u128 {
 }
 
 #[derive(Default)]
-pub struct Workspace(Vec<E>);
+pub struct Workspace(Box<[E]>);
 impl Workspace {
     /// Bytes reserved for GKR scratch. Dropping the workspace releases it.
     pub fn scratch_bytes(&self) -> usize {
-        self.0.capacity() * size_of::<E>()
+        size_of_val(&*self.0)
     }
 
     /// The caller must bind the commitment and prime claim first, then

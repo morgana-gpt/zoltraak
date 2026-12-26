@@ -701,6 +701,7 @@ dependencies = [
  "evm",
  "evm_block-program",
  "k256",
+ "rayon",
  "rcs",
  "serde",
  "serde_json",

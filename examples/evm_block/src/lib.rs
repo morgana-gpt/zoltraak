@@ -73,6 +73,51 @@ fn block_gas_excludes_the_limit_and_blob_gas() {
     assert_eq!(block_gas(&[0x80]), None);
 }
 
+type Previous = Option<Box<writer::Witness>>;
+
+/// Optional WG2 storage for sequential proofs with multiple witness workers.
+/// A retained block still contains its witness data. Clear or drop the cache
+/// before switching between callers that should not share storage.
+#[cfg(feature = "proof")]
+pub struct ImageCache {
+    limit: usize,
+    previous: Previous,
+}
+
+#[cfg(feature = "proof")]
+impl ImageCache {
+    /// Bound bytes held between calls. Large blocks still run normally.
+    /// This limit excludes working memory during execution and proving.
+    pub fn new(limit: usize) -> Self {
+        Self {
+            limit,
+            previous: None,
+        }
+    }
+
+    /// The boxed witness, including component ranges, and its nine images.
+    /// Allocator overhead is excluded.
+    pub fn retained_bytes(&self) -> usize {
+        self.previous.as_deref().map_or(0, Self::bytes)
+    }
+
+    pub fn clear(&mut self) {
+        self.previous = None;
+    }
+
+    fn bytes(w: &writer::Witness) -> usize {
+        use std::mem::size_of_val;
+        let v = &w.images;
+        size_of_val(w)
+            + std::iter::once(&v.witness)
+                .chain(&v.boolean)
+                .chain(&v.field)
+                .chain(&v.permutation)
+                .map(|image| size_of_val(image.as_ref()))
+                .sum::<usize>()
+    }
+}
+
 pub struct Key {
     verifier: Verifier,
     entry_paths: Vec<usize>,
@@ -98,6 +143,9 @@ impl Key {
         Ok(Self {
             entry_paths: built.paths(built.root).to_vec(),
             components: built.components.len(),
+            #[cfg(feature = "proof")]
+            verifier: Verifier::vspark_wg2_only(&built, Profile::default())?,
+            #[cfg(not(feature = "proof"))]
             verifier: Verifier::vspark(&built, Profile::default())?,
         })
     }
@@ -111,17 +159,46 @@ impl Key {
             total: &'a rcs::verifier::ComponentStats,
             // Static declarations and slice payloads before compiler pooling.
             vspark_bytes: usize,
+            vspark_dictionary_bytes: usize,
+            vspark_depth: usize,
+            linear_layer: rcs::verifier::LinearLayerStats,
             components: &'a [rcs::verifier::ComponentStats],
             layout: &'a [rcs::verifier::Component],
             channels: Vec<rcs::verifier::ChannelStats>,
+            // Declared widths of individual sends and receives, including
+            // tags and trailing constants, before any 64-bit rounding.
+            tuple_bits: Vec<[&'a [usize]; 2]>,
         }
         let stats = self.verifier.program_stats()?;
+        let description = witness::vspark::PROGRAM.stats();
+        let layout = &self.verifier.program().components;
+        let tuple_bits = layout
+            .iter()
+            .enumerate()
+            .map(|(i, c)| {
+                if c.keccak || c.mul256 {
+                    // These ports are supplied by the verifier. Their
+                    // single receive spans the entire fixed image.
+                    [&[][..], std::slice::from_ref(&stats.components[i].io_bits)]
+                } else {
+                    writer::TUPLE_BITS[i]
+                }
+            })
+            .collect();
         Ok(Stats {
             total: &stats.total,
-            vspark_bytes: witness::vspark::PROGRAM.stats().total_bytes,
+            vspark_bytes: description.total_bytes,
+            vspark_dictionary_bytes: description.dictionary_bytes,
+            vspark_depth: description.depth,
+            linear_layer: self
+                .verifier
+                .matrix()
+                .linear_layer_stats()
+                .ok_or_else(|| Error::Description("missing compiled V-SPARK statistics".into()))?,
             components: &stats.components,
-            layout: &self.verifier.program().components,
+            layout,
             channels: self.verifier.channel_stats()?,
+            tuple_bits,
         })
     }
 
@@ -177,11 +254,30 @@ impl Key {
         workers: usize,
         workspace: Option<&mut rcs::ProverWorkspace>,
     ) -> Result<BlockProof> {
+        self.prove_with_buffers(parent, child, input, workers, workspace, None)
+    }
+
+    /// As [Self::prove_with_workspace], optionally reusing the last verified
+    /// block's WG2 storage. Every component layout and image is written anew.
+    /// Zero workers and invalid seeds leave the cache untouched. After seeding,
+    /// failures, one-worker runs and over-limit outputs leave it empty.
+    #[cfg(feature = "proof")]
+    pub fn prove_with_buffers(
+        &self,
+        parent: [u8; 32],
+        child: [u8; 32],
+        input: Input,
+        workers: usize,
+        workspace: Option<&mut rcs::ProverWorkspace>,
+        mut cache: Option<&mut ImageCache>,
+    ) -> Result<BlockProof> {
         #[cfg(feature = "timings")]
         let gas = block_gas(&input.header);
         #[cfg(feature = "timings")]
         let pipeline_start = std::time::Instant::now();
-        let w = tracing::info_span!("Block witness").in_scope(|| execute(input, workers))?;
+        let previous = cache.as_deref_mut().map(|c| &mut c.previous);
+        let w = tracing::info_span!("Block witness")
+            .in_scope(|| execute_inner(input, workers, previous))?;
         let counts = w
             .components
             .iter()
@@ -196,21 +292,41 @@ impl Key {
         let proving = tracing::info_span!("Block prover").entered();
         #[cfg(feature = "timings")]
         let prover_start = std::time::Instant::now();
-        let images = rcs::verifier::Wg2 {
-            components: &w.components,
-            images: &w.images,
-            tuple_bits: &writer::TUPLE_BITS,
+        // A reusable witness retains its original allocations. Otherwise
+        // transfer ownership so each image can be freed at its last use.
+        let (proof, pending) = if let Some(c) = cache
+            && workers > 1
+            && ImageCache::bytes(&w) <= c.limit
+        {
+            let images = rcs::verifier::Wg2 {
+                components: &w.components,
+                images: &w.images,
+                tuple_bits: &writer::TUPLE_BITS,
+            };
+            let proof = match workspace {
+                Some(ws) => ws.prove_wg2(&self.verifier, &statement, &header, words, images),
+                None => self.verifier.prove_wg2(&statement, &header, words, images),
+            }?;
+            (proof, Some((c, Box::new(w))))
+        } else {
+            let images = rcs::verifier::Wg2 {
+                components: &w.components,
+                images: w.images,
+                tuple_bits: &writer::TUPLE_BITS,
+            };
+            let proof = self
+                .verifier
+                .prove_wg2_owned(&statement, &header, words, images, workspace)?;
+            (proof, None)
         };
-        let proof = match workspace {
-            Some(ws) => ws.prove_wg2(&self.verifier, &statement, &header, words, images),
-            None => self.verifier.prove_wg2(&statement, &header, words, images),
-        }?;
         #[cfg(feature = "timings")]
         let prover_seconds = prover_start.elapsed().as_secs_f64();
         drop(proving);
-        drop(w);
         tracing::info_span!("Block verification")
             .in_scope(|| self.verifier.verify(&statement, &header, &proof))?;
+        if let Some((cache, w)) = pending {
+            cache.previous = Some(w);
+        }
         #[cfg(feature = "timings")]
         if let Some((block_number, gas_used)) = gas {
             let pipeline_seconds = pipeline_start.elapsed().as_secs_f64();
@@ -232,28 +348,56 @@ impl Key {
     }
 }
 
-/// Generate the witness for diagnostics. A successful return alone does
+// Keep the outer witness timer inclusive of worker startup and teardown.
+// The generated code stays identical with and without timing enabled.
+macro_rules! phase {
+    ($name:literal, $work:expr) => {{
+        #[cfg(feature = "timings")]
+        let _guard = tracing::info_span!($name).entered();
+        $work
+    }};
+}
+
+mod transactions;
+
+/// Generate the witness for diagnostics. Multiple workers trace and replay
+/// signed transactions independently. A single worker or at most one signed
+/// transaction uses the serial discovery path. A successful return alone does
 /// not establish that the block is valid. Use [Key::verify] for acceptance.
 pub fn execute(input: Input, workers: usize) -> Result<writer::Witness> {
+    execute_inner(input, workers, None)
+}
+
+fn execute_inner(
+    input: Input,
+    workers: usize,
+    previous: Option<&mut Previous>,
+) -> Result<writer::Witness> {
     if workers == 0 {
         return Err(Error::Statement("zero witness workers"));
     }
-    let (mut state, args) = input
-        .seed()
+    let (mut state, args) = phase!("Witness seed", input.seed())
         .map_err(|_| Error::Statement("invalid execution witness inputs"))?;
+    let previous = previous.and_then(Option::take);
     std::thread::Builder::new()
         .name("block witness".into())
         .stack_size(128 << 20)
         .spawn(move || {
-            let (rows, []) = witness::wg1(&mut state, &args);
-            drop(state);
-            writer::write(writer::allocate(
-                &rows,
-                workers,
-                &writer::BalancedStaticScheduler,
-            ))
+            if workers > 1 {
+                return transactions::generate(state, &args, workers, previous);
+            }
+            drop(previous);
+            let (rows, []) = phase!("WG1", witness::wg1(&mut state, &args));
+            phase!("Witness state release", drop(state));
+            let prepared = phase!(
+                "WG2 allocation",
+                writer::allocate(&rows, workers, &writer::BalancedStaticScheduler)
+            );
+            let out = phase!("WG2 write", writer::write(prepared));
+            phase!("Witness row release", drop(rows));
+            Ok(out)
         })
         .map_err(|_| Error::Statement("failed to start witness thread"))?
         .join()
-        .map_err(|_| Error::Statement("block witness generation failed"))
+        .map_err(|_| Error::Statement("block witness generation failed"))?
 }

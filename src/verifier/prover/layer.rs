@@ -23,6 +23,43 @@ fn native_rows(parts: &[Part], z: usize) -> Vec<Row> {
     out
 }
 
+fn native_cubic(rows: Vec<Row>, tau: &LocalPoint) -> Cubic {
+    let axes = [&tau.y, &tau.z, &tau.a];
+    // The empty sum stays empty on every axis. Only the scalar at index
+    // zero is needed when moving to the next axis. Keep all transcript
+    // draws and all zero messages on their usual schedule.
+    let weights = if rows.is_empty() {
+        std::array::from_fn(|_| vec![ONE])
+    } else {
+        axes.map(|v| eq_table(&native_point(v)))
+    };
+    Cubic::new(axes.map(Vec::len), rows, weights)
+}
+
+#[test]
+fn empty_native_layer_matches_dense_zero_rows() {
+    let tau = LocalPoint::from_rounds(
+        (0..18).map(|i| scalar(F128::new(i + 2, 17))).collect(),
+        3,
+        12,
+    );
+    let mut empty = native_cubic(Vec::new(), &tau);
+    let mut dense = native_cubic(vec![Row::new(3, vec![[ZERO; 3]; 2049])], &tau);
+    for (axis, bits) in [12, 3, 3].into_iter().enumerate() {
+        if axis != 0 {
+            empty.next();
+            dense.next();
+        }
+        for i in 0..bits {
+            assert_eq!(empty.message(), dense.message());
+            let r = F128::new(i + 5, 23);
+            empty.bind(r);
+            dense.bind(r);
+        }
+    }
+    assert_eq!(empty.value(), dense.value());
+}
+
 struct ComponentPack {
     component: usize,
     row: usize,
@@ -319,7 +356,7 @@ impl Bus {
         }
     }
 }
-fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], maps: &PreparedMaps) -> Bus {
+fn bus(ps: &mut ProverState, s: &Shape, parts: &mut [Part], maps: &PreparedMaps) -> Bus {
     ps.grind(grinding_bits(quadratic::fingerprint_degree(s)));
     let gamma = ps.sample_vec(s.program.tuple_words as usize);
     let beta = ps.sample();
@@ -402,6 +439,7 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], maps: &PreparedMaps) -> 
         }
     });
     drop(jobs);
+    generated::Consumed::Permutation.release(parts);
     let mut rows: [Vec<Row<2>>; 2] = Default::default();
     for (side, index, _, values) in pairs {
         // SAFETY: both columns have equal lengths and identical chunk boundaries.
@@ -415,7 +453,12 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], maps: &PreparedMaps) -> 
     let (y, rest) = point.split_at(s.y());
     let (z, a) = rest.split_at(s.z());
     let axes = [y, z, a].map(eq_table);
-    let sides = rows.map(|r| Cubic::new([s.y(), s.z(), upper], r, axes.clone()));
+    let [left, right] = rows;
+    let widths = [s.y(), s.z(), upper];
+    let sides = [
+        Cubic::new(widths, left, axes.clone()),
+        Cubic::new(widths, right, axes),
+    ];
     Bus {
         sides,
         mix,
@@ -495,7 +538,7 @@ impl Common<'_> {
 pub(super) fn prove(
     ps: &mut ProverState,
     s: &Shape,
-    parts: &[Part],
+    parts: &mut [Part],
     k: Option<prefix::Prefix>,
     maps: &PreparedMaps,
 ) -> (
@@ -508,12 +551,9 @@ pub(super) fn prove(
         || LocalPoint::from_rounds(scalars(&query(ps, s.a() + s.y() + s.z())), s.a(), s.y());
     let tau = random();
     let q = random();
-    let nat = Cubic::new(
-        [s.y(), s.z(), s.a()],
-        native_rows(parts, s.z()),
-        [&tau.y, &tau.z, &tau.a].map(|v| eq_table(&native_point(v))),
-    );
+    let nat = native_cubic(native_rows(parts, s.z()), &tau);
     let packed = component_packs(parts);
+    generated::Consumed::Boolean.release(parts);
     let operands: Vec<_> = packed.iter().flat_map(ComponentPack::operands).collect();
     let (bit, mu) = tracing::info_span!("Common component RS64 projection")
         .in_scope(|| packed_component_rs64(ps, s, &operands, &q));

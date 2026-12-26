@@ -10,27 +10,52 @@ use crate::{
 
 component_registry!(pub BUFFERS:[word,done,absorb,finish]);
 
+const MAX_INPUT_BYTES: usize = 1 << 23;
+
 impl Coordinator {
     /// Supply raw inputs in publication order. Returns the one-based ROM ID.
     pub fn supply_input(&mut self, bytes: Vec<u8>) -> u32 {
         self.buffers.push(bytes);
-        self.buffers.len().try_into().unwrap()
+        (self.code_origin + self.buffers.len()).try_into().unwrap()
+    }
+
+    /// An isolated raw buffer for speculative decoding. Keep the original
+    /// image number, without copying earlier inputs or their ROM histories.
+    pub fn isolated_input(&self, image: u32) -> (Self, u32) {
+        let bytes = self.input(image);
+        let state = Self {
+            code_origin: image as usize - 1,
+            buffers: vec![bytes.to_vec()],
+            ..Default::default()
+        };
+        (state, bytes.len().try_into().unwrap())
+    }
+
+    /// Isolate a speculative decoder only when this input can be opened.
+    /// Reject out-of-range lengths before cloning any transaction bytes.
+    pub fn try_isolated_input(&self, image: u32) -> Option<(Self, u32)> {
+        let pos = (image.checked_sub(1)? as usize).checked_sub(self.code_origin)?;
+        let n = self.buffers.get(pos)?.len();
+        (1..=MAX_INPUT_BYTES)
+            .contains(&n)
+            .then(|| self.isolated_input(image))
+    }
+
+    fn input(&self, image: u32) -> &[u8] {
+        &self.buffers[(image - 1) as usize - self.code_origin]
     }
 }
 
 #[doc(hidden)]
 #[advice(ordered)]
 pub fn input_len<S: EvmState>(s: &mut S, image: u32) -> u32 {
-    s.evm().buffers[(image - 1) as usize]
-        .len()
-        .try_into()
-        .unwrap()
+    s.evm().input(image).len().try_into().unwrap()
 }
 
 #[doc(hidden)]
 #[advice(ordered)]
 pub fn input_word<S: EvmState>(s: &mut S, image: u32, index: u32) -> U<256> {
-    let input = &s.evm().buffers[(image - 1) as usize];
+    let input = s.evm().input(image);
     let start = index as usize * 32;
     let n = 32.min(input.len() - start);
     let mut word = [0; 32];
@@ -56,7 +81,7 @@ impl Buffer {
         let b = call.clock().b;
         let [len] = input_len::apply(b, [width(image, 32)]);
         let len = b.to_wtns(len);
-        let max = b.constant(32, &[1 << 23]);
+        let max = b.constant(32, &[MAX_INPUT_BYTES as u64]);
         let none = zero(b, 32);
         before(b, none, len);
         at_most(b, len, max);
@@ -155,4 +180,25 @@ pub fn absorb(b: &mut Builder) {
 pub fn finish(b: &mut Builder) {
     let result = [b.wtns_input(3), b.wtns_input(4)];
     Clocked::receive(b).reply(result);
+}
+
+#[test]
+fn speculative_decoding_checks_the_image_and_size_before_copying() {
+    let mut state = Coordinator::default();
+    let empty = state.supply_input(Vec::new());
+    let valid = state.supply_input(vec![17, 29]);
+    let limit = state.supply_input(vec![0; MAX_INPUT_BYTES]);
+    let large = state.supply_input(vec![0; MAX_INPUT_BYTES + 1]);
+    assert_eq!(
+        state.try_isolated_input(limit).unwrap().1 as usize,
+        MAX_INPUT_BYTES
+    );
+    for image in [0, empty, large, large + 1] {
+        assert!(state.try_isolated_input(image).is_none());
+    }
+    let (single, n) = state.try_isolated_input(valid).unwrap();
+    assert_eq!(n, 2);
+    assert_eq!(single.input(valid), &[17, 29]);
+    assert!(single.try_isolated_input(empty).is_none());
+    assert_eq!(single.try_isolated_input(valid).unwrap().1, 2);
 }

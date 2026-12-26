@@ -13,7 +13,31 @@ pub use kernels::*;
 pub use loops::Target;
 use rcs::dsl::build::{Image, Program};
 
+fn recorded_helpers_cross_the_frame_once() {
+    let caller = rcs::dsl::build::literal_id!(loops::STEPS; loops::recorded_path);
+    for flag in [0, 1] {
+        let mut log = vec![];
+        let (records, out) = generated::wg1_at::<3>(&mut log, caller, &[5, 12, !1u64, flag]);
+        assert_eq!(out, [!5u64, !12u64, 1]);
+        assert!(log.is_empty());
+        assert_eq!(records.len(), 1);
+        let row = &records[0];
+        assert!(row.inputs().is_empty());
+        // A live pre-fork value occupies the same slot on either path.
+        let mut saved = out.to_vec();
+        if flag == 0 {
+            saved.push(13);
+        }
+        assert_eq!(row.advice(), saved);
+        let written = wg2::write(wg2::allocate(&records, 1, &wg2::BalancedStaticScheduler));
+        let expected: &[u64] = if flag == 0 { &[13] } else { &out };
+        assert_eq!(&*written.images.witness, expected);
+    }
+}
+
 fn main() {
+    recorded_helpers_cross_the_frame_once();
+    deferred_calls_preserve_records();
     let p = Target::build();
     p.install_extraction(&extract().unwrap()).unwrap();
     let _key = rcs::Verifier::vspark(&p, Default::default()).unwrap();
@@ -214,4 +238,50 @@ fn check_returns(p: &rcs::dsl::build::BuiltProgram, key: &rcs::Verifier) {
             swapped_layers == 0 && !rewind
         );
     }
+}
+
+fn deferred_calls_preserve_records() {
+    use generated::{Instance, RecordSink};
+    #[derive(Default)]
+    struct Cut {
+        rows: Vec<Instance>,
+        resume: Option<(usize, Vec<u64>)>,
+        ends: Vec<usize>,
+    }
+    impl RecordSink for Cut {
+        fn record(&mut self, id: usize, inputs: &[u64], advice: &[u64]) {
+            self.rows.record(id, inputs, advice);
+        }
+        fn defer(&mut self, id: usize, inputs: &[u64]) -> bool {
+            assert!(self.resume.is_none());
+            self.resume = Some((id, inputs.to_vec()));
+            true
+        }
+        fn root_complete(&mut self) {
+            self.ends.push(self.rows.len());
+        }
+    }
+
+    let inputs = [2, 1, 1];
+    let (expected, []) = generated::wg1(&mut vec![], &inputs);
+    let mut cut = Cut::default();
+    let [] = generated::wg1_into(&mut vec![], &inputs, &mut cut);
+    // The root itself always executes. Resume both zero-result tail calls.
+    assert_eq!(cut.ends, [3]);
+    for _ in 0..2 {
+        let (id, args) = cut.resume.take().unwrap();
+        let [] = generated::wg1_at_into(&mut vec![], id, &args, &mut cut);
+    }
+    assert!(cut.resume.is_none());
+    assert_eq!(cut.ends, [3, 5, 6]);
+    assert_eq!(cut.rows, expected);
+
+    // A call that returns results must run before its caller continues.
+    let caller = rcs::dsl::build::literal_id!(loops::STEPS; loops::resume);
+    let args = [START, 0, 0, 0, 2, 23, 1];
+    let reference = generated::wg1_at::<4>(&mut vec![], caller, &args);
+    let mut cut = Cut::default();
+    let actual = generated::wg1_at_into::<4>(&mut vec![], caller, &args, &mut cut);
+    assert!(cut.resume.is_none());
+    assert_eq!(reference, (cut.rows, actual));
 }

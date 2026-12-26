@@ -7,6 +7,7 @@ pub(super) fn universal(
     ps: &mut ProverState,
     s: &Shape,
     parts: &[Part],
+    stack: &[F64],
     ops: &tensor::Operands,
     y: &[F128],
     z0: &[F128],
@@ -16,7 +17,7 @@ pub(super) fn universal(
     let maps = tables::InstanceProjection::new(y);
     let mut terms: Vec<_> = parts
         .iter()
-        .map(|p| Term::new(p.projections(&maps)))
+        .map(|p| Term::new(p.projections(&maps, stack)))
         .collect();
     let [an, ab, slot] = [&ops.native, &ops.boolean, &ops.slot].map(|v| eq_table(&native_point(v)));
     let stride = 1 << s.program.words();

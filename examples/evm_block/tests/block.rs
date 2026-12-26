@@ -185,6 +185,8 @@ enum Case {
     Messages,
     Deployment,
     StorageReset,
+    FaultThenCall,
+    NestedRevert,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Alter {
@@ -243,8 +245,37 @@ fn with_withdrawal_code(case: Case, alter: Alter, code: &[u8], expected: &[u8]) 
     install(CONSOLIDATE, &[0x5b, 0]);
     install(WITHDRAW, code);
     if case != Case::Empty {
-        install(BEACON, &[0x5f, 0x35, 0x5f, 0x55, 0]);
-        install(HISTORY, &[0x5f, 0x5f, 0xfd]);
+        if case == Case::FaultThenCall {
+            // No prelude contracts. RUN reaches the first signed envelope
+            // synchronously. Dirty storage and memory, then hit INVALID.
+            install(REVERTER, &[0x60, 1, 0x5f, 0x55, 0x60, 2, 0x5f, 0x52, 0xfe]);
+            install(LOGGER, &[0x5f, 0x5f, 0xa0, 0]);
+        } else {
+            install(BEACON, &[0x5f, 0x35, 0x5f, 0x55, 0]);
+            install(HISTORY, &[0x5f, 0x5f, 0xfd]);
+        }
+        if case == Case::NestedRevert {
+            // The signed call sends 7 wei. The zero-value self-CALL enters the
+            // child with the same storage and a separate memory.
+            #[rustfmt::skip]
+            const CODE: &[u8] = &[
+                0x34, 0x15, 0x60, 0x34, 0x57, // if CALLVALUE == 0, jump to child
+                0x60, 1, 0x5f, 0x55,          // SSTORE(0, 1)
+                0x60, 42, 0x5f, 0x52,         // MSTORE(0, 42)
+                0x60, 32, 0x60, 32, 0x5f, 0x5f, 0x5f, 0x30, 0x61, 0x80, 0, 0xf1,
+                // CALL must return 0. OR in each mismatch and revert on any error.
+                0x5f, 0x54, 0x60, 1, 0x18, 0x17,  // SLOAD(0) == 1
+                0x5f, 0x51, 0x60, 42, 0x18, 0x17, // MLOAD(0) == 42
+                0x60, 32, 0x51, 0x60, 2, 0x18, 0x17, // MLOAD(32) == 2
+                0x60, 0x30, 0x57, 0,          // JUMPI to failure, otherwise STOP
+                0x5b, 0x5f, 0x5f, 0xfd,       // 0x30: revert
+                0x5b, 0x60, 2, 0x5f, 0x55,    // 0x34: child SSTORE(0, 2)
+                0x5f, 0x54, 0x5f, 0x52,       // MSTORE(0, SLOAD(0))
+                0x60, 32, 0x5f, 0xfd,         // REVERT with the child's word
+            ];
+            install(STORE, CODE);
+            install(LOGGER, &[0x5f, 0x5f, 0xa0, 0]);
+        }
         if let Case::Environment(distance) = case {
             // Store BLOCKHASH(number - distance) and BLOBHASH(0) separately.
             let mut code = vec![0x63];
@@ -291,9 +322,25 @@ fn with_withdrawal_code(case: Case, alter: Alter, code: &[u8], expected: &[u8]) 
     let mut blob_gas = 0u64;
     let mut withdrawals = vec![];
     if case != Case::Empty {
-        after.get_mut(&BEACON).unwrap().storage_root =
-            storage_root_unhashed([(B256::ZERO, U256::from_be_bytes(BEACON_ROOT))]);
-        let calls = if case == Case::Deployment {
+        if case != Case::FaultThenCall {
+            after.get_mut(&BEACON).unwrap().storage_root =
+                storage_root_unhashed([(B256::ZERO, U256::from_be_bytes(BEACON_ROOT))]);
+        }
+        let calls = if case == Case::FaultThenCall {
+            vec![(Some(REVERTER), 100_000), (Some(LOGGER), 21_379)]
+        } else if case == Case::NestedRevert {
+            after.get_mut(&STORE).unwrap().storage_root =
+                storage_root_unhashed([(B256::ZERO, U256::from(1))]);
+            // Cold set, one memory word, then warm self-CALL expanding to two.
+            let parent = 18 + (5 + 22_100) + 11 + (17 + 100 + 3);
+            // Warm dirty write and warm read. The child returns unused gas.
+            let child = 18 + 1 + (5 + 100) + (2 + 100 + 8) + 5;
+            let checks = (2 + 100 + 9) + 14 + 15 + 13;
+            vec![
+                (Some(STORE), 21_000 + parent + child + checks),
+                (Some(LOGGER), 21_379),
+            ]
+        } else if case == Case::Deployment {
             // The only STOP preimage is created by the first transaction.
             vec![(None, 53_274), (Some(sender.create(5)), 21_000)]
         } else if case == Case::StorageReset {
@@ -560,11 +607,114 @@ fn push_immediates_at_every_byte_offset() {
 }
 
 #[test]
+fn signer_memo_matches_only_the_complete_recovery_call() {
+    use evm::{
+        Coordinator,
+        transaction::{buffer, envelope},
+    };
+    use witness::CallMemo;
+
+    fn decode(
+        bytes: &[u8],
+        tx: u64,
+        step: u64,
+        memo: Option<&mut CallMemo>,
+    ) -> (Vec<witness::Instance>, [u64; 39]) {
+        let mut state = Coordinator::default();
+        let image = u64::from(state.supply_input(bytes.to_vec()));
+        let len = bytes.len() as u64;
+        let time = tx << 40;
+        let open = [image, 0, len, 0, time | 2];
+        let (_, []) = witness::wg1_at(&mut state, witness::id!(buffer::word), &open);
+        let args = [image, len, 1, time | step, step];
+        let target = witness::id!(envelope::decode);
+        let mut rows = Vec::new();
+        let out = match memo {
+            Some(memo) => witness::wg0_at_into(&mut state, target, &args, &mut rows, memo),
+            None => witness::wg1_at_into(&mut state, target, &args, &mut rows),
+        };
+        (rows, out)
+    }
+
+    checks::generated(|| {
+        let input = fixture(Case::Messages, Alter::None);
+        let raw = &input.transactions[0];
+        let expected = decode(raw, 4, 3, None);
+        let mut memo = CallMemo::new(witness::id!(evm::precompile::signature::recover));
+        assert_eq!(decode(raw, 4, 3, Some(&mut memo)), expected);
+        let key: [u64; 15] = memo.inputs().unwrap().try_into().unwrap();
+        assert_eq!(memo.lookup(&key).unwrap().len(), 5);
+        for i in 0..key.len() {
+            let mut other = key;
+            other[i] ^= 1;
+            assert!(memo.lookup(&other).is_none(), "argument word {i}");
+        }
+        assert!(memo.lookup(&key[..14]).is_none());
+
+        // Actual hits omit the recovery subtree and preserve every return
+        // word, including the variable end step. Misses run the full subtree.
+        let (rows, answer) = decode(raw, 4, 3, Some(&mut memo));
+        assert!(rows.len() < expected.0.len());
+        assert_eq!(answer, expected.1);
+        for (bytes, tx, step) in [(raw, 5, 3), (raw, 4, 4), (&input.transactions[1], 4, 3)] {
+            assert_eq!(
+                decode(bytes, tx, step, Some(&mut memo)),
+                decode(bytes, tx, step, None)
+            );
+        }
+        assert_eq!(memo.inputs(), Some(key.as_slice()));
+        assert_eq!(decode(raw, 4, 3, None), expected);
+    });
+}
+
+#[test]
+fn transaction_workers_match_serial_discovery() {
+    assert!(evm_block::execute(fixture(Case::Messages, Alter::None), 0).is_err());
+    checks::generated(|| {
+        for case in [
+            Case::Empty,
+            Case::FaultThenCall,
+            Case::NestedRevert,
+            Case::Messages,
+            Case::StorageReset,
+            Case::Deployment,
+            Case::Authorization,
+            Case::Environment(256),
+            Case::Requests,
+            Case::BlobLimit,
+            Case::Mainnet,
+        ] {
+            let input = fixture(case, Alter::None);
+            if !matches!(case, Case::Empty | Case::Mainnet) {
+                assert!(input.transactions.len() >= 2);
+            }
+            let (mut state, args) = input.seed().unwrap();
+            let (rows, []) = witness::wg1(&mut state, &args);
+            let serial = checks::write(&rows, 1);
+            for workers in [2, 4] {
+                let input = fixture(case, Alter::None);
+                let parallel = evm_block::execute(input, workers).unwrap();
+                assert!(
+                    serial.components == parallel.components,
+                    "{case:?} component layout"
+                );
+                assert!(
+                    serial.images == parallel.images,
+                    "{case:?} WG2 images with {workers} workers"
+                );
+            }
+        }
+    });
+}
+
+#[test]
 fn stateless_execution() {
     checks::generated(|| {
         let p = checks::build();
         for case in [
             Case::Empty,
+            Case::FaultThenCall,
+            Case::NestedRevert,
             Case::Messages,
             Case::Deployment,
             Case::StorageReset,
@@ -609,6 +759,7 @@ fn proof_binds_both_headers() {
     checks::generated(|| {
         let key = evm_block::Key::build().unwrap();
         let mut workspace = rcs::ProverWorkspace::default();
+        let mut cache = evm_block::ImageCache::new(0);
         #[cfg(feature = "timings")]
         {
             let stats = serde_json::to_value(key.program_stats().unwrap()).unwrap();
@@ -632,9 +783,44 @@ fn proof_binds_both_headers() {
             let description = witness::vspark::PROGRAM.stats();
             assert!(description.total_bytes > description.dictionary_bytes);
             assert_eq!(stats["vspark_bytes"], description.total_bytes);
+            assert_eq!(
+                stats["vspark_dictionary_bytes"],
+                description.dictionary_bytes
+            );
+            assert_eq!(stats["vspark_depth"], description.depth);
+            let linear = &stats["linear_layer"];
+            assert_eq!(
+                linear["component_bits"],
+                components.len().next_power_of_two().ilog2()
+            );
+            for field in ["support_rows", "support_columns", "nonzeros"] {
+                assert!(linear[field].as_u64().unwrap() > 0);
+            }
+            for opening in ["point", "fresh"] {
+                assert!(linear[opening]["products"].as_u64().unwrap() > 0);
+                assert!(linear[opening]["sum_terms"].as_u64().unwrap() > 0);
+            }
+            let widths = stats["tuple_bits"].as_array().unwrap();
+            assert_eq!(widths.len(), components.len());
+            for (i, entry) in widths.iter().enumerate() {
+                let [send, receive]: [Vec<usize>; 2] =
+                    serde_json::from_value(entry.clone()).unwrap();
+                let layout = &stats["layout"][i];
+                assert_eq!(layout["slots"][0], send.len());
+                assert_eq!(layout["slots"][1], receive.len());
+                if layout["keccak"] == true {
+                    assert_eq!(receive, [3328]);
+                } else if layout["mul256"] == true {
+                    assert_eq!(receive, [1152]);
+                } else {
+                    assert_eq!([send.as_slice(), receive.as_slice()], writer::TUPLE_BITS[i]);
+                }
+            }
         }
         for case in [
             Case::Messages,
+            Case::FaultThenCall,
+            Case::NestedRevert,
             Case::Mainnet,
             Case::BlobLimit,
             Case::Environment(256),
@@ -643,17 +829,26 @@ fn proof_binds_both_headers() {
             let input = fixture(case, Alter::None);
             let mut parent = keccak256(input.witness.headers.last().unwrap()).0;
             let mut child = keccak256(&input.header).0;
-            let block = key.prove(parent, child, input, 2).unwrap();
+            // Require the same complete proof across serial discovery, transaction
+            // replay, and reuse of the prover workspace.
+            let block = key.prove(parent, child, input, 1).unwrap();
             let wire = serde_json::to_vec(&block).unwrap();
             let reused = key
-                .prove_with_workspace(
+                .prove_with_buffers(
                     parent,
                     child,
                     fixture(case, Alter::None),
                     2,
                     Some(&mut workspace),
+                    Some(&mut cache),
                 )
                 .unwrap();
+            if case == Case::Messages {
+                assert_eq!(cache.retained_bytes(), 0);
+                cache = evm_block::ImageCache::new(usize::MAX);
+            } else {
+                assert!(cache.retained_bytes() > size_of::<writer::Witness>());
+            }
             assert!(wire == serde_json::to_vec(&reused).unwrap());
             let mut proof: evm_block::BlockProof = serde_json::from_slice(&wire).unwrap();
             key.verify(parent, child, &proof).unwrap();
@@ -670,6 +865,25 @@ fn proof_binds_both_headers() {
             assert!(key.verify(parent, child, &proof).is_err());
         }
         assert!(workspace.scratch_bytes() > 0);
+
+        // Invalid inputs before seeding preserve the last verified witness.
+        let held = cache.retained_bytes();
+        let mut invalid = fixture(Case::Messages, Alter::None);
+        invalid.witness.headers.clear();
+        assert!(
+            key.prove_with_buffers([0; 32], [0; 32], invalid, 2, None, Some(&mut cache))
+                .is_err()
+        );
+        assert_eq!(cache.retained_bytes(), held);
+
+        // A malformed header passes the seed check, then fails discovery.
+        let mut malformed = fixture(Case::Messages, Alter::None);
+        malformed.header.clear();
+        assert!(
+            key.prove_with_buffers([0; 32], [0; 32], malformed, 2, None, Some(&mut cache))
+                .is_err()
+        );
+        assert_eq!(cache.retained_bytes(), 0);
     });
 }
 

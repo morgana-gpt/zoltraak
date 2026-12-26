@@ -81,6 +81,11 @@ pub trait ProgramMatrix: Matrix {
     fn program_stats(&self) -> Option<&super::ProgramStats> {
         None
     }
+    /// Compiled V-SPARK support, product plan and opening expressions.
+    #[cfg(feature = "prover")]
+    fn linear_layer_stats(&self) -> Option<super::LinearLayerStats> {
+        None
+    }
     /// Evaluate the channel and component weights of an unfolded proof.
     fn eval_fresh(&self, claim: &TemplateClaim) -> Result<E>;
 }

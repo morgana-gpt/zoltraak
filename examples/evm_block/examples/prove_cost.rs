@@ -1,8 +1,18 @@
 //! Replay verified blocks with one resident key. Trial zero warms up each
 //! case. The pipeline includes fresh witness generation through verification.
 //! File reads, input decoding and proof serialization are outside the timer.
+//! Use --witness-workers N to set the witness pool size without limiting
+//! the other proof stages. It defaults to the available parallelism.
+//! Pass --image-cache-bytes N to retain at most N bytes
+//! of verified WG2 output across all cases, independently of prover scratch.
+//! The optional image_cache_bytes column measures storage after each call.
 //! Use a saved proof or "-" to compare later trials with the warm-up.
 //! Timers in the output are inclusive milliseconds and can overlap.
+//! Block witness includes WG1, WG2 allocation and write, seed, releases and
+//! worker overhead. Sum allocation and write to get the WG2 time.
+//! With transaction replay, WG1 includes the prelude, WG0, postlude and
+//! the wait for outstanding replays. WG0 includes parallel signer discovery.
+//! These nested intervals overlap replay and must not be added to WG1.
 //! Set EVM_BLOCK_CAPTURE_DIR to a new directory to save stats.json and
 //! proofs/<case>.json for the verified warm-ups, outside the timed region.
 use evm_block::{BlockProof, Input, Key, block_gas, decode_witness};
@@ -11,7 +21,7 @@ use std::{env, error::Error, fs, io::Write, num::NonZeroUsize, path::PathBuf, ti
 #[path = "support/phases.rs"]
 mod phases;
 
-const NAMES: [&str; 15] = [
+const NAMES: [&str; 25] = [
     "Block witness",
     "Block packing",
     "Block prover",
@@ -27,6 +37,16 @@ const NAMES: [&str; 15] = [
     "Tiled universal contraction",
     "Initial tiling",
     "Tiled PCS opening",
+    "Witness seed",
+    "WG1",
+    "Witness state release",
+    "WG2 allocation",
+    "WG2 write",
+    "Witness row release",
+    "WG0",
+    "Witness prelude",
+    "Witness postlude",
+    "WG0 signers",
 ];
 
 struct Case {
@@ -39,15 +59,28 @@ struct Case {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let usage = concat!(
-        "expected TRIALS fresh|reuse followed by one or more groups of ",
+        "expected TRIALS fresh|reuse [--witness-workers N] [--image-cache-bytes N] ",
+        "followed by one or more groups of ",
         "PARENT CHILD BLOCK.rlp WITNESS.json PROOF.json|-"
     );
-    let mut args = env::args().skip(1);
+    let mut args = env::args().skip(1).peekable();
     let trials: NonZeroUsize = args.next().ok_or(usage)?.parse()?;
     let mut workspace = match args.next().as_deref() {
         Some("fresh") => None,
         Some("reuse") => Some(rcs::ProverWorkspace::default()),
         _ => return Err(usage.into()),
+    };
+    let workers = if args.next_if(|s| s == "--witness-workers").is_some() {
+        args.next().ok_or(usage)?.parse::<NonZeroUsize>()?.get()
+    } else {
+        std::thread::available_parallelism()?.get()
+    };
+    let mut cache = if args.next_if(|s| s == "--image-cache-bytes").is_some() {
+        Some(evm_block::ImageCache::new(
+            args.next().ok_or(usage)?.parse()?,
+        ))
+    } else {
+        None
     };
     let mut cases = Vec::new();
     while let Some(parent) = args.next() {
@@ -76,7 +109,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::create_dir(dir)?;
         fs::create_dir(dir.join("proofs"))?;
     }
-    let workers = std::thread::available_parallelism()?.get();
     let start = Instant::now();
     let key = Key::build()?;
     eprintln!(
@@ -89,20 +121,26 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
     let timers = phases::install()?;
     println!(
-        "case,trial,block_number,gas_used,proof_bytes,scratch_bytes,pipeline_ms,{}",
-        NAMES.join(",")
+        "case,trial,block_number,gas_used,proof_bytes,scratch_bytes,pipeline_ms,{}{}",
+        NAMES.join(","),
+        if cache.is_some() {
+            ",image_cache_bytes"
+        } else {
+            ""
+        }
     );
     for trial in 0..=trials.get() {
         for (case, data) in cases.iter_mut().enumerate() {
             let input = Input::from_rlp(&data.block, decode_witness(&data.witness)?)?;
             let (block, gas) = block_gas(&input.header).ok_or("invalid block header")?;
             let start = Instant::now();
-            let proof = key.prove_with_workspace(
+            let proof = key.prove_with_buffers(
                 data.parent,
                 data.child,
                 input,
                 workers,
                 workspace.as_mut(),
+                cache.as_mut(),
             )?;
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
             let times = timers.take_ms();
@@ -126,6 +164,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             print!("{case},{trial},{block},{gas},{bytes},{scratch},{elapsed:.6}");
             for ms in times {
                 print!(",{ms:.6}");
+            }
+            if let Some(cache) = &cache {
+                print!(",{}", cache.retained_bytes());
             }
             println!();
         }

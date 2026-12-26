@@ -199,6 +199,12 @@ pub fn opcode(options: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// Declare the function's concrete wire ABI once, next to its implementation.
+///
+/// A `recorded` helper has the same Rust signature as a `pure` helper.
+/// WG1 evaluates it once at every reached call site, even when no result
+/// is live. It must be valid on every such path. Live results occupy
+/// discovery frame slots so WG2 can read them without a second call.
+/// Regenerate both stages together when changing the mode.
 #[proc_macro_attribute]
 pub fn advice(variant: TokenStream, item: TokenStream) -> TokenStream {
     let variant = parse_macro_input!(variant as advice::Options);

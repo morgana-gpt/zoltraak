@@ -108,7 +108,32 @@ pub fn resume(b: &mut Builder) {
     ctx.b.unconstr_return([total, bit, time]);
 }
 
-component_registry!(pub STEPS: [countdown, expand, done, resume, increment, answer, advance, outer, delegate, complete, start_increment]);
+// Only the narrowed result is live in WG2. The flag selects the path in
+// WG1 and the last tuple field is unused in both passes.
+#[advice(recorded)]
+pub fn narrow<const N: usize, const M: usize>(x: &U<N>, flag: U<M>) -> (U<{ N - 1 }>, U<M>, U<N>) {
+    ((!*x).low(), flag, *x)
+}
+
+#[advice(recorded)]
+pub fn marker() -> u64 {
+    13
+}
+
+#[component(unconstr_inputs = [130, 1])]
+pub fn recorded_path(b: &mut Builder) {
+    let args = [b.unconstr_input(0), b.unconstr_input(1)];
+    let [word, flag, _] = narrow::apply(b, args);
+    if b.decide(flag) {
+        b.to_wtns(word);
+    } else {
+        let [mark] = marker::apply(b, []);
+        b.to_wtns(mark);
+    }
+    b.unconstr_return([word]);
+}
+
+component_registry!(pub STEPS: [countdown, expand, done, resume, increment, answer, advance, outer, delegate, complete, start_increment, recorded_path]);
 
 pub struct Target;
 impl Program for Target {
