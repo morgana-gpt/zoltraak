@@ -165,20 +165,79 @@ impl Generated<'_> {
         let stride = self.range.stride.permutation[side];
         let base = self.range.base.permutation[side] + first * stride;
         let image = &self.images.permutation[side];
-        let coefficients = &gamma[..bits.div_ceil(64)];
+        let weights = &gamma[..bits.div_ceil(64)];
+        let Some((&last, full)) = weights.split_last() else {
+            dst.fill(beta);
+            return;
+        };
+        // Handle the last word separately so the inner loop always consumes
+        // complete words. Reduce the accumulator just once per tuple.
+        let take = bits - 64 * full.len();
+        let mask = u64::MAX >> (64 - take);
         for (i, out) in dst.iter_mut().enumerate() {
             let offset = base + stride * i + start / 64;
-            let mut value = beta;
-            for (j, &g) in coefficients.iter().enumerate() {
-                let take = (bits - 64 * j).min(64);
-                let mut word = image[offset + j] >> shift;
-                if shift + take > 64 {
-                    word |= image[offset + j + 1] << (64 - shift);
-                }
-                word &= u64::MAX >> (64 - take);
-                value += g.mul_base(F64(word));
+            let words = &image[offset..][..(shift + bits).div_ceil(64)];
+            let mut last_word = words[full.len()] >> shift;
+            if shift + take > 64 {
+                last_word |= words[full.len() + 1] << (64 - shift);
             }
-            *out = value;
+            let mut sum = last.mul_base_unreduced(F64(last_word & mask));
+            if shift == 0 {
+                for (&g, &word) in full.iter().zip(words) {
+                    sum ^= g.mul_base_unreduced(F64(word));
+                }
+            } else {
+                for (&g, pair) in full.iter().zip(words.windows(2)) {
+                    let word = (pair[0] >> shift) | (pair[1] << (64 - shift));
+                    sum ^= g.mul_base_unreduced(F64(word));
+                }
+            }
+            *out = beta + sum.reduce();
+        }
+    }
+}
+
+#[test]
+fn generated_fingerprints_respect_unaligned_slot_boundaries() {
+    use zoltraak_witness_runtime::allocation::Layout;
+
+    let beta = F128::new(13, 17);
+    let gamma = std::array::from_fn::<_, 18, _>(|i| F128::new(i as u64 + 1, i as u64 * 7));
+    for shift in 0usize..64 {
+        for bits in (0..=130).chain([323, 360, 424, 511, 512, 513, 1152]) {
+            let widths = [64 + shift, bits];
+            let stride = (widths[0] + bits).div_ceil(64);
+            let mut images = Images::default();
+            images.permutation[1] = (0..1 + 3 * stride)
+                .map(|i| (i as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15))
+                .collect();
+            let mut range = ComponentRange {
+                count: 3,
+                base: Layout::ZERO,
+                stride: Layout::ZERO,
+            };
+            range.base.permutation[1] = 1;
+            range.stride.permutation[1] = stride;
+            let generated = Generated {
+                range,
+                images: &images,
+                tuples: [&[], &widths],
+            };
+            let mut actual = [F128::ZERO; 2];
+            generated.fingerprints(1, 1, &gamma, beta, 1, &mut actual);
+            for (i, value) in actual.into_iter().enumerate() {
+                let row = &images.permutation[1][1 + (i + 1) * stride..];
+                let mut words = [0u64; 18];
+                for bit in 0..bits {
+                    let j = widths[0] + bit;
+                    words[bit / 64] |= ((row[j / 64] >> (j % 64)) & 1) << (bit % 64);
+                }
+                let expected = gamma
+                    .iter()
+                    .zip(words)
+                    .fold(beta, |v, (&g, w)| v + g.mul_base(F64(w)));
+                assert_eq!(value, expected, "shift={shift}, bits={bits}");
+            }
         }
     }
 }
