@@ -1,5 +1,9 @@
 # Prover priorities and cost checks
 
+The [next prover comparison](prover-workspace.md) holds this circuit fixed
+and measures the smaller GKR buffer, row projections, quadratic packing
+and optional scratch reuse. The measurements below describe the earlier pass.
+
 ## Verified block results
 
 ### Execution gas throughput
@@ -319,10 +323,12 @@ cargo run --locked --release --manifest-path bitz/Cargo.toml --example mul_cost 
 The dense Mul256 case fills the upper 192 bits of the multiplier. The
 lower limb stays odd so that carry propagation in the reference product
 is fixed. The power-of-two padding domain is less than twice the live
-count. Whole skipped groups are identities. The scratch allocation
-rounds the live count to a divisor of the padded domain, so cold scratch
-is at most 4 KiB times the padded count and less than 8 KiB per live
-multiplication. This covers the GKR workspace alone.
+count. Whole skipped groups are identities. For this earlier build the scratch
+allocation rounded the live count to a divisor of the padded domain.
+Its request was at most 4 KiB times the padded count and less than
+8 KiB per live multiplication. This covers the GKR workspace alone.
+The [subsequent change](prover-workspace.md#memory-and-input-sensitivity)
+halved both limits.
 
 ### Verified standalone measurements
 

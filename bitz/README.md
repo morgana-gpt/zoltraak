@@ -73,6 +73,7 @@ RUSTFLAGS="-C target-cpu=native" RAYON_NUM_THREADS=12 \
   --example mul_cost -- 4 3249 415112 1019601
 ```
 
-See the [isolated BitZ measurements](../docs/benchmarks/bitz-compact.md),
+See the [workspace and block throughput measurements](../docs/benchmarks/prover-workspace.md),
+[isolated BitZ measurements](../docs/benchmarks/bitz-compact.md),
 [combined prover measurements](../docs/benchmarks/prover-priorities.md)
 and [block timing guide](../docs/benchmarks/bitz-blocks.md#replay).
