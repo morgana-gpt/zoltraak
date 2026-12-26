@@ -264,24 +264,7 @@ fn check_reset() {
         let w = super::write(&rows);
         #[cfg(feature = "proof")]
         if reset && write && post == written {
-            use rcs::{
-                Statement, Verifier,
-                verifier::{Profile, pack_wg2},
-            };
-            let key = Verifier::vspark(&p, Profile::default()).unwrap();
-            let [left, right] = sides.clone();
-            let mut st = Statement {
-                counts: w.components.iter().map(|r| r.count as u32).collect(),
-                left,
-                right,
-                log_inv_rate: 1,
-            };
-            let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
-            let proof = key.prove_owned(&st, &h, words).unwrap();
-            key.verify(&st, &h, &proof).unwrap();
-            // The public call includes both roots. Change one bit of the post-state root.
-            st.left[0][5] ^= 1 << 8;
-            assert!(key.verify(&st, &h, &proof).is_err());
+            prove_roots(&p, &w, sides.clone());
         }
         valid(&p, &w, sides)
     };
@@ -295,6 +278,28 @@ fn check_reset() {
     assert!(!run(true, false, pre, unopened()));
 }
 
+#[cfg(feature = "proof")]
+fn prove_roots(p: &BuiltProgram, w: &writer::Witness, sides: [Vec<Vec<u64>>; 2]) {
+    use rcs::{
+        Statement, Verifier,
+        verifier::{Profile, pack_wg2},
+    };
+    let key = Verifier::vspark(p, Profile::default()).unwrap();
+    let [left, right] = sides;
+    let mut st = Statement {
+        counts: w.components.iter().map(|r| r.count as u32).collect(),
+        left,
+        right,
+        log_inv_rate: 1,
+    };
+    let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+    let proof = key.prove_owned(&st, &h, words).unwrap();
+    key.verify(&st, &h, &proof).unwrap();
+    // The public call includes both roots. Change one bit of the post-state root.
+    st.left[0][5] ^= 1 << 8;
+    assert!(key.verify(&st, &h, &proof).is_err());
+}
+
 #[test]
 fn sparse_extension() {
     super::generated(check_sparse_extension);
@@ -304,6 +309,23 @@ fn check_sparse_extension() {
     use evm::block::{ExecutionWitness, Input};
     let p = super::program();
     let id = witness::id!(program::state);
+    // An opaque hash alone cannot claim an extension endpoint. Check
+    // the incoming prefix and the nonempty original path independently.
+    let accepted = |prefix, start| {
+        let mut s = Coordinator::default();
+        Proof::Extension {
+            path: [0, 0, 0, 2 << 60],
+            end: 1,
+            child: [7; 4],
+        }
+        .seed(&mut s);
+        let args = [1, 0, 0, 0, 1, prefix, 0, 0, 0, start, 1];
+        let (rows, _) = witness::wg1_at::<10>(&mut s, witness::id!(evm::trie::extension), &args);
+        super::valid(&p, &super::write(&rows))
+    };
+    assert!(accepted(2, 0));
+    assert!(!accepted(3, 0));
+    assert!(!accepted(2, 1));
     let path = slot_path(1);
     let digit = usize::from(path[0] >> 4);
     assert_ne!(digit, 2);
@@ -377,11 +399,13 @@ fn check_sparse_extension() {
                 ])
             };
             let (rows, _) = witness::wg1_at::<0>(&mut s, id, &[pre, expected].concat());
-            valid(
-                &p,
-                &super::write(&rows),
-                [vec![entry, row(time, value)], vec![row(0, 0)]],
-            )
+            let w = super::write(&rows);
+            let sides = [vec![entry, row(time, value)], vec![row(0, 0)]];
+            #[cfg(feature = "proof")]
+            if !expand && value == 7 && expected == post {
+                prove_roots(&p, &w, sides.clone());
+            }
+            valid(&p, &w, sides)
         };
         for expanded in [false, true] {
             assert!(run(expanded, 0, pre));
@@ -389,4 +413,63 @@ fn check_sparse_extension() {
         }
         assert!(!run(false, 7, pre));
     }
+}
+
+// Independently encode branches at rate boundaries. The final empty value
+// and the list header both count toward the number of permutations.
+#[test]
+fn branch_rate_boundaries() {
+    super::generated(|| {
+        let p = super::program();
+        let id = witness::id!(evm::trie::branch);
+        let k = witness::component_index(witness::id!(rcs::dsl::build::custom::keccak));
+        for (digests, inline) in [(3, 22), (7, 29), (12, 5), (16, 0)] {
+            for delta in if inline == 0 { &[0][..] } else { &[-1, 0, 1] } {
+                let mut args = [0u64; 86];
+                let mut body = Vec::new();
+                for i in 0..16 {
+                    let field = if i < digests {
+                        body.push(0xa0);
+                        hash(&[i as u8])
+                    } else if i == digests {
+                        let n = (inline + delta) as u8;
+                        let mut v = vec![0xc0 + n - 1, 0x20, 0x80 + n - 3];
+                        v.resize(n as usize, 0xab);
+                        v
+                    } else {
+                        body.push(0x80);
+                        continue;
+                    };
+                    body.extend(&field);
+                    let w = super::limbs(&field);
+                    args[6 + 5 * i..][..w.len()].copy_from_slice(&w);
+                    args[10 + 5 * i] = field.len() as u64;
+                }
+                body.push(0x80);
+                let mut node = if body.len() < 256 {
+                    vec![0xf8, body.len() as u8]
+                } else {
+                    vec![0xf9, (body.len() >> 8) as u8, body.len() as u8]
+                };
+                node.extend(body);
+                for depth in [0, 1] {
+                    args[0] = 11 * depth;
+                    args[4] = depth;
+                    let mut expected = hash(&node);
+                    if depth == 1 {
+                        expected = hash(&[vec![0xe2, 0x1b, 0xa0], expected].concat());
+                    }
+                    let (rows, result) =
+                        witness::wg1_at::<5>(&mut Coordinator::default(), id, &args);
+                    assert_eq!(result[..4], super::limbs(&expected));
+                    assert_eq!(result[4], 32);
+                    assert_eq!(
+                        rows.iter().filter(|r| r.component == k).count(),
+                        node.len() / 136 + 1 + depth as usize
+                    );
+                    checked_call(&p, &rows, id, &args, &result);
+                }
+            }
+        }
+    });
 }
