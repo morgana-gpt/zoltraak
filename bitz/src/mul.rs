@@ -5,6 +5,7 @@ use crypto_primitives::LiftElement;
 use field::{DynField as F, FieldWithDynamicModulus};
 use num_traits::{ConstOne, ConstZero};
 use poly::DenseMultilinearExtension;
+use rayon::prelude::*;
 use spartan::{OuterSumcheckProof, R1csProductMles, SumcheckProof};
 use std::sync::Mutex;
 pub use transcript::Proof;
@@ -69,6 +70,17 @@ fn with_prime<T: Send>(q: u128, f: impl FnOnce() -> T + Send) -> T {
     }
 }
 
+// For copies of at least 1 MiB, spread the first writes over the
+// independent destination chunks. The source order is unchanged.
+fn copy_chunks(dst: &mut [u64], width: usize, copy: impl Fn((usize, &mut [u64])) + Sync + Send) {
+    debug_assert!(dst.len().is_multiple_of(width));
+    if size_of_val(dst) >= 1 << 20 && rayon::current_num_threads() > 1 {
+        dst.par_chunks_exact_mut(width).enumerate().for_each(copy);
+    } else {
+        dst.chunks_exact_mut(width).enumerate().for_each(copy);
+    }
+}
+
 /// Gather the compact commitment's lane-major power-of-two blocks into
 /// one lane-major domain. The offset is determined by the block size,
 /// independent of physical commitment order. Borrow a single full block.
@@ -87,7 +99,8 @@ pub fn gather<'a>(
         return None;
     }
     let n = live.checked_next_power_of_two()?;
-    let mut words = vec![0; n.checked_mul(16)?];
+    let total = n.checked_mul(16)?;
+    let mut spans = Vec::with_capacity(live.count_ones() as usize);
     let mut seen = 0;
     for block in blocks {
         let len = block.len() / 16;
@@ -96,11 +109,19 @@ pub fn gather<'a>(
         }
         seen |= len;
         let start = live & !(2 * len - 1);
-        for (src, dst) in block.chunks_exact(len).zip(words.chunks_exact_mut(n)) {
-            dst[start..start + len].copy_from_slice(src);
-        }
+        spans.push((start, len, block));
     }
-    (seen == live).then_some(Cow::Owned(words))
+    if seen != live {
+        return None;
+    }
+    // Each job fills one complete lane, including every input tile.
+    let mut words = vec![0; total];
+    copy_chunks(&mut words, n, |(lane, dst)| {
+        for &(start, len, block) in &spans {
+            dst[start..start + len].copy_from_slice(&block[lane * len..][..len]);
+        }
+    });
+    Some(Cow::Owned(words))
 }
 
 /// Sixteen little-endian u64 lanes, each containing all instances.
@@ -136,16 +157,18 @@ pub fn prove_padded(
         let tau: Vec<F> = (0..b).map(|_| ps.squeeze()).collect();
         let radix = F::from(1u128 << 64);
         let radix2 = radix * radix;
+        // Keep prime-field work inside the pool protected by with_prime.
+        let instances = || (0..live).into_par_iter().with_min_len(4096);
         let mle = |start: usize, end: usize| {
-            let mut values: Vec<_> = (0..live)
+            let values: Vec<_> = instances()
                 .map(|i| {
                     (start..end).step_by(2).rev().fold(F::ZERO, |acc, l| {
                         let x = words[l * n + i] as u128 | ((words[(l + 1) * n + i] as u128) << 64);
                         acc * radix2 + F::from(x)
                     })
                 })
+                .chain(rayon::iter::repeat_n(F::ZERO, n - live))
                 .collect();
-            values.resize(n, F::ZERO);
             DenseMultilinearExtension::from_evaluations(b, values).ok()
         };
         let products = R1csProductMles {
@@ -154,7 +177,7 @@ pub fn prove_padded(
             cz: mle(8, 16)?,
         };
         // Upstream assumes a satisfying witness and asserts the terminal identity.
-        if (0..live).any(|i| products.az[i] * products.bz[i] != products.cz[i]) {
+        if instances().any(|i| products.az[i] * products.bz[i] != products.cz[i]) {
             return None;
         }
         let out = spartan::prove_outer_sumcheck(
@@ -178,15 +201,16 @@ pub fn prove_padded(
     let columns = 16 * live.div_ceil(stride);
     let mut bits = vec![0u128; words.len() / 2];
     let dst = bytemuck::cast_slice_mut::<u128, u64>(&mut bits);
-    for (group, chunk) in dst[..columns * stride]
-        .chunks_exact_mut(16 * stride)
-        .enumerate()
-    {
-        for (lane, col) in chunk.chunks_exact_mut(stride).enumerate() {
-            let start = lane * n + group * stride;
-            col.copy_from_slice(&words[start..start + stride]);
-        }
-    }
+    copy_chunks(
+        &mut dst[..columns * stride],
+        16 * stride,
+        |(group, chunk)| {
+            for (lane, col) in chunk.chunks_exact_mut(stride).enumerate() {
+                let start = lane * n + group * stride;
+                col.copy_from_slice(&words[start..start + stride]);
+            }
+        },
+    );
     let query = ws.reduce_prefix(&mut ps, &bits, &weights, columns);
     Some((ps.finish(), canonical(query)))
 }
@@ -265,7 +289,6 @@ fn integer_products() {
 
 #[test]
 fn concurrent_moduli() {
-    use rayon::prelude::*;
     (0..8u8).into_par_iter().for_each(|i| {
         let words = vec![0; 16usize << i];
         let (p, q) = prove(&mut Workspace::default(), &[i; 32], &words).unwrap();
@@ -325,7 +348,7 @@ fn dense_limbs_and_binary_opening() {
 #[test]
 fn padded_transcript_matches_dense() {
     for live in [
-        3usize, 9, 17, 33, 65, 129, 193, 257, 385, 513, 779, 1023, 2049,
+        3usize, 9, 17, 33, 65, 129, 193, 257, 385, 513, 779, 1023, 2049, 8193,
     ] {
         let n = live.next_power_of_two();
         let mut w = vec![0; 16 * n];
@@ -342,12 +365,46 @@ fn padded_transcript_matches_dense() {
         let (p, q) = prove_padded(&mut ws, &[23; 32], &w, live).unwrap();
         let k = shape(n.ilog2() as usize).0;
         let stride = 1 << (k - 6);
-        assert_eq!(ws.0.len(), live.next_multiple_of(stride) * 512);
+        assert_eq!(ws.0.len(), live.next_multiple_of(stride) * 256);
         let (dense, dq) = prove(&mut ws, &[23; 32], &w).unwrap();
         assert!(p == dense, "transcript mismatch for {live}");
         assert_eq!(dq, q);
         assert_eq!(verify(&[23; 32], n.ilog2() as usize, &p), Some(q));
         w[live] = 1;
         assert!(prove_padded(&mut ws, &[23; 32], &w, live).is_none());
+    }
+}
+
+#[test]
+fn gather_preserves_lane_order_and_padding() {
+    for live in [13usize, 12289] {
+        let n = live.next_power_of_two();
+        let mut expected = vec![0u64; 16 * n];
+        for (lane, row) in expected.chunks_exact_mut(n).enumerate() {
+            for (i, x) in row[..live].iter_mut().enumerate() {
+                *x = (1 + lane * n + i) as u64;
+            }
+        }
+        // Smallest block first, so physical order differs from logical order.
+        let mut blocks = Vec::new();
+        let mut end = live;
+        while end > 0 {
+            let len = 1 << end.trailing_zeros();
+            let block: Vec<_> = expected
+                .chunks_exact(n)
+                .flat_map(|lane| &lane[end - len..end])
+                .copied()
+                .collect();
+            blocks.push(block);
+            end -= len;
+        }
+        assert_eq!(
+            gather(live, blocks.iter().map(Vec::as_slice))
+                .unwrap()
+                .as_ref(),
+            expected
+        );
+        assert!(gather(live, blocks[1..].iter().map(Vec::as_slice)).is_none());
+        assert!(gather(live, [blocks[0].as_slice(); 2]).is_none());
     }
 }

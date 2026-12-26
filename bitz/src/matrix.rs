@@ -1,6 +1,7 @@
 // Adapted from worldfnd/BitZ 266d87f, MIT, Copyright 2026 World Foundation. See LICENSE-BITZ.
 //! Bit matrices in memory order, and the transpose between them.
 
+use rayon::prelude::*;
 use std::{
     borrow::Cow,
     ops::{BitAnd, BitXor, BitXorAssign, Deref, Not, Shl, Shr},
@@ -127,12 +128,12 @@ fn transpose_blocks<W: BlockWord, const N: usize>(
     let dim1_words = dim1 / N;
     let dim2_words = dim2 / N;
 
-    let mut block = [W::zeroed(); N];
     // g1 innermost, so consecutive blocks write neighbouring words of the
     // same output rows while those lines are still cached, and it is the
     // input that is revisited after a sweep; the other way round measured
     // ~10% slower on a 2^13-column table.
-    for g2 in 0..dim2_words {
+    let stripe = |(g2, rows): (usize, &mut [W])| {
+        let mut block = [W::zeroed(); N];
         for g1 in 0..dim1_words {
             for (a, word) in block.iter_mut().enumerate() {
                 *word = xs[(g1 * N + a) * dim2_words + g2];
@@ -141,15 +142,29 @@ fn transpose_blocks<W: BlockWord, const N: usize>(
             transpose_bit_block(&mut block);
 
             for (o, &word) in block.iter().enumerate() {
-                out[(g2 * N + o) * dim1_words + g1] = word;
+                rows[o * dim1_words + g1] = word;
             }
         }
+    };
+    // Each stripe owns N full output rows. Give a job at least 64 KiB
+    // so the narrow matrices don't have to schedule a job for each row.
+    let words = N * dim1_words;
+    let stripes = ((64 << 10) / (words * size_of::<W>())).max(1);
+    if dim2_words < 2 * stripes || rayon::current_num_threads() == 1 {
+        out.chunks_exact_mut(words).enumerate().for_each(stripe);
+    } else {
+        out.par_chunks_exact_mut(words)
+            .enumerate()
+            .with_min_len(stripes)
+            .for_each(stripe);
     }
 }
 
 /// An unsigned word [`transpose_bit_block`] can work in.
 trait BlockWord:
     bytemuck::Pod
+    + Send
+    + Sync
     + BitAnd<Output = Self>
     + BitXor<Output = Self>
     + BitXorAssign
@@ -193,5 +208,29 @@ impl Deref for BitMatrix<'_> {
     type Target = [u128];
     fn deref(&self) -> &Self::Target {
         &self.packed
+    }
+}
+
+#[test]
+fn transpose_matches_bit_indices() {
+    // Exercise every block width and multiple independent output stripes.
+    for (dim1, dim2) in [
+        (8usize, 32usize),
+        (16, 32),
+        (64, 32),
+        (64, 128),
+        (1024, 2048),
+    ] {
+        let input: Vec<_> = (0..dim1 * dim2 / BITS)
+            .map(|i| (i as u128 + 1).wrapping_mul(0x243f6a8885a308d3_13198a2e03707344))
+            .collect();
+        let output = bit_transpose(&input, dim1, dim2);
+        for i in 0..dim1 * dim2 {
+            let j = (i % dim2) * dim1 + i / dim2;
+            assert_eq!(
+                input[i / BITS] >> (i % BITS) & 1,
+                output[j / BITS] >> (j % BITS) & 1
+            );
+        }
     }
 }
