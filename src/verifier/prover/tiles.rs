@@ -7,7 +7,7 @@ use primitives::bit_fold::{BLOCK, BitFold};
 mod product;
 mod slices;
 use product::word_product;
-use slices::projections;
+use slices::{Projection, projections};
 
 struct Piece {
     base: usize,
@@ -75,9 +75,8 @@ fn bits<const LANES: usize, const BYTES: usize>(
     let low_bits = 6 + extra;
     let size = 1 << low_bits;
     let mut low = Vec::new();
-    let mut ids = Vec::with_capacity(pieces.len());
+    let mut jobs = Vec::with_capacity(pieces.len());
     let mut selectors = std::collections::HashMap::new();
-    let (mut ranges, mut points) = (Vec::new(), Vec::new());
     for pc in &pieces {
         let h = pc.point.len().min(low_bits);
         let address = pc.base % size;
@@ -88,21 +87,20 @@ fn bits<const LANES: usize, const BYTES: usize>(
             .or_insert_with(|| {
                 let mut lo = vec![F128::ZERO; size];
                 lo[address..address + (1 << h)].copy_from_slice(&eq_table(&pc.point[..h]));
-                low.push((lo, vec![F128::ZERO; size]));
+                low.push(lo);
                 low.len() - 1
             });
-        ids.push(id);
         // Fixed low address bits also need the witness at their siblings.
-        ranges.push((pc.base >> low_bits) * LANES);
-        points.push(&pc.point[h..]);
+        jobs.push(Projection {
+            base: (pc.base >> low_bits) * LANES,
+            point: &pc.point[h..],
+            group: id,
+            scale: pc.scale,
+        });
     }
-    for ((pc, &id), slices) in pieces
-        .iter()
-        .zip(&ids)
-        .zip(projections::<LANES>(stack, &ranges, &points))
-    {
-        slices::add_scaled(&mut low[id].1, slices.as_flattened(), pc.scale);
-    }
+    let sums = projections::<LANES>(stack, &jobs, low.len());
+    let mut low: Vec<_> = low.into_iter().zip(sums).collect();
+    let ids: Vec<_> = jobs.into_iter().map(|job| job.group).collect();
     if low.is_empty() {
         low.push((vec![F128::ZERO; size], vec![F128::ZERO; size]));
     }
@@ -116,11 +114,17 @@ fn bits<const LANES: usize, const BYTES: usize>(
     let (high, v) = word_product(ps, width - extra, pieces, values);
     ps.add_scalar(v);
     let suffix = [&point[6..], &high].concat();
-    let [slices] = projections::<1>(stack, &[0], &[&suffix])[0];
+    let all = Projection {
+        base: 0,
+        point: &suffix,
+        group: 0,
+        scale: F128::ONE,
+    };
+    let slices = projections::<1>(stack, &[all], 1).pop().unwrap();
     ps.add_scalars(&slices);
     RingSwitchClaim {
         suffix_point: suffix,
-        s_hat_v: Some(slices.to_vec()),
+        s_hat_v: Some(slices),
     }
 }
 
@@ -132,6 +136,9 @@ fn bind_words<const BYTES: usize>(stack: &[F64], point: &[F128]) -> Vec<F128> {
     parallel::chunks_mut(&mut values, BLOCK, |i, out| {
         let start = BLOCK * i * lanes;
         let words = &stack[start..stack.len().min(start + BLOCK * lanes)];
+        if words.iter().all(|&w| w == F64::ZERO) {
+            return;
+        }
         #[cfg(target_endian = "little")]
         if words.len() == BLOCK * lanes {
             let rows: &[[u8; BYTES]] = primitives::cast_slice(words);

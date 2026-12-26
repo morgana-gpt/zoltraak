@@ -237,6 +237,9 @@ fn pack(
     let mut words = vec![0u64; stack_words(total, word_bits.max(leanvm_verifier::MIN_STACKED_LOG))];
     words.truncate(total);
     let mut rest = words.as_mut_slice();
+    // Gather one cache line of ordinary frame words at a time. Keep at least
+    // two jobs per worker on tall matrices that can afford the wider jobs.
+    const COLUMNS: usize = 8;
     let mut jobs = Vec::new();
     let workers = parallel::num_threads();
     for t in &tiles {
@@ -245,7 +248,13 @@ fn pack(
         let n = 1usize << t.instance_bits;
         // Every chunk owns complete columns. Even the largest tile can be
         // transposed by several workers directly into the commitment buffer.
-        let chunk = if workers == 1 { dst.len() } else { n.max(8192) };
+        let chunk = if workers == 1 {
+            dst.len()
+        } else if program.whole_word(t) && total / workers / 2 >= COLUMNS * n {
+            (COLUMNS * n).max(8192)
+        } else {
+            n.max(8192)
+        };
         for (j, part) in dst.chunks_mut(chunk).enumerate() {
             jobs.push((t, j * chunk / n, part));
         }
@@ -260,6 +269,23 @@ fn pack(
         if program.whole_word(t) {
             let x = x / 64 + *first;
             let live = rows[0].len().saturating_sub(x);
+            // Leave short tiles and partial groups (including recursive
+            // zero padding) to the column loop below.
+            let width = dst.len() / n;
+            if n >= 64 && width.is_multiple_of(COLUMNS) && width <= live {
+                for (g, group) in dst.chunks_exact_mut(COLUMNS * n).enumerate() {
+                    let mut cols = group.chunks_exact_mut(n);
+                    let columns = std::array::from_fn::<_, COLUMNS, _>(|_| cols.next().unwrap());
+                    let first = x + g * COLUMNS;
+                    for (i, row) in rows[y..y + n].iter().enumerate() {
+                        let src = &row[first..][..COLUMNS];
+                        for j in 0..COLUMNS {
+                            columns[j][i] = src[j];
+                        }
+                    }
+                }
+                return;
+            }
             for (j, col) in dst.chunks_exact_mut(n).take(live).enumerate() {
                 for (d, row) in col.iter_mut().zip(&rows[y..y + n]) {
                     *d = row[x + j];
@@ -345,9 +371,20 @@ mod tests {
 
     #[test]
     fn coalescing_preserves_packed_frames_and_stays_in_the_compact_domain() {
+        check_frames([13, 9, 7], 13);
+        // Two tall blocks use full groups at nonzero row and column offsets.
+        // The smaller blocks also exercise partial and zero-padded columns.
+        check_frames([771, 137, 7], 29);
+
+        // Near a power of two the width that would save a descriptor may be unaffordable.
+        assert_eq!(padded_end(0, 7, 16, 8, 192, 7), 7);
+        assert_eq!(padded_end(0, 7, 16, 8, 192, 8), 8);
+    }
+
+    fn check_frames(counts: [usize; 3], width: usize) {
         let program = Program {
             profile: Profile::default(),
-            input_bits: 10,
+            input_bits: 11,
             output_bits: 0,
             tuple_words: 2,
             components: vec![
@@ -360,13 +397,14 @@ mod tests {
             ],
             tensor: vec![],
         };
-        let frames: Vec<Vec<Vec<_>>> = [13, 9, 7]
+        let frames: Vec<Vec<Vec<_>>> = counts
             .into_iter()
             .map(|n| {
                 (0..n)
                     .map(|i| {
-                        (0..13)
-                            .map(|j| (1u64 + i + 17 * j).wrapping_mul(0xc36b778c792abd23))
+                        (0..width)
+                            .map(|j| (1 + i + 17 * j) as u64)
+                            .map(|v| v.wrapping_mul(0xc36b778c792abd23))
                             .collect()
                     })
                     .collect()
@@ -394,10 +432,7 @@ mod tests {
                 }
             }
         }
-        assert_eq!(seen, [13 * 13 * 64, 9 * 13 * 64, 7 * 13 * 64]);
-        // Near a power of two the width that would save a descriptor may be unaffordable.
-        assert_eq!(padded_end(0, 7, 16, 8, 192, 7), 7);
-        assert_eq!(padded_end(0, 7, 16, 8, 192, 8), 8);
+        assert_eq!(seen, counts.map(|n| n * width * 64));
     }
 
     #[test]
