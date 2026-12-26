@@ -559,6 +559,9 @@ fn proof_binds_both_headers() {
             }
             let unique = stats["total"]["vspark_ops"].as_u64().unwrap();
             assert!(unique > 0 && unique <= sum("vspark_ops"));
+            let description = witness::vspark::PROGRAM.stats();
+            assert!(description.total_bytes > description.dictionary_bytes);
+            assert_eq!(stats["vspark_bytes"], description.total_bytes);
         }
         for case in [
             Case::Messages,

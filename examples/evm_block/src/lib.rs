@@ -68,12 +68,15 @@ impl Key {
         #[derive(Serialize)]
         struct Stats<'a> {
             total: &'a rcs::verifier::ComponentStats,
+            // Static declarations and slice payloads before compiler pooling.
+            vspark_bytes: usize,
             components: &'a [rcs::verifier::ComponentStats],
             layout: &'a [rcs::verifier::Component],
         }
         let stats = self.verifier.program_stats()?;
         Ok(Stats {
             total: &stats.total,
+            vspark_bytes: witness::vspark::PROGRAM.stats().total_bytes,
             components: &stats.components,
             layout: &self.verifier.program().components,
         })

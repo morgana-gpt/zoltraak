@@ -19,7 +19,14 @@ def static_sizes(stats):
             raise ValueError(f"inconsistent {field} total")
     if not 0 <= totals["vspark_ops"] <= sum(c["vspark_ops"] for c in components):
         raise ValueError("inconsistent V-SPARK operation count")
-    return {field: totals[field] for field in TOTALS}
+    result = {field: totals[field] for field in TOTALS}
+    # Older timing exports contain only operation counts.
+    if "vspark_bytes" in stats:
+        size = stats["vspark_bytes"]
+        if type(size) is not int or size <= 0:
+            raise ValueError("invalid static V-SPARK description size")
+        result["vspark_bytes"] = size
+    return result
 
 
 def replay(components, counts, field):
@@ -46,7 +53,7 @@ def replay(components, counts, field):
 def change(old, new):
     if not old:
         return "new" if new else "unchanged"
-    return f"{100 * (new / old - 1):+.1f}%"
+    return f"{100 * (new / old - 1):+.2f}%"
 
 
 def main():
@@ -64,7 +71,7 @@ def main():
     base = static_sizes(json.loads(args.baseline.read_text())) if args.baseline else None
     print("program", "components", len(stats["components"]))
     for key, size in totals.items():
-        if base:
+        if base and key in base:
             print(key, size, change(base[key], size))
         else:
             print(key, size)

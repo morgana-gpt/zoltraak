@@ -21,6 +21,9 @@ class ProfileTest(unittest.TestCase):
                      field_targets=0, vspark_ops=5)
         stats = dict(total=total, components=self.components)
         self.assertEqual(static_sizes(stats), total)
+        self.assertEqual(static_sizes(dict(stats, vspark_bytes=120))["vspark_bytes"], 120)
+        with self.assertRaises(ValueError):
+            static_sizes(dict(stats, vspark_bytes=-1))
         total["witness_bits"] += 1
         with self.assertRaises(ValueError):
             static_sizes(stats)
