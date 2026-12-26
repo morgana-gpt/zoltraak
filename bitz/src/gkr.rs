@@ -628,24 +628,35 @@ impl LutLayers {
         [&[Field; LUT_ENTRIES]; 4],
         impl Iterator<Item = impl Iterator<Item = [usize; 4]>> + '_,
     ) {
+        let (luts, words) = self.pair_words::<LAYER>(positions);
+        (luts, words.map(nibbles))
+    }
+
+    fn pair_words<const LAYER: usize>(
+        &self,
+        positions: Range<usize>,
+    ) -> (
+        [&[Field; LUT_ENTRIES]; 4],
+        impl Iterator<Item = [u64; 4]> + '_,
+    ) {
         // Half the parent's nodes, which are half the layer's.
         let stride = self.nodes::<LAYER>() / 4;
         let (words, len) = (self.words(), positions.len() / NIBBLES_IN_WORD);
         let at = STREAM[LAYER].map(|q| positions.start + q * stride);
         let luts = at.map(|k| &self.luts[k >> self.log_trees]);
         let [l0, l1, r0, r1] = at.map(|k| &words[k / NIBBLES_IN_WORD..][..len]);
-        let pairs = l0
+        let words = l0
             .iter()
             .zip(l1)
             .zip(r0)
             .zip(r1)
-            .map(|(((&l0, &l1), &r0), &r1)| {
-                (0..NIBBLES_IN_WORD).map(move |i| {
-                    [l0, l1, r0, r1].map(|word| (word >> (NIBBLE_BITS * i)) as usize & 0xF)
-                })
-            });
-        (luts, pairs)
+            .map(|(((&a, &b), &c), &d)| [a, b, c, d]);
+        (luts, words)
     }
+}
+
+fn nibbles(words: [u64; 4]) -> impl Iterator<Item = [usize; 4]> {
+    (0..NIBBLES_IN_WORD).map(move |i| words.map(|word| (word >> (NIBBLE_BITS * i)) as usize & 0xF))
 }
 
 /// Prove a round from the lookup tables. Missing columns remain identity
@@ -725,8 +736,14 @@ fn prove_lut_layer<const LAYER: usize>(
     let expand = |left: &mut [Field], right: &mut [Field], positions: Range<usize>| {
         let bound = &challenges[1..];
         if extra_round {
-            let (pairs, lookup) = eighths::<LAYER>(lut_layers, positions, bound, weights);
-            bind_piece(left, right, pairs, lookup);
+            if positions.len() >= BYTE_BUCKET_MIN {
+                let (words, lookup) = byte_eighths::<LAYER>(lut_layers, positions, bound, weights);
+                let pairs = words.map(|w| (0..NIBBLES_IN_WORD).map(move |i| (w, i)));
+                bind_piece(left, right, pairs, |(w, i)| lookup(w, i));
+            } else {
+                let (pairs, lookup) = eighths::<LAYER>(lut_layers, positions, bound, weights);
+                bind_piece(left, right, pairs, lookup);
+            }
         } else {
             let (luts, pairs) = lut_layers.pairs::<LAYER2>(positions);
             if LAYER == LAYER2 {
@@ -809,24 +826,30 @@ fn lut_sums<const LAYER: usize, const AT_ONE: bool>(
         (LAYER1, []) => piece_sums(lut_layers, eq, pair_buckets::<LAYER1, AT_ONE>),
         (LAYER2, []) | (LAYER1, [_]) | (LEAVES, [_, _]) => {
             piece_sums(lut_layers, eq, |layers, positions, inner| {
-                let (luts, pairs) = layers.pairs::<LAYER2>(positions);
+                let (luts, pairs) = layers.pair_words::<LAYER2>(positions);
                 if inner.len() >= BYTE_BUCKET_MIN {
                     let lookup = quarter_lookup::<LAYER>(luts, bound, [Field::ONE; 2]);
                     quarter_buckets::<LAYER, AT_ONE>(pairs, inner, lookup)
                 } else if LAYER == LAYER2 {
-                    node_sums::<AT_ONE, _>(pairs, inner, |idx| {
+                    node_sums::<AT_ONE, _>(pairs.map(nibbles), inner, |idx| {
                         std::array::from_fn(|i| luts[i][idx[i]])
                     })
                 } else {
                     let lookup = quarter_lookup::<LAYER>(luts, bound, [Field::ONE; 2]);
-                    node_sums::<AT_ONE, _>(pairs, inner, lookup)
+                    node_sums::<AT_ONE, _>(pairs.map(nibbles), inner, lookup)
                 }
             })
         }
         (LAYER2, [_]) | (LAYER1, [_, _]) | (LEAVES, [_, _, _]) => {
             piece_sums(lut_layers, eq, |layers, positions, inner| {
-                let (pairs, lookup) = eighths::<LAYER>(layers, positions, bound, [Field::ONE; 2]);
-                node_sums::<AT_ONE, _>(pairs, inner, lookup)
+                let weights = [Field::ONE; 2];
+                if inner.len() >= BYTE_BUCKET_MIN {
+                    let (words, lookup) = byte_eighths::<LAYER>(layers, positions, bound, weights);
+                    sum_words::<AT_ONE, _>(words, inner, |w, i| lookup(*w, i))
+                } else {
+                    let (pairs, lookup) = eighths::<LAYER>(layers, positions, bound, weights);
+                    node_sums::<AT_ONE, _>(pairs, inner, lookup)
+                }
             })
         }
         _ => unreachable!("invalid lookup round"),
@@ -990,54 +1013,79 @@ fn quarter_lookup<const LAYER: usize>(
 // amortizes the cost of visiting all 256 entries.
 const BYTE_BUCKET_MIN: usize = 1024;
 
+/// Pack every tree's left and right keys into separate nibbles.
+/// Layer 2 already uses a whole nibble per operand. Lower layers
+/// take two bits from each of two nibbles. The masks repeat 0101
+/// for layer 1 or 0011 for bound leaves across the entire word.
+fn operands<const LAYER: usize>(a: u64, b: u64) -> [u64; 2] {
+    if LAYER == LAYER2 {
+        return [a, b];
+    }
+    let shift = if LAYER == LAYER1 { 1 } else { 2 };
+    let mask = u64::MAX / ((1 << shift) + 1);
+    [
+        (a & mask) | ((b & mask) << shift),
+        ((a & !mask) >> shift) | (b & !mask),
+    ]
+}
+
+/// Replicate key i in both operands, so a single lookup supplies
+/// the left and right values for this key at both endpoints.
+fn duplicate_key<const LAYER: usize>(i: usize) -> [usize; 2] {
+    if LAYER == LAYER2 {
+        return [i, i];
+    }
+    let shift = if LAYER == LAYER1 { 1 } else { 2 };
+    let factor = (1 << shift) + 1;
+    let mask = 15 / factor;
+    [(i & mask) * factor, ((i >> shift) & mask) * factor]
+}
+
 /// Each pair of opposite nibbles contains the bits for both operands at
 /// one endpoint. Group their weights by byte, including the same two
-/// cross terms as in `pair_buckets`. This needs only 256 lookups per run.
+/// cross terms as in `pair_buckets`. Low nibble = left, high = right.
 fn quarter_buckets<const LAYER: usize, const AT_ONE: bool>(
-    pairs: impl Iterator<Item = impl Iterator<Item = [usize; 4]>>,
+    pairs: impl Iterator<Item = [u64; 4]>,
     eq: &[Field],
     lookup: impl Fn([usize; 4]) -> [Field; 4],
 ) -> (Wide256, Wide256) {
-    // Layer 2 takes the entire low nibble for the left operand. The lower
-    // layers take their left mask from both nibbles of the byte.
-    let left = match LAYER {
-        LAYER2 => 0x0f,
-        LAYER1 => MASK[LAYER1][0] * 0x11,
-        LEAVES => MASK[BOUND_LEAVES][0] * 0x11,
-        _ => unreachable!(),
-    };
-    let right = left ^ 0xff;
     let mut bucket = [[Field::ZERO; 256]; 4];
-    for (word, weights) in pairs.zip(eq.as_chunks::<NIBBLES_IN_WORD>().0) {
-        for ([a, b, c, d], &e) in word.zip(weights) {
-            let lo = a | (c << 4);
-            let hi = b | (d << 4);
-            bucket[0][lo] += e;
-            bucket[1][hi] += e;
-            bucket[2][(lo & left) | (hi & right)] += e;
-            bucket[3][(hi & left) | (lo & right)] += e;
+    for ([a, b, c, d], weights) in pairs.zip(eq.as_chunks::<NIBBLES_IN_WORD>().0) {
+        let [l0, r0] = operands::<LAYER>(a, c);
+        let [l1, r1] = operands::<LAYER>(b, d);
+        for ([x, y, u, v], &e) in nibbles([l0, l1, r0, r1]).zip(weights) {
+            bucket[0][x | (u << 4)] += e;
+            bucket[1][y | (v << 4)] += e;
+            bucket[2][x | (v << 4)] += e;
+            bucket[3][y | (u << 4)] += e;
         }
     }
-    // Repeating each key in both endpoints supplies all four products
-    // for that key, including the cross terms.
-    let mut acc = [Prod8::ZERO; 4];
-    for base in (0..256).step_by(8) {
-        let mut inputs = [[Field::ZERO; 8]; 4];
-        for lane in 0..8 {
-            let i = base + lane;
-            let xs = lookup([i & 15, i & 15, i >> 4, i >> 4]);
-            for j in 0..4 {
-                inputs[j][lane] = xs[j];
-            }
-        }
-        let [a, b, c, d] = inputs.each_ref().map(V::from_array);
-        let products = [a * c, b * d, a * d, b * c];
-        for j in 0..4 {
-            let weights = V::from_array(&bucket[j].as_chunks::<8>().0[base / 8]);
-            acc[j] ^= weights.mul_unreduced(products[j]);
+    let mut inputs = [[Field::ZERO; 16]; 4];
+    for i in 0..16 {
+        let [x, y] = duplicate_key::<LAYER>(i);
+        let values = lookup([x, x, y, y]);
+        for k in 0..4 {
+            inputs[k][i] = values[k];
         }
     }
-    let sums = acc.map(|x| Wide256::from(x.reduce()));
+    // For one high nibble, every bucket in the row shares the same
+    // right operand. Sum the sixteen weighted left values first. This
+    // takes 16 + 1 multiplications per row instead of 16 pairs.
+    let products = [(0, 2), (1, 3), (0, 3), (1, 2)];
+    let sums: [_; 4] = std::array::from_fn(|j| {
+        let (left, right) = products[j];
+        let low = inputs[left].as_chunks::<8>().0;
+        let lo = V::from_array(&low[0]);
+        let hi = V::from_array(&low[1]);
+        let mut raw = Wide256::ZERO;
+        for (row, &y) in bucket[j].as_chunks::<16>().0.iter().zip(&inputs[right]) {
+            let weights = row.as_chunks::<8>().0;
+            let mut prod = lo.mul_unreduced(V::from_array(&weights[0]));
+            prod ^= hi.mul_unreduced(V::from_array(&weights[1]));
+            raw ^= y.mul_unreduced(prod.reduce());
+        }
+        raw
+    });
     (
         sums[usize::from(AT_ONE)],
         sums[0] ^ sums[1] ^ sums[2] ^ sums[3],
@@ -1050,17 +1098,27 @@ fn node_sums<const AT_ONE: bool, Idx>(
     eq: &[Field],
     lookup: impl Fn(Idx) -> [Field; 4],
 ) -> (Wide256, Wide256) {
+    sum_words::<AT_ONE, _>(pairs, eq, |word, _| lookup(word.next().unwrap()))
+}
+
+/// A word spans sixteen positions. Process both halves in tree order,
+/// so the weights of each vector are one contiguous load.
+fn sum_words<const AT_ONE: bool, Word>(
+    pairs: impl Iterator<Item = Word>,
+    eq: &[Field],
+    lookup: impl Fn(&mut Word, usize) -> [Field; 4],
+) -> (Wide256, Wide256) {
     let at = |v0: Field, v1: Field| if AT_ONE { v1 } else { v0 };
     let mut raw = Prod8::ZERO;
     let mut delta = Prod8::ZERO;
     for (mut word, eq) in pairs.zip(eq.as_chunks::<16>().0) {
-        for w in eq.as_chunks::<8>().0 {
+        for (j, w) in eq.as_chunks::<8>().0.iter().enumerate() {
             let mut x = [Field::ZERO; 8];
             let mut y = x;
             let mut u = x;
             let mut v = x;
             for i in 0..8 {
-                let [l0, l1, r0, r1] = lookup(word.next().unwrap());
+                let [l0, l1, r0, r1] = lookup(&mut word, 8 * j + i);
                 x[i] = at(l0, l1);
                 y[i] = at(r0, r1);
                 u[i] = l0 + l1;
@@ -1079,19 +1137,19 @@ type EightNibbles = ([usize; 4], [usize; 4]);
 /// Pair the first and second half of every quarter. Each side performs
 /// the preceding bind using its own four tables. Scale the two sides by
 /// one for the sum, or by the next challenge weights for the final bind.
-fn eighths<'a, const LAYER: usize>(
+fn eighth_words<'a, const LAYER: usize>(
     lut_layers: &'a LutLayers,
     positions: Range<usize>,
     bound: &[Field],
     weights: [Field; 2],
 ) -> (
-    impl Iterator<Item = impl Iterator<Item = EightNibbles>> + 'a,
+    impl Iterator<Item = ([u64; 4], [u64; 4])> + 'a,
     impl Fn(EightNibbles) -> [Field; 4] + 'a,
 ) {
     let stride = lut_layers.nodes::<LAYER2>() / 8;
-    let (luts0, low) = lut_layers.pairs::<LAYER2>(positions.clone());
+    let (luts0, low) = lut_layers.pair_words::<LAYER2>(positions.clone());
     let (luts1, high) =
-        lut_layers.pairs::<LAYER2>(positions.start + stride..positions.end + stride);
+        lut_layers.pair_words::<LAYER2>(positions.start + stride..positions.end + stride);
     let r = bound[0];
     let scale = |w| [w * (Field::ONE + r), w * r];
     let at0 = quarter_lookup::<LAYER>(luts0, &bound[1..], scale(weights[0]));
@@ -1101,7 +1159,90 @@ fn eighths<'a, const LAYER: usize>(
         let [e, f, g, h] = at1(j);
         [a + b, e + f, c + d, g + h]
     };
-    (low.zip(high).map(|(x, y)| x.zip(y)), lookup)
+    (low.zip(high), lookup)
+}
+
+fn eighths<'a, const LAYER: usize>(
+    lut_layers: &'a LutLayers,
+    positions: Range<usize>,
+    bound: &[Field],
+    weights: [Field; 2],
+) -> (
+    impl Iterator<Item = impl Iterator<Item = EightNibbles>> + 'a,
+    impl Fn(EightNibbles) -> [Field; 4] + 'a,
+) {
+    let (words, lookup) = eighth_words::<LAYER>(lut_layers, positions, bound, weights);
+    (words.map(|(x, y)| nibbles(x).zip(nibbles(y))), lookup)
+}
+
+/// Pack two nibbles into a byte for each tree. The two words contain
+/// alternating trees, keeping each nibble at its original byte offset.
+fn pack_bytes(a: u64, b: u64) -> [u64; 2] {
+    const LO: u64 = 0x0f0f0f0f0f0f0f0f;
+    [(a & LO) | ((b & LO) << 4), ((a >> 4) & LO) | (b & !LO)]
+}
+
+/// Each operand in the eight-nibble round uses eight bits. Layer 2 pairs
+/// two complete nibbles. The lower layers take two bits from each of four
+/// nibbles, alternating bits for layer 1 or adjacent bits for bound leaves.
+fn eighth_keys<const LAYER: usize>([a, b, c, d]: [u64; 4]) -> [[u64; 2]; 2] {
+    if LAYER == LAYER2 {
+        return [pack_bytes(a, b), pack_bytes(c, d)];
+    }
+    let [l0, r0] = operands::<LAYER>(a, b);
+    let [l1, r1] = operands::<LAYER>(c, d);
+    [pack_bytes(l0, l1), pack_bytes(r0, r1)]
+}
+
+/// Each byte key chooses a sum of two independent nibble contributions.
+/// Recover both halves from the direct lookup. The all-zero entry occurs
+/// in both lookups, so add it once more to retain it in the result.
+/// Replicate each key in both operands to build all four tables at once.
+fn byte_eighths<'a, const LAYER: usize>(
+    lut_layers: &'a LutLayers,
+    positions: Range<usize>,
+    bound: &[Field],
+    weights: [Field; 2],
+) -> (
+    impl Iterator<Item = [[u64; 2]; 4]> + 'a,
+    impl Fn([[u64; 2]; 4], usize) -> [Field; 4] + 'a,
+) {
+    let (words, lookup) = eighth_words::<LAYER>(lut_layers, positions, bound, weights);
+    let mut table = [[Field::ZERO; 256]; 4];
+    let mut low = [[Field::ZERO; 16]; 4];
+    let zero = lookup(([0; 4], [0; 4]));
+    for i in 0..16 {
+        let [a, b] = duplicate_key::<LAYER>(i);
+        let (x, y) = if LAYER == LAYER2 {
+            ([a, 0, b, 0], [0, a, 0, b])
+        } else {
+            ([a, b, 0, 0], [0, 0, a, b])
+        };
+        let lo = lookup((x, x));
+        let hi = lookup((y, y));
+        for j in 0..4 {
+            low[j][i] = lo[j];
+            table[j][16 * i] = hi[j] + zero[j];
+        }
+    }
+    for j in 0..4 {
+        for row in table[j].as_chunks_mut::<16>().0 {
+            let high = row[0];
+            for lane in 0..16 {
+                row[lane] = low[j][lane] + high;
+            }
+        }
+    }
+    (
+        words.map(|(x, y)| {
+            let [a, c] = eighth_keys::<LAYER>(x);
+            let [b, d] = eighth_keys::<LAYER>(y);
+            [a, b, c, d]
+        }),
+        move |word, i| {
+            std::array::from_fn(|k| table[k][((word[k][i % 2] >> (8 * (i / 2))) & 255) as usize])
+        },
+    )
 }
 
 fn bind_piece<Idx>(
@@ -1623,6 +1764,13 @@ fn lookup_rounds_match_expanded_layers() {
         (cut * 2, cut),
         (cut * 2, cut + NIBBLES_IN_WORD),
     ] {
+        // The extra round uses the byte-keyed eight-nibble lookup for
+        // both sums and expansion. Exercise both choices of endpoint.
+        for zero in [None, Some(1)] {
+            compare::<LAYER2>(128, columns, live, zero, true);
+            compare::<LAYER1>(128, columns, live, zero.map(|i| i + 1), true);
+            compare::<LEAVES>(128, columns, live, zero.map(|i| i + 2), true);
+        }
         for zero in [None, Some(0)] {
             compare::<LAYER2>(128, columns, live, zero, false);
         }
@@ -1672,4 +1820,45 @@ fn scratch_reuses_capacity_and_grows_without_doubling() {
         assert_eq!(scratch.len(), reserved * 64 / 8);
         assert_eq!(scratch.capacity(), scratch.len());
     }
+}
+
+#[test]
+fn all_quarter_patterns_match_direct_lookup() {
+    const N: usize = 1 << 16;
+    let field = |i: usize| Field::new(i as u64 + 7, !(i as u64));
+    // Every possible tuple of four source nibbles in each of the
+    // two halves. Visit the second in reverse order so swapping
+    // the two halves would change the result.
+    let mut bits = vec![0u128; 8 * N / 32];
+    for group in 0..8 {
+        for i in 0..N {
+            let idx = group * N + i;
+            let value = if group % 2 == 0 { i } else { N - 1 - i };
+            let nibble = (value >> (4 * (group / 2))) & 15;
+            bits[idx / 32] |= (nibble as u128) << (4 * (idx % 32));
+        }
+    }
+    let mut layers = LutLayers {
+        live: N,
+        matrix: BitMatrix::new(bits, 18),
+        luts: lower_luts(&(0..32).map(field).collect::<Vec<_>>()),
+        log_trees: 16,
+    };
+    fn compare<const LAYER: usize>(layers: &LutLayers, bound: &[Field]) {
+        let weights = [Field::new(9, 10), Field::new(32, 161)];
+        let (raw, direct) = eighths::<LAYER>(layers, 0..N, bound, weights);
+        let (packed, lookup) = byte_eighths::<LAYER>(layers, 0..N, bound, weights);
+        let mut count = 0;
+        for (word, keys) in raw.zip(packed) {
+            for (i, source) in word.enumerate() {
+                assert_eq!(direct(source), lookup(keys, i));
+                count += 1;
+            }
+        }
+        assert_eq!(count, N);
+    }
+    compare::<LAYER2>(&layers, &[field(41)]);
+    compare::<LAYER1>(&layers, &[field(41), field(42)]);
+    layers.bind_leaves(field(45));
+    compare::<LEAVES>(&layers, &[field(41), field(42), field(43)]);
 }
