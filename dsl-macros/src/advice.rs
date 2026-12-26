@@ -50,13 +50,14 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
     config.bounds.push(parse_quote!(::rcs::dsl::build::Config));
     let cfg = &config.ident;
     let ordered = variant == "ordered";
+    let recorded = variant == "recorded";
     let stateful = match variant.to_string().as_str() {
-        "pure" => false,
+        "pure" | "recorded" => false,
         "stateful" | "ordered" => true,
         _ => {
             return Err(syn::Error::new_spanned(
                 variant,
-                "expected pure, stateful or ordered",
+                "expected pure, recorded, stateful or ordered",
             ));
         }
     };
@@ -226,6 +227,16 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
         )
         .cloned()
         .collect();
+    // Recorded helpers keep a pure Rust signature. Only the generated WG1
+    // adapter uses the immediate calling convention. Its result can then
+    // travel in the normal discovery frame when the writer needs it.
+    let state_arg = if recorded {
+        adapter.params.push(parse_quote!(__RecordState));
+        Some(quote!(_: &mut __RecordState,))
+    } else {
+        state_arg
+    };
+    let immediate = stateful || recorded;
     let (generics, _, where_clause) = adapter.split_for_impl();
     let (_, original, _) = f.sig.generics.split_for_impl();
     let native = original.as_turbofish();
@@ -260,7 +271,7 @@ pub(super) fn expand_advice(options: Options, mut f: ItemFn) -> syn::Result<Toke
                 #(#checks)*
                 let wires=builder.advise(#dsl::Advice{
                     path:concat!(module_path!(),"::",stringify!(#name)),
-                    stateful:#stateful, widths:vec![#(#params,)* #(#extra,)*],
+                    stateful:#immediate, widths:vec![#(#params,)* #(#extra,)*],
                 },args,[#(#inputs),*],#outputs);
                 #mark_native
                 #mark

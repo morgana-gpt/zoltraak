@@ -141,7 +141,7 @@ fn product_step(b: &mut Builder<impl CallConvention>, lower: Option<Wire>) {
 // Obtain a quotient for a double-width dividend. Work on the limbs to
 // avoid putting every possible static width into the native interpreter.
 #[doc(hidden)]
-#[advice(pure)]
+#[advice(recorded)]
 pub fn wide_quotient<const N: usize, const M: usize>(n: U<N>, d: U<M>) -> U<M> {
     let mut dividend = n.words();
     let mut tmp = d.words();

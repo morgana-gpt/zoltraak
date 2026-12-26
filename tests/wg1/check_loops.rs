@@ -13,7 +13,30 @@ pub use kernels::*;
 pub use loops::Target;
 use rcs::dsl::build::{Image, Program};
 
+fn recorded_helpers_cross_the_frame_once() {
+    let caller = rcs::dsl::build::literal_id!(loops::STEPS; loops::recorded_path);
+    for flag in [0, 1] {
+        let mut log = vec![];
+        let (records, out) = generated::wg1_at::<3>(&mut log, caller, &[5, 12, !1u64, flag]);
+        assert_eq!(out, [!5u64, !12u64, 1]);
+        assert!(log.is_empty());
+        assert_eq!(records.len(), 1);
+        let row = &records[0];
+        assert!(row.inputs().is_empty());
+        // A live pre-fork value occupies the same slot on either path.
+        let mut saved = out.to_vec();
+        if flag == 0 {
+            saved.push(13);
+        }
+        assert_eq!(row.advice(), saved);
+        let written = wg2::write(wg2::allocate(&records, 1, &wg2::BalancedStaticScheduler));
+        let expected: &[u64] = if flag == 0 { &[13] } else { &out };
+        assert_eq!(&*written.images.witness, expected);
+    }
+}
+
 fn main() {
+    recorded_helpers_cross_the_frame_once();
     deferred_calls_preserve_records();
     let p = Target::build();
     p.install_extraction(&extract().unwrap()).unwrap();

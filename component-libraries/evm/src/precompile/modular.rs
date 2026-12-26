@@ -6,7 +6,7 @@ use rcs::dsl::build::{CallConvention, custom::mul256, id};
 use ruint::aliases::{U256, U512};
 
 #[doc(hidden)]
-#[advice(pure)]
+#[advice(recorded)]
 pub fn ratio(n: U<256>, d: U<256>, p: U<256>) -> U<256> {
     let [n, d, p] = [n, d, p].map(|w| U256::from_limbs(w.words()));
     let q = d
@@ -111,7 +111,7 @@ fn product_pair(b: &mut Builder<impl CallConvention>) {
 // Only the quotient is advice. In Fp² compute it using the conjugate
 // and norm. The circuit verifies q*d = n directly in the original field.
 #[doc(hidden)]
-#[advice(pure)]
+#[advice(recorded)]
 pub fn wide_ratio<const N: usize, const M: usize>(n: U<N>, d: U<N>, p: U<M>) -> U<N> {
     let p = U512::from_limbs_slice(p.words().as_ref());
     let limbs = M / 64;

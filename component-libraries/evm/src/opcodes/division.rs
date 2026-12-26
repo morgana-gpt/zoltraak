@@ -82,7 +82,7 @@ pub fn magnitude(b: &mut Builder<impl Config>, x: Wire) -> (Wire, Wire) {
 }
 
 #[doc(hidden)]
-#[advice(pure)]
+#[advice(recorded)]
 pub fn quotient<const N: usize>(n: U<N>, d: U<256>) -> U<256> {
     let q = U512::from_limbs_slice(n.words().as_ref()) / U512::from_limbs_slice(&d.words());
     U::<256>::from_words(U256::from_limbs_slice(q.as_limbs()).into_limbs())

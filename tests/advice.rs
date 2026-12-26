@@ -300,3 +300,41 @@ fn materializing_a_private_width_preserves_logical_bits() {
     assert_eq!(b.to_wtns(b.unconstr_input(0)).bits(), 21);
     assert_eq!(b.finish().witness.bits, 32);
 }
+
+#[advice(recorded)]
+fn complement<const N: usize>(v: U<N>) -> U<N> {
+    !v
+}
+
+#[component(unconstr_inputs = [129])]
+fn record_and_return(b: &mut Builder) {
+    let arg = b.unconstr_input(0);
+    let [value] = complement::apply(b, [arg]);
+    b.to_wtns(value);
+    b.unconstr_return([value]);
+}
+
+#[test]
+fn recorded_helpers_keep_their_pure_signature_and_supply_the_writer() {
+    let program = component_registry!(record_and_return)
+        .target(record_and_return::ID)
+        .build(&())
+        .unwrap();
+    let wg1 = program.emit_wg1::<()>();
+    let wg2 = program.emit_wg2();
+    assert_eq!(
+        wg1.matches("::complement::invoke_native::<129,_>(").count(),
+        1
+    );
+    assert!(!wg2.contains("::complement::"));
+    assert!(wg2.contains("advice: &[u64; 3]"));
+    let mut state = 83;
+    let mut out = [0; 3];
+    complement::invoke::<129, _>(&mut state, [&[1, 2, u64::MAX]], [&mut out]);
+    assert_eq!(out, [!1, !2, 0]);
+    assert_eq!(state, 83);
+    let mut native = [0; 3];
+    complement::invoke_native::<129, _>(&mut state, &[1, 2, 1], [&mut native]);
+    assert_eq!(native, complement(U::<129>::from_words([1, 2, 1])).words());
+    assert_eq!(out, native);
+}
