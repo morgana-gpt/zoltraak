@@ -6,6 +6,20 @@ use std::sync::OnceLock;
 #[cfg(all(feature = "rs64-gfni", target_arch = "x86_64"))]
 mod gfni;
 
+// Each lookup touches all eight planes. Keep them on one cache line.
+#[derive(Debug)]
+#[repr(align(64))]
+struct Planes([u64; 8]);
+
+// Offset successive rows by one cache line so that sparse byte
+// values don't repeatedly hit the same cache set 4 KiB apart.
+#[derive(Debug)]
+#[repr(C, align(64))]
+struct LiftRow {
+    values: [F128; 256],
+    _pad: [u8; 64],
+}
+
 struct Tables {
     /// Byte products in GF(2^8).
     #[cfg(test)]
@@ -15,14 +29,21 @@ struct Tables {
     #[cfg(any(test, all(feature = "rs64-gfni", target_arch = "x86_64")))]
     extend: Vec<[u8; 64]>,
     /// The same values sliced: bit `x` of plane `b` is bit `b` of the value at point `x`.
-    planes: Box<[[u64; 8]; 8 << 8]>,
+    planes: Box<[Planes; 8 << 8]>,
     /// `unit[i][x]`: the value at point `x` of L of the basis polynomial of instance `i`.
     unit: Vec<F128>,
     /// Reduction of the high seven bits of a 15-bit polynomial in `u`.
     #[cfg(test)]
     reduce: [u8; 128],
-    /// `convert[j][v]`: the field element `y^j` times the byte `v`.
-    convert: Box<[F128; 16 << 8]>,
+    /// Row j maps byte v to the field element y^j times v.
+    convert: Box<[LiftRow; 16]>,
+}
+
+impl Tables {
+    #[inline]
+    fn lift(&self, j: usize) -> &[F128; 256] {
+        &self.convert[j].values
+    }
 }
 
 fn tables() -> &'static Tables {
@@ -69,11 +90,11 @@ fn tables() -> &'static Tables {
         let planes: Vec<_> = extend
             .iter()
             .map(|row| {
-                std::array::from_fn(|b| {
+                Planes(std::array::from_fn(|b| {
                     row.iter()
                         .enumerate()
                         .fold(0, |p, (x, v)| p | u64::from(v >> b & 1) << x)
-                })
+                }))
             })
             .collect();
         let unit = unit
@@ -93,13 +114,17 @@ fn tables() -> &'static Tables {
             v as u8
         });
         let weights = inner();
-        let mut convert = vec![F128::ZERO; 16 << 8];
+        let mut convert = Vec::with_capacity(16);
         for j in 0..16 {
+            let mut values = [F128::ZERO; 256];
             for v in 1..256usize {
                 let bit = v.trailing_zeros() as usize;
-                convert[j << 8 | v] =
-                    convert[j << 8 | (v & (v - 1))] + native(weights[bit + 8 * j]);
+                values[v] = values[v & (v - 1)] + native(weights[bit + 8 * j]);
             }
+            convert.push(LiftRow {
+                values,
+                _pad: [0; 64],
+            });
         }
         Tables {
             #[cfg(test)]
@@ -138,7 +163,7 @@ pub(super) struct Operands<'a> {
 }
 
 impl Operands<'_> {
-    fn packs(&self) -> usize {
+    pub(super) fn packs(&self) -> usize {
         self.words.iter().map(|w| w.len()).max().unwrap()
     }
     #[inline]
@@ -196,7 +221,7 @@ fn message_reference(
                     }
                     for x in 0..MESSAGE {
                         let v = shifted[x] as u8 ^ t.reduce[(shifted[x] >> 8) as usize];
-                        sum[x] += t.convert[j << 8 | v as usize];
+                        sum[x] += t.lift(j)[v as usize];
                     }
                 }
                 let weight = weight * scale;
@@ -219,7 +244,7 @@ fn message_reference(
 fn sliced(t: &Tables, word: u64) -> [u64; 8] {
     let mut out = [0u64; 8];
     for k in 0..8 {
-        let row = &t.planes[k << 8 | (word >> (8 * k)) as usize & 255];
+        let row = &t.planes[k << 8 | (word >> (8 * k)) as usize & 255].0;
         for (d, s) in out.iter_mut().zip(row) {
             *d ^= s;
         }
@@ -234,7 +259,7 @@ fn convert(t: &Tables, halves: [u64; 2]) -> F128 {
     let mut out = F128::ZERO;
     for (h, word) in halves.into_iter().enumerate() {
         for k in 0..8 {
-            out += t.convert[(8 * h + k) << 8 | (word >> (8 * k)) as usize & 255];
+            out += t.lift(8 * h + k)[(word >> (8 * k)) as usize & 255];
         }
     }
     out
@@ -266,11 +291,14 @@ fn portable_message(
     scale: impl Fn(&Operands) -> F128 + Sync,
 ) -> Vec<F128> {
     use donor::__generic::transpose64;
+    use primitives::field::F128Unreduced;
     let t = tables();
+    // Each output is a sum of weighted values. XOR the unreduced
+    // products across blocks and workers before reducing once per point.
     let sums = parallel::map_reduce_with_state(
         rows.len(),
         || (),
-        || vec![F128::ZERO; 2 * MESSAGE],
+        || vec![F128Unreduced::ZERO; 2 * MESSAGE],
         |(), out, i| {
             let row = &rows[i];
             let scale = scale(row);
@@ -287,6 +315,7 @@ fn portable_message(
                 let mut has_linear = false;
                 for j in 0..live.div_ceil(8) {
                     let mut shifted = [0u64; 22];
+                    let mut group_has_product = false;
                     for i in 0..8.min(live - 8 * j) {
                         let pack = first + 8 * j + i;
                         let [a, b, c] = std::array::from_fn(|k| row.word(k, pack));
@@ -300,7 +329,7 @@ fn portable_message(
                         if constant {
                             continue;
                         }
-                        has_product = true;
+                        group_has_product = true;
                         let a = sliced(t, a);
                         let b = sliced(t, b);
                         for (x, ax) in a.into_iter().enumerate() {
@@ -309,6 +338,12 @@ fn portable_message(
                             }
                         }
                     }
+                    // Products with a constant factor were already counted
+                    // in the linear term, including any nonzero residual.
+                    if !group_has_product {
+                        continue;
+                    }
+                    has_product = true;
                     // u^8 = u^4 + u^3 + u + 1, from the top plane down.
                     for p in (8..22).rev() {
                         let h = shifted[p];
@@ -320,12 +355,12 @@ fn portable_message(
                     products[j / 8][8 * (j % 8)..][..8].copy_from_slice(&shifted[..8]);
                 }
                 let weight = weight * scale;
-                let accumulate = |data: &mut [[u64; 64]; 2], dst: &mut [F128]| {
+                let accumulate = |data: &mut [[u64; 64]; 2], dst: &mut [F128Unreduced]| {
                     for half in data.iter_mut() {
                         transpose64(half);
                     }
                     for x in 0..MESSAGE {
-                        dst[x] += weight * convert(t, [data[0][x], data[1][x]]);
+                        dst[x] ^= weight.mul_unreduced(convert(t, [data[0][x], data[1][x]]));
                     }
                 };
                 if has_product {
@@ -338,11 +373,12 @@ fn portable_message(
         },
         |mut a, b| {
             for (v, w) in a.iter_mut().zip(b) {
-                *v += w;
+                *v ^= w;
             }
             a
         },
     );
+    let sums: [F128; 2 * MESSAGE] = std::array::from_fn(|i| sums[i].reduce());
     let (products, linear) = sums.split_at(MESSAGE);
     (0..MESSAGE)
         .map(|x| {
@@ -354,54 +390,94 @@ fn portable_message(
         .collect()
 }
 
-/// Each pack's three operands at the local row weights `mu`.
-pub(super) fn fold(rows: &[Operands], mu: &[F128]) -> Vec<Vec<[F128; 3]>> {
-    assert_eq!(mu.len(), 1 << LOW);
-    let mut table = vec![F128::ZERO; 8 << 8];
-    for k in 0..8 {
-        for v in 1..256usize {
-            let bit = v.trailing_zeros() as usize;
-            table[k << 8 | v] = table[k << 8 | (v & (v - 1))] + mu[8 * k + bit];
+/// The projection of a packed operand is the sum of the weights of its set bits.
+pub(super) struct Fold {
+    table: Box<[LiftRow; 8]>,
+}
+
+impl Fold {
+    pub(super) fn new(mu: &[F128]) -> Self {
+        assert_eq!(mu.len(), 1 << LOW);
+        let rows: Vec<_> = mu
+            .chunks_exact(8)
+            .map(|bits| {
+                let mut values = [F128::ZERO; 256];
+                for v in 1..256usize {
+                    let bit = v.trailing_zeros() as usize;
+                    values[v] = values[v & (v - 1)] + bits[bit];
+                }
+                LiftRow {
+                    values,
+                    _pad: [0; 64],
+                }
+            })
+            .collect();
+        Self {
+            table: rows.into_boxed_slice().try_into().unwrap(),
         }
     }
-    let at = |word: u64| {
-        (0..8).fold(F128::ZERO, |v, k| {
-            v + table[k << 8 | (word >> (8 * k)) as usize & 255]
+
+    #[inline]
+    pub(super) fn at(&self, row: &Operands, pack: usize) -> [F128; 3] {
+        std::array::from_fn(|j| {
+            let word = row.word(j, pack);
+            (0..8).fold(F128::ZERO, |v, k| {
+                v + self.table[k].values[(word >> (8 * k)) as usize & 255]
+            })
         })
-    };
-    const BLOCK: usize = 4096;
-    let get = |row: &Operands, p| std::array::from_fn(|j| at(row.word(j, p)));
-    if parallel::num_threads() == 1 || rows.iter().all(|r| r.packs() <= BLOCK) {
-        return parallel::map_collect(rows.len(), |i| {
-            let row = &rows[i];
-            (0..row.packs()).map(|p| get(row, p)).collect()
+    }
+
+    /// An optional first instance challenge lets the output start at half
+    /// width. Missing words, including an odd tail's sibling, contribute zero.
+    pub(super) fn rows(&self, rows: &[Operands], bind: Option<F128>) -> Vec<Vec<[F128; 3]>> {
+        const BLOCK: usize = 4096;
+        let step = if bind.is_some() { 2 } else { 1 };
+        let size = |row: &Operands| row.packs().div_ceil(step);
+        let get = |row: &Operands, p| {
+            let a = self.at(row, p * step);
+            if let Some(r) = bind {
+                let b = self.at(row, p * step + 1);
+                std::array::from_fn(|j| a[j] + r * (a[j] + b[j]))
+            } else {
+                a
+            }
+        };
+        if parallel::num_threads() == 1 || rows.iter().all(|r| size(r) <= BLOCK) {
+            return parallel::map_collect(rows.len(), |i| {
+                let row = &rows[i];
+                (0..size(row)).map(|p| get(row, p)).collect()
+            });
+        }
+        // Let the workers first-touch the large output rows as they fill them.
+        let mut out: Vec<_> = rows
+            .iter()
+            .map(|row| primitives::uninit_vec(size(row)))
+            .collect();
+        let mut jobs: Vec<_> = rows
+            .iter()
+            .zip(&mut out)
+            .flat_map(|(row, dst)| {
+                dst.chunks_mut(BLOCK)
+                    .enumerate()
+                    .map(move |(i, chunk)| (row, i * BLOCK, chunk))
+            })
+            .collect();
+        // The pool claims fewer jobs per batch near the end. Put the
+        // full blocks there so a single worker cannot take a run of long
+        // columns while others are processing many short tails.
+        jobs.sort_unstable_by_key(|(_, _, chunk)| chunk.len());
+        parallel::chunks_mut(&mut jobs, 1, |_, job| {
+            let (row, start, chunk) = &mut job[0];
+            for (i, v) in chunk.iter_mut().enumerate() {
+                v.write(get(row, *start + i));
+            }
         });
+        // SAFETY: every output row was split into disjoint chunks, each filled
+        // completely before the parallel dispatch returned.
+        out.into_iter()
+            .map(|v| unsafe { primitives::assume_init_vec(v) })
+            .collect()
     }
-    // Let the workers first-touch the large output rows as they fill them.
-    let mut out: Vec<_> = rows
-        .iter()
-        .map(|row| primitives::uninit_vec(row.packs()))
-        .collect();
-    let mut jobs: Vec<_> = rows
-        .iter()
-        .zip(&mut out)
-        .flat_map(|(row, dst)| {
-            dst.chunks_mut(BLOCK)
-                .enumerate()
-                .map(move |(i, chunk)| (row, i * BLOCK, chunk))
-        })
-        .collect();
-    parallel::chunks_mut(&mut jobs, 1, |_, job| {
-        let (row, start, chunk) = &mut job[0];
-        for (i, v) in chunk.iter_mut().enumerate() {
-            v.write(get(row, *start + i));
-        }
-    });
-    // SAFETY: every output row was split into disjoint chunks, each filled
-    // completely before the parallel dispatch returned.
-    out.into_iter()
-        .map(|v| unsafe { primitives::assume_init_vec(v) })
-        .collect()
 }
 
 fn add_column(buckets: &mut [F128; 8 << 8], scale: F128, words: &[u64], packs: &[F128]) {
@@ -518,6 +594,20 @@ mod tests {
     }
 
     #[test]
+    fn lift_rows_match_all_byte_weights() {
+        let t = tables();
+        for (j, weights) in inner().chunks_exact(8).enumerate() {
+            for v in 0..256 {
+                let expected = (0..8)
+                    .filter(|bit| v >> bit & 1 != 0)
+                    .map(|bit| native(weights[bit]))
+                    .sum::<F128>();
+                assert_eq!(t.lift(j)[v], expected, "row {j}, byte {v}");
+            }
+        }
+    }
+
+    #[test]
     fn message_kernels_agree_on_partial_blocks_and_missing_columns() {
         let mut seed = 23;
         let [a, b, c] =
@@ -574,7 +664,7 @@ mod tests {
         assert_eq!(sent, message_reference(&rows, &rest, |_| F128::ONE));
         let z = crate::E::new(next(&mut seed), next(&mut seed));
         let mu: Vec<F128> = rs64::weights(z).into_iter().map(native).collect();
-        let folded = &fold(&rows, &mu)[0];
+        let folded = &Fold::new(&mu).rows(&rows, None)[0];
         let expected = folded
             .iter()
             .zip(&weights)
@@ -589,7 +679,7 @@ mod tests {
             words: [&a, &b, &wrong],
         }];
         let sent = message(&rows, &rest, |_| F128::ONE);
-        let folded = &fold(&rows, &mu)[0];
+        let folded = &Fold::new(&mu).rows(&rows, None)[0];
         let expected = folded
             .iter()
             .zip(&weights)
@@ -647,7 +737,7 @@ mod tests {
             row: n,
             words: [&words[..n], &words[..n / 2], &[]],
         });
-        let output = fold(&rows, &mu);
+        let output = Fold::new(&mu).rows(&rows, None);
         for (row, values) in rows.iter().zip(output) {
             assert_eq!(values.len(), row.packs());
             for (i, v) in values.iter().enumerate() {

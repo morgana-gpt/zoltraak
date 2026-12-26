@@ -126,7 +126,7 @@ fn next_level(current: &[F128], ones: &[Range<usize>]) -> Vec<F128> {
 }
 
 mod layout;
-pub(crate) use layout::Segments;
+pub(crate) use layout::Products;
 
 /// `eq(vars, ·)` as the tensor product of a table over its low `lo_bits` variables
 /// and one over the rest. A sum against it weights each term by the low factor and
@@ -651,12 +651,12 @@ mod vertical {
     // keeps its live set within the sixteen YMM registers.
     cfg_select! {
         target_feature = "avx512f" => {
-            use primitives::field::x8::{F128x8 as Lane, Sum8 as Sum};
             pub(super) use primitives::field::x8::F128x8;
+            use primitives::field::x8::{F128x8 as Lane, Sum8 as Sum};
         }
         _ => {
-            use primitives::field::x4::{F128x4 as Lane, Sum4 as Sum};
             pub(super) use primitives::field::f128x8::F128x8;
+            use primitives::field::x4::{F128x4 as Lane, Sum4 as Sum};
         }
     }
     use primitives::stream::Stream;
@@ -935,11 +935,12 @@ pub fn y_grind(step: usize, last: bool) -> u32 {
 
 /// Two independent identity-padded products, reduced to leaf claims at one point.
 pub(crate) fn prove_products(
-    mu: usize,
-    segments: [Segments; N_BUS_TREES],
+    products: Products,
     ps: &mut ProverState,
 ) -> (Vec<F128>, [F128; N_BUS_TREES]) {
-    let (layout, leaves) = layout::Layout::new(segments, mu);
+    let Products {
+        layout, leaves, mu, ..
+    } = products;
     let mut layers = layout.layers(leaves, mu);
     let roots: [F128; N_BUS_TREES] = std::array::from_fn(|tree| layers[tree][mu][0]);
     ps.add_scalar(roots[0]);
@@ -1068,6 +1069,25 @@ mod tests {
     use crate::transcript::ProofTranscript;
     use crate::{Digest, E};
 
+    fn from_segments(mu: usize, segments: [Vec<(usize, Vec<F128>)>; 2]) -> Products {
+        let mut data = Products::new(
+            mu,
+            segments
+                .each_ref()
+                .map(|s| s.iter().map(|(i, v)| (*i, v.len())).collect()),
+        );
+        for (columns, mut runs) in data.columns_mut().into_iter().zip(segments) {
+            runs.retain(|(_, v)| !v.is_empty());
+            runs.sort_unstable_by_key(|(start, _)| *start);
+            assert_eq!(columns.len(), runs.len());
+            for ((i, dst), (j, src)) in columns.into_iter().zip(runs) {
+                assert_eq!(i, j);
+                dst.copy_from_slice(&src);
+            }
+        }
+        data
+    }
+
     #[test]
     fn sparse_blocks_emit_the_dense_transcript() {
         for (mu, empty_left) in [
@@ -1107,7 +1127,7 @@ mod tests {
             });
             let prove = |input| {
                 let mut ps = ProverState::from_label(b"sparse product blocks");
-                let result = prove_products(mu, input, &mut ps);
+                let result = prove_products(from_segments(mu, input), &mut ps);
                 (result, ps.into_proof())
             };
             assert_eq!(prove(segments), prove(dense), "depth {mu}");
@@ -1151,7 +1171,7 @@ mod tests {
                 }
                 runs
             });
-            let (point, values) = prove_products(mu, segments, &mut ps);
+            let (point, values) = prove_products(from_segments(mu, segments), &mut ps);
             for side in 0..2 {
                 let expected = F128::ONE
                     + leaves[side]

@@ -2,7 +2,7 @@
 //! then row challenges for as long as both have rows. The Keccak base joins
 //! on its high-instance and wire coordinates. RS64 normalizes the low row bits last.
 use super::*;
-use cubic::{Cubic, Row};
+use cubic::{Boolean, Cubic, Row};
 use donor::__generic as basis;
 
 const ONE: F128 = F128::ONE;
@@ -17,10 +17,7 @@ fn native_rows(parts: &[Part], z: usize) -> Vec<Row> {
             let values = (0..p.n)
                 .map(|y| std::array::from_fn(|i| ch[i].get(j).map_or(ZERO, |v| v.field(y))))
                 .collect();
-            out.push(Row {
-                index: (j << z) | c,
-                values,
-            });
+            out.push(Row::new((j << z) | c, values));
         }
     }
     out
@@ -29,7 +26,36 @@ fn native_rows(parts: &[Part], z: usize) -> Vec<Row> {
 struct ComponentPack {
     component: usize,
     row: usize,
+    n: usize,
     words: [Vec<u64>; 3],
+}
+
+impl ComponentPack {
+    fn operands(&self) -> impl Iterator<Item = rs64::Operands<'_>> {
+        let groups = self.words[0].len() / self.n;
+        (0..groups).filter_map(move |i| {
+            let words = self
+                .words
+                .each_ref()
+                .map(|col| &col[i * self.n..(i + 1) * self.n]);
+            // Fully zero packs have already been removed. A short pack can
+            // contain zero groups between live groups. Preserve their indices.
+            if groups > 1 && words.iter().all(|col| col.iter().all(|&v| v == 0)) {
+                return None;
+            }
+            Some(rs64::Operands {
+                component: self.component,
+                row: self.row + i,
+                words,
+            })
+        })
+    }
+}
+
+const GATHER_INSTANCES: usize = 256;
+
+fn short_generated(part: &Part) -> bool {
+    part.n <= GATHER_INSTANCES && matches!(part.packed, Some(tables::Packed::Generated(_)))
 }
 
 fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
@@ -40,17 +66,35 @@ fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
         .flat_map(|(component, p)| {
             let width = p.channels[3..6].iter().map(Vec::len).max().unwrap();
             let groups = p.packed.as_ref().map_or(width.div_ceil(64), |w| w.groups());
-            (0..groups).map(move |row| (component, row))
+            // A short column fits in one gather job. Allocate and fill adjacent
+            // groups together, with at most 8 KiB per operand in each batch.
+            let batch = if short_generated(p) { 1024 / p.n } else { 1 };
+            (0..groups)
+                .step_by(batch)
+                .map(move |row| (component, row, batch.min(groups - row)))
         })
         .collect();
     // Allocate columns across workers too. Reusing large heap pages can
     // otherwise make zeroing the columns a serial pass through every pack.
     let mut rows = parallel::map_collect(groups.len(), |i| {
-        let (component, row) = groups[i];
+        let (component, row, count) = groups[i];
+        let part = &parts[component];
+        let n = part.n;
+        let words = std::array::from_fn(|operand| {
+            let mut words = vec![0; n * count];
+            if short_generated(part) {
+                let packed = part.packed.as_ref().unwrap();
+                for (i, column) in words.chunks_exact_mut(n).enumerate() {
+                    packed.boolean(row + i, operand, 0, column);
+                }
+            }
+            words
+        });
         ComponentPack {
             component,
             row,
-            words: std::array::from_fn(|_| vec![0; parts[component].n]),
+            n,
+            words,
         }
     });
     drop(groups);
@@ -59,11 +103,14 @@ fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
     let mut jobs = Vec::new();
     for group in rows.chunk_by_mut(|x, y| x.component == y.component) {
         let part = &parts[group[0].component];
+        if short_generated(part) {
+            continue;
+        }
         // WG2 stores consecutive groups of one instance together. Visit a
         // short block of instances across adjacent groups before moving on
         // so the same input cache lines serve several output columns.
         let count = match &part.packed {
-            Some(tables::Packed::Generated(_)) if group.len() > 1 => 256,
+            Some(tables::Packed::Generated(_)) if group.len() > 1 => GATHER_INSTANCES,
             Some(_) => 4096,
             None => 64,
         };
@@ -113,12 +160,32 @@ fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
     rows
 }
 
-fn packed_component_rs64(
+#[test]
+fn short_packs_keep_all_operands_and_zero_gaps() {
+    let pack = ComponentPack {
+        component: 3,
+        row: 16,
+        n: 2,
+        words: [
+            vec![1, 2, 0, 0, 0, 0, 0, 0],
+            vec![0, 0, 0, 0, 3, 4, 0, 0],
+            vec![0, 0, 0, 0, 0, 0, 5, 6],
+        ],
+    };
+    let rows: Vec<_> = pack.operands().collect();
+    assert_eq!(rows.iter().map(|r| r.row).collect::<Vec<_>>(), [16, 18, 19]);
+    for (i, row) in rows.iter().enumerate() {
+        assert_eq!(row.component, 3);
+        assert_eq!(row.words[i], &[2 * i as u64 + 1, 2 * i as u64 + 2]);
+    }
+}
+
+fn packed_component_rs64<'a>(
     ps: &mut ProverState,
     s: &Shape,
-    rows: &[rs64::Operands],
+    rows: &'a [rs64::Operands<'a>],
     q: &LocalPoint,
-) -> (Cubic, Vec<F128>) {
+) -> (Boolean<'a>, Vec<F128>) {
     use crate::verifier::rs64::{INNER, LOW, PRODUCT_DEGREE, weights};
     let (packs, rest) = rs64::pack_weights(&native_point(&q.y));
     let zz = eq_table(&native_point(&q.z));
@@ -151,20 +218,11 @@ fn packed_component_rs64(
         .into_iter()
         .map(native)
         .collect();
-    let folded = rs64::fold(rows, &mu);
-    let rows = rows
-        .iter()
-        .zip(folded)
-        .map(|(r, values)| Row {
-            index: r.row << s.z() | r.component,
-            values,
-        })
-        .collect();
-    let bit = Cubic::new([s.y(), s.z(), s.a() - LOW], rows, [packs, zz, aa]);
+    let bit = Boolean::new([s.y(), s.z(), s.a() - LOW], rows, [packs, zz, aa], &mu);
     (bit, mu)
 }
 struct Bus {
-    sides: [Cubic; 2],
+    sides: [Cubic<2>; 2],
     order: Vec<F128>,
     round: usize,
     bias: F128,
@@ -198,92 +256,92 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], maps: &PreparedMaps) -> 
     let beta = ps.sample();
     let upper = s.slot_bits.saturating_sub(1);
     let width = s.program.words();
-    let mut pairs = Vec::new();
-    for side in 0..2 {
+    let segments = std::array::from_fn(|side| {
+        let mut runs = Vec::new();
         for (c, p) in parts.iter().enumerate().filter(|(_, p)| p.n != 0) {
             let slots = s.program.components[c].slots[side] as usize;
             for parent in 0..slots.div_ceil(2) {
-                pairs.push((side, c, parent, p.n, 2 * parent + 1 < slots));
+                let index = (parent << s.z()) | c;
+                runs.push((index << s.y(), p.n));
             }
         }
-    }
-    let mut pairs = parallel::map_collect(pairs.len(), |i| {
-        let (side, c, parent, n, has_right) = pairs[i];
-        // Every live slot is overwritten by its fingerprint job. A missing
-        // sibling is the product identity and needs no column.
-        (
-            side,
-            c,
-            parent,
-            [vec![ZERO; n], vec![ZERO; if has_right { n } else { 0 }]],
-        )
+        runs
     });
-    // Share a single dispatch across components, slots and instance blocks.
-    const BLOCK: usize = 2048;
+    let mut trees = crate::kernels::product_gkr::Products::new(s.y() + s.z() + upper, segments);
+    let mut pairs: Vec<_> = trees
+        .columns_mut()
+        .into_iter()
+        .enumerate()
+        .flat_map(|(side, columns)| {
+            columns.into_iter().map(move |(start, column)| {
+                let values = primitives::uninit_vec::<[F128; 2]>(column.len());
+                (side, start >> s.y(), column, values)
+            })
+        })
+        .collect();
+    // Write the parent product and the lifted quadratic row in one pass.
+    // Only the right sibling needs block-local scratch.
+    const BLOCK: usize = 1024;
     let mut jobs = Vec::new();
-    for (side, c, parent, children) in &mut pairs {
-        let slots = s.program.components[*c].slots[*side] as usize;
-        for (j, child) in children.iter_mut().enumerate() {
-            let slot = 2 * *parent + j;
-            if slot < slots {
-                for (i, dst) in child.chunks_mut(BLOCK).enumerate() {
-                    jobs.push((*c, 6 + *side, slot << width, i * BLOCK, dst));
-                }
-            }
+    for (side, index, products, values) in &mut pairs {
+        assert_eq!(products.len(), values.len());
+        let c = *index & ((1 << s.z()) - 1);
+        let slot = 2 * (*index >> s.z());
+        let has_right = slot + 1 < s.program.components[c].slots[*side] as usize;
+        for (i, (dst, row)) in products
+            .chunks_mut(BLOCK)
+            .zip(values.chunks_mut(BLOCK))
+            .enumerate()
+        {
+            jobs.push((*side, c, slot, has_right, i * BLOCK, dst, row));
         }
     }
     parallel::chunks_mut(&mut jobs, 1, |_, job| {
-        let (c, channel, row, first, dst) = &mut job[0];
-        match &parts[*c].packed {
+        let (side, c, slot, has_right, first, left, values) = &mut job[0];
+        let fingerprints = |slot: usize, dst: &mut [F128]| match &parts[*c].packed {
             Some(tables::Packed::Generated(images)) => {
-                images.fingerprints(*channel - 6, *row >> width, &gamma, beta, *first, dst)
+                images.fingerprints(*side, slot, &gamma, beta, *first, dst)
             }
             Some(tables::Packed::Words(w)) => {
-                w.fingerprints(*channel - 6, *row, &gamma, beta, *first, dst)
+                w.fingerprints(*side, slot << width, &gamma, beta, *first, dst)
             }
-            None => maps.fingerprints(*c, *channel, *row, &parts[*c], &gamma, beta, *first, dst),
+            None => maps.fingerprints(
+                *c,
+                6 + *side,
+                slot << width,
+                &parts[*c],
+                &gamma,
+                beta,
+                *first,
+                dst,
+            ),
+        };
+        fingerprints(*slot, left);
+        if *has_right {
+            let mut right = [ZERO; BLOCK];
+            let right = &mut right[..left.len()];
+            fingerprints(*slot + 1, right);
+            for ((l, &r), v) in left.iter_mut().zip(right.iter()).zip(values.iter_mut()) {
+                v.write([*l + ONE, r + ONE]);
+                *l *= r;
+            }
+        } else {
+            // An absent sibling has value one, hence its lifted value is zero.
+            for (&l, v) in left.iter().zip(values.iter_mut()) {
+                v.write([l + ONE, ZERO]);
+            }
         }
     });
-    let lifted = parallel::map_collect(pairs.len(), |j| {
-        let (side, c, parent, [left, right]) = &pairs[j];
-        let values = left
-            .iter()
-            .enumerate()
-            .map(|(i, &l)| {
-                let a = l + ONE;
-                let b = right.get(i).map_or(ZERO, |&v| v + ONE);
-                [a, b, a + b]
-            })
-            .collect();
-        (
-            *side,
-            Row {
-                index: (parent << s.z()) | c,
-                values,
-            },
-        )
-    });
-    let mut rows: [Vec<Row>; 2] = Default::default();
-    for (side, row) in lifted {
-        rows[side].push(row);
-    }
-    let mut products = Vec::new();
-    for (_, _, _, [left, right]) in &mut pairs {
-        products.extend(left.chunks_mut(BLOCK).zip(right.chunks(BLOCK)));
-    }
-    parallel::chunks_mut(&mut products, 1, |_, job| {
-        let (left, right) = &mut job[0];
-        for (v, &r) in left.iter_mut().zip(right.iter()) {
-            *v *= r;
-        }
-    });
-    let mut trees: [crate::kernels::product_gkr::Segments; 2] = Default::default();
-    for (side, c, parent, [left, _]) in pairs {
-        let first = (parent << s.z() | c) << s.y();
-        trees[side].push((first, left));
+    drop(jobs);
+    let mut rows: [Vec<Row<2>>; 2] = Default::default();
+    for (side, index, _, values) in pairs {
+        // SAFETY: both columns have equal lengths and identical chunk boundaries.
+        // Each job writes one pair per product, even for a missing sibling.
+        let values = unsafe { primitives::assume_init_vec(values) };
+        rows[side].push(Row::new(index, values));
     }
     let (point, _) = tracing::info_span!("Tiled upper product tree")
-        .in_scope(|| crate::kernels::product_gkr::prove_products(s.y() + s.z() + upper, trees, ps));
+        .in_scope(|| crate::kernels::product_gkr::prove_products(trees, ps));
     let mix = ps.sample();
     let (y, rest) = point.split_at(s.y());
     let (z, a) = rest.split_at(s.z());
@@ -298,14 +356,14 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &[Part], maps: &PreparedMaps) -> 
         gamma,
     }
 }
-struct Common {
+struct Common<'a> {
     schedule: quadratic::Schedule<F128>,
     axis: usize,
     nat: Cubic,
-    bit: Cubic,
+    bit: Boolean<'a>,
     bus: Bus,
 }
-impl Common {
+impl Common<'_> {
     fn align(&mut self) {
         while self.axis < self.schedule.axis().min(2) {
             self.nat.next();
@@ -387,14 +445,7 @@ pub(super) fn prove(
         [&tau.y, &tau.z, &tau.a].map(|v| eq_table(&native_point(v))),
     );
     let packed = component_packs(parts);
-    let operands: Vec<_> = packed
-        .iter()
-        .map(|row| rs64::Operands {
-            component: row.component,
-            row: row.row,
-            words: row.words.each_ref().map(Vec::as_slice),
-        })
-        .collect();
+    let operands: Vec<_> = packed.iter().flat_map(ComponentPack::operands).collect();
     let (bit, mu) = tracing::info_span!("Common component RS64 projection")
         .in_scope(|| packed_component_rs64(ps, s, &operands, &q));
     let bus = tracing::info_span!("Tiled product preparation").in_scope(|| bus(ps, s, parts, maps));
