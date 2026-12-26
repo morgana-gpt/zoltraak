@@ -2,12 +2,35 @@
 use std::time::Instant;
 use zoltraak_bitz::{Workspace, mul};
 
+fn fill_products(words: &mut [u64], live: usize, dense: bool) {
+    let padded = words.len() / 16;
+    // (2^256 - 1) * x = (x - 1) * 2^256 + (2^256 - x).
+    for i in 0..live {
+        let x = (i as u64).wrapping_mul(0x9e3779b97f4a7c15) | 1;
+        for lane in [0, 1, 2, 3, 9, 10, 11] {
+            words[lane * padded + i] = u64::MAX;
+        }
+        words[4 * padded + i] = x;
+        words[8 * padded + i] = x.wrapping_neg();
+        words[12 * padded + i] = x - 1;
+        if dense {
+            // Set x's upper 192 bits too. The nonzero low word stops
+            // carry propagation in both x - 1 and 2^256 - x.
+            for j in 1..4 {
+                words[(4 + j) * padded + i] = u64::MAX;
+                words[(8 + j) * padded + i] = 0;
+                words[(12 + j) * padded + i] = u64::MAX;
+            }
+        }
+    }
+}
+
 fn main() {
     let mut args = std::env::args().skip(1).peekable();
-    let dense = args.next_if(|x| x == "--dense").is_some();
+    let mode = args.next_if(|x| x == "--dense" || x == "--zero");
     let trials: usize = args
         .next()
-        .expect("mul_cost [--dense] TRIALS LIVE...")
+        .expect("mul_cost [--dense|--zero] TRIALS LIVE...")
         .parse()
         .unwrap();
     assert!(trials > 0 && args.len() > 0);
@@ -17,24 +40,8 @@ fn main() {
         assert!(live > 0);
         let padded = live.next_power_of_two();
         let mut words = vec![0; padded * 16];
-        // (2^256 - 1) * x = (x - 1) * 2^256 + (2^256 - x).
-        for i in 0..live {
-            let x = (i as u64).wrapping_mul(0x9e3779b97f4a7c15) | 1;
-            for lane in [0, 1, 2, 3, 9, 10, 11] {
-                words[lane * padded + i] = u64::MAX;
-            }
-            words[4 * padded + i] = x;
-            words[8 * padded + i] = x.wrapping_neg();
-            words[12 * padded + i] = x - 1;
-            if dense {
-                // Set x's upper 192 bits too. The nonzero low word stops
-                // carry propagation in both x - 1 and 2^256 - x.
-                for j in 1..4 {
-                    words[(4 + j) * padded + i] = u64::MAX;
-                    words[(8 + j) * padded + i] = 0;
-                    words[(12 + j) * padded + i] = u64::MAX;
-                }
-            }
+        if mode.as_deref() != Some("--zero") {
+            fill_products(&mut words, live, mode.as_deref() == Some("--dense"));
         }
         for trial in 0..trials {
             // Match the integration's fresh workspace. Keep inputs and seeds
