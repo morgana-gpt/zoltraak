@@ -41,9 +41,19 @@ pub fn gpgkr_prove(
     // The upper layers occupy less than N/4 fields. Reuse that space
     // for each LUT bind; only the last layer needs all N/2 fields.
     let size = live * row_images.len() / 2;
+    let init = tracing::info_span!("BitZ scratch", elements = size).entered();
     if scratch.len() < size {
-        scratch.resize(size, Field::ZERO);
+        // At 8 KiB per rounded Mul256 instance, serial first writes can
+        // dominate the cold path. Use at least 1 MiB per Rayon job.
+        if size >= 1 << 20 && scratch.is_empty() && rayon::current_num_threads() > 1 {
+            rayon::iter::repeat_n(Field::ZERO, size)
+                .with_min_len(1 << 16)
+                .collect_into_vec(scratch);
+        } else {
+            scratch.resize(size, Field::ZERO);
+        }
     }
+    drop(init);
     let bound_children = &mut scratch[..size];
     let mut width = size / 4;
     layer3(&lut_layers, &mut bound_children[..width]);
