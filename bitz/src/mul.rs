@@ -306,7 +306,9 @@ fn dense_limbs_and_binary_opening() {
         state
     };
     let mut ws = Workspace::default();
-    for b in [8, 4, 0, 5] {
+    // Shrink, grow past the old allocation, then shrink again. No part
+    // of a previous witness may contribute to a subsequent proof.
+    for b in [8, 4, 0, 5, 9, 2] {
         let n = 1 << b;
         let mut words = vec![0; 16 * n];
         for i in 0..n {
@@ -365,7 +367,7 @@ fn padded_transcript_matches_dense() {
         let (p, q) = prove_padded(&mut ws, &[23; 32], &w, live).unwrap();
         let k = shape(n.ilog2() as usize).0;
         let stride = 1 << (k - 6);
-        assert_eq!(ws.0.len(), live.next_multiple_of(stride) * 256);
+        assert_eq!(ws.0.len(), live.next_multiple_of(stride) * 128);
         let (dense, dq) = prove(&mut ws, &[23; 32], &w).unwrap();
         assert!(p == dense, "transcript mismatch for {live}");
         assert_eq!(dq, q);

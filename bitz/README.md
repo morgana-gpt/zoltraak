@@ -26,11 +26,16 @@ a word, instance and lane. The verifier weights the live subcubes by
 their fixed instance coordinates and mixes the result into the same
 tiling sumcheck and WHIR opening as the ordinary witness.
 
-The prover binds the first two leaf coordinates in the lookup tables.
-Only the remaining quarter of the leaf values needs to be written to
-the GKR workspace. The workspace uses 4 KiB per product after rounding
+The prover binds three leaf coordinates in lookup tables. It writes
+one eighth of the leaf values to the GKR workspace, which also holds
+each higher layer in turn. Scratch takes 2 KiB per product after rounding
 the live count up to whole groups of columns. Dense and padded layouts
 use the same proof format.
+
+By default RCS releases this scratch during each proof. Sequential
+callers can retain it with `rcs::ProverWorkspace` and check the size
+with `scratch_bytes()`. Storage grows to the largest batch seen and
+may contain earlier witness data. Drop the workspace to free it.
 
 The upstream dynamic field uses a process-global modulus. The prime work
 uses a lock and a dedicated Rayon pool. Applications sharing that field

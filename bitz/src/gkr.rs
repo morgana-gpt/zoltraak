@@ -38,16 +38,23 @@ pub fn gpgkr_prove(
     assert_eq!(row_images.len(), bits.dim2());
     let mut lut_layers = LutLayers::new(bits, row_images, live);
     let mut point = point.to_owned();
-    // The upper layers occupy less than N/4 fields. The final two
-    // layers both bind down to N/4 before expanding their tables.
-    let size = live * row_images.len() / 4;
+    // For N live leaves, layer 4 and above occupy less than N/8 fields.
+    // Generate layer 3 directly from the nibbles after proving them.
+    // Each lookup sumcheck also binds down to N/8 before expanding.
+    let size = live * row_images.len() / 8;
     let init = tracing::info_span!("BitZ scratch", elements = size).entered();
+    if scratch.capacity() < size {
+        // The old contents have no readers. Drop them before allocating
+        // a larger buffer, without copying the prefix or doubling capacity.
+        drop(std::mem::take(scratch));
+        scratch.reserve_exact(size);
+    }
     if scratch.len() < size {
-        // At 4 KiB per rounded Mul256 instance, serial first writes can
-        // dominate the cold path. Use at least 512 KiB per Rayon job.
-        if size >= 1 << 19 && scratch.is_empty() && rayon::current_num_threads() > 1 {
+        // At 2 KiB per rounded Mul256 instance, serial first writes can
+        // dominate the cold path. Use at least 256 KiB per Rayon job.
+        if size >= 1 << 18 && scratch.is_empty() && rayon::current_num_threads() > 1 {
             rayon::iter::repeat_n(Field::ZERO, size)
-                .with_min_len(1 << 15)
+                .with_min_len(1 << 14)
                 .collect_into_vec(scratch);
         } else {
             scratch.resize(size, Field::ZERO);
@@ -56,7 +63,7 @@ pub fn gpgkr_prove(
     drop(init);
     let bound_children = &mut scratch[..size];
     let mut width = size / 2;
-    layer3(&lut_layers, &mut bound_children[..width]);
+    product_layer::<LAYER2>(&lut_layers, &mut bound_children[..width]);
     let mut offset = 0;
     while width > 2 * live {
         let (src, tail) = bound_children[offset..].split_at_mut(width);
@@ -83,6 +90,16 @@ pub fn gpgkr_prove(
         width *= 2;
         offset -= width;
     }
+    // The upper layers are no longer needed. Reuse their space for layer 3.
+    product_layer::<LAYER1>(&lut_layers, bound_children);
+    let (point, _) = prove_layer(
+        ps,
+        &mut eq_memory,
+        &point,
+        bound_children,
+        &lut_layers,
+        security,
+    );
     let (point, _) = prove_lut_layer::<LAYER2>(
         ps,
         &mut eq_memory,
@@ -540,14 +557,16 @@ impl LutLayers {
     }
 }
 
-/// Prove one round directly from the lookup tables. Missing columns are
-/// still identity products during both lookup rounds.
+/// Prove a round from the lookup tables. Missing columns remain identity
+/// products throughout. In the final round for layer 1 and the leaves,
+/// `bound` interpolates a pair of nibbles at the preceding challenge.
 fn lut_round<const LAYER: usize>(
     ps: &mut ProverState,
     eq: EqFactors,
     z: Field,
     eq_bound: Field,
     lut_layers: &LutLayers,
+    bound: Option<Field>,
     security: SecurityLevel,
 ) -> Field {
     let missing: Field = eq
@@ -558,9 +577,9 @@ fn lut_round<const LAYER: usize>(
         .copied()
         .sum();
     let (sum_b, sum_inf) = if sends_one(z) {
-        lut_sums::<LAYER, true>(lut_layers, eq)
+        lut_sums::<LAYER, true>(lut_layers, eq, bound)
     } else {
-        lut_sums::<LAYER, false>(lut_layers, eq)
+        lut_sums::<LAYER, false>(lut_layers, eq, bound)
     };
     send(
         ps,
@@ -573,8 +592,9 @@ fn lut_round<const LAYER: usize>(
     challenge(ps.verifier_message())
 }
 
-/// Bind one round in layers 1 and 2, two in the leaves. Keep the same
-/// transcript order and only materialize the bound halves for dense rounds.
+/// Bind one round in layer 2, two in layer 1 and three in the leaves.
+/// All three then have the same number of children to materialize.
+/// Store challenges in point order, with the most recent one first.
 fn prove_lut_layer<const LAYER: usize>(
     ps: &mut ProverState,
     eq_memory: &mut EqMemory,
@@ -591,16 +611,39 @@ fn prove_lut_layer<const LAYER: usize>(
         point[top],
         Field::ONE,
         lut_layers,
+        None,
         security,
     );
     let challenges: &[Field] = if LAYER == LEAVES {
         lut_layers.bind_leaves(first);
+        let eq = eq_factor(first, point[top]);
         let second = lut_round::<BOUND_LEAVES>(
+            ps,
+            eq_tables.round(top - 1),
+            point[top - 1],
+            eq,
+            lut_layers,
+            None,
+            security,
+        );
+        let third = lut_round::<BOUND_LEAVES>(
+            ps,
+            eq_tables.round(top - 2),
+            point[top - 2],
+            eq * eq_factor(second, point[top - 1]),
+            lut_layers,
+            Some(second),
+            security,
+        );
+        &[third, second, first]
+    } else if LAYER == LAYER1 {
+        let second = lut_round::<LAYER1>(
             ps,
             eq_tables.round(top - 1),
             point[top - 1],
             eq_factor(first, point[top]),
             lut_layers,
+            Some(first),
             security,
         );
         &[second, first]
@@ -610,9 +653,9 @@ fn prove_lut_layer<const LAYER: usize>(
     let half = lut_layers.live << (point.len() - challenges.len() - lut_layers.log_trees);
     let (left, right) = bound_children[..2 * half].split_at_mut(half);
     if LAYER == LEAVES {
-        lut_bind::<BOUND_LEAVES>(challenges[0], lut_layers, left, right);
+        lut_bind::<BOUND_LEAVES>(challenges, lut_layers, left, right);
     } else {
-        lut_bind::<LAYER>(first, lut_layers, left, right);
+        lut_bind::<LAYER>(challenges, lut_layers, left, right);
     }
     prove_rounds(
         ps, &eq_tables, point, challenges, left, right, lut_layers, security,
@@ -620,20 +663,32 @@ fn prove_lut_layer<const LAYER: usize>(
 }
 
 /// The LUT round's sum at the boolean point `b` (`1` if `AT_ONE`) and its leading
-/// coefficient, unreduced, as [`round_sums`] gives them. The leaves and
-/// layer 1 sum their eq weights in buckets. Layer 2 pairs whole nibbles of
-/// two lookup tables, 256 keys per product, which costs more to finish than
-/// a piece saves at small `s`, so it works node by node.
+/// coefficient, unreduced, as [`round_sums`] gives them. The first rounds
+/// use buckets of 16 keys. The final round uses four separate nibbles per
+/// position, so accumulate their products directly.
 #[tracing::instrument(name = "Accumulate LUT round coefficients", level = "debug", skip_all)]
 fn lut_sums<const LAYER: usize, const AT_ONE: bool>(
     lut_layers: &LutLayers,
     eq: EqFactors,
+    bound: Option<Field>,
 ) -> (Wide256, Wide256) {
-    match LAYER {
-        LEAVES => piece_sums(lut_layers, eq, leaf_buckets::<AT_ONE>),
-        LAYER1 | BOUND_LEAVES => piece_sums(lut_layers, eq, pair_buckets::<LAYER, AT_ONE>),
-        LAYER2 => piece_sums(lut_layers, eq, layer2_nodes::<AT_ONE>),
-        _ => unreachable!("layers 0 to 2 are the LUT-backed ones"),
+    match (LAYER, bound) {
+        (LEAVES, None) => piece_sums(lut_layers, eq, leaf_buckets::<AT_ONE>),
+        (LAYER1 | BOUND_LEAVES, None) => piece_sums(lut_layers, eq, pair_buckets::<LAYER, AT_ONE>),
+        (LAYER2, None) | (LAYER1 | BOUND_LEAVES, Some(_)) => {
+            piece_sums(lut_layers, eq, |layers, positions, inner| {
+                let (luts, pairs) = layers.pairs::<LAYER2>(positions);
+                if let Some(r) = bound {
+                    let lookup = pair_lookup::<LAYER>(luts, r, [Field::ONE; 2]);
+                    node_sums::<AT_ONE>(pairs, inner, lookup)
+                } else {
+                    node_sums::<AT_ONE>(pairs, inner, |idx| {
+                        std::array::from_fn(|i| luts[i][idx[i]])
+                    })
+                }
+            })
+        }
+        _ => unreachable!("invalid lookup round"),
     }
 }
 
@@ -667,12 +722,16 @@ fn leaf_buckets<const AT_ONE: bool>(
     eq: &[Field],
 ) -> (Wide256, Wide256) {
     let ([lut, ..], pairs) = lut_layers.pairs::<LEAVES>(positions);
-    let mut bucket = [Field::ZERO; LUT_ENTRIES];
-    for (word, eq) in pairs.zip(eq.chunks_exact(NIBBLES_IN_WORD)) {
-        for ([a, ..], &e) in word.zip(eq) {
-            bucket[a] += e;
+    // Use independent accumulators so repeated nibble values within a
+    // word don't form a single load-XOR-store dependency chain.
+    let mut partial = [[Field::ZERO; LUT_ENTRIES]; 4];
+    for (word, eq) in pairs.zip(eq.as_chunks::<NIBBLES_IN_WORD>().0) {
+        for (i, ([a, ..], &e)) in word.zip(eq).enumerate() {
+            partial[i % 4][a] += e;
         }
     }
+    let bucket =
+        std::array::from_fn(|i| (partial[0][i] + partial[1][i]) + (partial[2][i] + partial[3][i]));
     // `L(b)·R(b)` is the node of bits 0 and 2, or 1 and 3, and `L(∞)·R(∞)` is
     // `(l1 − l0)(r1 − r0)`.
     let b_mask = if AT_ONE { 0b1010 } else { 0b0101 };
@@ -731,16 +790,46 @@ fn dot(bucket: &[Field; LUT_ENTRIES], value: &[Field; LUT_ENTRIES]) -> Wide256 {
         })
 }
 
-/// The piece of round 1 for layer 2 at `positions`, its weights in `eq`: node
-/// by node, as [`round_sums`] forms them, with the operands read from the
-/// lookup tables.
-fn layer2_nodes<const AT_ONE: bool>(
-    lut_layers: &LutLayers,
-    positions: Range<usize>,
+/// Read four quarters of the nibble matrix. Each nibble contains both a
+/// left and a right value. The previous round paired quarters 0 and 2,
+/// and 1 and 3. Its challenge `r` interpolates those pairs, giving the
+/// four operands [l0, l1, r0, r1] of the final lookup round.
+///
+/// The two weights scale the operands at 0 and 1 respectively. Both
+/// are one when summing. When binding, fold the new challenge into the
+/// same table so each tree needs only indexed loads and XORs.
+fn pair_lookup<const LAYER: usize>(
+    luts: [&[Field; LUT_ENTRIES]; 4],
+    r: Field,
+    weights: [Field; 2],
+) -> impl Fn([usize; 4]) -> [Field; 4] {
+    let [left, _, right, _] = MASK[LAYER];
+    let cache: [[(Field, Field); LUT_ENTRIES]; 4] = std::array::from_fn(|j| {
+        let weight = weights[j % 2] * if j < 2 { Field::ONE + r } else { r };
+        // Each side reads only its two mask bits. Scale the seven
+        // distinct entries before expanding the sixteen lookup keys.
+        let mut scaled = [Field::ZERO; LUT_ENTRIES];
+        for (i, x) in scaled.iter_mut().enumerate() {
+            if i & left == i || i & right == i {
+                *x = weight * luts[j][i];
+            }
+        }
+        std::array::from_fn(|i| (scaled[i & left], scaled[i & right]))
+    });
+    move |indices| {
+        let [a, b, c, d] = std::array::from_fn(|i| cache[i][indices[i]]);
+        [a.0 + c.0, b.0 + d.0, a.1 + c.1, b.1 + d.1]
+    }
+}
+
+/// The final lookup round uses the four-quarter layout of layer 2.
+/// Each lookup supplies the four operands as in [`round_sums`].
+fn node_sums<const AT_ONE: bool>(
+    pairs: impl Iterator<Item = impl Iterator<Item = [usize; 4]>>,
     eq: &[Field],
+    lookup: impl Fn([usize; 4]) -> [Field; 4],
 ) -> (Wide256, Wide256) {
     let at = |v0: Field, v1: Field| if AT_ONE { v1 } else { v0 };
-    let (luts, pairs) = lut_layers.pairs::<LAYER2>(positions);
     use primitives::field::{F128x8 as V, Prod8};
     let mut raw = Prod8::ZERO;
     let mut delta = Prod8::ZERO;
@@ -751,8 +840,7 @@ fn layer2_nodes<const AT_ONE: bool>(
             let mut u = x;
             let mut v = x;
             for i in 0..8 {
-                let indices = word.next().unwrap();
-                let [l0, l1, r0, r1] = std::array::from_fn(|i| luts[i][indices[i]]);
+                let [l0, l1, r0, r1] = lookup(word.next().unwrap());
                 x[i] = at(l0, l1);
                 y[i] = at(r0, r1);
                 u[i] = l0 + l1;
@@ -766,18 +854,11 @@ fn layer2_nodes<const AT_ONE: bool>(
     (raw.reduce().into(), delta.reduce().into())
 }
 
-/// Bind the last LUT round, `left′[k] = l0 + r·(l1 − l0)` and
-/// `right′[k] = r0 + r·(r1 − r0)`, with the operands read from the lookup
-/// tables.
-///
-/// What position `k` combines depends on the layer; see [`LutLayers::pairs`]:
-/// - Layer 2: four nibbles, one node each, the left pair at `k` and
-///   `k + stride` and the right pair half the layer on.
-/// - Layer 1: two nibbles, `k` and `k + stride`, each holding a left and a
-///   right node, so one scan binds both without jumping ahead.
-/// - Bound leaves: two nibbles with the low and high bit pairs separated.
+/// Materialize the two halves for the remaining dense rounds. Layer 2
+/// reads a single value per nibble. The lower layers read pairs through
+/// [`pair_lookup`]. In both cases each lookup includes the bind weights.
 fn lut_bind<const LAYER: usize>(
-    r: Field,
+    challenges: &[Field],
     lut_layers: &LutLayers,
     left: &mut [Field],
     right: &mut [Field],
@@ -787,26 +868,41 @@ fn lut_bind<const LAYER: usize>(
         .zip(right.par_chunks_mut(piece))
         .zip(lut_layers.pieces(half))
         .for_each(|((left, right), positions)| {
-            let (luts, pairs) = lut_layers.pairs::<LAYER>(positions);
-            // Distribute the interpolation across the two tables once.
-            // Per position only four indexed loads and two XORs remain.
-            let cache: [[Field; 16]; 4] = std::array::from_fn(|j| {
-                let weight = if j & 1 == 0 { Field::ONE + r } else { r };
-                std::array::from_fn(|i| weight * luts[j][i & MASK[LAYER][j]])
-            });
-            for ((l, rt), word) in left
-                .as_chunks_mut::<16>()
-                .0
-                .iter_mut()
-                .zip(right.as_chunks_mut::<16>().0)
-                .zip(pairs)
-            {
-                for ((x, y), [a, b, c, d]) in l.iter_mut().zip(rt).zip(word) {
-                    *x = cache[0][a] + cache[1][b];
-                    *y = cache[2][c] + cache[3][d];
-                }
+            let (luts, pairs) = lut_layers.pairs::<LAYER2>(positions);
+            let r = challenges[0];
+            let weights = [Field::ONE + r, r];
+            if LAYER == LAYER2 {
+                let cache: [[Field; LUT_ENTRIES]; 4] =
+                    std::array::from_fn(|j| std::array::from_fn(|i| weights[j % 2] * luts[j][i]));
+                bind_piece(left, right, pairs, |idx| {
+                    std::array::from_fn(|i| cache[i][idx[i]])
+                });
+            } else {
+                let lookup = pair_lookup::<LAYER>(luts, challenges[1], weights);
+                bind_piece(left, right, pairs, lookup);
             }
         });
+}
+
+fn bind_piece(
+    left: &mut [Field],
+    right: &mut [Field],
+    pairs: impl Iterator<Item = impl Iterator<Item = [usize; 4]>>,
+    lookup: impl Fn([usize; 4]) -> [Field; 4],
+) {
+    for ((l, r), word) in left
+        .as_chunks_mut::<NIBBLES_IN_WORD>()
+        .0
+        .iter_mut()
+        .zip(right.as_chunks_mut::<NIBBLES_IN_WORD>().0)
+        .zip(pairs)
+    {
+        for ((x, y), idx) in l.iter_mut().zip(r).zip(word) {
+            let [l0, l1, r0, r1] = lookup(idx);
+            *x = l0 + l1;
+            *y = r0 + r1;
+        }
+    }
 }
 
 /// The line through `at0` (at `0`) and `at1` (at `1`), at `r`: a multilinear
@@ -1114,24 +1210,34 @@ fn lower_luts(images: &[Field]) -> Vec<[Field; LUT_ENTRIES]> {
         .collect()
 }
 
-/// Layer 3, the first layer built in full: node `k` multiplies layer-2 nodes
-/// `k` and `k + n/2`, each a lookup-table entry looked up by its nibble.
-/// Those are the two nibbles that round 1 of layer 1 reads at position `k`,
-/// here read whole.
-fn layer3(lut_layers: &LutLayers, layer3: &mut [Field]) {
-    let half = layer3.len();
+/// Multiply two or four equally spaced lookup entries per tree.
+/// The layer-1 layout pairs nibbles half a layer apart (layer 3), and
+/// the layer-2 layout reads four quarters (layer 4).
+fn product_layer<const LAYER: usize>(lut_layers: &LutLayers, output: &mut [Field]) {
+    let half = output.len();
 
-    layer3
+    output
         .par_chunks_mut(lut_layers.piece())
         .zip(lut_layers.pieces(half))
         .for_each(|(nodes, positions)| {
-            let ([lut0, lut1, ..], pairs) = lut_layers.pairs::<LAYER1>(positions);
-            for (nodes, word) in nodes.chunks_exact_mut(NIBBLES_IN_WORD).zip(pairs) {
+            let ([lut0, lut1, lut2, lut3], pairs) = lut_layers.pairs::<LAYER>(positions);
+            for (nodes, word) in nodes
+                .as_chunks_mut::<NIBBLES_IN_WORD>()
+                .0
+                .iter_mut()
+                .zip(pairs)
+            {
                 let mut word = word;
                 for dst in nodes.as_chunks_mut::<4>().0 {
                     let idx: [_; 4] = std::array::from_fn(|_| word.next().unwrap());
-                    *dst =
-                        primitives::field::mul4(idx.map(|j| lut0[j[0]]), idx.map(|j| lut1[j[1]]));
+                    use primitives::field::mul4;
+                    let first = mul4(idx.map(|j| lut0[j[0]]), idx.map(|j| lut1[j[1]]));
+                    *dst = if LAYER == LAYER2 {
+                        let last = mul4(idx.map(|j| lut2[j[2]]), idx.map(|j| lut3[j[3]]));
+                        mul4(first, last)
+                    } else {
+                        first
+                    };
                 }
             }
         });
@@ -1160,22 +1266,15 @@ fn fold_layer(layer: &[Field], next: &mut [Field]) {
 }
 
 #[test]
-fn leaf_rounds_match_expanded_layer() {
-    // Compare with every leaf expanded from the input bits. Include a
-    // missing suffix, a full row split across pieces and both choices of b.
-    for (rows, columns, live, zero) in [
-        (64usize, 16usize, 16, None),
-        (128, 64, 48, Some(0)),
-        (128, 64, 48, Some(1)),
-        (64, 8192, 8192, None),
-    ] {
+fn lookup_rounds_match_expanded_layers() {
+    fn compare<const LAYER: usize>(rows: usize, columns: usize, live: usize, zero: Option<usize>) {
         let mut bits = vec![0u128; rows * columns / 128];
         for (i, word) in bits[..rows * live / 128].iter_mut().enumerate() {
             *word = (i as u128 + 1).wrapping_mul(0x9e3779b97f4a7c15_6a09e667f3bcc909);
         }
         let field = |i: usize| Field::new(i as u64 + 2, !(i as u64));
         let images: Vec<_> = (0..rows).map(field).collect();
-        let n = (rows * columns / 2).ilog2() as usize;
+        let n = (rows * columns / (2 << LAYER)).ilog2() as usize;
         let mut point: Vec<_> = (rows..rows + n).map(field).collect();
         if let Some(i) = zero {
             point[n - 1 - i] = Field::ZERO;
@@ -1185,12 +1284,12 @@ fn leaf_rounds_match_expanded_layer() {
         let mut memory = EqMemory::new(rows * columns / 2, lut.eq_split());
         let prover = || transcript::build_prover(b"leaf-test", &[42u8; 32]);
         let mut compact = prover();
-        let claim = prove_lut_layer::<LEAVES>(
+        let claim = prove_lut_layer::<LAYER>(
             &mut compact,
             &mut memory,
             &point,
             &mut lut,
-            &mut vec![Field::ZERO; rows * live / 4],
+            &mut vec![Field::ZERO; rows * live / 8],
             crate::SECURITY,
         );
 
@@ -1204,6 +1303,15 @@ fn leaf_rounds_match_expanded_layer() {
                 }
             })
             .collect();
+        // Build the reference directly from the expanded leaf values.
+        for _ in 0..LAYER {
+            let half = leaves.len() / 2;
+            let (l, r) = leaves.split_at_mut(half);
+            for (x, y) in l.iter_mut().zip(r) {
+                *x *= *y;
+            }
+            leaves.truncate(half);
+        }
         let layout = LutLayers::new(matrix, &images, columns);
         let mut memory = EqMemory::new(rows * columns / 2, layout.eq_split());
         let mut dense = prover();
@@ -1217,5 +1325,41 @@ fn leaf_rounds_match_expanded_layer() {
         );
         assert_eq!(claim, reference);
         assert!(compact.finish() == dense.finish());
+    }
+
+    // Include a missing suffix, a full row split across pieces and both
+    // choices of the boolean evaluation point in each lookup round.
+    for (rows, columns, live, zero) in [
+        (64, 16, 16, None),
+        (128, 64, 48, Some(0)),
+        (128, 64, 48, Some(1)),
+        (128, 64, 48, Some(2)),
+        (64, 8192, 8192, None),
+    ] {
+        compare::<LEAVES>(rows, columns, live, zero);
+        compare::<LAYER1>(rows, columns, live, zero);
+        compare::<LAYER2>(rows, columns, live, zero);
+    }
+}
+
+#[test]
+fn scratch_reuses_capacity_and_grows_without_doubling() {
+    let mut scratch = Vec::new();
+    let bits = [0u128; 32];
+    let point = [Field::ONE; 6];
+    for (live, reserved) in [(32, 32), (48, 48), (16, 48), (64, 64)] {
+        let mut ps = transcript::build_prover(b"scratch-test", &[11u8; 32]);
+        let matrix = BitMatrix::new(&bits[..], 6);
+        let _ = gpgkr_prove(
+            &mut ps,
+            &point,
+            matrix,
+            &[Field::ONE; 64],
+            &mut scratch,
+            live,
+            crate::SECURITY,
+        );
+        assert_eq!(scratch.len(), reserved * 64 / 8);
+        assert_eq!(scratch.capacity(), scratch.len());
     }
 }
