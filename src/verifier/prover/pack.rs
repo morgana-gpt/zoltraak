@@ -237,9 +237,6 @@ fn pack(
     let mut words = vec![0u64; stack_words(total, word_bits.max(leanvm_verifier::MIN_STACKED_LOG))];
     words.truncate(total);
     let mut rest = words.as_mut_slice();
-    // Gather one cache line of ordinary frame words at a time. Keep at least
-    // two jobs per worker on tall matrices that can afford the wider jobs.
-    const COLUMNS: usize = 8;
     let mut jobs = Vec::new();
     let workers = parallel::num_threads();
     for t in &tiles {
@@ -248,13 +245,7 @@ fn pack(
         let n = 1usize << t.instance_bits;
         // Every chunk owns complete columns. Even the largest tile can be
         // transposed by several workers directly into the commitment buffer.
-        let chunk = if workers == 1 {
-            dst.len()
-        } else if program.whole_word(t) && total / workers / 2 >= COLUMNS * n {
-            (COLUMNS * n).max(8192)
-        } else {
-            n.max(8192)
-        };
+        let chunk = if workers == 1 { dst.len() } else { n.max(8192) };
         for (j, part) in dst.chunks_mut(chunk).enumerate() {
             jobs.push((t, j * chunk / n, part));
         }
@@ -269,23 +260,6 @@ fn pack(
         if program.whole_word(t) {
             let x = x / 64 + *first;
             let live = rows[0].len().saturating_sub(x);
-            // Leave short tiles and partial groups (including recursive
-            // zero padding) to the column loop below.
-            let width = dst.len() / n;
-            if n >= 64 && width.is_multiple_of(COLUMNS) && width <= live {
-                for (g, group) in dst.chunks_exact_mut(COLUMNS * n).enumerate() {
-                    let mut cols = group.chunks_exact_mut(n);
-                    let columns = std::array::from_fn::<_, COLUMNS, _>(|_| cols.next().unwrap());
-                    let first = x + g * COLUMNS;
-                    for (i, row) in rows[y..y + n].iter().enumerate() {
-                        let src = &row[first..][..COLUMNS];
-                        for j in 0..COLUMNS {
-                            columns[j][i] = src[j];
-                        }
-                    }
-                }
-                return;
-            }
             for (j, col) in dst.chunks_exact_mut(n).take(live).enumerate() {
                 for (d, row) in col.iter_mut().zip(&rows[y..y + n]) {
                     *d = row[x + j];
