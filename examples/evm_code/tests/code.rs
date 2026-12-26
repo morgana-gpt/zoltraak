@@ -303,6 +303,30 @@ fn check_advice() {
 }
 
 #[test]
+fn sealed_image_reuse() {
+    generated(|| {
+        let p = program();
+        let id = witness::id!(program::reload);
+        for n in [0, 1, 32, 137] {
+            let mut state = Coordinator::default();
+            let a = vec![0x5b; n];
+            let other = vec![0x60; 33];
+            let mut args = vec![(1 << 40) | 2, 0, 0, 0];
+            for bytes in [a, other] {
+                let hash = digest(&bytes);
+                state.supply_code(hash, bytes);
+                args.extend(hash);
+            }
+            let (rows, out) = witness::wg1_at::<4>(&mut state, id, &args);
+            assert_eq!(out, [1, 2, 1, n as u64]);
+            let seal = witness::component_index(witness::id!(evm::code::seal));
+            assert_eq!(rows.iter().filter(|r| r.component == seal).count(), 2);
+            state::checked_call(&p, &rows, id, &args, &out);
+        }
+    });
+}
+
+#[test]
 fn cannot_read_before_sealing() {
     // Move the previous timestamp to the future in the first seal lookup.
     // Recompute all carries and dependent values with WG2.
@@ -313,8 +337,8 @@ fn cannot_read_before_sealing() {
     let r = records.iter_mut().find(|r| r.component == reader).unwrap();
     let mut a = r.advice().to_vec();
     // The first access follows the load's image ID, length and clocked reply.
-    assert_eq!(a[7], (1 << 40) | 5);
-    a[7] = (1 << 40) | 7;
+    assert_eq!(a[3], (1 << 40) | 6);
+    a[3] = (1 << 40) | 8;
     *r = witness::Instance::new(r.component, r.inputs(), &a);
     assert!(!valid(&p, &write(&records)));
 }

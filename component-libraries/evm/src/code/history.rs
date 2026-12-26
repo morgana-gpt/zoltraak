@@ -24,6 +24,7 @@ struct Image {
 #[derive(Default)]
 pub(crate) struct Images {
     entries: Vec<Image>,
+    sealed: HashMap<Word, u32>,
     advice: HashMap<Word, Arc<[u8]>>,
 }
 
@@ -55,6 +56,17 @@ pub fn allocate<S: EvmState>(s: &mut S) -> u32 {
     let entries = &mut s.evm().images.entries;
     entries.push(Image::default());
     entries.len().try_into().unwrap()
+}
+
+// A hint only. The resolver authenticates a hit against slot zero.
+#[advice(ordered)]
+pub fn find<S: EvmState>(s: &mut S, hash: U<256>) -> u32 {
+    s.evm()
+        .images
+        .sealed
+        .get(&hash.words())
+        .copied()
+        .unwrap_or(0)
 }
 
 #[advice(ordered)]
@@ -97,7 +109,12 @@ pub fn publish<S: EvmState>(s: &mut S, id: u32, slot: u32, time: u64, data: U<25
         image.source = Arc::default();
         // Code deposited by CREATE or EIP-7702 may be loaded later in the
         // same block. The code hash in the account is journaled separately.
-        let Images { entries, advice } = images;
+        let Images {
+            entries,
+            advice,
+            sealed,
+        } = images;
+        sealed.insert(record.data, id);
         advice.entry(record.data).or_insert_with(|| {
             let words = &entries[id as usize - 1].words;
             let mut bytes = Vec::with_capacity(32 * words.len());
@@ -149,7 +166,15 @@ pub(super) fn put(
 
 pub(super) fn get(ctx: &mut Context<impl Config>, id: Wire, slot: Wire) -> (Wire, Wire) {
     let time = ctx.tick().full(ctx.b);
-    let b = &mut *ctx.b;
+    get_at(ctx.b, id, slot, time)
+}
+
+pub(super) fn get_at(
+    b: &mut Builder<impl Config>,
+    id: Wire,
+    slot: Wire,
+    time: Wire,
+) -> (Wire, Wire) {
     let [prev, data, extra] =
         lookup::apply(b, [width(id, 32), width(slot, 32), time]).map(|v| b.to_wtns(v));
     before(b, prev, time);

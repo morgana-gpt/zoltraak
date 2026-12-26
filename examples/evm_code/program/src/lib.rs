@@ -77,6 +77,15 @@ pub fn image_inner(b: &mut Builder<Evm>) {
         .wtns_return([image.id, size, op, jump, valid, immediate]);
 }
 
+#[component(wtns_inputs=[64,64,64,59,256,256])]
+pub fn reload(b: &mut Builder<Evm>) {
+    let [a, b_hash] = [4, 5].map(|i| b.wtns_input(i));
+    let mut ctx = Context::receive(b);
+    let [x, y, z] = [a, b_hash, a].map(|h| ctx.load_advised_code(h));
+    close_images(ctx.b);
+    ctx.b.wtns_return([x.id, y.id, z.id, z.byte_len]);
+}
+
 #[component(wtns_inputs=HOT_WIDTHS,unconstr_inputs=[26,26])]
 pub fn ram_code(b: &mut Builder<Evm>) {
     let [offset, len] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
@@ -164,7 +173,7 @@ impl Program for Target {
     type State = Coordinator;
     type Inputs = [u64; 37];
     fn build() -> BuiltProgram {
-        component_registry!(advised,ram,image,image_inner,ram_code,manual,charge,state,call_checks,designation,creation,...HASHING,...IMAGES,...TRIE, keccak = 300)
+        component_registry!(advised,ram,image,image_inner,ram_code,manual,charge,state,call_checks,designation,creation,reload,...HASHING,...IMAGES,...TRIE, keccak = 300)
             .target(advised::ID)
             .build(&Evm)
             .unwrap()

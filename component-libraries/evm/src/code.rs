@@ -58,7 +58,7 @@ use rcs::dsl::build::{
     primitives::*, scoped,
 };
 
-component_registry!(pub IMAGES: [advice_step, memory_step, seal, history::close_step, history::closed]);
+component_registry!(pub IMAGES: [advice_step, memory_step, seal, history::close_step, history::closed, resolve]);
 
 #[derive(Clone, Copy)]
 pub struct SealedImage {
@@ -203,21 +203,14 @@ impl<C: CallConvention> Context<'_, '_, C> {
         pending.progress.finish(self.b, tick, len)
     }
 
-    /// Read a code preimage, constrain its Keccak digest against the
-    /// independently supplied account hash and return its sealed image.
+    /// Resolve the account hash to a sealed image in this block.
     pub fn load_advised_code(&mut self, expected: Wire) -> SealedImage {
-        let p = Progress::new(self.b);
-        let [len] = history::source_len::apply(self.b, [p.id, expected]);
-        let len = self.b.to_wtns(len);
-        let empty = [
-            zero(self.b, 64),
-            zero(self.b, 64),
-            zero(self.b, 59),
-            zero(self.b, 26),
-        ];
-        let image = self.load_stream(p, len, empty, id!(advice_step));
-        equal(self.b, image.digest, width(expected, 256));
-        image
+        let [id, byte_len] = self.call_clocked(id!(resolve), &[width(expected, 256)], [32, 32]);
+        SealedImage {
+            id,
+            byte_len,
+            digest: expected,
+        }
     }
 
     /// Publish a paid frame slice, with no second copy of its bytes.
@@ -225,7 +218,8 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let [location, counters, identity, start, len] = keccak::paid(self, range);
         let len = self.b.apply(zero_ext_high, (len, 32));
         let p = Progress::new(self.b);
-        self.load_stream(
+        load_stream(
+            self,
             p,
             len,
             [location, counters, identity, start],
@@ -240,43 +234,74 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let source = self.b.apply(join, (data.image, data.end));
         let unused = [zero(self.b, 64), zero(self.b, 59)];
         let progress = Progress::new(self.b);
-        self.load_stream(
+        load_stream(
+            self,
             progress,
             len,
             [source, unused[0], unused[1], offset],
             id!(init_step),
         )
     }
+}
 
-    fn load_stream(
-        &mut self,
-        p: Progress,
-        len: Wire,
-        source: [Wire; 4],
-        step: Wire,
-    ) -> SealedImage {
-        let empty = is_zero(self.b, len);
-        let target = select(self.b, empty, id!(seal), step);
-        let [loc, regs, frame, start] = source;
-        let args = [
-            p.id,
-            p.count,
-            p.carry,
-            p.hash.state,
-            p.hash.used,
-            len,
-            len,
-            loc,
-            regs,
-            frame,
-            start,
-        ];
-        let [digest] = self.call_clocked(target, &args, [256]);
+// Reuse only helps repeated images. Budget one resolver per lookup and
+// the full stream per distinct image when estimating worst-case costs.
+#[component(wtns_inputs=[256,64,40])]
+pub fn resolve(b: &mut Builder) {
+    let expected = b.wtns_input(0);
+    let [hint] = history::find::apply(b, [expected]);
+    let id = b.to_wtns(hint);
+    let missing = is_zero(b, id);
+    let mut call = Clocked::receive(b);
+    let image = if call.b.branch(missing) {
+        let p = Progress::new(call.b);
+        let [len] = history::source_len::apply(call.b, [p.id, expected]);
+        let len = call.b.to_wtns(len);
+        let empty = [64, 64, 59, 26].map(|n| zero(call.b, n));
+        load_stream(&mut call, p, len, empty, id!(advice_step))
+    } else {
+        let time = call.fresh_tick();
+        let slot = zero(call.b, 32);
+        let (digest, byte_len) = history::get_at(call.b, id, slot, time);
         SealedImage {
-            id: p.id,
-            byte_len: len,
+            id,
+            byte_len,
             digest,
         }
+    };
+    equal(call.b, image.digest, expected);
+    call.reply([image.id, image.byte_len]);
+}
+
+fn load_stream<'cfg, C: CallConvention + 'cfg>(
+    call: &mut impl Clock<'cfg, C>,
+    p: Progress,
+    len: Wire,
+    source: [Wire; 4],
+    step: Wire,
+) -> SealedImage {
+    let b = call.clock().b;
+    let empty = is_zero(b, len);
+    let target = select(b, empty, id!(seal), step);
+    let [loc, regs, frame, start] = source;
+    let args = [
+        p.id,
+        p.count,
+        p.carry,
+        p.hash.state,
+        p.hash.used,
+        len,
+        len,
+        loc,
+        regs,
+        frame,
+        start,
+    ];
+    let [digest] = call.call_clocked(target, &args, [256]);
+    SealedImage {
+        id: p.id,
+        byte_len: len,
+        digest,
     }
 }
 

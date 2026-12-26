@@ -362,7 +362,7 @@ component_registry!(pub COMPONENTS: [
     nested_logs = 277,
     workers::release_fresh = 278, workers::release_deletion = 279,
     evm::opcodes::external::selfdestruct = 0xff, evm::opcodes::invalid = 0xfe,
-    destruction = 280, destroyed = 281, destruction_fault = 282,
+    destruction = 280, destroyed = 281, destruction_fault = 282, code::resolve = 283,
 ]);
 
 /// The default WG1 invocation executes an empty image (implicit STOP).
