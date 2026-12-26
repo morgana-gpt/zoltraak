@@ -450,7 +450,13 @@ fn locate(ctx: &mut Context<impl Config>, image: Wire, offset: Wire) -> (CodeWor
 /// At most n - 1 bytes can come from the second word. Gate that prefix
 /// before alignment, then the n-byte result. A missing first word implies
 /// a missing second one, and the final physical word has canonical padding.
-fn code_bytes(ctx: &mut Context<impl Config>, image: Wire, offset: Wire, n: usize) -> Wire {
+fn code_bytes(
+    ctx: &mut Context<impl Config>,
+    image: Wire,
+    offset: Wire,
+    n: usize,
+    high_bits: usize,
+) -> Wire {
     let (first, lane, len) = locate(ctx, image, offset);
     let raw = if n == 1 {
         first.word
@@ -460,7 +466,7 @@ fn code_bytes(ctx: &mut Context<impl Config>, image: Wire, offset: Wire, n: usiz
         let prefix = second.gate(ctx.b, prefix);
         ctx.b.apply(join, (first.word, prefix))
     };
-    let bytes = bytes::read::align(ctx.b, raw, lane, n);
+    let bytes = bytes::read::align_window(ctx.b, raw, lane, n, high_bits);
     first.gate(ctx.b, bytes)
 }
 
@@ -470,7 +476,7 @@ impl<C: Config> CodeReader for Context<'_, '_, C> {
         history::get(self, image, header).1
     }
     fn code_byte(&mut self, image: Wire, offset: Wire) -> Wire {
-        code_bytes(self, image, offset, 1)
+        code_bytes(self, image, offset, 1, 0)
     }
     fn is_jumpdest(&mut self, image: Wire, offset: Wire) -> Wire {
         let (record, lane, _) = locate(self, image, offset);
@@ -491,6 +497,12 @@ impl<C: Config> bytes::WordSource<C> for ImageWords {
 }
 
 impl<C: Config> Context<'_, '_, C> {
+    /// Only the dedicated fetch component splits by PC. Other callers of
+    /// code_byte can have their own independent branch decisions.
+    pub(crate) fn fetch_opcode(&mut self) -> Wire {
+        code_bytes(self, self.hot.code, self.hot.pc, 1, 2)
+    }
+
     pub fn code_size(&mut self) -> Wire {
         let size = self.code_len(self.hot.code);
         self.b.apply(zero_ext_high, (size, 256))
@@ -502,7 +514,10 @@ impl<C: Config> Context<'_, '_, C> {
         assert!((1..=32).contains(&n));
         let image = self.hot.code;
         let pc = bump(self.b, self.hot.pc);
-        let bytes = code_bytes(self, image, pc, n);
+        // Split the two common widths after checking the opcode. Truncation,
+        // presence and padding still use the same one- or two-word window.
+        let high_bits = if n <= 2 { 2 } else { 0 };
+        let bytes = code_bytes(self, image, pc, n, high_bits);
         let high = self.b.apply(zero_ext_low, (bytes, 256));
         self.b.apply(bytes::swap_bytes, high)
     }

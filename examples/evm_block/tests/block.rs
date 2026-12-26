@@ -201,6 +201,10 @@ enum Alter {
 }
 
 fn fixture(case: Case, alter: Alter) -> Input {
+    with_withdrawal_code(case, alter, &[0x60, 42, 0x5f, 0x53, 0x60, 1, 0x5f, 0xf3])
+}
+
+fn with_withdrawal_code(case: Case, alter: Alter, code: &[u8]) -> Input {
     match alter {
         Alter::None => {}
         Alter::History => assert_eq!(case, Case::Environment(256)),
@@ -232,7 +236,7 @@ fn fixture(case: Case, alter: Alter) -> Input {
     };
     // The two post-block calls must have code. Only the first returns data.
     install(CONSOLIDATE, &[0x5b, 0]);
-    install(WITHDRAW, &[0x60, 42, 0x5f, 0x53, 0x60, 1, 0x5f, 0xf3]);
+    install(WITHDRAW, code);
     if case != Case::Empty {
         install(BEACON, &[0x5f, 0x35, 0x5f, 0x55, 0]);
         install(HISTORY, &[0x5f, 0x5f, 0xfd]);
@@ -474,8 +478,7 @@ fn fixture(case: Case, alter: Alter) -> Input {
     Input::from_rlp(&raw, witness).unwrap()
 }
 
-fn execute(p: &BuiltProgram, case: Case, alter: Alter) {
-    let input = fixture(case, alter);
+fn balanced_block(p: &BuiltProgram, input: Input) -> bool {
     let public = block::statement(
         keccak256(input.witness.headers.last().unwrap()).0,
         keccak256(&input.header).0,
@@ -483,11 +486,53 @@ fn execute(p: &BuiltProgram, case: Case, alter: Alter) {
     let (mut state, args) = input.seed().unwrap();
     let (rows, []) = witness::wg1(&mut state, &args);
     let w = checks::write(&rows, 2);
+    checks::balanced(p, &w, vec![public], vec![])
+}
+
+fn execute(p: &BuiltProgram, case: Case, alter: Alter) {
     assert_eq!(
-        checks::balanced(p, &w, vec![public], vec![]),
+        balanced_block(p, fixture(case, alter)),
         alter == Alter::None,
         "{case:?} {alter:?}"
     );
+}
+
+#[test]
+fn push_immediates_at_every_byte_offset() {
+    checks::generated(|| {
+        let p = checks::build();
+        // Accumulate equality with a full-width reference on the stack.
+        // The block commits to the withdrawal request containing byte 42.
+        let mut code = vec![0x60, 1];
+        let mut crossing = 0;
+        for n in [1usize, 2] {
+            for lane in 0..32 {
+                // JUMPDEST is a one-byte no-op. The lane refers to PC + 1.
+                while (code.len() + 1) % 32 != lane {
+                    code.push(0x5b);
+                }
+                let bytes = [0xa0 + lane as u8, 0x78 - lane as u8];
+                code.push(0x5f + n as u8);
+                if n == 2 && lane == 31 {
+                    crossing = code.len() + 1;
+                }
+                code.extend_from_slice(&bytes[..n]);
+                code.push(0x7f); // PUSH32
+                code.extend(std::iter::repeat_n(0, 32 - n));
+                code.extend_from_slice(&bytes[..n]);
+                code.extend([0x14, 0x16]); // EQ, AND
+            }
+        }
+        // Multiply by 42, store the byte and return it.
+        code.extend([0x60, 42, 0x02, 0x5f, 0x53, 0x60, 1, 0x5f, 0xf3]);
+        let run =
+            |code: &[u8]| balanced_block(&p, with_withdrawal_code(Case::Empty, Alter::None, code));
+        assert!(run(&code));
+        // Only the low byte of the straddling PUSH2 comes from the next word.
+        assert_eq!(crossing % 32, 0);
+        code[crossing] ^= 1;
+        assert!(!run(&code));
+    });
 }
 
 #[test]

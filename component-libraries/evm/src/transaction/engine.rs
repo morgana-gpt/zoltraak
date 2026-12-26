@@ -2,8 +2,8 @@
 //! release. The block runner owns commitments and schedules the next input.
 use super::*;
 use crate::{
-    BlockField, CodeReader, Context, DataKind, FrameInfo, Frames, HOT_WIDTHS, MemoryRange,
-    OpcodeRunner, Outcome, Rom, TxField,
+    BlockField, Context, DataKind, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner,
+    Outcome, Rom, TxField,
     account::{narrow, same},
     bytes::is_zero,
     opcodes::message::Execution,
@@ -234,7 +234,7 @@ where
     C: TransactionRunner,
 {
     let mut ctx = Context::receive(b);
-    let byte = ctx.code_byte(ctx.hot.code, ctx.hot.pc);
+    let byte = ctx.fetch_opcode();
     ctx.set_instruction(ctx.hot.pc, byte);
     ctx.dispatch_opcode();
     b.wtns_return([]);

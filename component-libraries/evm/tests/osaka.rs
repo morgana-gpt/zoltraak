@@ -69,6 +69,35 @@ impl OpcodeRunner for Observe<true> {
     }
 }
 
+fn check_lane_bits(c: &BuiltComponent, bits: usize) {
+    // A conformation is determined by checked bits of the code offset.
+    assert!(c.decisions().len() >= bits);
+    for d in c.decisions().iter().rev().take(bits) {
+        assert!(c.boolean.rows.iter().any(|[a, b, z]| {
+            a.expression == b.expression
+                && Val::from(a.expression) == d.condition
+                && c.expression(z.expression).constant == [u64::from(d.taken)]
+        }));
+    }
+}
+
+#[test]
+fn block_fetch_checks_each_offset_group() {
+    use evm::{block::Osaka, transaction::engine};
+    for prefix in 0..4 {
+        let choices = [prefix & 2 != 0, prefix & 1 != 0];
+        let c = engine::ENGINE
+            .target(engine::fetch::ID)
+            .preview(&Osaka, &choices)
+            .unwrap();
+        assert!(c.decisions().iter().map(|d| d.taken).eq(choices));
+        check_lane_bits(&c, 2);
+        for side in &c.permutation {
+            assert_eq!(side.tuples.len(), 3);
+        }
+    }
+}
+
 #[test]
 fn default_fetch_reads_seal_and_word_then_dispatches_once() {
     let c = PREVIEW
@@ -561,8 +590,14 @@ fn push_width_and_jump_decisions() {
     for &op in &bytes {
         // Seal, one or two word slots, stack push, dispatch.
         let n = if op == 0x60 { 4 } else { 5 };
-        let c = path(push, &choices(&bytes, op), NEXT, (n, n));
-        assert_opcode(&c, op);
+        let bits = if op <= 0x61 { 2 } else { 0 };
+        for prefix in 0..1 << bits {
+            let mut decisions = choices(&bytes, op);
+            decisions.extend((0..bits).rev().map(|i| prefix & (1 << i) != 0));
+            let c = path(push, &decisions, NEXT, (n, n));
+            assert_opcode(&c, op);
+            check_lane_bits(&c, bits);
+        }
     }
     let jump = opcodes::jump::ID;
     let jumpi = opcodes::jumpi::ID;

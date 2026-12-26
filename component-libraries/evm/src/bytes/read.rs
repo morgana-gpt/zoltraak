@@ -47,8 +47,21 @@ pub(crate) fn lane_at(b: &mut Builder<impl Config>, index: Wire, mut lanes: Wire
 
 // Keep only the bits needed by the remaining smaller shifts. A 1-byte
 // window takes 31 byte selections. Each additional byte costs five more.
+pub(crate) fn align(b: &mut Builder<impl Config>, data: Wire, lane: Wire, bytes: usize) -> Wire {
+    align_window(b, data, lane, bytes, 0)
+}
+
+// A checked high lane bit lets the constructor choose a fixed slice.
+// Leave the low bits as selections within each physical component.
 #[scoped]
-pub(crate) fn align(b: &mut Builder, mut data: Wire, lane: Wire, bytes: usize) -> Wire {
+pub(crate) fn align_window(
+    b: &mut Builder,
+    mut data: Wire,
+    lane: Wire,
+    bytes: usize,
+    high_bits: usize,
+) -> Wire {
+    assert!(high_bits <= 5);
     let bits = (bytes + 31) * 8;
     data = if data.bits() > bits {
         low(b, data, bits)
@@ -60,7 +73,13 @@ pub(crate) fn align(b: &mut Builder, mut data: Wire, lane: Wire, bytes: usize) -
         let left = low(b, data, data.bits() - step);
         let right = b.apply(split, (data, step)).1;
         let flag = b.apply(broadcast, (lane, i, 1));
-        data = select(b, flag, right, left);
+        data = if i < 5 - high_bits {
+            select(b, flag, right, left)
+        } else if b.branch(flag) {
+            right
+        } else {
+            left
+        };
     }
     data
 }
