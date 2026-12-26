@@ -3,8 +3,10 @@
 //! File reads, input decoding and proof serialization are outside the timer.
 //! Use a saved proof or "-" to compare later trials with the warm-up.
 //! Timers in the output are inclusive milliseconds and can overlap.
+//! Set EVM_BLOCK_CAPTURE_DIR to a new directory to save stats.json and
+//! proofs/<case>.json for the verified warm-ups, outside the timed region.
 use evm_block::{BlockProof, Input, Key, block_gas, decode_witness};
-use std::{env, error::Error, fs, num::NonZeroUsize, time::Instant};
+use std::{env, error::Error, fs, io::Write, num::NonZeroUsize, path::PathBuf, time::Instant};
 
 #[path = "support/phases.rs"]
 mod phases;
@@ -69,6 +71,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     if cases.is_empty() {
         return Err(usage.into());
     }
+    let capture = env::var_os("EVM_BLOCK_CAPTURE_DIR").map(PathBuf::from);
+    if let Some(dir) = &capture {
+        fs::create_dir(dir)?;
+        fs::create_dir(dir.join("proofs"))?;
+    }
     let workers = std::thread::available_parallelism()?.get();
     let start = Instant::now();
     let key = Key::build()?;
@@ -76,6 +83,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         "witness_workers={workers} key_build_ms={:.6}",
         start.elapsed().as_secs_f64() * 1000.0
     );
+    if let Some(dir) = &capture {
+        let stats = serde_json::to_vec(&key.program_stats()?)?;
+        fs::File::create_new(dir.join("stats.json"))?.write_all(&stats)?;
+    }
     let timers = phases::install()?;
     println!(
         "case,trial,block_number,gas_used,proof_bytes,scratch_bytes,pipeline_ms,{}",
@@ -96,11 +107,18 @@ fn main() -> Result<(), Box<dyn Error>> {
             let elapsed = start.elapsed().as_secs_f64() * 1000.0;
             let times = timers.take_ms();
             let encoded = serde_json::to_vec(&proof)?;
-            if let Some(expected) = &data.expected {
-                if expected != &encoded {
-                    return Err(format!("case {case}, trial {trial} differs from reference").into());
+            if data
+                .expected
+                .as_ref()
+                .is_some_and(|expected| expected != &encoded)
+            {
+                return Err(format!("case {case}, trial {trial} differs from reference").into());
+            }
+            if trial == 0 {
+                if let Some(dir) = &capture {
+                    let path = dir.join("proofs").join(format!("{case}.json"));
+                    fs::File::create_new(path)?.write_all(&encoded)?;
                 }
-            } else {
                 data.expected = Some(encoded);
             }
             let bytes = proof.proof.len();
