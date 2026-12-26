@@ -6,6 +6,7 @@ from pathlib import Path
 
 SIZES = ("witness_bits", "io_bits", "boolean_targets", "field_targets")
 TOTALS = (*SIZES, "vspark_ops")
+MEASURES = (*SIZES, "boolean_packs", "tuple_slots")
 
 
 def static_sizes(stats):
@@ -29,21 +30,44 @@ def static_sizes(stats):
     return result
 
 
-def replay(components, counts, field):
-    """Keep calls per symbol fixed, allowing any physical variant for each call."""
-    if field not in SIZES:
-        raise ValueError("expected an additive per-call measure")
-    calls = defaultdict(int)
-    observed = defaultdict(int)
-    maximum = defaultdict(int)
+def checked_counts(components, counts):
     for c, count in zip(components, counts, strict=True):
         if type(count) is not int or count < 0:
             raise ValueError("expected nonnegative integer call counts")
+        yield c, count
+
+
+def aggregate_counts(components, proofs):
+    """Sum matching physical paths before grouping by symbol."""
+    totals = [0] * len(components)
+    for counts in proofs:
+        for i, (_, n) in enumerate(checked_counts(components, counts)):
+            totals[i] += n
+    return totals
+
+
+def replay(components, counts, field, layout=None):
+    """Keep calls per symbol fixed, allowing any physical variant for each call."""
+    if field not in MEASURES:
+        raise ValueError("expected an additive per-call measure")
+    if field == "tuple_slots" and (layout is None or len(layout) != len(components)):
+        raise ValueError("tuple slots require matching component layout")
+    calls = defaultdict(int)
+    observed = defaultdict(int)
+    maximum = defaultdict(int)
+    for i, (c, count) in enumerate(checked_counts(components, counts)):
+        if field == "boolean_packs":
+            # Round each invocation independently, before zero-group pruning.
+            size = (c["boolean_targets"] + 63) // 64
+        elif field == "tuple_slots":
+            size = sum(layout[i]["slots"])
+        else:
+            size = c[field]
         name = c["name"]
         calls[name] += count
-        observed[name] += count * c[field]
+        observed[name] += count * size
         # An unused path may be the most expensive one.
-        maximum[name] = max(maximum[name], c[field])
+        maximum[name] = max(maximum[name], size)
     return sorted(
         ((name, n, observed[name], n * maximum[name]) for name, n in calls.items() if n),
         key=lambda row: (-row[2], row[0]),
@@ -61,11 +85,17 @@ def main():
     parser.add_argument("stats", type=Path, help="EVM_BLOCK_STATS with deduplicated totals")
     parser.add_argument("proofs", type=Path, nargs="*", help="proofs from the same build as stats")
     parser.add_argument("--baseline", type=Path, help="earlier stats for static comparison only")
-    parser.add_argument("--by", choices=SIZES, default="boolean_targets")
+    parser.add_argument("--by", choices=MEASURES, default="boolean_targets")
+    parser.add_argument(
+        "--aggregate", action="store_true",
+        help="rank the combined workload across all supplied proofs",
+    )
     parser.add_argument("--top", type=int, default=10)
     args = parser.parse_args()
     if args.top < 1:
         parser.error("--top must be positive")
+    if args.aggregate and not args.proofs:
+        parser.error("--aggregate needs one or more proofs")
     stats = json.loads(args.stats.read_text())
     totals = static_sizes(stats)
     base = static_sizes(json.loads(args.baseline.read_text())) if args.baseline else None
@@ -75,10 +105,14 @@ def main():
             print(key, size, change(base[key], size))
         else:
             print(key, size)
-    for path in args.proofs:
-        rows = replay(stats["components"], json.loads(path.read_text())["counts"], args.by)
+    inputs = ((path.name, json.loads(path.read_text())["counts"]) for path in args.proofs)
+    if args.aggregate:
+        counts = aggregate_counts(stats["components"], (values for _, values in inputs))
+        inputs = [("aggregate", counts)]
+    for label, counts in inputs:
+        rows = replay(stats["components"], counts, args.by, stats.get("layout"))
         total = sum(row[2] for row in rows)
-        print(path.name, args.by, total, "fixed_call_upper_bound", sum(row[3] for row in rows))
+        print(label, args.by, total, "fixed_call_upper_bound", sum(row[3] for row in rows))
         print("symbol calls observed fixed_call_upper_bound share")
         for name, calls, actual, upper in rows[:args.top]:
             share = actual / total if total else 0
