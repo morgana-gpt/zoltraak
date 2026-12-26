@@ -418,13 +418,21 @@ impl Fold {
     }
 
     #[inline]
-    pub(super) fn at(&self, row: &Operands, pack: usize) -> [F128; 3] {
-        std::array::from_fn(|j| {
-            let word = row.word(j, pack);
-            (0..8).fold(F128::ZERO, |v, k| {
-                v + self.table[k].values[(word >> (8 * k)) as usize & 255]
-            })
+    fn lookup(&self, word: u64) -> F128 {
+        (0..8).fold(F128::ZERO, |v, k| {
+            v + self.table[k].values[(word >> (8 * k)) as usize & 255]
         })
+    }
+    #[inline]
+    pub(super) fn at(&self, row: &Operands, pack: usize) -> [F128; 3] {
+        std::array::from_fn(|j| self.lookup(row.word(j, pack)))
+    }
+
+    fn scaled(&self, factor: F128) -> Self {
+        // A single-bit lookup recovers that bit's original weight.
+        let scaled: [F128; 1 << LOW] =
+            std::array::from_fn(|i| factor * self.table[i / 8].values[1 << (i % 8)]);
+        Self::new(&scaled)
     }
 
     /// An optional first instance challenge lets the output start at half
@@ -433,13 +441,18 @@ impl Fold {
         const BLOCK: usize = 4096;
         let step = if bind.is_some() { 2 } else { 1 };
         let size = |row: &Operands| row.packs().div_ceil(step);
+        // Projection is linear in the source bits. A table weighted by r
+        // projects the XOR of adjacent words directly to r * (a + b).
+        let delta = bind.map(|r| self.scaled(r));
         let get = |row: &Operands, p| {
-            let a = self.at(row, p * step);
-            if let Some(r) = bind {
-                let b = self.at(row, p * step + 1);
-                std::array::from_fn(|j| a[j] + r * (a[j] + b[j]))
+            if let Some(delta) = &delta {
+                std::array::from_fn(|j| {
+                    let a = row.word(j, 2 * p);
+                    let b = row.word(j, 2 * p + 1);
+                    self.lookup(a) + delta.lookup(a ^ b)
+                })
             } else {
-                a
+                self.at(row, p)
             }
         };
         if parallel::num_threads() == 1 || rows.iter().all(|r| size(r) <= BLOCK) {
@@ -723,6 +736,33 @@ mod tests {
             portable_message(&rows, &rest, scale),
             message_reference(&rows, &rest, scale)
         );
+    }
+
+    #[test]
+    fn preweighted_fold_matches_project_then_bind() {
+        let mut seed = 23;
+        let mu: Vec<_> = (0..64)
+            .map(|_| F128::new(next(&mut seed), next(&mut seed)))
+            .collect();
+        let words: Vec<_> = (0..8193).map(|_| next(&mut seed)).collect();
+        let fold = Fold::new(&mu);
+        let rows = [1, 2, 8191, 8192, 8193].map(|n| Operands {
+            component: 0,
+            row: n,
+            words: [&words[..n], &words[..n / 2], &[]],
+        });
+        let full = fold.rows(&rows, None);
+        for r in [F128::ZERO, F128::ONE, F128::new(3, 7)] {
+            let bound = fold.rows(&rows, Some(r));
+            for (src, dst) in full.iter().zip(bound) {
+                assert_eq!(dst.len(), src.len().div_ceil(2));
+                for (pair, out) in src.chunks(2).zip(dst) {
+                    let lo = pair[0];
+                    let hi = pair.get(1).copied().unwrap_or([F128::ZERO; 3]);
+                    assert_eq!(out, std::array::from_fn(|j| lo[j] + r * (lo[j] + hi[j])));
+                }
+            }
+        }
     }
 
     #[test]

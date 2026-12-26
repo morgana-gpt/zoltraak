@@ -2,6 +2,7 @@
 //! axis after the previous one has collapsed, so different component widths
 //! and call counts do not multiply one another.
 use super::*;
+use primitives::field::F128Unreduced;
 use std::collections::BTreeMap;
 mod boolean;
 pub(super) use boolean::Boolean;
@@ -170,10 +171,29 @@ fn abc<const N: usize>(v: [F128; N]) -> Abc {
     [v[0], v[1], if N == 2 { v[0] + v[1] } else { v[2] }]
 }
 
+/// Accumulate one adjacent pair, whether projected on demand or stored.
+#[inline]
+fn add_pair<const N: usize>(
+    h: &mut [F128Unreduced; 3],
+    lo: [F128; N],
+    hi: [F128; N],
+    w: F128,
+    v: F128,
+) {
+    let [a, b, c] = abc(lo);
+    let [x, y, z] = abc(hi);
+    let dw = w + v;
+    let p0 = a * b + c;
+    let p2 = (a + x) * (b + y);
+    let p1 = (x * y + z) + p0 + p2;
+    h[0] ^= w.mul_unreduced(p0);
+    h[1] ^= w.mul_unreduced(p2) ^ dw.mul_unreduced(p1);
+    h[2] ^= dw.mul_unreduced(p2);
+}
+
 /// Sum w(X) (A(X) B(X) + C(X)) over pairs, with zero extension.
 /// The verifier reconstructs the linear coefficient from the previous claim.
 fn weighted_round_part<const N: usize>(values: &[[F128; N]], weights: &[F128]) -> [F128; 3] {
-    use primitives::field::F128Unreduced;
     let mut h = [F128Unreduced::ZERO; 3];
     // Without a right sibling the lifted bus input is [a, 0, a].
     // Its product vanishes, leaving just the weighted linear term.
@@ -187,17 +207,6 @@ fn weighted_round_part<const N: usize>(values: &[[F128; N]], weights: &[F128]) -
         }
         return h.map(F128Unreduced::reduce);
     }
-    let mut add = |lo, hi, w: F128, v: F128| {
-        let [a, b, c] = abc(lo);
-        let [x, y, z] = abc(hi);
-        let dw = w + v;
-        let p0 = a * b + c;
-        let p2 = (a + x) * (b + y);
-        let p1 = (x * y + z) + p0 + p2;
-        h[0] ^= w.mul_unreduced(p0);
-        h[1] ^= w.mul_unreduced(p2) ^ dw.mul_unreduced(p1);
-        h[2] ^= dw.mul_unreduced(p2);
-    };
     // Keep the zero-extension checks out of the complete pairs.
     for (&[a, b], &[w, v]) in values
         .as_chunks::<2>()
@@ -205,11 +214,12 @@ fn weighted_round_part<const N: usize>(values: &[[F128; N]], weights: &[F128]) -
         .iter()
         .zip(weights.as_chunks::<2>().0)
     {
-        add(a, b, w, v);
+        add_pair(&mut h, a, b, w, v);
     }
     let n = values.len().min(weights.len());
     if n % 2 != 0 {
-        add(
+        add_pair(
+            &mut h,
             values[n - 1],
             values.get(n).copied().unwrap_or([F128::ZERO; N]),
             weights[n - 1],

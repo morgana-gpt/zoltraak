@@ -30,14 +30,24 @@ struct ComponentPack {
     words: [Vec<u64>; 3],
 }
 
+// Missing operands are zero over every instance, including a partial
+// final message segment. All materialized columns have their full length.
+fn column_slice(words: &[u64], start: usize, end: usize) -> &[u64] {
+    if words.is_empty() {
+        words
+    } else {
+        &words[start..end]
+    }
+}
+
 impl ComponentPack {
     fn operands(&self) -> impl Iterator<Item = rs64::Operands<'_>> {
-        let groups = self.words[0].len() / self.n;
+        let groups = self.words.iter().map(Vec::len).max().unwrap() / self.n;
         (0..groups).filter_map(move |i| {
             let words = self
                 .words
                 .each_ref()
-                .map(|col| &col[i * self.n..(i + 1) * self.n]);
+                .map(|col| column_slice(col, i * self.n, (i + 1) * self.n));
             // Fully zero packs have already been removed. A short pack can
             // contain zero groups between live groups. Preserve their indices.
             if groups > 1 && words.iter().all(|col| col.iter().all(|&v| v == 0)) {
@@ -149,6 +159,21 @@ fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
         }
     });
     drop(jobs);
+    // The input images retain the original WG2 columns. Drop each
+    // identically zero copy before building the product tree and folded rows.
+    parallel::chunks_mut(&mut rows, 1, |_, batch| {
+        let row = &mut batch[0];
+        if matches!(
+            parts[row.component].packed,
+            Some(tables::Packed::Generated(_))
+        ) {
+            for column in &mut row.words {
+                if column.iter().all(|&w| w == 0) {
+                    *column = Vec::new();
+                }
+            }
+        }
+    });
     // An identically zero ABC group has no
     // contribution to either the product polynomial or its normalization.
     // Keep original group indices, including gaps, for the public row weights.
@@ -180,6 +205,49 @@ fn short_packs_keep_all_operands_and_zero_gaps() {
     }
 }
 
+#[test]
+fn absent_first_column_keeps_the_last_live_word() {
+    let pack = ComponentPack {
+        component: 2,
+        row: 17,
+        n: 4097,
+        words: [Vec::new(), vec![3; 4097], Vec::new()],
+    };
+    let row = pack.operands().next().unwrap();
+    assert_eq!(row.packs(), 4097);
+    let tail = row
+        .words
+        .map(|words| column_slice(words, 4096, row.packs()));
+    assert_eq!(tail, [&[][..], &[3][..], &[][..]]);
+}
+
+#[test]
+fn zero_columns_match_dense_normalization_across_blocks() {
+    // Also exercise the ragged multi-worker path with empty operands on
+    // either side of a row that spans the 16,384-word job boundary.
+    let n = 16_385;
+    let live: Vec<_> = (0..n).map(|i| 1u64 << (i % 64)).collect();
+    let zeros = vec![0u64; n];
+    let weights = vec![F128::new(11, 29); n];
+    for mask in 1..8 {
+        let sum = |zero: &[u64]| {
+            let rows = std::array::from_fn::<_, 3, _>(|i| {
+                let scale = F128::new((i + 1) as u64, 17);
+                (
+                    scale,
+                    if mask & (1 << i) == 0 {
+                        zero
+                    } else {
+                        &live[..]
+                    },
+                )
+            });
+            rs64::normalize(&rows, &weights)
+        };
+        assert_eq!(sum(&[]), sum(&zeros), "mask={mask}");
+    }
+}
+
 fn packed_component_rs64<'a>(
     ps: &mut ProverState,
     s: &Shape,
@@ -200,13 +268,14 @@ fn packed_component_rs64<'a>(
         let mut segments = Vec::new();
         let mut scales = Vec::new();
         for row in rows {
-            for start in (0..row.words[0].len()).step_by(4096) {
-                let end = (start + 4096).min(row.words[0].len());
+            let n = row.packs();
+            for start in (0..n).step_by(4096) {
+                let end = (start + 4096).min(n);
                 scales.push(zz[row.component] * aa[row.row] * high[start / 4096]);
                 segments.push(rs64::Operands {
                     component: row.component,
                     row: segments.len(),
-                    words: row.words.map(|words| &words[start..end]),
+                    words: row.words.map(|words| column_slice(words, start, end)),
                 });
             }
         }

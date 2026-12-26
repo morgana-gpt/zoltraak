@@ -26,9 +26,9 @@ impl<'a> Boolean<'a> {
             }),
             inner: Cubic::new(widths, Vec::new(), weights),
         };
-        // Short inputs do not repay the extra projection. Zero instance
-        // coordinates go straight to a component or row round.
-        if widths[0] == 0 || rows.iter().map(|r| r.packs()).sum::<usize>() < 1 << 16 {
+        // Only complete pairs save a projected triple. A singleton row
+        // needs the same storage even after binding the first coordinate.
+        if widths[0] == 0 || rows.iter().map(|r| r.packs() / 2).sum::<usize>() < 1 << 15 {
             result.expand(None);
         }
         result
@@ -55,9 +55,7 @@ impl<'a> Boolean<'a> {
             return self.inner.message();
         };
         // Each job covers complete pairs, except for an optional odd tail.
-        // Project a few pairs at a time into a reusable worker-local buffer.
         const BLOCK: usize = 2048;
-        const CHUNK: usize = 128;
         let jobs: Vec<_> = rows
             .iter()
             .flat_map(|row| {
@@ -69,9 +67,9 @@ impl<'a> Boolean<'a> {
             .collect();
         parallel::map_reduce_with_state(
             jobs.len(),
-            || [EMPTY; CHUNK],
+            || (),
             || EMPTY,
-            |buffer, out, i| {
+            |(), out, i| {
                 let (row, start, end) = jobs[i];
                 let scale = self
                     .inner
@@ -79,19 +77,21 @@ impl<'a> Boolean<'a> {
                 if scale == F128::ZERO {
                     return;
                 }
-                let mut sum = EMPTY;
-                for first in (start..end).step_by(CHUNK) {
-                    let values = &mut buffer[..CHUNK.min(end - first)];
-                    for (j, dst) in values.iter_mut().enumerate() {
-                        *dst = fold.at(row, first + j);
-                    }
-                    let msg = weighted_round_part(values, &self.inner.weights[0][first..]);
-                    for j in 0..3 {
-                        sum[j] += msg[j];
-                    }
+                // The instance axis has at least one bit, so the last
+                // odd pack still has a weight for its zero sibling.
+                let weights = &self.inner.weights[0];
+                let mut sum = [F128Unreduced::ZERO; 3];
+                for p in (start..end).step_by(2) {
+                    add_pair(
+                        &mut sum,
+                        fold.at(row, p),
+                        fold.at(row, p + 1),
+                        weights[p],
+                        weights[p + 1],
+                    );
                 }
                 for j in 0..3 {
-                    out[j] += scale * sum[j];
+                    out[j] += scale * sum[j].reduce();
                 }
             },
             |a, b| std::array::from_fn(|i| a[i] + b[i]),
@@ -118,6 +118,23 @@ impl<'a> Boolean<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delay_counts_only_complete_pairs() {
+        let words = vec![3u64; 1 << 16];
+        let mu = [F128::ONE; 64];
+        for n in [65535, 65536] {
+            let rows = [n, 1].map(|len| rs64::Operands {
+                row: 0,
+                component: usize::from(len == 1),
+                words: [&words[..len]; 3],
+            });
+            let widths = [16, 1, 0];
+            let weights = widths.map(|bits| vec![F128::ONE; 1 << bits]);
+            let stage = Boolean::new(widths, &rows, weights, &mu);
+            assert_eq!(stage.packed.is_some(), n == 65536);
+        }
+    }
 
     #[test]
     fn first_message_and_ragged_bind_match_materialized_rows() {
