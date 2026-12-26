@@ -9,6 +9,8 @@
 !/component-libraries/evm/CALL_HANDOFF.md
 !/docs/benchmarks/recursion-components.md
 !/docs/benchmarks/bitz-blocks.md
+!/docs/benchmarks/bitz-compact.md
+!/docs/benchmarks/prover-priorities.md
 !/docs/review/*.md
 /leanVM/
 /lean_model/.lake/
