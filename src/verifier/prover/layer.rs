@@ -33,34 +33,53 @@ struct ComponentPack {
 }
 
 fn component_packs(parts: &[Part]) -> Vec<ComponentPack> {
-    let mut rows: Vec<_> = parts
+    let groups: Vec<_> = parts
         .iter()
         .enumerate()
         .filter(|(_, p)| p.n != 0)
         .flat_map(|(component, p)| {
             let width = p.channels[3..6].iter().map(Vec::len).max().unwrap();
             let groups = p.packed.as_ref().map_or(width.div_ceil(64), |w| w.groups());
-            (0..groups).map(move |row| ComponentPack {
-                component,
-                row,
-                words: std::array::from_fn(|_| vec![0; p.n]),
-            })
+            (0..groups).map(move |row| (component, row))
         })
         .collect();
+    // Allocate columns across workers too. Reusing large heap pages can
+    // otherwise make zeroing the columns a serial pass through every pack.
+    let mut rows = parallel::map_collect(groups.len(), |i| {
+        let (component, row) = groups[i];
+        ComponentPack {
+            component,
+            row,
+            words: std::array::from_fn(|_| vec![0; parts[component].n]),
+        }
+    });
+    drop(groups);
     // Dispatch across both row groups and instance blocks. A single hot
     // component must not reduce this conversion to one task per row group.
     let mut jobs = Vec::new();
-    for row in &mut rows {
-        let part = &parts[row.component];
-        let count = if part.packed.is_some() { 4096 } else { 64 };
-        let [a, b, c] = &mut row.words;
-        for (block, ((a, b), c)) in a
-            .chunks_mut(count)
-            .zip(b.chunks_mut(count))
-            .zip(c.chunks_mut(count))
-            .enumerate()
-        {
-            jobs.push((part, row.row, block * count, [a, b, c]));
+    for group in rows.chunk_by_mut(|x, y| x.component == y.component) {
+        let part = &parts[group[0].component];
+        // WG2 stores consecutive groups of one instance together. Visit a
+        // short block of instances across adjacent groups before moving on
+        // so the same input cache lines serve several output columns.
+        let count = match &part.packed {
+            Some(tables::Packed::Generated(_)) if group.len() > 1 => 256,
+            Some(_) => 4096,
+            None => 64,
+        };
+        let mut columns: Vec<_> = group
+            .iter_mut()
+            .map(|row| (row.row, row.words.each_mut().map(|w| w.chunks_mut(count))))
+            .collect();
+        for first in (0..part.n).step_by(count) {
+            for (row, column) in &mut columns {
+                jobs.push((
+                    part,
+                    *row,
+                    first,
+                    column.each_mut().map(|c| c.next().unwrap()),
+                ));
+            }
         }
     }
     parallel::chunks_mut(&mut jobs, 1, |_, job| {

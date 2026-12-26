@@ -419,13 +419,25 @@ pub(super) fn normalize(rows: &[(F128, &[u64])], packs: &[F128]) -> Vec<F128> {
             if scale == F128::ZERO {
                 return;
             }
-            for (&word, &pack) in words.iter().zip(packs) {
-                if word == 0 {
-                    continue;
-                }
+            let mut add = |word: u64, pack: F128| {
                 let weight = scale * pack;
                 for k in 0..8 {
                     buckets[k << 8 | (word >> (8 * k)) as usize & 255] += weight;
+                }
+            };
+            // A constant column sends every weight to the same eight buckets.
+            // Sum the live prefix first, including any partial final block.
+            // Short columns skip the extra scan.
+            let n = words.len().min(packs.len());
+            if n >= 16 && words[1..n].iter().all(|&w| w == words[0]) {
+                if words[0] != 0 {
+                    add(words[0], packs[..n].iter().copied().sum());
+                }
+                return;
+            }
+            for (&word, &pack) in words.iter().zip(packs) {
+                if word != 0 {
+                    add(word, pack);
                 }
             }
         },
@@ -601,6 +613,35 @@ mod tests {
                     assert_eq!(*x, expected);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn normalization_matches_direct_weights_on_constant_and_mixed_columns() {
+        let mut seed = 73;
+        let packs: Vec<_> = (0..257)
+            .map(|_| F128::new(next(&mut seed), next(&mut seed)))
+            .collect();
+        let constant = [0x1234_abcd_9876_5432u64; 259];
+        let mut mixed = constant;
+        mixed[256] ^= 1;
+        for n in [0, 1, 15, 16, 17, 128, 257, 259] {
+            let rows = [
+                (F128::new(3, 5), &constant[..n]),
+                (F128::new(7, 11), &mixed[..n]),
+                (F128::ONE, &[0u64; 32][..]),
+            ];
+            let mut expected = [F128::ZERO; 64];
+            for (scale, words) in rows {
+                for (&word, &weight) in words.iter().zip(&packs) {
+                    for (i, value) in expected.iter_mut().enumerate() {
+                        if (word >> i) & 1 != 0 {
+                            *value += scale * weight;
+                        }
+                    }
+                }
+            }
+            assert_eq!(normalize(&rows, &packs), expected, "{n} words");
         }
     }
 }
