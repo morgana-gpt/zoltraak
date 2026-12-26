@@ -9,6 +9,8 @@
 //! The command "fixtures COUNT" only exports these records.
 //! For concurrent streams SIGNATURE_OFFSET selects the first fixture.
 //! SIGNATURE_SYNC makes each warmed stream wait for one byte on stdin.
+//! SIGNATURE_GROUP_SIZE assigns one slice of each consecutive group to
+//! this process and makes it wait for a fresh byte before every proof.
 use evm::{Coordinator, Precompile};
 use program::{GUARD, OFFSET, START, WORDS};
 use rcs::{
@@ -56,10 +58,10 @@ struct Fixtures {
 
 // The first input matches the BitZ P-256 benchmark with eight SHA-256
 // compressions. The precompile itself receives only the digest.
-fn fixtures(first: usize, n: usize) -> Fixtures {
+fn fixtures(indices: impl Iterator<Item = usize>) -> Fixtures {
     use p256::ecdsa::{Signature, SigningKey, signature::Signer};
     let mut f = Fixtures::default();
-    for i in first..first.checked_add(n).unwrap() {
+    for i in indices {
         let mut msg: Vec<u8> = (0..448).map(|j| (j + i) as u8).collect();
         // Keep the low byte in msg[0] and distinguish indices beyond 255.
         for (dst, b) in msg[1..9].iter_mut().zip(((i >> 8) as u64).to_le_bytes()) {
@@ -191,6 +193,12 @@ fn main() {
         .unwrap();
 }
 
+fn wait_for_group() {
+    use std::io::{Read, Write};
+    std::io::stdout().flush().unwrap();
+    std::io::stdin().read_exact(&mut [0]).unwrap();
+}
+
 fn run() {
     let mut args = std::env::args().skip(1);
     let usage = "signature_cost THREADS (TRIALS | stream WORKLOAD COUNT) BATCH...";
@@ -198,7 +206,7 @@ fn run() {
     if first == "fixtures" {
         let count: usize = args.next().expect("fixtures COUNT").parse().unwrap();
         assert!(count > 0 && args.next().is_none());
-        return export_public(&fixtures(0, count));
+        return export_public(&fixtures(0..count));
     }
     let threads: usize = first.parse().expect(usage);
     let mode = args.next().expect(usage);
@@ -236,22 +244,38 @@ fn run() {
         parallel::num_threads(),
         rayon::current_num_threads()
     );
-    let first = std::env::var("SIGNATURE_OFFSET")
+    let first: usize = std::env::var("SIGNATURE_OFFSET")
         .map(|s| s.parse().expect("invalid SIGNATURE_OFFSET"))
         .unwrap_or(0);
     let sync = std::env::var_os("SIGNATURE_SYNC").is_some();
+    let group = std::env::var("SIGNATURE_GROUP_SIZE")
+        .ok()
+        .map(|s| s.parse::<usize>().expect("invalid SIGNATURE_GROUP_SIZE"));
     assert!(
-        stream.is_some() || (first == 0 && !sync),
+        stream.is_some() || (first == 0 && !sync && group.is_none()),
         "offset and synchronization require stream mode"
     );
-    let f = fixtures(
-        first,
-        if stream.is_some() {
+    let f = if let Some(size) = group {
+        let [batch] = batches[..] else {
+            panic!("synchronized groups require one batch size");
+        };
+        assert!(size.is_multiple_of(batch) && first.checked_add(batch).unwrap() <= size);
+        let groups = count / batch;
+        // The slice stays at the same offset in every group. The launcher
+        // checks the reconstructed records against the entire input file.
+        let end = groups.checked_mul(size).unwrap();
+        fixtures((0..end).step_by(size).flat_map(|base| {
+            let start = base + first;
+            start..start + batch
+        }))
+    } else {
+        let n = if stream.is_some() {
             count
         } else {
             *batches.iter().max().unwrap()
-        },
-    );
+        };
+        fixtures(first..first.checked_add(n).unwrap())
+    };
     if std::env::var_os("P256_INPUTS").is_some() {
         export_public(&f);
     }
@@ -276,13 +300,14 @@ fn run() {
             let warm = measure(&key, &all[..width], threads, true);
             println!("{kind},{n},0,{warm}");
             let trials = if stream.is_some() { count / n } else { count };
-            if sync {
-                use std::io::{Read, Write};
-                std::io::stdout().flush().unwrap();
-                std::io::stdin().read_exact(&mut [0]).unwrap();
+            if sync || group.is_some() {
+                wait_for_group();
             }
             let start = Instant::now();
             for i in 0..trials {
+                if i > 0 && group.is_some() {
+                    wait_for_group();
+                }
                 let offset = if stream.is_some() { i * width } else { 0 };
                 let row = measure(&key, &all[offset..offset + width], threads, false);
                 println!("{kind},{n},{},{row}", i + 1);
