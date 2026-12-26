@@ -34,7 +34,7 @@ pub fn gpgkr_prove(
     point: &[Field],
     bits: BitMatrix<'_>,
     row_images: &[Field],
-    scratch: &mut Vec<Field>,
+    scratch: &mut Box<[Field]>,
     live: usize,
     security: SecurityLevel,
 ) -> (Vec<Field>, Field) {
@@ -46,22 +46,21 @@ pub fn gpgkr_prove(
     // Each lookup sumcheck binds down to at most N/8 before expanding.
     let size = live * row_images.len() / 8;
     let init = tracing::info_span!("BitZ scratch", elements = size).entered();
-    if scratch.capacity() < size {
+    if scratch.len() < size {
         // The old contents have no readers. Drop them before allocating
         // a larger buffer, without copying the prefix or doubling capacity.
         drop(std::mem::take(scratch));
-        scratch.reserve_exact(size);
-    }
-    if scratch.len() < size {
-        // At 2 KiB per rounded Mul256 instance, serial first writes can
-        // dominate the cold path. Use at least 256 KiB per Rayon job.
-        if size >= 1 << 18 && scratch.is_empty() && rayon::current_num_threads() > 1 {
-            rayon::iter::repeat_n(Field::ZERO, size)
-                .with_min_len(1 << 14)
-                .collect_into_vec(scratch);
-        } else {
-            scratch.resize(size, Field::ZERO);
+        // Request zeroed pages so large fresh mappings can take their
+        // first writes in the parallel product kernels.
+        const {
+            let Field { c0, c1 } = Field::ZERO;
+            let _: [u64; 2] = [c0, c1];
+            assert!(c0 == 0 && c1 == 0);
         }
+        let fields = Box::<[Field]>::new_zeroed_slice(size);
+        // SAFETY: Field consists solely of two u64s, as checked above.
+        // All-zero bytes therefore represent a valid Field::ZERO.
+        *scratch = unsafe { fields.assume_init() };
     }
     drop(init);
     let bound_children = &mut scratch[..size];
@@ -1801,8 +1800,47 @@ fn lookup_rounds_match_expanded_layers() {
 }
 
 #[test]
+fn compact_rounds_match_across_pool_sizes_and_scratch_reuse() {
+    // Partial 416-tree rows exercise both fused and ordinary round passes.
+    let (rows, columns, live) = (8192usize, 512usize, 416usize);
+    let mut bits = vec![0u128; rows * columns / 128];
+    for (i, word) in bits[..rows * live / 128].iter_mut().enumerate() {
+        *word = (i as u128 + 1).wrapping_mul(0x9e3779b97f4a7c15_6a09e667f3bcc909);
+    }
+    let field = |i: usize| Field::new(i as u64 + 2, !(i as u64));
+    let images: Vec<_> = (0..rows).map(field).collect();
+    let point: Vec<_> = (rows..rows + columns.ilog2() as usize).map(field).collect();
+    let prove = |threads, scratch: &mut Box<[Field]>| {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        pool.install(|| {
+            let mut ps = transcript::build_prover(b"compact-rounds", &[13u8; 32]);
+            let matrix = BitMatrix::new(&bits[..], rows.ilog2() as usize);
+            let claim = gpgkr_prove(
+                &mut ps,
+                &point,
+                matrix,
+                &images,
+                scratch,
+                live,
+                crate::SECURITY,
+            );
+            (claim, ps.finish())
+        })
+    };
+    let mut scratch = Box::default();
+    let reference = prove(1, &mut scratch);
+    scratch.fill(Field::ONE);
+    assert!(reference == prove(8, &mut scratch));
+    drop(scratch);
+    assert!(reference == prove(8, &mut Box::default()));
+}
+
+#[test]
 fn scratch_reuses_capacity_and_grows_without_doubling() {
-    let mut scratch = Vec::new();
+    let mut scratch = Box::default();
     let bits = [0u128; 32];
     let point = [Field::ONE; 6];
     for (live, reserved) in [(32, 32), (48, 48), (16, 48), (64, 64)] {
@@ -1818,7 +1856,6 @@ fn scratch_reuses_capacity_and_grows_without_doubling() {
             crate::SECURITY,
         );
         assert_eq!(scratch.len(), reserved * 64 / 8);
-        assert_eq!(scratch.capacity(), scratch.len());
     }
 }
 
