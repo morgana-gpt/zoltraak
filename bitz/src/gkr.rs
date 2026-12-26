@@ -1141,14 +1141,21 @@ fn fold_layer(layer: &[Field], next: &mut [Field]) {
     let (l, r) = layer.split_at(layer.len() / 2);
     use primitives::field::F128x8 as V;
 
-    next.par_chunks_exact_mut(8)
-        .zip(l.par_chunks_exact(8))
-        .zip(r.par_chunks_exact(8))
-        .with_min_len(PARALLEL_MIN_LANES / 8)
+    // Split Rayon work into blocks. Within each block the three
+    // iterators yield fixed-size arrays directly to the field kernel.
+    next.par_chunks_mut(PARALLEL_MIN_LANES)
+        .zip(l.par_chunks(PARALLEL_MIN_LANES))
+        .zip(r.par_chunks(PARALLEL_MIN_LANES))
         .for_each(|((dst, x), y)| {
-            let product =
-                V::from_array(x.try_into().unwrap()) * V::from_array(y.try_into().unwrap());
-            dst.copy_from_slice(&product.to_array());
+            for ((out, a), b) in dst
+                .as_chunks_mut::<8>()
+                .0
+                .iter_mut()
+                .zip(x.as_chunks::<8>().0)
+                .zip(y.as_chunks::<8>().0)
+            {
+                *out = (V::from_array(a) * V::from_array(b)).to_array();
+            }
         });
 }
 

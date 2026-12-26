@@ -118,36 +118,44 @@ fn fold(bits: &[u128], weights: &[u128]) -> Vec<u128> {
             .collect();
     }
     let stride = weights.len() / 128;
-    // Amortize a 4-bit subset-sum table over dense columns.
-    if bits.len() / stride >= 128 && weights.len() <= 16384 {
-        let lut: Vec<[u128; 16]> = weights
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .map(|w| {
-                let mut t = [0; 16];
-                for i in 1usize..16 {
-                    t[i] = t[i & (i - 1)] + w[i.trailing_zeros() as usize];
-                }
-                t
-            })
-            .collect();
-        return bits
-            .par_chunks_exact(stride)
-            .map(|col| {
-                let mut acc = [0u128; 4];
-                for (word, tab) in col.iter().zip(lut.as_chunks::<32>().0) {
-                    let mut w = *word;
-                    for group in tab.as_chunks::<4>().0 {
-                        for i in 0..4 {
-                            acc[i] += group[i][(w & 15) as usize];
-                            w >>= 4;
-                        }
+    let columns = bits.len() / stride;
+    // Amortize a 4-bit subset-sum table over columns. A tile of 1024
+    // weights keeps its table within 64 KiB even for very tall columns.
+    if columns >= 128 {
+        // A single tile offers no row parallelism. Share its table across
+        // columns instead, including for wide matrices passed to reduce().
+        const TILE: usize = 1024;
+        if weights.len() <= TILE {
+            let lut = subset_table(weights);
+            return bits
+                .par_chunks_exact(stride)
+                .map(|col| sum_tile(col, &lut))
+                .collect();
+        }
+        let words = TILE / 128;
+        // Each tile contributes one partial sum per live column. Valid
+        // weights bound the entire column sum, hence every partial sum.
+        return weights
+            .par_chunks_exact(TILE)
+            .enumerate()
+            .fold(
+                || vec![0; columns],
+                |mut sums, (tile, weights)| {
+                    let lut = subset_table(weights);
+                    let start = tile * words;
+                    for (sum, col) in sums.iter_mut().zip(bits.chunks_exact(stride)) {
+                        *sum += sum_tile(&col[start..start + words], &lut);
                     }
+                    sums
+                },
+            )
+            .reduce_with(|mut sums, rhs| {
+                for (x, y) in sums.iter_mut().zip(rhs) {
+                    *x += y;
                 }
-                acc.into_iter().sum()
+                sums
             })
-            .collect();
+            .unwrap();
     }
     let column = |xs: &[u128]| {
         xs.iter()
@@ -161,6 +169,39 @@ fn fold(bits: &[u128], weights: &[u128]) -> Vec<u128> {
         bits.par_chunks_exact(stride).map(column).collect()
     }
 }
+
+fn subset_table(weights: &[u128]) -> Vec<[u128; 16]> {
+    weights
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|w| {
+            let mut t = [0; 16];
+            for i in 1usize..16 {
+                t[i] = t[i & (i - 1)] + w[i.trailing_zeros() as usize];
+            }
+            t
+        })
+        .collect()
+}
+
+fn sum_tile(col: &[u128], lut: &[[u128; 16]]) -> u128 {
+    let mut acc = [0u128; 4];
+    for (&word, tab) in col.iter().zip(lut.as_chunks::<32>().0) {
+        if word == 0 {
+            continue;
+        }
+        let mut w = word;
+        for group in tab.as_chunks::<4>().0 {
+            for i in 0..4 {
+                acc[i] += group[i][(w & 15) as usize];
+                w >>= 4;
+            }
+        }
+    }
+    acc.into_iter().sum()
+}
+
 #[inline]
 fn sum_word(mut w: u128, weights: &[u128]) -> u128 {
     let mut sum = 0;
@@ -239,4 +280,31 @@ pub fn check(
     let (point, value) =
         gkr::gpgkr_verify(vs, root, &zeta, weights.len().ilog2() as usize, SECURITY)?;
     Some(terminal(point, value, &images(weights)))
+}
+
+#[test]
+fn tiled_fold_matches_bit_sums() {
+    // Include columns shorter than a tile and an incomplete live prefix.
+    for (rows, cols) in [(128, 128), (1024, 144), (16384, 208), (32768, 144)] {
+        let weights: Vec<_> = (1..=rows).map(|i| (i as u128) << 80).collect();
+        let bits: Vec<_> = (0..rows * cols / 128)
+            .map(|i| match i % 5 {
+                0 => 0,
+                1 => u128::MAX,
+                2 => 1 << (i % 128),
+                _ => (i as u128).wrapping_mul(0x243f6a8885a308d3_13198a2e03707344),
+            })
+            .collect();
+        let expected: Vec<u128> = bits
+            .chunks_exact(rows / 128)
+            .map(|column| {
+                column
+                    .iter()
+                    .zip(weights.as_chunks::<128>().0)
+                    .map(|(&word, w)| sum_word(word, w))
+                    .sum()
+            })
+            .collect();
+        assert_eq!(fold(&bits, &weights), expected);
+    }
 }
