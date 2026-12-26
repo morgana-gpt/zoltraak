@@ -2,6 +2,38 @@
 
 ## Verified block results
 
+### Execution gas throughput
+
+Both mainnet blocks together used **27,203,360 gas**. The updated prover
+processed **3.038 million gas/s** across them. Including witness generation,
+packing and verification gives an estimated **0.216 million gas/s** with
+the generated witness crates compiled at optimization level 0.
+
+| Block or vector | Gas used | Prover s, earlier → updated | Prover Mgas/s, earlier → updated | Updated pipeline s | Updated pipeline Mgas/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 25,229,957 | 9,768,139 | 3.850 → 2.982 | 2.537 → 3.276 | 41.755 | 0.234 |
+| 24,697,070 | 17,435,221 | 7.825 → 5.974 | 2.228 → 2.919 | 84.331 | 0.207 |
+| Mainnet total | 27,203,360 | 11.675 → 8.955 | 2.330 → 3.038 | 126.087 | 0.216 |
+| vector1348 | 116,540 | 0.179 → 0.172 | 0.651 → 0.679 | 0.375 | 0.311 |
+| vector1346 | 116,624 | 0.179 → 0.174 | 0.653 → 0.672 | 0.477 | 0.245 |
+| vector1347 | 116,624 | 0.179 → 0.172 | 0.652 → 0.677 | 0.374 | 0.312 |
+| vector0 | 26,011 | 0.181 → 0.173 | 0.143 → 0.150 | 0.377 | 0.069 |
+| vector1 | 26,011 | 0.175 → 0.169 | 0.148 → 0.154 | 0.364 | 0.071 |
+
+Mgas/s is execution gas used divided by seconds and by one million. We
+decoded each RLP header, checked its hash and parent against the verified
+replay, and used the header’s gasUsed field. Both mainnet blocks had a
+60,000,000 gas limit. Blob gas is separate. The combined rate divides
+total gas by total time and excludes the five single-transaction vectors.
+
+The [block data](prover-blocks.csv) give gas and one witness time per
+input. The pipeline estimate adds that witness time to the separate
+[median packing, proving and verification times](prover-stages.csv).
+It assumes a warm key, sequential stages and in-memory inputs. All rates
+use unrounded times. Throughput varies with the transaction mix.
+
+### Stage timings
+
 Each cell shows the earlier and updated medians in seconds. The first
 row measures only proving. The BitZ IOP is part of the Mul256 reduction.
 The GKR and scratch intervals are nested further inside the IOP.
