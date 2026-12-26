@@ -17,6 +17,31 @@ pub use channels::ChannelStats;
 #[cfg(feature = "prover")]
 pub(super) use channels::{ChannelSummary, count as count_channels};
 
+/// Fixed work for the entire program, including custom ports. No execution
+/// counts enter these statistics. Support sizes include the affine selector.
+#[cfg(feature = "prover")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct LinearLayerStats {
+    pub component_bits: usize,
+    pub input_bits: u8,
+    pub output_bits: u8,
+    pub support_rows: usize,
+    pub support_columns: usize,
+    /// Nonzero coefficients after cancellations, expanding shared ranges.
+    pub nonzeros: usize,
+    /// Single unit and non-unit coefficients outside the packed ranges.
+    pub copies: usize,
+    pub weighted: usize,
+    /// Bit positions scaled once per range, even if shared by many rows.
+    pub packed_columns: usize,
+    /// Row contributions to those ranges, including split ranges.
+    pub packed_rows: usize,
+    /// Ordinary evaluation used for an accumulated claim.
+    pub point: crate::vspark::OpeningStats,
+    /// Expression evaluated for a fresh proof after preparing the inputs.
+    pub fresh: crate::vspark::OpeningStats,
+}
+
 /// Sizes count the live prefix, including internal holes. Each A/B/C triple
 /// contributes one Boolean bit or one extension-field element.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]

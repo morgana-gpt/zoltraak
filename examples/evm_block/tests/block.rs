@@ -563,6 +563,23 @@ fn proof_binds_both_headers() {
             let description = witness::vspark::PROGRAM.stats();
             assert!(description.total_bytes > description.dictionary_bytes);
             assert_eq!(stats["vspark_bytes"], description.total_bytes);
+            assert_eq!(
+                stats["vspark_dictionary_bytes"],
+                description.dictionary_bytes
+            );
+            assert_eq!(stats["vspark_depth"], description.depth);
+            let linear = &stats["linear_layer"];
+            assert_eq!(
+                linear["component_bits"],
+                components.len().next_power_of_two().ilog2()
+            );
+            for field in ["support_rows", "support_columns", "nonzeros"] {
+                assert!(linear[field].as_u64().unwrap() > 0);
+            }
+            for opening in ["point", "fresh"] {
+                assert!(linear[opening]["products"].as_u64().unwrap() > 0);
+                assert!(linear[opening]["sum_terms"].as_u64().unwrap() > 0);
+            }
             let widths = stats["tuple_bits"].as_array().unwrap();
             assert_eq!(widths.len(), components.len());
             for (i, entry) in widths.iter().enumerate() {

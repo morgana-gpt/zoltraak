@@ -187,6 +187,10 @@ impl ProgramMatrix for VsparkMatrix {
     fn program(&self) -> &Program {
         &self.program
     }
+    #[cfg(feature = "prover")]
+    fn linear_layer_stats(&self) -> Option<super::LinearLayerStats> {
+        Some(self.product_stats())
+    }
     fn program_stats(&self) -> Option<&super::ProgramStats> {
         Some(&self.sizes)
     }

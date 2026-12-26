@@ -46,6 +46,20 @@ fn trailing_zeros_do_not_hide_internal_gaps_or_affine_constants() {
     assert_eq!(row.io_bits, 3 + 67 + 3);
     assert!(row.vspark_ops > 0);
     assert_eq!(row.vspark_ops, report.total.vspark_ops);
+    #[cfg(feature = "prover")]
+    {
+        let stats = key.matrix().linear_layer_stats().unwrap();
+        let (rows, cols) = key.matrix().support();
+        assert_eq!(stats.support_rows, rows.len());
+        assert_eq!(stats.support_columns, cols.len());
+        assert_eq!(stats.nonzeros, key.program().tensor.len());
+        assert!(stats.nonzeros >= stats.copies + stats.weighted + stats.packed_columns);
+        let wg2 = Verifier::vspark_wg2_only(&built, Default::default()).unwrap();
+        assert!(wg2.program().tensor.is_empty());
+        assert_eq!(Some(stats), wg2.matrix().linear_layer_stats());
+        let bare = Verifier::naive(built.lower_sparse(Default::default()).unwrap()).unwrap();
+        assert!(bare.matrix().linear_layer_stats().is_none());
+    }
     assert!(key.execution_stats(&[]).is_err());
     assert!(key.execution_stats(&[2, 3]).is_err());
 }
@@ -137,6 +151,10 @@ fn keccak_uses_committed_states_and_fixed_port() {
         assert_eq!(key.program_id(), wg2.program_id());
         assert_eq!(report, wg2.program_stats().unwrap());
         assert_eq!(key.channel_stats().unwrap(), wg2.channel_stats().unwrap());
+        let linear = key.matrix().linear_layer_stats().unwrap();
+        assert_eq!(Some(linear), wg2.matrix().linear_layer_stats());
+        assert_eq!(linear.packed_columns, 50 * 64);
+        assert_eq!(linear.nonzeros, 50 * 64);
     }
     assert!(
         Verifier::naive(built.lower_sparse(Default::default()).unwrap())

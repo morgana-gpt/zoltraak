@@ -19,7 +19,7 @@ enum Step {
 }
 
 /// Logical cost of one evaluation, excluding program preparation.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 pub struct OpeningStats {
     /// Space for tables, constants and intermediate results in field elements.
     pub arena_elements: usize,
@@ -27,6 +27,8 @@ pub struct OpeningStats {
     pub table_products: usize,
     /// Remaining products in the shared expression.
     pub products: usize,
+    /// Total operands of all sums in the shared expression.
+    pub sum_terms: usize,
 }
 
 /// A reusable straight-line evaluation of a fixed matrix. All challenge
@@ -69,6 +71,7 @@ impl MatrixOpening {
     pub fn stats(&self) -> OpeningStats {
         let mut stats = OpeningStats {
             arena_elements: self.slots,
+            sum_terms: self.terms.len(),
             ..Default::default()
         };
         for step in &self.steps {

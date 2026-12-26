@@ -114,6 +114,9 @@ impl Key {
             total: &'a rcs::verifier::ComponentStats,
             // Static declarations and slice payloads before compiler pooling.
             vspark_bytes: usize,
+            vspark_dictionary_bytes: usize,
+            vspark_depth: usize,
+            linear_layer: rcs::verifier::LinearLayerStats,
             components: &'a [rcs::verifier::ComponentStats],
             layout: &'a [rcs::verifier::Component],
             channels: Vec<rcs::verifier::ChannelStats>,
@@ -122,6 +125,7 @@ impl Key {
             tuple_bits: Vec<[&'a [usize]; 2]>,
         }
         let stats = self.verifier.program_stats()?;
+        let description = witness::vspark::PROGRAM.stats();
         let layout = &self.verifier.program().components;
         let tuple_bits = layout
             .iter()
@@ -138,7 +142,14 @@ impl Key {
             .collect();
         Ok(Stats {
             total: &stats.total,
-            vspark_bytes: witness::vspark::PROGRAM.stats().total_bytes,
+            vspark_bytes: description.total_bytes,
+            vspark_dictionary_bytes: description.dictionary_bytes,
+            vspark_depth: description.depth,
+            linear_layer: self
+                .verifier
+                .matrix()
+                .linear_layer_stats()
+                .ok_or_else(|| Error::Description("missing compiled V-SPARK statistics".into()))?,
             components: &stats.components,
             layout,
             channels: self.verifier.channel_stats()?,
