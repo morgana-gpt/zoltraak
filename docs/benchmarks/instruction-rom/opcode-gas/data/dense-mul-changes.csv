@@ -1,0 +1,3 @@
+reference,alternative,gas_delta,witness_proof_delta_ms,min_delta_ms,max_delta_ms,full_time_ratio,changed_events,delta_us_per_event,prover_delta_ms,witness_delta_ms,mul256_reduction_delta_ms,boolean_delta_ms,commitment_delta_ms,opening_delta_ms
+add-dense,mul-dense,2985000,1777.07401100,1754.33075200,1795.77414900,1.60985775,1492500,1.19066935,1657.69843975,101.40585650,1482.57624375,-77.61371150,60.91577275,58.72894400
+pop-dense,mul-dense,4477500,2401.56009175,2392.85672700,2417.59853700,2.04897751,1492500,1.60908549,2156.05155175,213.50450725,1482.65326400,79.68449550,194.40011450,128.61430125

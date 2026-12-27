@@ -6,6 +6,8 @@ One pass over the [15 benchmark blocks](../data/inputs.csv) covers 4,532 transac
 
 [First-round worker timings](worker/README.md) cover 12 and 24 physical cores. Trie ranked first in non-EC worker time on all 15 blocks. The [per-block rankings](worker/leaders.csv) list the ten busiest non-EC components in each case.
 
+The [opcode study](../opcode-gas/README.md) connects these counts to gas charges. It includes [transaction initialization](../opcode-gas/transactions.csv), [memory fee calculations](../opcode-gas/memory.csv) and [direct measurements of signed blocks](../opcode-gas/blocks.csv).
+
 ## Largest non-EC families
 
 The first numeric column uses 629,756,964 live Boolean packs after excluding curves, signatures, pairings and BN/BLS field products. The next column uses all 1,136,481,470 live packs. Each remaining column uses the total for that metric across **all** components. The table lists selected families. The CSV includes all 16 groups.
