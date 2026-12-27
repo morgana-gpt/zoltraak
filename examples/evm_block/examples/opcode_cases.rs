@@ -1,0 +1,851 @@
+//! Signed Osaka blocks for measuring opcode costs at about 12 million gas.
+//!
+//! Run cargo run --release --example opcode_cases -- OUTPUT_DIR in the
+//! block example crate after witness generation. Use a new or empty directory.
+//! Each row in the cases file gives a stem, parent hash, child hash and a dash.
+//! Pass the hashes, STEM.rlp, STEM.json and the dash to the proof benchmark.
+//!
+//! The manifest counts code bytes with transaction multiplicity. Events count
+//! the named operations or pairs, excluding setup, loop control, system calls
+//! and helper reads. All of these still contribute to the proof. Selected counts
+//! taken JUMPI, aligned memory operations, two-word calldata reads, warm
+//! storage accesses or warm empty calls. See the opcode gas report for the mainnet sample.
+#[path = "../fixtures.rs"]
+mod fixtures;
+
+use alloy_primitives::{Address, B256, U256, keccak256};
+use alloy_rlp::encode;
+use alloy_trie::root::storage_root_unhashed;
+use fixtures::{Header, MINER, Prestate, fixture_sender, list, nodes, signed, typed};
+use std::{
+    env,
+    fs::{self, File},
+    io::{self, Write},
+    path::Path,
+};
+
+const TXS: usize = 120;
+const TARGET_TX_GAS: u64 = 100_000;
+
+// Does the nth element fall in a subset of size k in a population of m?
+// The phase offsets spread partial periods across successive transactions.
+fn sample(n: usize, k: usize, m: usize) -> bool {
+    let n = n as u64;
+    let k = k as u64;
+    (n + 1) * k / m as u64 != n * k / m as u64
+}
+
+struct Work {
+    code: Vec<u8>,
+    used: u64,
+    repeats: usize,
+    events: usize,
+    selected: usize,
+}
+
+// One complete stack or arithmetic recipe. Helpers supply the operands
+// and discard results to keep a constant stack height at each iteration.
+#[derive(Clone, Copy)]
+enum Body {
+    Push(usize),
+    Dup(usize),
+    Swap(usize),
+    Accumulate(u8),
+    Binary(u8),
+    Unary(u8),
+    Read(u8),
+    Memory { load: bool, aligned: Option<bool> },
+    Jump(bool),
+    Literal(&'static [u8], u64),
+    Calldata,
+    Mulmod,
+}
+
+fn body(name: &str) -> Body {
+    use Body::*;
+    let depth = |prefix: &str| {
+        name.trim_end_matches("-pop")
+            .strip_prefix(prefix)
+            .unwrap()
+            .parse::<usize>()
+            .unwrap()
+    };
+    match name {
+        s if s.starts_with("push") => Push(depth("push")),
+        s if s.starts_with("dup") => Dup(depth("dup")),
+        s if s.starts_with("swap") => Swap(depth("swap")),
+        "jumpdest" => Literal(&[0x5b], 1),
+        "jump" | "jumpi" => Jump(name == "jumpi"),
+        "iszero" => Unary(0x15),
+        "not" => Unary(0x19),
+        "add" => Accumulate(1),
+        "sub" => Accumulate(3),
+        "lt" => Accumulate(0x10),
+        "gt" => Accumulate(0x11),
+        "slt" => Accumulate(0x12),
+        "sgt" => Accumulate(0x13),
+        "eq" => Accumulate(0x14),
+        "and" => Accumulate(0x16),
+        "or" => Accumulate(0x17),
+        "xor" => Accumulate(0x18),
+        "shl" => Accumulate(0x1b),
+        "shr" => Accumulate(0x1c),
+        "mul" => Binary(2),
+        "div" => Binary(4),
+        "mod" => Binary(6),
+        "mulmod" => Mulmod,
+        "signextend" => Literal(&[0x60, 0xe3, 0x60, 0, 0x0b, 0x50], 13),
+        "exp" => Literal(&[0x60, 7, 0x60, 3, 0x0a, 0x50], 68),
+        "keccak64" => Literal(&[0x60, 64, 0x60, 0, 0x20, 0x50], 50),
+        "calldataload-empty" => Literal(&[0x60, 0, 0x35, 0x50], 8),
+        "calldataload" => Calldata,
+        "calldatacopy" => Literal(&[0x60, 64, 0x5f, 0x5f, 0x37], 16),
+        "caller-pop" => Read(0x33),
+        "callvalue-pop" => Read(0x34),
+        "calldatasize-pop" => Read(0x36),
+        "returndatasize-pop" => Read(0x3d),
+        "gaslimit-pop" => Read(0x45),
+        "gas-pop" => Read(0x5a),
+        "mload" | "mstore" | "mload-aligned" | "mstore-aligned" | "mload-cross"
+        | "mstore-cross" => Memory {
+            load: name.starts_with("mload"),
+            aligned: name.split_once('-').map(|(_, s)| s == "aligned"),
+        },
+        _ => unreachable!("unknown case {name}"),
+    }
+}
+
+fn calldata(name: &str) -> &'static [u8] {
+    if matches!(name, "calldataload" | "calldatacopy" | "calldatasize-pop") {
+        &[0x24; 64]
+    } else {
+        &[]
+    }
+}
+
+impl Body {
+    // Gas per payload event, number of extra persistent stack words.
+    fn cost(self) -> (u64, usize) {
+        use Body::*;
+        match self {
+            Push(0) | Read(_) => (4, 0),
+            Push(_) => (5, 0),
+            Dup(d) => (5, d - 1),
+            Swap(d) => (3, d),
+            Accumulate(_) => (6, 1),
+            Unary(_) => (3, 1),
+            Binary(_) => (13, 0),
+            Mulmod => (19, 0),
+            Jump(false) => (12, 0),
+            Jump(true) => (17, 0),
+            Calldata | Memory { load: true, .. } => (8, 0),
+            Memory { load: false, .. } => (9, 0),
+            Literal(_, cost) => (cost, 0),
+        }
+    }
+
+    fn append(self, code: &mut Vec<u8>, j: usize) -> bool {
+        use Body::*;
+        let x = (j.wrapping_mul(73) % 255 + 1) as u8;
+        match self {
+            Push(width) => {
+                code.push(0x5f + width as u8);
+                match width {
+                    0 => {}
+                    1 => code.push(x),
+                    2 => code.extend([x, x.rotate_left(5)]),
+                    4 => code.extend([x, 0x5b, 0x60, x.rotate_left(5)]),
+                    _ => code.extend((0..width).map(|i| x.wrapping_add(i as u8))),
+                }
+                code.push(0x50);
+            }
+            Dup(d) => code.extend([0x7f + d as u8, 0x50]),
+            Swap(d) => code.push(0x8f + d as u8),
+            Accumulate(op) => code.extend([0x60, x, op]),
+            Binary(op) => code.extend([0x60, x, 0x60, 0xe3, op, 0x50]),
+            Mulmod => code.extend([0x60, 97, 0x60, x, 0x60, 0xe3, 0x09, 0x50]),
+            Unary(op) => code.push(op),
+            Read(op) => code.extend([op, 0x50]),
+            Literal(bytes, _) => code.extend(bytes),
+            Jump(conditional) => {
+                let take = conditional && sample(j, 465_337, 974_765);
+                if conditional {
+                    code.extend([0x60, u8::from(take)]);
+                }
+                let target = u16::try_from(code.len() + 4).unwrap();
+                code.push(0x61);
+                code.extend(target.to_be_bytes());
+                code.extend([if conditional { 0x57 } else { 0x56 }, 0x5b]);
+                return take;
+            }
+            Calldata => {
+                // Match the observed read shapes. A word starting at the last
+                // byte uses a single backing word. Missing bytes are padded.
+                let phase = j as u64 * 117_705 % 139_459;
+                let offset = if phase < 117_705 {
+                    4
+                } else if phase < 139_398 {
+                    63
+                } else {
+                    64
+                };
+                code.extend([0x60, offset, 0x35, 0x50]);
+                return offset == 4;
+            }
+            Memory { load, aligned } => {
+                let aligned = aligned.unwrap_or_else(|| {
+                    if load {
+                        sample(j, 405_860, 443_265)
+                    } else {
+                        sample(j, 461_408, 561_232)
+                    }
+                });
+                if !load {
+                    code.extend([0x60, x]);
+                }
+                code.extend([0x60, u8::from(!aligned)]);
+                if load {
+                    code.extend([0x51, 0x50]);
+                } else {
+                    code.push(0x52);
+                }
+                return aligned;
+            }
+        }
+        false
+    }
+}
+
+// The loop carries a counter and any operands across the payload. Longer
+// immediates need more iterations to keep the image within the code limit.
+fn loop_body(name: &str, tx: usize) -> Work {
+    let body = body(name);
+    let (unit, depth) = body.cost();
+    let repeats = match body {
+        Body::Push(width) => 4.max(((width + 2) * 15_800).div_ceil(24_500)),
+        _ => 4,
+    } + tx % 2;
+    let mut code = Vec::new();
+    let extra = if matches!(body, Body::Memory { .. }) {
+        // Pre-expand both memory words once.
+        code.extend([0x5f, 0x60, 32, 0x52]);
+        14
+    } else if matches!(name, "keccak64" | "calldatacopy") {
+        6
+    } else {
+        0
+    };
+    code.extend([0x60, repeats as u8, 0x5b]);
+    let loop_pc = (code.len() - 1) as u8;
+    // JUMPDEST, PUSH1, SWAP1, SUB, DUP1, PUSH1, JUMPI plus stack setup.
+    let overhead = 26 + 5 * depth as u64;
+    let fixed = 21_000 + 16 * calldata(name).len() as u64 + extra + 3 + repeats as u64 * overhead;
+    let mut events = ((TARGET_TX_GAS - fixed) / (repeats as u64 * unit)) as usize;
+    if matches!(body, Body::Swap(_)) {
+        events &= !1;
+    }
+    for _ in 0..depth {
+        code.extend([0x60, 0x2a]);
+    }
+    let mut selected = 0;
+    for i in 0..events {
+        selected += usize::from(body.append(&mut code, i + tx * 65_537));
+    }
+    code.extend(std::iter::repeat_n(0x50, depth));
+    // The unreachable suffix distinguishes images without changing execution.
+    code.extend([
+        0x60, 1, 0x90, 3, 0x80, 0x60, loop_pc, 0x57, 0, 0x60, tx as u8,
+    ]);
+    Work {
+        code,
+        used: fixed + unit * (events * repeats) as u64,
+        repeats,
+        events: events * repeats,
+        selected: selected * repeats,
+    }
+}
+
+#[derive(Default)]
+struct Slots {
+    before: Vec<(B256, U256)>,
+    after: Vec<(B256, U256)>,
+}
+
+fn storage(name: &str, tx: usize) -> (Work, Slots) {
+    let mut code = vec![];
+    let mut used = 21_000;
+    let mut slots = Slots::default();
+    let mut events = 0;
+    let mut selected = 0;
+    if name == "sload" {
+        // The first 35 reads are cold in each transaction. Reuse 28 of
+        // the 92 accounts in a second transaction, with fresh access lists.
+        for j in 0..90 {
+            let index = (j % 35 + 1) as u8;
+            code.extend([0x60, index, 0x54, 0x50]);
+            if j < 35 {
+                let value = U256::from((tx + 1) * 71 + j);
+                slots.before.push((B256::from(U256::from(index)), value));
+            }
+            used += 5 + if j < 35 { 2100 } else { 100 };
+        }
+        slots.after = slots.before.clone();
+        events = 90;
+        selected = 55;
+    } else {
+        let mut index = 0u8;
+        // Distribute the six successful gross charges at the frequencies
+        // observed on mainnet. No clears, refunds or reverted writes.
+        for (charge, n) in [
+            (2900, 726),
+            (20000, 182),
+            (22100, 76),
+            (5000, 15),
+            (2200, 4),
+            (100, 515),
+        ] {
+            let count = (tx + 1) * n / TXS - tx * n / TXS;
+            for _ in 0..count {
+                let value = match charge {
+                    2200 => 0,
+                    100 | 2900 | 5000 => 2,
+                    _ => 1,
+                };
+                // Key 1 has already changed to 2. Repeating that write costs 100.
+                let key = if charge == 100 {
+                    1
+                } else {
+                    index += 1;
+                    index
+                };
+                let word = B256::from(U256::from(key));
+                if matches!(charge, 2900 | 5000) {
+                    slots.before.push((word, U256::from(1)));
+                }
+                if charge != 100 && value != 0 {
+                    slots.after.push((word, U256::from(value)));
+                }
+                if matches!(charge, 2900 | 20000) {
+                    code.extend([0x60, key, 0x54, 0x50]);
+                    used += 2105;
+                }
+                code.extend([0x60, value, 0x60, key, 0x55]);
+                used += 6 + charge;
+                events += 1;
+                selected += usize::from(matches!(charge, 100 | 2900 | 20000));
+            }
+        }
+    }
+    code.extend([0, 0x60, tx as u8]);
+    (
+        Work {
+            code,
+            used,
+            repeats: 1,
+            events,
+            selected,
+        },
+        slots,
+    )
+}
+
+// Match both the expansion frequency and the conditional alignment rates.
+// The chosen step sizes approximate the average expansion charge. This
+// workload runs twice as many transactions as the flat memory cases.
+fn growing_stores(tx: usize) -> Work {
+    let mut code = vec![0x5f, 0x60, 32, 0x52];
+    let (mut words, mut expands, mut flat, mut aligned) = (2usize, 0usize, 0usize, 0usize);
+    let events = 2539;
+    for i in 0..events {
+        let growth = sample(tx * events + i, 230173, 561232);
+        let is_aligned = if growth {
+            let is_aligned = sample(tx * 3011 + expands, 168452, 230173);
+            words += 1 + usize::from(sample(expands, 112, 1000));
+            expands += 1;
+            is_aligned
+        } else {
+            let is_aligned = sample(tx * 3011 + flat, 292956, 331059);
+            flat += 1;
+            is_aligned
+        };
+        aligned += usize::from(is_aligned);
+        let offset = if growth {
+            32 * (words - 1) - usize::from(!is_aligned)
+        } else {
+            usize::from(!is_aligned)
+        };
+        code.extend([0x60, (i % 251) as u8, 0x61]);
+        code.extend(u16::try_from(offset).unwrap().to_be_bytes());
+        code.push(0x52);
+    }
+    code.extend([0, 0x60, tx as u8]);
+    let expansion = 3 * words + words * words / 512;
+    Work {
+        code,
+        used: (21_000 + 8 + events * 9 + expansion) as u64,
+        repeats: 1,
+        events,
+        selected: aligned,
+    }
+}
+
+// Standard BLS12-381 generators in the 64-byte coefficient format of EIP-2537.
+fn generators() -> (Vec<u8>, Vec<u8>) {
+    (
+        const_hex::decode(concat!(
+            "0000000000000000000000000000000017f1d3a73197d7942695638c4fa9ac0f",
+            "c3688c4f9774b905a14e3a3f171bac586c55e83ff97a1aeffb3af00adb22c6bb",
+            "0000000000000000000000000000000008b3f481e3aaa0f1a09e30ed741d8ae4",
+            "fcf5e095d5d00af600db18cb2c04b3edd03cc744a2888ae40caa232946c5e7e1",
+        ))
+        .unwrap(),
+        const_hex::decode(concat!(
+            "00000000000000000000000000000000024aa2b2f08f0a91260805272dc51051",
+            "c6e47ad4fa403b02b4510b647ae3d1770bac0326a805bbefd48056c8c121bdb8",
+            "0000000000000000000000000000000013e02b6052719f607dacd3a088274f65",
+            "596bd0d09920b61ab5da61bbdc7f5049334cf11213945d57e5ac7d055d042b7e",
+            "000000000000000000000000000000000ce5d527727d6e118cc9cdc6da2e351a",
+            "adfd9baa8cbdd3a76d429a695160d12c923ac9cc3baca289e193548608b82801",
+            "000000000000000000000000000000000606c4a02ea734cc32acd2b02bc28b99",
+            "cb3e287e85a763af267492ab572e99ab3f370d275cec1da1aaa9075ff05f79be",
+        ))
+        .unwrap(),
+    )
+}
+
+// Each transaction uses a single precompile. The call site consumes a zero
+// length output and checks success. This isolates evaluation from output copying.
+fn precompile_calls(tx: usize) -> Work {
+    let (g1, g2) = generators();
+    let address = if tx < 18 {
+        [3u8, 9, 11, 12, 13, 14, 15, 16, 17][tx % 9]
+    } else {
+        [1, 2, 4, 5, 6, 7][tx % 6]
+    };
+    let point = [
+        U256::from(1).to_be_bytes::<32>(),
+        U256::from(2).to_be_bytes::<32>(),
+    ]
+    .concat();
+    let scalar = keccak256([tx as u8, 0x78]).to_vec();
+    let (input, fee): (Vec<u8>, usize) = match address {
+        1 => {
+            let (key, _) = fixture_sender();
+            let digest = keccak256([tx as u8, 0x44]);
+            let (sig, parity) = key.sign_prehash_recoverable(digest.as_slice()).unwrap();
+            let mut v = digest.to_vec();
+            v.extend([0; 31]);
+            v.push(27 + parity.to_byte());
+            v.extend(sig.to_bytes());
+            (v, 3000)
+        }
+        2 => (scalar, 72),
+        3 => (scalar.repeat(2), 840),
+        4 => (scalar.repeat(3), 24),
+        5 => {
+            let mut v = vec![0; 96];
+            v[31] = 1;
+            v[63] = 3;
+            v[95] = 1;
+            v.extend([3, 1, 0, 1, 97]);
+            (v, 500)
+        }
+        6 => (point.repeat(2), 150),
+        7 => ([point, scalar].concat(), 6000),
+        9 => {
+            let mut v = vec![0; 213];
+            v[3] = 12;
+            v[4..36].copy_from_slice(&scalar);
+            v[68..100].copy_from_slice(&scalar);
+            v[196] = 32;
+            v[212] = 1;
+            (v, 12)
+        }
+        11 => (g1.repeat(2), 375),
+        12 => ([g1, scalar].concat(), 12000),
+        13 => (g2.repeat(2), 600),
+        14 => ([g2, scalar].concat(), 22500),
+        15 => ([g1, g2].concat(), 70300),
+        16 => {
+            let mut v = vec![0; 64];
+            v[63] = 7;
+            (v, 5500)
+        }
+        17 => {
+            let mut v = vec![0; 128];
+            v[63] = 7;
+            v[127] = 3;
+            (v, 23800)
+        }
+        _ => unreachable!(),
+    };
+    let mut code = Vec::new();
+    for (i, word) in input.chunks(32).enumerate() {
+        code.push(0x7f);
+        code.extend(word);
+        code.resize(code.len() + 32 - word.len(), 0);
+        code.push(0x61);
+        code.extend(((32 * i) as u16).to_be_bytes());
+        code.push(0x52);
+    }
+    let words = input.len().div_ceil(32);
+    // Two PUSHes, one MSTORE and expansion for each word of input.
+    let fixed = 21_000 + 12 * words + words * words / 512;
+    // Warm STATICCALL (100), argument pushes, GAS and the success check.
+    let unit = 129 + fee;
+    let events = (TARGET_TX_GAS as usize - fixed + unit / 2) / unit;
+    for _ in 0..events {
+        code.extend([0x5f, 0x5f, 0x61]);
+        code.extend((input.len() as u16).to_be_bytes());
+        // On failure JUMPI attempts to jump to the PUSH32 at zero and faults.
+        code.extend([0x5f, 0x60, address, 0x5a, 0xfa, 0x15, 0x5f, 0x57]);
+    }
+    code.extend([0, 0x60, tx as u8]);
+    Work {
+        code,
+        used: (fixed + events * unit) as u64,
+        repeats: 1,
+        events,
+        selected: 0,
+    }
+}
+
+fn empty_call(name: &str, tx: usize) -> Work {
+    let (op, zeros) = match name {
+        "call-empty" => (0xf1, 5),
+        "callcode-empty" => (0xf2, 5),
+        "delegatecall-empty" => (0xf4, 4),
+        "staticcall-empty" => (0xfa, 4),
+        _ => unreachable!(),
+    };
+    let mut code = vec![];
+    // Zero gas and value. The address is absent from the initial state.
+    // The first access costs 2,600 gas. Later accesses cost 100.
+    let unit = 100 + 2 * zeros + 3 + 2 + 2;
+    let events = (TARGET_TX_GAS as usize - 21_000 - 2500) / unit;
+    for _ in 0..events {
+        code.extend(std::iter::repeat_n(0x5f, zeros));
+        code.extend([0x60, 0x1f, 0x5f, op, 0x50]);
+    }
+    code.extend([0, 0x60, tx as u8]);
+    Work {
+        code,
+        used: (21000 + 2500 + events * unit) as u64,
+        repeats: 1,
+        events,
+        selected: events - 1,
+    }
+}
+
+fn workload(name: &str, i: usize) -> (Work, Slots) {
+    let case = match name {
+        "sload" | "sstore" => storage(name, i),
+        "mstore-growth" => (growing_stores(i), Slots::default()),
+        "precompile-mix" => (precompile_calls(i), Slots::default()),
+        "call-empty" | "callcode-empty" | "delegatecall-empty" | "staticcall-empty" => {
+            (empty_call(name, i), Slots::default())
+        }
+        _ => (loop_body(name, i), Slots::default()),
+    };
+    assert!(case.0.code.len() <= 24_576);
+    case
+}
+
+const NAMES: &[&str] = &[
+    "push1-pop",
+    "push2-pop",
+    "jumpdest",
+    "swap1",
+    "jump",
+    "dup2-pop",
+    "jumpi",
+    "add",
+    "dup1-pop",
+    "mstore",
+    "and",
+    "iszero",
+    "mload",
+    "sub",
+    "eq",
+    "push0-pop",
+    "lt",
+    "shl",
+    "shr",
+    "push4-pop",
+    "calldataload-empty",
+    "mul",
+    "sload",
+    "div",
+    "keccak64",
+    "sstore",
+    "mstore-growth",
+    "call-empty",
+    "staticcall-empty",
+    "delegatecall-empty",
+    "gaslimit-pop",
+    "callcode-empty",
+    "precompile-mix",
+    "dup3-pop",
+    "swap2",
+    "dup4-pop",
+    "swap3",
+    "dup5-pop",
+    "gt",
+    "dup6-pop",
+    "calldataload",
+    "push20-pop",
+    "dup7-pop",
+    "push32-pop",
+    "swap4",
+    "or",
+    "dup8-pop",
+    "calldatasize-pop",
+    "swap5",
+    "not",
+    "slt",
+    "dup9-pop",
+    "swap6",
+    "push8-pop",
+    "dup10-pop",
+    "returndatasize-pop",
+    "mulmod",
+    "gas-pop",
+    "dup11-pop",
+    "dup12-pop",
+    "caller-pop",
+    "push3-pop",
+    "signextend",
+    "swap7",
+    "callvalue-pop",
+    "push16-pop",
+    "dup13-pop",
+    "swap8",
+    "calldatacopy",
+    "exp",
+    "swap9",
+    "dup14-pop",
+    "mod",
+    "sgt",
+    "xor",
+    "mload-aligned",
+    "mload-cross",
+    "mstore-aligned",
+    "mstore-cross",
+];
+
+fn population(name: &str) -> (usize, usize) {
+    match name {
+        "sload" => (92, TXS),
+        "mstore-growth" => (TXS, 2 * TXS),
+        _ => (TXS, TXS),
+    }
+}
+
+fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Result<()> {
+    let (key, sender) = fixture_sender();
+    let mut state = Prestate::new();
+    state.fund(sender);
+    state.world.get_mut(&sender).unwrap().balance = U256::from(1_000_000_000u64);
+    let mut txs = Vec::new();
+    let mut receipts = Vec::new();
+    let mut rows = Vec::new();
+    let (accounts, transactions) = population(name);
+    let mut extra_nodes = Vec::new();
+    let recipient = |i| Address::repeat_byte(0x20 + u8::try_from(i).unwrap());
+    for i in 0..accounts {
+        let to = recipient(i);
+        let (item, slots) = workload(name, i);
+        state.install(to, &item.code);
+        if !slots.before.is_empty() {
+            let root = storage_root_unhashed(slots.before.iter().copied());
+            state.world.get_mut(&to).unwrap().storage_root = root;
+            let leaves = slots
+                .before
+                .iter()
+                .map(|(k, v)| (keccak256(k), encode(*v)))
+                .collect();
+            extra_nodes.extend(fixtures::openings(
+                leaves,
+                fixtures::number(root.as_slice()),
+            ));
+        }
+        rows.push((to, item, storage_root_unhashed(slots.after)));
+    }
+    let Prestate {
+        world: before,
+        codes,
+    } = state;
+    assert_eq!(codes.len(), accounts + 2);
+    assert_eq!(before.len(), accounts + 3);
+    let mut after = before.clone();
+    let (mut used, mut events, mut selected, mut bytes, mut loops) =
+        (0u64, 0usize, 0usize, 0usize, 0usize);
+
+    for i in 0..transactions {
+        let (to, item, root) = &rows[i % accounts];
+        let to = *to;
+        after.get_mut(&to).unwrap().storage_root = *root;
+
+        let from = after.get_mut(&sender).unwrap();
+        txs.push(signed(
+            &key,
+            from.nonce,
+            Some(to),
+            calldata(name),
+            2,
+            item.used + 10_000,
+        ));
+        from.nonce += 1;
+        from.balance -= U256::from(item.used * 5 + 7);
+        after.entry(MINER).or_default().balance += U256::from(item.used * 3);
+        after.get_mut(&to).unwrap().balance += U256::from(7);
+        used += item.used;
+        events += item.events;
+        selected += item.selected;
+        loops += item.repeats;
+        bytes += item.code.len();
+        receipts.push(typed(
+            2,
+            &[
+                encode(1u64),
+                encode(used),
+                encode(&[0u8; 256][..]),
+                list(&[]),
+            ],
+        ));
+    }
+    assert!(
+        used.abs_diff(12_000_000) <= 100_000,
+        "{name} used {used} gas"
+    );
+    let parent = Header::parent(&before);
+    let child = parent.child(&after, &txs, &receipts, used);
+    let header = parent.encode();
+    let a = keccak256(&header);
+    let b = keccak256(child.encode());
+    let mut codes = codes.into_values().collect::<Vec<_>>();
+    codes.sort_unstable();
+    let hex = |items: Vec<Vec<u8>>| {
+        items
+            .into_iter()
+            .map(const_hex::encode_prefixed)
+            .collect::<Vec<_>>()
+    };
+    extra_nodes.extend(nodes(&before));
+    if matches!(name, "sload" | "sstore") {
+        extra_nodes.sort_unstable();
+        extra_nodes.dedup();
+    }
+    let witness = serde_json::json!({"codes":hex(codes),"headers":hex(vec![header]),"state":hex(extra_nodes)});
+    File::create_new(dir.join(format!("{name}.rlp")))?.write_all(&child.block(&txs, &[]))?;
+    serde_json::to_writer(
+        File::create_new(dir.join(format!("{name}.json")))?,
+        &witness,
+    )?;
+    writeln!(cases, "{name} {a:#x} {b:#x} -")?;
+    writeln!(
+        details,
+        "{name},{transactions},{used},{bytes},{loops},{events},{selected}"
+    )
+}
+
+fn main() -> io::Result<()> {
+    let mut args = env::args_os().skip(1);
+    let dir = args.next().expect("expected an empty output directory");
+    assert!(args.next().is_none());
+    let dir = Path::new(&dir);
+    fs::create_dir_all(dir)?;
+    if dir.read_dir()?.next().is_some() {
+        return Err(io::Error::other("output directory is not empty"));
+    }
+    let mut cases = File::create_new(dir.join("cases"))?;
+    let mut table = File::create_new(dir.join("blocks.csv"))?;
+    writeln!(
+        table,
+        "case,transactions,gas,code_bytes,iterations,events,selected"
+    )?;
+    for name in NAMES {
+        emit(dir, name, &mut cases, &mut table)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn matches_trace_frequencies() {
+        for (name, target) in [
+            ("mload", 405_860.0_f64 / 443_265.0),
+            ("mstore", 461_408.0 / 561_232.0),
+            ("mstore-growth", 461_408.0 / 561_232.0),
+            ("calldataload", 117_705.0 / 139_459.0),
+            ("jumpi", 465_337.0 / 974_765.0),
+            ("sload", 55_575.0 / 90_759.0),
+            ("sstore", 24_198.0 / 25_816.0),
+        ] {
+            let (accounts, transactions) = population(name);
+            let (mut selected, mut events) = (0, 0);
+            for i in 0..transactions {
+                let (w, _) = workload(name, i % accounts);
+                selected += w.selected;
+                events += w.events;
+            }
+            let rate = selected as f64 / events as f64;
+            if name == "sload" {
+                // Every transaction has the same whole number of warm reads.
+                let expected = (target * (events / transactions) as f64).round() as usize;
+                assert_eq!(selected, expected * transactions);
+            } else {
+                assert!((rate - target).abs() < 0.0001, "{name} rate {rate}");
+            }
+        }
+    }
+
+    #[test]
+    fn matched_loops_change_only_the_operation() {
+        for (base, other, op, alt) in [
+            ("mload-aligned", "mload-cross", 0, 1),
+            ("mstore-aligned", "mstore-cross", 0, 1),
+            ("add", "shl", 0x01, 0x1b),
+            ("add", "shr", 0x01, 0x1c),
+            ("mul", "div", 0x02, 0x04),
+            ("swap1", "iszero", 0x90, 0x15),
+            ("push0-pop", "gaslimit-pop", 0x5f, 0x45),
+        ] {
+            for i in 0..TXS {
+                let a = loop_body(base, i);
+                let b = loop_body(other, i);
+                assert_eq!(
+                    (a.used, a.events, a.code.len()),
+                    (b.used, b.events, b.code.len())
+                );
+                let mut edits = 0;
+                for (x, y) in a.code.iter().zip(b.code) {
+                    if *x != y {
+                        assert_eq!((*x, y), (op, alt));
+                        edits += 1;
+                    }
+                }
+                assert_eq!(edits * a.repeats, a.events);
+            }
+        }
+    }
+
+    #[test]
+    fn all_cases_fit_the_gas_window() {
+        let mut names = std::collections::BTreeSet::new();
+        for &name in NAMES {
+            assert!(names.insert(name));
+            let (accounts, transactions) = population(name);
+            let mut gas = 0;
+            for i in 0..transactions {
+                let (w, _) = workload(name, i % accounts);
+                assert!(w.selected <= w.events && w.events > 0);
+                gas += w.used;
+            }
+            assert!(gas.abs_diff(12_000_000) <= 100_000, "{name} used {gas} gas");
+        }
+    }
+}
