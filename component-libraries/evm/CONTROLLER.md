@@ -30,8 +30,8 @@ in place of the manual slot openings and closures in the example below.
    Delegate `OpcodeRunner::exit` to `ctx.finish_frame` with the two handlers below.
    The example uses the straight-line pairs in the table.
 5. At the root, bind the transaction output, then [settle](#runner-contract)
-   to close local histories and return gas. At block end call
-   `trie::authenticate` and `code::close_images` once each. A fixed
+   to close local histories and return gas. At block end authenticate the
+   trie and [close code histories](#code-loading-and-dispatch) once. A fixed
    catalogue uses `Boundary` to close its own keys and ROM words.
 
 ## Choosing a frame protocol
@@ -59,21 +59,24 @@ Its configuration implements [`Config`](../../src/dsl/build/mod.rs#L65),
 [`CallConvention`](../../src/dsl/build/program.rs#L34) and
 [`OpcodeRunner`](src/opcode.rs#L11). Follow the [fixture's delegation](tests/common/mod.rs#L13)
 to `Evm::accept` and `Evm::call_tuple`. The latter encodes the tag, target,
-arguments and results in that order. The runner owns the following hooks.
+arguments and results in that order. See the runner hooks in
+[component-libraries/evm/src/opcode.rs:9-62](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcode.rs#L9-L62) and the transaction engine overrides in
+[component-libraries/evm/src/transaction/engine.rs:239-265](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/transaction/engine.rs#L239-L265).
 
 | Hook | Required behavior |
 | --- | --- |
-| [`precompile_id(b, which)`](src/opcode.rs#L13) | Defaults to the [Osaka address map](src/precompile.rs) linked in `EXECUTION`. The handler IDs are constants above 255. |
-| [`next_at(ctx, pc)`](src/opcode.rs#L19) | Authenticate the byte at this exact 32-bit PC in the current image. Call `set_instruction` and `dispatch_opcode` once. Sequential fetch past the end gives STOP. |
-| [`exit(ctx, outcome, output)`](src/opcode.rs#L27) | Use [`ctx.finish_frame(outcome, output, settle_root, Context::deposit_code)`](src/calls.rs#L183). The controller resumes the parent via `next_at` at the saved PC. |
-| [`data_bounds(ctx, kind)`](src/opcode.rs#L31) | Defaults to [`ctx.frame_bounds(kind)`](src/frames.rs#L133), an authenticated 32-bit byte base and length. Root calldata defaults to empty. Override both data hooks together for transaction input. |
-| [`data_word(ctx, kind, index)`](src/opcode.rs#L37) | Read the same source at an absolute 32-bit **word** index. The default reads parent or child RAM. Supply another implementation for transaction input or other backing stores. |
+| `precompile_id(b, which)` | Map each Osaka precompile address to a distinct handler ID above 255. |
+| `next_at(ctx, pc)` | Fetch the instruction at the supplied 32-bit byte PC in the current image. Sequential fetch past the end gives STOP. |
+| `execute_push(ctx)` | Handle a direct dispatch of PUSH1 through PUSH32. The default reads the immediate from code. The transaction engine reuses its instruction fetch at the same PC. |
+| `taken_jump(ctx, dst)` | Validate the full destination and execute JUMPDEST, or fault. An untaken JUMPI skips this hook. |
+| `exit(ctx, outcome, output)` | Delegate to `ctx.finish_frame` with root settlement and code deposit handlers. Resume the parent at its saved PC. |
+| `data_bounds(ctx, kind)` | Authenticate the byte base and length, both 32 bits. Root calldata defaults to empty. Override both data hooks together for transaction input. |
+| `data_word(ctx, kind, index)` | Read the same source at an absolute 32-bit word index. The default reads parent or child RAM. |
 
-`ctx.next()` adds one before calling the runner. For PUSH, pass the PC after
-the immediate to `ctx.next_at(pc)`. A taken jump must prove that the full
-destination fits and is a valid instruction boundary marked JUMPDEST.
-`ctx.handoff(id!(name))` transfers to a named continuation.
-`ctx.exit(outcome)` sends no bytes. See [control transfers](src/opcode.rs#L85).
+`ctx.next()` adds one before calling the runner. A successful PUSH advances
+by one plus its declared immediate width. `ctx.handoff(id!(name))` transfers
+to a named continuation. `ctx.exit(outcome)` sends no bytes.
+See [component-libraries/evm/src/opcode.rs:112-128](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcode.rs#L112-L128).
 
 `settle_root(ctx, outcome, output)` binds the result. For transaction pricing,
 call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L226).
@@ -314,10 +317,23 @@ There is no default value for an absent key.
 
 ## Code loading and dispatch
 
-Register `evm::code::IMAGES`, `evm::keccak::HASHING` and the custom
-`keccak` port. Reserve IDs above 255 when composing with opcodes.
-Call [`close_images(b)`](src/code/history.rs) **once at block end** after
-all publications and accesses, including those in reverted frames.
+Close code histories **once at block end** after all publications and
+accesses, including those in reverted frames. The registry determines
+which histories are open.
+
+- For `TransactionRunner`, register `evm::transaction::ENGINE` and call
+  `evm::transaction::engine::close_images(b)`. This settles outstanding
+  instruction records and then closes the raw images. See
+  [component-libraries/evm/src/transaction/engine.rs:12-24](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/transaction/engine.rs#L12-L24) and the example in
+  [examples/evm_execution/program/src/lib.rs:77-85](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/examples/evm_execution/program/src/lib.rs#L77-L85).
+- A standalone program using only the raw code store calls
+  `evm::code::close_images(b)`. Its registry needs `evm::code::IMAGES`,
+  `evm::keccak::HASHING` and the custom Keccak port. Both `EXECUTION` and
+  `ENGINE` already include these. See
+  [component-libraries/evm/src/lib.rs:56-62](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/lib.rs#L56-L62) and
+  [component-libraries/evm/src/code/history.rs:281-291](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/code/history.rs#L281-L291).
+
+### Publishing code images
 
 - Supply each code preimage once via `Coordinator::supply_code(hash, bytes)`.
   The hash is in EVM stack order. The coordinator also retains code produced by
@@ -335,8 +351,7 @@ all publications and accesses, including those in reverted frames.
   words through `new_image`, `append_word` and `seal_image`.
 - Each 32-bit ID has a seal at slot zero, containing the digest and length.
   Slots 1 through ceil(length / 32) contain the words and their JUMPDEST masks.
-  The last word has a constrained zero suffix. Every fetch first reads the
-  seal, then advances the selected record's timestamp. A read consumes the
+  The last word has a constrained zero suffix. A raw read consumes the
   previous tuple and reissues its payload at a strictly later time.
 - The closing walk consumes each slot of every image exactly once, counting
   down from the last ID to 1. The sealed length fixes the number of words.
@@ -344,7 +359,38 @@ all publications and accesses, including those in reverted frames.
 
 Use `ctx.code_view(image)` for CODECOPY. The separate time-zero catalogue
 still supports `ctx.rom_view(image, len)` for externally bounded raw words.
-The default `OpcodeRunner::next_at` takes a **byte PC** and performs this fetch.
+
+### Transaction instruction ROM
+
+The block and single-transaction programs both use the original byte PC.
+The host records instruction starts when it seals an image. It assembles
+PUSH values on demand. The proof authenticates first reads against the
+sealed code and carries each instruction forward with a strictly
+increasing timestamp. A repeated read binds the image ID, PC and opcode.
+For PUSH1 through PUSH32 it also binds the full 256-bit stack value.
+PUSH0 uses the short record. A truncated immediate has a zero suffix.
+
+A taken jump checks all 256 destination bits. The first JUMPDEST read
+uses the sealed jump mask. A repeat consumes the short record for opcode
+0x5b at that image and PC. Both paths run JUMPDEST directly and charge
+its gas once. The failure path checks the destination against the raw
+code. An untaken JUMPI continues at the next byte.
+
+| Operation | Implementation |
+| --- | --- |
+| Host index and immediate reads | [component-libraries/evm/src/code/history/decoded.rs:14-80](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/code/history/decoded.rs#L14-L80) |
+| Short instructions, PUSH and implicit STOP | [component-libraries/evm/src/code/instruction.rs:144-196](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/code/instruction.rs#L144-L196) |
+| Taken jump | [component-libraries/evm/src/code/instruction.rs:198-223](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/code/instruction.rs#L198-L223) |
+| Jump conditions and gas | [component-libraries/evm/src/opcodes/mod.rs:155-185](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcodes/mod.rs#L155-L185) |
+| PUSH gas, stack and PC | [component-libraries/evm/src/opcodes/mod.rs:263-279](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcodes/mod.rs#L263-L279) |
+| Block settlement | [component-libraries/evm/src/block/runner.rs:525-532](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/block/runner.rs#L525-L532) |
+| Single-transaction settlement | [examples/evm_execution/program/src/lib.rs:39-45](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/examples/evm_execution/program/src/lib.rs#L39-L45) |
+
+### Standalone bytecode runner
+
+The default fetch reads the sealed byte, sets the instruction and
+dispatches it once. The supplied PC is a byte offset. Out-of-range
+fetches produce STOP.
 
 ```rust
 use evm::{CodeReader, Context};
@@ -360,14 +406,6 @@ where
     ctx.dispatch_opcode();
 }
 ```
-
-`ctx.next()` already adds one. A PUSH handler advances by one plus its
-immediate width. For a taken jump, the opcode handler checks that the full
-destination fits in 32 bits and that `is_jumpdest` holds at that offset.
-The runner uses the supplied PC unchanged and dispatches exactly once.
-
-Out-of-range reads select zero using the sealed length and the zero suffix
-of the final word. Even a truncated PUSH32 needs no extra ROM words.
 
 Run the [direct WG1 and WG2 fixtures](../../examples/evm_code/tests/code.rs)
 from the repository root. The proof feature exercises the full verifier on

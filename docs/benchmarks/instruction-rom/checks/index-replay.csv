@@ -1,0 +1,3 @@
+version,workload,case,passes,images,code_bytes,index_bytes,largest_block_index_bytes,fetches,distinct_pc,repeated_pushes,median_build_ms,median_read_ms,median_close_ms,median_drop_ms,median_total_ms,min_total_ms,max_total_ms
+eager,mainnet,all mainnet,10,4536,42535028,451959272,67145820,21673457,4753748,3878185,164.81770400,97.00625350,31.49314900,0.72953300,294.76078900,289.13759000,297.68978800
+compact,mainnet,all mainnet,10,4536,42535028,48218076,7041020,21673457,4753748,3878185,61.13619650,111.13361950,27.55934250,0.38215150,200.91956300,197.31588500,203.54797700

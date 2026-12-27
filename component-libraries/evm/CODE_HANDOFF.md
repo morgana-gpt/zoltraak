@@ -46,10 +46,11 @@ Each returns an image ID, logical byte length and digest.
 - The scanner carries the count of remaining PUSH payload bytes across
   word boundaries. Only instruction starts can be jump destinations.
   In `61 5b 00 5b`, only byte 3 is a valid destination.
-- [`OpcodeRunner::next_at`](src/opcode.rs) fetches at the supplied byte PC
-  and dispatches once. Out-of-range fetch yields STOP. The [code helpers](HELPERS.md#code-and-environment)
-  handle right-padded PUSH immediates, full-width jump validation and
-  [CODECOPY](src/bytes/copy.rs).
+- The [transaction instruction ROM](CONTROLLER.md#transaction-instruction-rom)
+  authenticates the supplied byte PC and executes PUSH during fetch.
+  Out-of-range fetch yields STOP. CODECOPY continues to use raw code bytes.
+  Follow the [closing rules](CONTROLLER.md#code-loading-and-dispatch) for
+  the selected runner.
 
 ## 3. KECCAK256 opcode
 

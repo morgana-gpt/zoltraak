@@ -18,6 +18,8 @@ The [previous benchmark](../prover-cores.md) used baseline `c3e65e93c54b`. We re
 
 [Component work](profile/README.md) breaks down Boolean packs, witness volume, channel traffic and direct Keccak and Mul256 calls by family, component and block.
 
+[Additional checks](checks/README.md) cover the Osaka and synthetic cases, separate witness runs and standalone verification. These inputs and timings stay outside the mainnet headline.
+
 The [summary](data/paired-summary.csv) and [process logs](data/paired-runs.csv) retain both builds. The [ROM trials](data/current-trials.csv) and [baseline trials](data/baseline-trials.csv) include all original timing spans in milliseconds. Filter out rows with `warmup = 1` for timing statistics. The [comparison](data/comparison.csv) gives wall time, throughput and phase savings. Positive saved seconds mean less time on the ROM build. The CSV files give the exact revisions, executable hashes and block identifiers.
 
 [Pass timings](data/paired-passes.csv) retain the four measured passes per build and configuration. [Block comparisons](data/paired-blocks.csv) pair blocks by height. In the [phase comparison](data/paired-phases.csv), the six `time_to_proof` rows sum to the total. The `rest_detail` rows show the breakdown of Rest. All percentage shares use the full witness and proof time as their denominator.

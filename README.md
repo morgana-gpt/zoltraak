@@ -43,6 +43,9 @@ For opcode work, start with the [opcode API](component-libraries/evm/README.md)
 and [path preview tests](component-libraries/evm/OPCODES.md#first-opcode).
 The [controller guide](component-libraries/evm/CONTROLLER.md) covers runner
 integration, frame protocols and the two-transaction proof example.
+The [stateless block guide](docs/review/evm-block.md) covers block proofs.
+See the [instruction ROM benchmark](docs/benchmarks/instruction-rom/README.md)
+for witness and proof throughput on 4, 12 and 24 physical cores.
 
 ## XMSS
 

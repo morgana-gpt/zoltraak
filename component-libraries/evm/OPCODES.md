@@ -525,9 +525,9 @@ component_registry!(WITH_STATE: [...evm::EXECUTION, ...evm::trie::TRIE]);
 ```
 
 Enable the `bitz` feature of `rcs` for programs proving these multiplications.
-Compose this bundle with the runner's entries and handlers. Bind the
-[loaded code](CONTROLLER.md#code-loading-and-dispatch) with one
-`code::close_images` at block end. The [registry tests](tests/osaka.rs)
+Compose this bundle with the runner's entries and handlers. At block end,
+[close the code histories](CONTROLLER.md#code-loading-and-dispatch) once.
+For transaction runners this includes the instruction ROM. The [registry tests](tests/osaka.rs)
 exercise linking and witness emission with observation handlers for previews.
 EXP and the copy opcodes use returning helpers within branching components.
 The runner supplies the root transaction's calldata bounds and words.

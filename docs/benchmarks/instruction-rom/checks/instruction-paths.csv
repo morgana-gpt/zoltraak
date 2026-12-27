@@ -1,0 +1,154 @@
+operation,outcome,immediate_bytes,entry,baseline_boolean_words,rom_boolean_words,saved_boolean_words,baseline_witness_words,rom_witness_words,saved_witness_words,mainnet_count,osaka_count,rom_cases_count,other_count
+short fetch,ordinary,,first,11,8,3,26,21,5,3284115,736,413849,12618
+short fetch,JUMPDEST,,first,11,5,6,26,17,9,26451,20,1630,13367
+short fetch,implicit STOP,,first,11,4,7,26,16,10,1,5,34,2
+short fetch,repeat,,different upper half,11,2,9,26,7,19,2574188,9,371,317832
+short fetch,repeat,,same upper half,11,2,9,26,7,19,9258493,0,261960,7715187
+PUSH,stack overflow,,any,12,10,2,31,25,6,0,0,1,0
+PUSH,out of gas,,any,12,11,1,31,25,6,12,0,1,0
+PUSH,success,1,first within word,26,13,13,61,34,27,557506,180,1751,855
+PUSH,success,1,first crossing,26,19,7,61,51,10,16007,5,17,2
+PUSH,success,1,repeat different upper half,26,5,21,61,19,42,410436,3,172,10110
+PUSH,success,1,repeat same upper half,26,5,21,61,19,42,1208585,0,180054,226589
+PUSH,success,2,first within word,31,13,18,72,35,37,432094,50,611,753
+PUSH,success,2,first crossing,31,19,12,72,52,20,30002,5,33,34
+PUSH,success,2,repeat different upper half,31,5,26,72,19,53,369901,0,31,10380
+PUSH,success,2,repeat same upper half,31,5,26,72,19,53,1336442,0,2,226588
+PUSH,success,3,first within word,32,14,18,73,35,38,7228,16,561,108
+PUSH,success,3,first crossing,32,20,12,73,53,20,976,3,81,104
+PUSH,success,3,repeat different upper half,32,5,27,73,19,54,5499,0,1,2160
+PUSH,success,3,repeat same upper half,32,5,27,73,19,54,14952,0,2,64192
+PUSH,success,4,first within word,33,15,18,74,36,38,43736,0,577,656
+PUSH,success,4,first crossing,33,21,12,74,54,20,6207,0,65,64
+PUSH,success,4,repeat different upper half,33,5,28,74,19,55,76129,0,1,9840
+PUSH,success,4,repeat same upper half,33,5,28,74,19,55,147523,0,2,219840
+PUSH,success,5,first within word,35,15,20,75,36,39,2050,0,547,208
+PUSH,success,5,first crossing,35,22,13,75,54,21,639,0,97,0
+PUSH,success,5,repeat different upper half,35,5,30,75,19,56,1294,0,1,2160
+PUSH,success,5,repeat same upper half,35,5,30,75,19,56,2948,0,2,64192
+PUSH,success,6,first within word,35,15,20,76,37,39,764,0,512,208
+PUSH,success,6,first crossing,35,22,13,76,55,21,155,0,130,0
+PUSH,success,6,repeat different upper half,35,5,30,76,19,57,515,0,1,2160
+PUSH,success,6,repeat same upper half,35,5,30,76,19,57,2333,0,2,64192
+PUSH,success,7,first within word,36,16,20,76,37,39,1816,0,497,104
+PUSH,success,7,first crossing,36,23,13,76,55,21,126,0,145,104
+PUSH,success,7,repeat different upper half,36,5,31,76,19,57,1707,0,1,2160
+PUSH,success,7,repeat same upper half,36,5,31,76,19,57,1347,0,2,64192
+PUSH,success,8,first within word,36,17,19,77,38,39,7639,0,497,208
+PUSH,success,8,first crossing,36,24,12,77,56,21,3191,0,145,0
+PUSH,success,8,repeat different upper half,36,5,31,77,19,58,7743,0,1,2160
+PUSH,success,8,repeat same upper half,36,5,31,77,19,58,27948,0,2,64192
+PUSH,success,9,first within word,37,17,20,77,39,38,553,0,432,208
+PUSH,success,9,first crossing,37,24,13,77,57,20,166,0,210,0
+PUSH,success,9,repeat different upper half,37,5,32,77,19,58,227,0,1,2160
+PUSH,success,9,repeat same upper half,37,5,32,77,19,58,1721,0,2,64192
+PUSH,success,10,first within word,38,18,20,78,39,39,395,0,449,104
+PUSH,success,10,first crossing,38,25,13,78,57,21,102,0,193,104
+PUSH,success,10,repeat different upper half,38,5,33,78,19,59,354,0,1,2160
+PUSH,success,10,repeat same upper half,38,5,33,78,19,59,735,0,2,64192
+PUSH,success,11,first within word,39,18,21,79,40,39,390,0,449,104
+PUSH,success,11,first crossing,39,26,13,79,58,21,133,0,193,104
+PUSH,success,11,repeat different upper half,39,5,34,79,19,60,65,0,1,2160
+PUSH,success,11,repeat same upper half,39,5,34,79,19,60,554,0,2,64192
+PUSH,success,12,first within word,40,19,21,80,40,40,632,0,400,104
+PUSH,success,12,first crossing,40,27,13,80,59,21,446,0,242,104
+PUSH,success,12,repeat different upper half,40,5,35,80,19,61,506,0,1,2160
+PUSH,success,12,repeat same upper half,40,5,35,80,19,61,1786,0,2,64192
+PUSH,success,13,first within word,41,20,21,81,41,40,189,0,385,104
+PUSH,success,13,first crossing,41,27,14,81,60,21,196,0,257,104
+PUSH,success,13,repeat different upper half,41,5,36,81,19,62,332,0,1,2160
+PUSH,success,13,repeat same upper half,41,5,36,81,19,62,599,0,2,64192
+PUSH,success,14,first within word,41,20,21,82,42,40,637,0,352,104
+PUSH,success,14,first crossing,41,28,13,82,60,22,462,0,290,104
+PUSH,success,14,repeat different upper half,41,5,36,82,19,63,1841,0,1,2160
+PUSH,success,14,repeat same upper half,41,5,36,82,19,63,1040,0,2,64192
+PUSH,success,15,first within word,42,21,21,83,42,41,409,0,337,104
+PUSH,success,15,first crossing,42,29,13,83,61,22,338,0,305,104
+PUSH,success,15,repeat different upper half,42,5,37,83,19,64,704,0,1,2160
+PUSH,success,15,repeat same upper half,42,5,37,83,19,64,1298,0,2,64192
+PUSH,success,16,first within word,43,22,21,83,43,40,3385,0,304,104
+PUSH,success,16,first crossing,43,30,13,83,62,21,1889,0,338,104
+PUSH,success,16,repeat different upper half,43,5,38,83,19,64,5491,0,1,2160
+PUSH,success,16,repeat same upper half,43,5,38,83,19,64,9641,0,2,64192
+PUSH,success,17,first within word,44,22,22,84,44,40,115,0,305,104
+PUSH,success,17,first crossing,44,30,14,84,63,21,365,0,337,104
+PUSH,success,17,repeat different upper half,44,5,39,84,19,65,484,0,1,2160
+PUSH,success,17,repeat same upper half,44,5,39,84,19,65,1321,0,2,64192
+PUSH,success,18,first within word,45,23,22,85,44,41,25,0,272,104
+PUSH,success,18,first crossing,45,31,14,85,63,22,80,0,370,104
+PUSH,success,18,repeat different upper half,45,5,40,85,19,66,22,0,1,2160
+PUSH,success,18,repeat same upper half,45,5,40,85,19,66,184,0,2,64192
+PUSH,success,19,first within word,46,23,23,86,45,41,23,0,272,104
+PUSH,success,19,first crossing,46,32,14,86,64,22,29,3,370,104
+PUSH,success,19,repeat different upper half,46,5,41,86,19,67,6,0,1,2160
+PUSH,success,19,repeat same upper half,46,5,41,86,19,67,47,0,2,64192
+PUSH,success,20,first within word,47,24,23,87,45,42,8095,20,241,304
+PUSH,success,20,first crossing,47,33,14,87,65,22,12263,0,401,424
+PUSH,success,20,repeat different upper half,47,5,42,87,19,68,48817,3,1,9840
+PUSH,success,20,repeat same upper half,47,5,42,87,19,68,69656,0,2,219840
+PUSH,success,21,first within word,48,25,23,88,46,42,116,0,208,104
+PUSH,success,21,first crossing,48,33,15,88,66,22,239,0,434,104
+PUSH,success,21,repeat different upper half,48,5,43,88,19,69,964,0,1,2160
+PUSH,success,21,repeat same upper half,48,5,43,88,19,69,798,0,2,64192
+PUSH,success,22,first within word,48,25,23,89,47,42,13,0,208,0
+PUSH,success,22,first crossing,48,34,14,89,66,23,27,0,434,208
+PUSH,success,22,repeat different upper half,48,5,43,89,19,70,6,0,1,2160
+PUSH,success,22,repeat same upper half,48,5,43,89,19,70,19,0,2,64192
+PUSH,success,23,first within word,49,26,23,90,47,43,39,0,176,104
+PUSH,success,23,first crossing,49,35,14,90,67,23,69,0,466,104
+PUSH,success,23,repeat different upper half,49,5,44,90,19,71,158,0,1,2160
+PUSH,success,23,repeat same upper half,49,5,44,90,19,71,110,0,2,64192
+PUSH,success,24,first within word,50,27,23,90,48,42,56,0,161,0
+PUSH,success,24,first crossing,50,36,14,90,68,22,272,0,481,208
+PUSH,success,24,repeat different upper half,50,5,45,90,19,71,281,0,1,2160
+PUSH,success,24,repeat same upper half,50,5,45,90,19,71,115,0,2,64192
+PUSH,success,25,first within word,51,27,24,91,49,42,11,0,160,0
+PUSH,success,25,first crossing,51,36,15,91,69,22,32,0,482,208
+PUSH,success,25,repeat different upper half,51,5,46,91,19,72,27,0,1,2160
+PUSH,success,25,repeat same upper half,51,5,46,91,19,72,167,0,2,64192
+PUSH,success,26,first within word,52,28,24,92,49,43,34,0,112,104
+PUSH,success,26,first crossing,52,37,15,92,69,23,67,0,530,104
+PUSH,success,26,repeat different upper half,52,5,47,92,19,73,32,0,1,2160
+PUSH,success,26,repeat same upper half,52,5,47,92,19,73,119,0,2,64192
+PUSH,success,27,first within word,53,28,25,93,50,43,6,0,80,104
+PUSH,success,27,first crossing,53,38,15,93,70,23,71,0,562,104
+PUSH,success,27,repeat different upper half,53,5,48,93,19,74,8,0,1,2160
+PUSH,success,27,repeat same upper half,53,5,48,93,19,74,124,0,2,64192
+PUSH,success,28,first within word,54,29,25,94,50,44,77,0,64,0
+PUSH,success,28,first crossing,54,39,15,94,71,23,755,0,578,208
+PUSH,success,28,repeat different upper half,54,5,49,94,19,75,1107,0,1,2160
+PUSH,success,28,repeat same upper half,54,5,49,94,19,75,1536,0,2,64192
+PUSH,success,29,first within word,55,30,25,95,51,44,2,0,64,0
+PUSH,success,29,first crossing,55,39,16,95,72,23,311,0,578,208
+PUSH,success,29,repeat different upper half,55,5,50,95,19,76,2839,0,1,2160
+PUSH,success,29,repeat same upper half,55,5,50,95,19,76,4744,0,2,64192
+PUSH,success,30,first within word,55,30,25,96,52,44,1,0,48,32
+PUSH,success,30,first crossing,55,40,15,96,72,24,151,0,594,1200
+PUSH,success,30,repeat different upper half,55,5,50,96,19,77,16,0,1,17520
+PUSH,success,30,repeat same upper half,55,5,50,96,19,77,42,0,2,375488
+PUSH,success,31,first within word,56,31,25,97,52,45,7,1,16,1
+PUSH,success,31,first crossing,56,41,15,97,73,24,330,0,626,208
+PUSH,success,31,repeat different upper half,56,5,51,97,19,78,102,0,1,2160
+PUSH,success,31,repeat same upper half,56,5,51,97,19,78,2447,0,2,64192
+PUSH,success,32,first crossing,57,41,16,97,74,23,24537,10,642,724
+PUSH,success,32,repeat different upper half,57,5,52,97,19,78,23704,0,1,9840
+PUSH,success,32,repeat same upper half,57,5,52,97,19,78,75987,0,2,219840
+JUMP,stack underflow,,any,2,2,0,4,4,0,0,0,1,0
+JUMP,out of gas,,any,2,2,0,5,5,0,0,0,1,0
+JUMP,invalid target,,any,14,14,0,33,33,0,0,0,4,0
+JUMP,taken,,first,30,13,17,66,26,40,175893,10,2,4
+JUMP,taken,,repeat different upper half,30,10,20,66,16,50,133110,0,15,0
+JUMP,taken,,repeat same upper half,30,10,20,66,15,51,708996,0,16368,0
+JUMP,destination out of gas,,first,28,11,17,65,24,41,0,0,1,0
+JUMP,destination out of gas,,repeat different upper half,28,9,19,65,14,51,0,0,1,0
+JUMP,destination out of gas,,repeat same upper half,28,9,19,65,14,51,0,0,1,0
+JUMPI,stack underflow,,any,2,2,0,4,4,0,0,0,1,0
+JUMPI,out of gas,,any,2,2,0,5,5,0,0,0,1,0
+JUMPI,invalid target,,any,20,20,0,44,44,0,0,0,4,0
+JUMPI,untaken,,any,12,12,0,25,25,0,509428,16,32802,298
+JUMPI,taken,,first,36,19,17,77,37,40,98612,66,2,25
+JUMPI,taken,,repeat different upper half,36,17,19,77,27,50,80820,0,15,0
+JUMPI,taken,,repeat same upper half,36,17,19,77,26,51,285905,0,49106,6748
+JUMPI,destination out of gas,,first,34,18,16,76,35,41,0,0,1,0
+JUMPI,destination out of gas,,repeat different upper half,34,15,19,76,25,51,0,0,1,0
+JUMPI,destination out of gas,,repeat same upper half,34,15,19,76,25,51,0,0,1,0
