@@ -15,6 +15,14 @@
 //! and SHL mixtures. Events count ADD plus SHL, selected counts SHL alone.
 //! Use --transfers instead for plain payments without contract execution.
 //! Each payment counts as one event. System calls remain in every block.
+//!
+//! With --push-payments the first call runs a PUSH and POP loop. Each
+//! following payment displaces six iterations at constant block gas.
+//! Events count payload pairs only. The final transfer-type2 control
+//! repeats the payment-only block and uses its original event count.
+//!
+//! Use --dense-mul for one long call with a running product. The ADD
+//! and POP references keep its event count, so they spend less gas.
 #[path = "../fixtures.rs"]
 mod fixtures;
 
@@ -31,6 +39,7 @@ use std::{
 
 const TXS: usize = 120;
 const TARGET_TX_GAS: u64 = 100_000;
+const GAS_RESERVE: u64 = 10_000;
 
 // Does the nth element fall in a subset of size k in a population of m?
 // The phase offsets spread partial periods across successive transactions.
@@ -560,25 +569,129 @@ fn transfer_gas(name: &str) -> u64 {
     21_000 + 40 * calldata(name).len() as u64
 }
 
+const PUSH_PAYMENTS: &[&str] = &[
+    "push1-pay-000",
+    "push1-pay-142",
+    "push1-pay-285",
+    "push1-pay-428",
+    "push1-pay-569",
+    "push0-pay-000",
+    "push2-pay-000",
+    "push32-pay-000",
+    "transfer-type2",
+];
+
+fn push_payments(name: &str) -> Option<(usize, usize)> {
+    let (width, payments) = name.strip_prefix("push")?.split_once("-pay-")?;
+    Some((width.parse().unwrap(), payments.parse().unwrap()))
+}
+
+// GAS observes the reserve plus the cost of GT, the jump target and
+// JUMPI on the last iteration. All these loops burn over 1,000 gas
+// per iteration, so a single threshold works for every trip count.
+fn finish_loop(code: &mut Vec<u8>, target: u8) {
+    code.push(0x61);
+    code.extend(u16::try_from(GAS_RESERVE + 1000).unwrap().to_be_bytes());
+    code.extend([0x5a, 0x11]); // GAS GT
+    if target == 0 {
+        code.push(0x5f);
+    } else {
+        code.extend([0x60, target]);
+    }
+    code.extend([0x57, 0]); // JUMPI STOP
+}
+
+// Changing the first call's gas limit leaves the contract image unchanged.
+// Each iteration burns 3,500 gas, so removing six funds a plain payment.
+fn push_loop(width: usize, payments: usize) -> Work {
+    assert!(payments < 570);
+    let repeats = 6 * (570 - payments);
+    let body = Body::Push(width);
+    let (cost, _) = body.cost();
+    let pairs = 3460 / cost as usize;
+    assert_eq!(pairs * cost as usize, 3460);
+    let mut code = vec![0x5b]; // JUMPDEST
+    for j in 0..pairs {
+        body.append(&mut code, j);
+    }
+    // JUMPDEST, three PUSH1 + POP, one PUSH0 + POP and the branch cost
+    // 40 gas together.
+    for _ in 0..3 {
+        code.extend([0x60, 1, 0x50]);
+    }
+    code.extend([0x5f, 0x50]);
+    finish_loop(&mut code, 0);
+    Work {
+        code,
+        used: 21_000 + 3500 * repeats as u64,
+        repeats,
+        events: pairs * repeats,
+        selected: 0,
+    }
+}
+
+const DENSE_MUL: &[&str] = &["mul-dense", "add-dense", "pop-dense", "mul-zero"];
+
+fn dense_mul(name: &str) -> Work {
+    // DUP2 supplies a constant factor while leaving the accumulator on top.
+    // Both seeds are odd, so multiplication modulo 2^256 never reaches zero.
+    let (operand, operation, gas, pairs) = match name {
+        "mul-dense" => (0x81, 0x02, 8, 995),
+        "add-dense" => (0x81, 0x01, 6, 995),
+        "pop-dense" => (0x81, 0x50, 5, 995),
+        "mul-zero" => (0x5f, 0x02, 7, 1137),
+        _ => unreachable!(),
+    };
+    let mut code = vec![];
+    for byte in [0xa5, 0x5b] {
+        code.push(0x7f);
+        code.extend([byte; 32]);
+    }
+    let target = u8::try_from(code.len()).unwrap();
+    code.push(0x5b);
+    for _ in 0..pairs {
+        code.extend([operand, operation]);
+    }
+    finish_loop(&mut code, target);
+    let repeats = 1500;
+    // Two PUSH32s once. Each iteration also pays for the destination
+    // and PUSH2, GAS, GT, PUSH1, JUMPI in the branch.
+    Work {
+        code,
+        used: 21_006 + ((gas * pairs + 22) * repeats) as u64,
+        repeats,
+        events: pairs * repeats,
+        selected: 0,
+    }
+}
+
 fn workload(name: &str, i: usize) -> (Work, Slots) {
-    let case = match name {
-        label if TRANSFERS.contains(&label) => (
+    let mix = push_payments(name);
+    let transfer = TRANSFERS.contains(&name);
+    let case = if let (0, Some((width, payments))) = (i, mix) {
+        (push_loop(width, payments), Slots::default())
+    } else if transfer || mix.is_some() {
+        (
             Work {
                 code: vec![],
                 used: transfer_gas(name),
-                repeats: 1,
-                events: 1,
+                repeats: usize::from(transfer),
+                events: usize::from(transfer),
                 selected: 0,
             },
             Slots::default(),
-        ),
-        "sload" | "sstore" => storage(name, i),
-        "mstore-growth" => (growing_stores(i), Slots::default()),
-        "precompile-mix" => (precompile_calls(i), Slots::default()),
-        "call-empty" | "callcode-empty" | "delegatecall-empty" | "staticcall-empty" => {
-            (empty_call(name, i), Slots::default())
+        )
+    } else {
+        match name {
+            n if DENSE_MUL.contains(&n) => (dense_mul(n), Slots::default()),
+            "sload" | "sstore" => storage(name, i),
+            "mstore-growth" => (growing_stores(i), Slots::default()),
+            "precompile-mix" => (precompile_calls(i), Slots::default()),
+            "call-empty" | "callcode-empty" | "delegatecall-empty" | "staticcall-empty" => {
+                (empty_call(name, i), Slots::default())
+            }
+            _ => (loop_body(name, i), Slots::default()),
         }
-        _ => (loop_body(name, i), Slots::default()),
     };
     assert!(case.0.code.len() <= 24_576);
     case
@@ -673,11 +786,23 @@ const SHIFT_SWEEP: &[&str] = &[
 ];
 
 fn population(name: &str) -> (usize, usize) {
+    if let Some((_, payments)) = push_payments(name) {
+        return (2, 1 + payments);
+    }
     match name {
+        n if DENSE_MUL.contains(&n) => (1, 1),
         label if TRANSFERS.contains(&label) => (1, (12_000_000 / transfer_gas(label)) as usize),
         "sload" => (92, TXS),
         "mstore-growth" => (TXS, 2 * TXS),
         _ => (TXS, TXS),
+    }
+}
+
+fn recipient_index(name: &str, i: usize, accounts: usize) -> usize {
+    if push_payments(name).is_some() {
+        usize::from(i != 0)
+    } else {
+        i % accounts
     }
 }
 
@@ -690,14 +815,13 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
     let mut receipts = Vec::new();
     let mut rows = Vec::new();
     let (accounts, transactions) = population(name);
-    let transfer = TRANSFERS.contains(&name);
     let kind = if name == "transfer-legacy" { 0 } else { 2 };
     let mut extra_nodes = Vec::new();
     let recipient = |i| Address::repeat_byte(0x20 + u8::try_from(i).unwrap());
     for i in 0..accounts {
         let to = recipient(i);
         let (item, slots) = workload(name, i);
-        if transfer {
+        if item.code.is_empty() {
             state.fund(to);
         } else {
             state.install(to, &item.code);
@@ -721,14 +845,17 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
         world: before,
         codes,
     } = state;
-    assert_eq!(codes.len(), if transfer { 2 } else { accounts + 2 });
+    assert_eq!(
+        codes.len(),
+        2 + rows.iter().filter(|(_, w, _)| !w.code.is_empty()).count()
+    );
     assert_eq!(before.len(), accounts + 3);
     let mut after = before.clone();
     let (mut used, mut events, mut selected, mut bytes, mut loops) =
         (0u64, 0usize, 0usize, 0usize, 0usize);
 
     for i in 0..transactions {
-        let (to, item, root) = &rows[i % accounts];
+        let (to, item, root) = &rows[recipient_index(name, i, accounts)];
         let to = *to;
         after.get_mut(&to).unwrap().storage_root = *root;
 
@@ -739,7 +866,7 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
             Some(to),
             calldata(name),
             kind,
-            item.used + 10_000,
+            item.used + GAS_RESERVE,
         ));
         from.nonce += 1;
         from.balance -= U256::from(item.used * 5 + 7);
@@ -760,10 +887,12 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
             ],
         ));
     }
-    assert!(
-        used.abs_diff(12_000_000) <= 100_000,
-        "{name} used {used} gas"
-    );
+    let target = match name {
+        "add-dense" => 9_000_000,
+        "pop-dense" => 7_500_000,
+        _ => 12_000_000,
+    };
+    assert!(used.abs_diff(target) <= 100_000, "{name} used {used} gas");
     let parent = Header::parent(&before);
     let child = parent.child(&after, &txs, &receipts, used);
     let header = parent.encode();
@@ -802,9 +931,11 @@ fn main() -> io::Result<()> {
         (None, None) => NAMES,
         (Some(flag), None) if flag == "--shift-sweep" => SHIFT_SWEEP,
         (Some(flag), None) if flag == "--transfers" => TRANSFERS,
+        (Some(flag), None) if flag == "--push-payments" => PUSH_PAYMENTS,
+        (Some(flag), None) if flag == "--dense-mul" => DENSE_MUL,
         _ => {
             return Err(io::Error::other(
-                "expected OUTPUT_DIR [--shift-sweep|--transfers]",
+                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul]",
             ));
         }
     };
@@ -910,6 +1041,53 @@ mod tests {
             }
             assert_eq!(previous.selected, previous.events);
             assert_eq!(previous.code, loop_body("shl", tx).code);
+        }
+    }
+
+    #[test]
+    fn dense_references_replace_only_mul() {
+        let mul = dense_mul("mul-dense");
+        assert_eq!(mul.events, 1_492_500);
+        for (name, op, gap) in [("add-dense", 1, 2), ("pop-dense", 0x50, 3)] {
+            let other = dense_mul(name);
+            assert_eq!(other.events, mul.events);
+            assert_eq!(other.code.len(), mul.code.len());
+            assert_eq!(mul.used - other.used, gap * mul.events as u64);
+            let mut edits = 0;
+            for (&a, &b) in mul.code.iter().zip(&other.code) {
+                if a != b {
+                    assert_eq!((a, b), (0x02, op));
+                    edits += 1;
+                }
+            }
+            assert_eq!(edits * other.repeats, other.events);
+        }
+        let zero = dense_mul("mul-zero");
+        assert_eq!(zero.events, 1_705_500);
+        assert_eq!(mul.used - zero.used, 1500);
+    }
+
+    #[test]
+    fn each_payment_replaces_six_identical_iterations() {
+        let mut names = std::collections::BTreeSet::new();
+        for &name in PUSH_PAYMENTS {
+            assert!(names.insert(name));
+            if name == "transfer-type2" {
+                continue;
+            }
+            let (width, payments) = push_payments(name).unwrap();
+            let (accounts, transactions) = population(name);
+            let (call, _) = workload(name, 0);
+            let (payment, _) = workload(name, 1);
+            assert_eq!(transactions, 1 + payments);
+            assert_eq!(call.code, push_loop(width, 0).code);
+            assert_eq!(call.repeats + 6 * payments, 3420);
+            assert_eq!(call.used + payment.used * payments as u64, 11_991_000);
+            assert!(payment.code.is_empty());
+            assert_eq!((payment.used, payment.events), (21_000, 0));
+            for i in 0..transactions {
+                assert_eq!(recipient_index(name, i, accounts), usize::from(i > 0));
+            }
         }
     }
 
