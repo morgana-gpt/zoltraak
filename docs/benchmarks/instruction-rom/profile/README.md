@@ -30,7 +30,7 @@ The [trie branch breakdown](branch/README.md) covers child occupancy, hash count
 
 ## Channel volume
 
-The sample has 162,277,521 sends containing 103,340,391,776 bits, an average of 636.81 bits per tuple. The union of send and receive sources covers 76.67% of witness bits. This includes the dedicated Keccak and Mul256 components.
+The sample has 162,277,521 sends containing 103,340,391,776 bits, an average of 636.81 bits per tuple. The union of send and receive sources covers 76.67% of witness bits. This includes the dedicated Keccak and Mul256 components. The [tiling and commitment breakdown](commitment/README.md) shows how the same 137,908,086,197 source bits cover 75.03% of the WHIR input after word and lane padding.
 
 ## Reading the counts
 
