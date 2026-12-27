@@ -1,0 +1,3 @@
+layout,components,descriptive_bytes,dictionary_bytes,depth,ops,tensor_entries,component_bits,input_bits,output_bits,support_rows,support_columns,nonzeros,copies,weighted,packed_columns,packed_rows,point_arena_elements,point_table_products,point_products,point_sum_terms,fresh_arena_elements,fresh_table_products,fresh_products,fresh_sum_terms
+000,1038,14768936,10606160,18,703274,68807972,11,18,17,264938,10549800,68812198,52439703,343684,10756140,422432,940210,211,762356,3508479,1204559,193,928905,5053974
+4432,1533,15404976,10661688,18,702594,73836032,11,18,17,264938,11833423,73840258,55457403,351984,11921360,480760,958621,211,771629,3780990,1223026,193,937739,5326485

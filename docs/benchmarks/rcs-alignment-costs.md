@@ -1,5 +1,9 @@
 # What can an offset split guarantee?
 
+For the later implementation covering all widths, see the
+[uniform split measurements](rcs-uniform.md). The selective layouts
+below are historical comparisons.
+
 **Every affected invocation gets smaller. A complete proof can still cost more.**
 Offset specialization replaces some runtime byte selections with checked
 branch decisions. That saves Boolean constraints and committed witness words
