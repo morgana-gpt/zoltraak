@@ -1,4 +1,4 @@
-//! Generate seven independent Osaka block fixtures for decoded instruction benchmarks.
+//! Generate nine independent Osaka block fixtures for decoded instruction benchmarks.
 //!
 //! From examples/evm_block after witness code generation, run
 //! `cargo run --release --example rom_cases -- OUTPUT_DIR`. Use a new or empty directory.
@@ -9,7 +9,9 @@
 //! boundaries, active starts count distinct fetched PCs per image, and folded counts
 //! omit only arrivals at JUMPDEST by taken branches. An implicit STOP outside the image
 //! counts as a fetch without a published instruction. These are predicted counts.
-//! Run prove_cost to check execution against the generated headers.
+//! The fault block includes attempted PUSHes in the fetch counts. Its
+//! failing PUSHes create no ROM rows. Run prove_cost to check execution
+//! against the generated headers, including the failed receipts.
 #[path = "../fixtures.rs"]
 mod fixtures;
 
@@ -27,6 +29,7 @@ struct Image {
     code: Vec<u8>,
     gas: u64,
     calls: usize,
+    failed: bool,
 }
 
 #[derive(Default)]
@@ -55,6 +58,31 @@ impl Coverage {
         code: Vec<u8>,
         calls: usize,
         gas: u64,
+        outside: bool,
+        visits: impl Fn(usize) -> (usize, usize),
+    ) -> Image {
+        let image = self.count(code, calls, outside, visits);
+        assert_eq!(image.gas, 21_000 + gas);
+        image
+    }
+
+    fn fault(
+        &mut self,
+        code: Vec<u8>,
+        calls: usize,
+        allowance: u64,
+        visits: impl Fn(usize) -> (usize, usize),
+    ) -> Image {
+        let mut image = self.count(code, calls, false, visits);
+        image.gas = 21_000 + allowance;
+        image.failed = true;
+        image
+    }
+
+    fn count(
+        &mut self,
+        code: Vec<u8>,
+        calls: usize,
         outside: bool,
         visits: impl Fn(usize) -> (usize, usize),
     ) -> Image {
@@ -104,16 +132,16 @@ impl Coverage {
             }
             pc = next;
         }
-        assert_eq!(charge, gas);
         if outside {
             self.outside += calls;
             self.fetches += calls;
         }
-        assert!(21_000 + gas <= 100_000);
+        assert!(21_000 + charge <= 100_000);
         Image {
             code,
             calls,
-            gas: 21_000 + gas,
+            gas: 21_000 + charge,
+            failed: false,
         }
     }
 }
@@ -234,6 +262,85 @@ fn truncated(s: &mut Coverage) -> Vec<Image> {
         .collect()
 }
 
+// Revisit every PUSH width in one transaction and across transactions.
+// With the mixed fixture this also covers both timestamp comparisons for
+// every width without relying on the distribution of opcodes in a block.
+fn every_width(s: &mut Coverage) -> Vec<Image> {
+    let mut code = vec![0x60, 2, 0x5b]; // Two passes from PC 2.
+    for n in 1..=32 {
+        code.push(0x5f + n);
+        code.extend(std::iter::repeat_n(0x5b, usize::from(n)));
+        code.push(0x50);
+    }
+    code.extend([0x60, 1, 0x90, 0x03, 0x80, 0x60, 2, 0x57]);
+    let done = code.len();
+    code.extend([0x50, 0]);
+    let gas = 3 + 2 * (1 + 32 * 5 + 25) + 2;
+    vec![s.add(code, 2, gas, false, |pc| {
+        if pc == 0 || pc >= done {
+            (1, 0)
+        } else {
+            (2, usize::from(pc == 2))
+        }
+    })]
+}
+
+// Exceptional halts consume the entire gas limit and undo the call value.
+// Specify the expected executed prefix, independently of the EVM runner.
+fn faults(s: &mut Coverage) -> Vec<Image> {
+    let mut images = Vec::new();
+    let once = |_| (1, 0);
+    images.push(s.fault([0x60, 0x5b].repeat(1025), 1, 10_000, once)); // stack full
+    images.push(s.fault(vec![0x60, 0], 1, 2, once)); // PUSH costs 3
+
+    for jump in [0x56, 0x57] {
+        images.push(s.fault(vec![jump], 1, 64, once)); // no operands
+        let (prefix, cost) = if jump == 0x57 {
+            (vec![0x60, 1], 3 + 3 + 10) // true condition
+        } else {
+            (vec![], 3 + 8)
+        };
+        let dst = prefix.len() + 3;
+        let branch =
+            |target, tail: &[u8]| [prefix.as_slice(), &[0x60, target, jump], tail].concat();
+        let before_dst = |pc| (usize::from(pc < dst), 0);
+        images.push(s.fault(branch(dst as u8, &[0x5b, 0]), 1, cost - 1, before_dst));
+
+        // Jump to an ordinary opcode, past EOF, or into a PUSH1 payload
+        // which has the right byte but is not an instruction.
+        for target in [0, u8::MAX, dst as u8 + 1] {
+            images.push(s.fault(branch(target, &[0x60, 0x5b]), 1, 64, before_dst));
+        }
+        // A valid low 32-bit PC with bit 32 set is also invalid.
+        let wide_dst = dst + 4;
+        let code = [
+            prefix.as_slice(),
+            &[0x64, 1, 0, 0, 0, wide_dst as u8, jump, 0x5b],
+        ]
+        .concat();
+        images.push(s.fault(code, 1, 64, |pc| (usize::from(pc < wide_dst), 0)));
+
+        // Spend exactly the remaining gas on the jump. The target needs
+        // one more gas. Calling twice exercises cold and cross-tx reads.
+        images.push(s.fault(branch(dst as u8, &[0x5b]), 2, cost, |pc| {
+            (1, usize::from(pc == dst))
+        }));
+
+        // Enter PC 0 sequentially, then reach it again with zero gas in
+        // the same transaction. Only the second arrival uses a jump.
+        let code = [&[0x5b][..], &branch(0, &[])].concat();
+        images.push(s.fault(
+            code,
+            1,
+            1 + cost,
+            |pc| {
+                if pc == 0 { (2, 1) } else { (1, 0) }
+            },
+        ));
+    }
+    images
+}
+
 fn emit(
     dir: &Path,
     name: &str,
@@ -263,16 +370,18 @@ fn emit(
         for _ in 0..image.calls {
             let from = after.get_mut(&sender).unwrap();
             assert!(from.balance >= U256::from(2_500_007u64));
-            transactions.push(signed(&key, from.nonce, Some(to), &[], 2, 100_000));
+            let limit = if image.failed { image.gas } else { 100_000 };
+            let value = if image.failed { 0 } else { 7 };
+            transactions.push(signed(&key, from.nonce, Some(to), &[], 2, limit));
             used += image.gas;
             from.nonce += 1;
-            from.balance -= U256::from(5 * image.gas + 7);
+            from.balance -= U256::from(5 * image.gas + value);
             after.entry(MINER).or_default().balance += U256::from(3 * image.gas);
-            after.get_mut(&to).unwrap().balance += U256::from(7u64);
+            after.get_mut(&to).unwrap().balance += U256::from(value);
             receipts.push(typed(
                 2,
                 &[
-                    encode(1u64),
+                    encode(u64::from(!image.failed)),
                     encode(used),
                     encode(&[0u8; 256][..]),
                     list(&[]),
@@ -360,7 +469,7 @@ fn main() -> io::Result<()> {
         .as_bytes(),
     )?;
     type Case = (&'static str, fn(&mut Coverage) -> Vec<Image>);
-    const CASES: [Case; 7] = [
+    const CASES: [Case; 9] = [
         ("rom-cold-full", |s| cold(s, false)),
         ("rom-cold-stop", |s| cold(s, true)),
         ("rom-mixed-once", mixed_once),
@@ -368,6 +477,8 @@ fn main() -> io::Result<()> {
         ("rom-jumpi", |s| repeated(s, true)),
         ("rom-last", last_byte),
         ("rom-truncated", truncated),
+        ("rom-every-width", every_width),
+        ("rom-faults", faults),
     ];
     for (name, make) in CASES {
         let mut coverage = Coverage::default();
