@@ -16,7 +16,7 @@ The [previous benchmark](../prover-cores.md) used baseline `c3e65e93c54b`. We re
 
 ## Data
 
-[Opcode cost per gas](opcode-gas/README.md) separates estimates for individual instructions and transaction initialization from measurements of complete signed blocks on 12 physical cores. The [most frequent opcodes](opcode-gas/opcodes.csv) come first.
+[Opcode cost per gas](opcode-gas/README.md) separates estimates for individual instructions and transaction initialization from measurements of complete signed blocks on 12 physical cores. The [seven-page report](opcode-gas/opcode-gas.pdf) and [opcode CSV](opcode-gas/opcodes.csv) show the most frequent instructions first.
 
 [Component work](profile/README.md) breaks down Boolean packs, witness volume, channel traffic and direct Keccak and Mul256 calls by family, component and block.
 

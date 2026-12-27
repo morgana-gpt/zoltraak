@@ -1,6 +1,6 @@
 # Opcode cost per gas on Osaka blocks
 
-[Popular opcodes first](opcodes.csv) · [Transaction setup](transactions.csv) · [Cost ranking](ranking.csv) · [Paths and gas tiers](variants.csv) · [Precompiles](precompiles.csv) · [Whole blocks](blocks.csv) · [Matched pairs](pairs.csv)
+[Seven-page PDF](opcode-gas.pdf) · [Popular opcodes first](opcodes.csv) · [Transaction setup](transactions.csv) · [Cost ranking](ranking.csv) · [Paths and gas tiers](variants.csv) · [Precompiles](precompiles.csv) · [Whole blocks](blocks.csv) · [Matched pairs](pairs.csv)
 
 **Seconds per million gas** measures the time assigned to an operation divided by its gross gas charge in millions. Lower is faster. It is numerically equal to microseconds per visit divided by gas per visit. The prover column excludes witness generation and packing. The witness + proof column includes both. All timings stop before verification.
 
