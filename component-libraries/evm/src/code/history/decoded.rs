@@ -3,94 +3,80 @@
 use super::{Images, Record, Word};
 use std::{collections::HashMap, sync::Arc};
 
-#[derive(Clone, Copy)]
-enum Entry {
-    Payload,
-    Ordinary(u8),
-    Push { opcode: u8, index: u16 },
-}
-
-impl Entry {
-    fn opcode(self) -> u8 {
-        match self {
-            Self::Ordinary(opcode) | Self::Push { opcode, .. } => opcode,
-            Self::Payload => panic!("instruction fetch inside PUSH data"),
-        }
-    }
-}
-
-// At most 32,768 PUSH instructions start in any 64 KiB of bytecode.
-// Use a small relative offset even though the full image has a u32 length.
-const REGION: usize = 1 << 16;
-
+// Keep the bytes and one bit per possible instruction start. Reading the
+// same words as the circuit avoids depending on the code preimage hints.
+// PUSH data is converted to a stack value only for a repeat or a close.
 pub(super) struct Index {
-    // Byte PC is the index. Only PUSH1..PUSH32 need a full stack word.
-    entries: Vec<Entry>,
-    immediates: Vec<Word>,
-    bases: Vec<u32>,
+    bytes: Vec<u8>,
+    starts: Vec<u32>,
 }
 
 impl Index {
     pub(super) fn new(words: &[Record], len: u32) -> Self {
-        let byte = |pc: usize| {
-            let lane = words[pc / 32].data[pc % 32 / 8];
-            (lane >> (8 * (pc % 8))) as u8
+        let mut bytes = Vec::with_capacity(32 * words.len());
+        let mut starts = Vec::with_capacity(words.len());
+        let mut valid = u64::MAX;
+        for word in words {
+            let lanes = word.data.map(u64::to_le_bytes);
+            let chunk = lanes.as_flattened();
+            bytes.extend_from_slice(chunk);
+
+            // A PUSH can suppress starts in this word and the next. Visit
+            // candidate opcodes from left to right, discarding any inside
+            // a previous immediate before interpreting their width.
+            let mut pushes = 0u32;
+            for (i, &op) in chunk.iter().enumerate() {
+                pushes |= u32::from((0x60..=0x7f).contains(&op)) << i;
+            }
+            pushes &= valid as u32;
+            while pushes != 0 {
+                let pc = pushes.trailing_zeros();
+                let width = chunk[pc as usize] - 0x5f;
+                let payload = (1u64 << width) - 1;
+                valid &= !(payload << (pc + 1));
+                pushes &= pushes - 1;
+                pushes &= valid as u32;
+            }
+            starts.push(valid as u32);
+            valid = (valid >> 32) | (u64::from(u32::MAX) << 32);
+        }
+        bytes.truncate(len as usize);
+        Self { bytes, starts }
+    }
+
+    // Bytes past the end are implicit STOPs. A data byte, even 0x5b,
+    // cannot be fetched as an instruction.
+    fn at(&self, pc: u32) -> Option<u8> {
+        let Some(&byte) = self.bytes.get(pc as usize) else {
+            return Some(0);
         };
-        let len = len as usize;
-        let mut entries = vec![Entry::Payload; len];
-        let mut immediates = Vec::new();
-        let mut bases = Vec::with_capacity(len.div_ceil(REGION));
-        let mut pc = 0;
-        while pc < len {
-            if pc / REGION == bases.len() {
-                bases.push(immediates.len().try_into().unwrap());
-            }
-            let opcode = byte(pc);
-            if (0x60..=0x7f).contains(&opcode) {
-                let width = usize::from(opcode - 0x5f);
-                let available = width.min(len - pc - 1);
-                let mut value = [0; 4];
-                // Stack limbs are low first. Place each byte relative to the
-                // declared width so a truncated immediate has zero low bytes.
-                for i in 0..available {
-                    let pos = width - 1 - i;
-                    value[pos / 8] |= u64::from(byte(pc + 1 + i)) << (8 * (pos % 8));
-                }
-                entries[pc] = Entry::Push {
-                    opcode,
-                    index: (immediates.len() - bases[pc / REGION] as usize)
-                        .try_into()
-                        .unwrap(),
-                };
-                immediates.push(value);
-                pc += 1 + available;
-            } else {
-                entries[pc] = Entry::Ordinary(opcode);
-                pc += 1;
-            }
-        }
-        Self {
-            entries,
-            immediates,
-            bases,
-        }
+        (self.starts[pc as usize / 32] & (1 << (pc % 32)) != 0).then_some(byte)
     }
 
-    fn at(&self, pc: u32) -> Entry {
-        self.entries
-            .get(pc as usize)
-            .copied()
-            .unwrap_or(Entry::Ordinary(0))
+    fn opcode(&self, pc: u32) -> u8 {
+        self.at(pc).expect("instruction fetch inside PUSH data")
     }
 
+    #[inline]
     fn immediate(&self, pc: u32) -> Option<Word> {
-        match self.at(pc) {
-            Entry::Push { index, .. } => {
-                let base = self.bases[pc as usize / REGION] as usize;
-                Some(self.immediates[base + index as usize])
-            }
-            _ => None,
+        let op = self.at(pc)?;
+        if !(0x60..=0x7f).contains(&op) {
+            return None;
         }
+        let n = usize::from(op - 0x5f);
+        let rest = &self.bytes[pc as usize + 1..];
+        if n <= 8 && rest.len() >= 8 {
+            let limb = u64::from_be_bytes(rest[..8].try_into().unwrap());
+            return Some([limb >> ((8 - n) * 8), 0, 0, 0]);
+        }
+        // Align by the declared width so a truncated PUSH is zero on
+        // the right. The stack stores the least significant limb first.
+        let available = n.min(rest.len());
+        let mut buf = [0; 32];
+        buf[32 - n..][..available].copy_from_slice(&rest[..available]);
+        Some(std::array::from_fn(|i| {
+            u64::from_be_bytes(buf[24 - 8 * i..32 - 8 * i].try_into().unwrap())
+        }))
     }
 }
 
@@ -170,15 +156,15 @@ impl Images {
 
     pub(crate) fn probe_instruction(&mut self, id: u32, pc: u32) -> (u8, bool) {
         let code = self.access_code(id);
-        (code.at(pc).opcode(), pc as usize >= code.entries.len())
+        (code.opcode(pc), pc as usize >= code.bytes.len())
     }
 
     pub(crate) fn probe_jump(&mut self, id: u32, pc: u32) -> bool {
-        matches!(self.access_code(id).at(pc), Entry::Ordinary(0x5b))
+        self.access_code(id).at(pc) == Some(0x5b)
     }
 
     pub(crate) fn touch_instruction(&mut self, id: u32, pc: u32, time: u64) -> (u64, u8) {
-        let opcode = self.access_code(id).at(pc).opcode();
+        let opcode = self.access_code(id).opcode(pc);
         let last = self.instruction_times.slot(id, pc);
         assert!(*last < time, "non-increasing instruction timestamp");
         let previous = std::mem::replace(last, time);
@@ -212,7 +198,7 @@ impl Images {
             for (offset, &time) in pages[slot].iter().enumerate() {
                 if time != 0 {
                     let pc = page * PAGE as u32 + offset as u32;
-                    f(id, pc, time, code.at(pc).opcode(), code.immediate(pc));
+                    f(id, pc, time, code.opcode(pc), code.immediate(pc));
                 }
             }
         }
@@ -364,7 +350,41 @@ mod tests {
     }
 
     #[test]
-    fn compact_push_offsets_and_probe_only_replay() {
+    fn every_push_alignment_excludes_push_data_from_the_next_mask() {
+        for pc in 0..32 {
+            for width in 1..=32 {
+                let mut block = Coordinator::default();
+                let mut bytes = vec![0x5f; pc];
+                bytes.push(0x5f + width as u8);
+                // Every 0x7f would mask the real target if treated as PUSH32.
+                bytes.extend(std::iter::repeat_n(0x7f, width));
+                bytes.extend([0x5b, 0x60, 0x5b, 0x5b, 0]);
+                let dst = pc + 1 + width;
+                let mask = if dst < 32 { 1 << dst } else { 0 }
+                    | if dst + 3 < 32 { 1 << (dst + 3) } else { 0 };
+                let id = seal(&mut block, TX, 1, &bytes, mask);
+                let index = block.images.decoded(id);
+                for (i, &op) in bytes.iter().enumerate() {
+                    let data = (pc + 1..dst).contains(&i) || i == dst + 2;
+                    assert_eq!(index.at(i as u32), (!data).then_some(op));
+                }
+                let mut big = [0; 32];
+                big[32 - width..].fill(0x7f);
+                let expected: Word = std::array::from_fn(|i| {
+                    u64::from_be_bytes(big[24 - 8 * i..32 - 8 * i].try_into().unwrap())
+                });
+                assert_eq!(index.immediate(pc as u32), Some(expected));
+                assert_eq!(index.immediate(dst as u32 + 1), Some([0x5b, 0, 0, 0]));
+                assert!(block.images.probe_jump(id, dst as u32));
+                assert!(!block.images.probe_jump(id, dst as u32 + 2));
+                assert!(block.images.probe_jump(id, dst as u32 + 3));
+            }
+        }
+    }
+
+    #[test]
+    fn large_image_and_probe_only_replay() {
+        const REGION: usize = 1 << 16;
         // More than 2^16 PUSH instructions. A PUSH3 straddles the first
         // region boundary, so the next region starts with two data bytes.
         let mut bytes = [0x60, 0x11].repeat(REGION / 2);
