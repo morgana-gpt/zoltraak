@@ -10,6 +10,11 @@
 //! and helper reads. All of these still contribute to the proof. Selected counts
 //! taken JUMPI, aligned memory operations, two-word calldata reads, warm
 //! storage accesses or warm empty calls. See the opcode gas report for the mainnet sample.
+//!
+//! Append --shift-sweep after OUTPUT_DIR to generate only the matched ADD
+//! and SHL mixtures. Events count ADD plus SHL, selected counts SHL alone.
+//! Use --transfers instead for plain payments without contract execution.
+//! Each payment counts as one event. System calls remain in every block.
 #[path = "../fixtures.rs"]
 mod fixtures;
 
@@ -51,6 +56,7 @@ enum Body {
     Dup(usize),
     Swap(usize),
     Accumulate(u8),
+    ShiftMix(usize),
     Binary(u8),
     Unary(u8),
     Read(u8),
@@ -89,6 +95,7 @@ fn body(name: &str) -> Body {
         "or" => Accumulate(0x17),
         "xor" => Accumulate(0x18),
         "shl" => Accumulate(0x1b),
+        s if s.starts_with("shl-") => ShiftMix(s[4..].parse().unwrap()),
         "shr" => Accumulate(0x1c),
         "mul" => Binary(2),
         "div" => Binary(4),
@@ -116,10 +123,10 @@ fn body(name: &str) -> Body {
 }
 
 fn calldata(name: &str) -> &'static [u8] {
-    if matches!(name, "calldataload" | "calldatacopy" | "calldatasize-pop") {
-        &[0x24; 64]
-    } else {
-        &[]
+    match name {
+        "calldataload" | "calldatacopy" | "calldatasize-pop" => &[0x24; 64],
+        "transfer-data" => &[0x24; 128],
+        _ => &[],
     }
 }
 
@@ -132,7 +139,7 @@ impl Body {
             Push(_) => (5, 0),
             Dup(d) => (5, d - 1),
             Swap(d) => (3, d),
-            Accumulate(_) => (6, 1),
+            Accumulate(_) | ShiftMix(_) => (6, 1),
             Unary(_) => (3, 1),
             Binary(_) => (13, 0),
             Mulmod => (19, 0),
@@ -162,6 +169,13 @@ impl Body {
             Dup(d) => code.extend([0x7f + d as u8, 0x50]),
             Swap(d) => code.push(0x8f + d as u8),
             Accumulate(op) => code.extend([0x60, x, op]),
+            ShiftMix(percent) => {
+                // The same permutation of each hundred positions in every
+                // case makes each new selection a superset of the previous.
+                let selected = j * 37 % 100 < percent;
+                code.extend([0x60, x, if selected { 0x1b } else { 0x01 }]);
+                return selected;
+            }
             Binary(op) => code.extend([0x60, x, 0x60, 0xe3, op, 0x50]),
             Mulmod => code.extend([0x60, 97, 0x60, x, 0x60, 0xe3, 0x09, 0x50]),
             Unary(op) => code.push(op),
@@ -537,8 +551,27 @@ fn empty_call(name: &str, tx: usize) -> Work {
     }
 }
 
+const TRANSFERS: &[&str] = &["transfer-legacy", "transfer-type2", "transfer-data"];
+
+fn transfer_gas(name: &str) -> u64 {
+    // Empty destination code and no access list. For nonempty data the
+    // Osaka floor binds at ten gas per token. Each input byte is nonzero.
+    assert!(calldata(name).iter().all(|&x| x != 0));
+    21_000 + 40 * calldata(name).len() as u64
+}
+
 fn workload(name: &str, i: usize) -> (Work, Slots) {
     let case = match name {
+        label if TRANSFERS.contains(&label) => (
+            Work {
+                code: vec![],
+                used: transfer_gas(name),
+                repeats: 1,
+                events: 1,
+                selected: 0,
+            },
+            Slots::default(),
+        ),
         "sload" | "sstore" => storage(name, i),
         "mstore-growth" => (growing_stores(i), Slots::default()),
         "precompile-mix" => (precompile_calls(i), Slots::default()),
@@ -633,8 +666,15 @@ const NAMES: &[&str] = &[
     "mstore-cross",
 ];
 
+// The two nearby samples bracket a change in witness table width for
+// this program. The other samples measure scaling within a single width.
+const SHIFT_SWEEP: &[&str] = &[
+    "shl-000", "shl-004", "shl-005", "shl-025", "shl-050", "shl-075", "shl-100",
+];
+
 fn population(name: &str) -> (usize, usize) {
     match name {
+        label if TRANSFERS.contains(&label) => (1, (12_000_000 / transfer_gas(label)) as usize),
         "sload" => (92, TXS),
         "mstore-growth" => (TXS, 2 * TXS),
         _ => (TXS, TXS),
@@ -650,12 +690,18 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
     let mut receipts = Vec::new();
     let mut rows = Vec::new();
     let (accounts, transactions) = population(name);
+    let transfer = TRANSFERS.contains(&name);
+    let kind = if name == "transfer-legacy" { 0 } else { 2 };
     let mut extra_nodes = Vec::new();
     let recipient = |i| Address::repeat_byte(0x20 + u8::try_from(i).unwrap());
     for i in 0..accounts {
         let to = recipient(i);
         let (item, slots) = workload(name, i);
-        state.install(to, &item.code);
+        if transfer {
+            state.fund(to);
+        } else {
+            state.install(to, &item.code);
+        }
         if !slots.before.is_empty() {
             let root = storage_root_unhashed(slots.before.iter().copied());
             state.world.get_mut(&to).unwrap().storage_root = root;
@@ -675,7 +721,7 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
         world: before,
         codes,
     } = state;
-    assert_eq!(codes.len(), accounts + 2);
+    assert_eq!(codes.len(), if transfer { 2 } else { accounts + 2 });
     assert_eq!(before.len(), accounts + 3);
     let mut after = before.clone();
     let (mut used, mut events, mut selected, mut bytes, mut loops) =
@@ -692,7 +738,7 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
             from.nonce,
             Some(to),
             calldata(name),
-            2,
+            kind,
             item.used + 10_000,
         ));
         from.nonce += 1;
@@ -705,7 +751,7 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
         loops += item.repeats;
         bytes += item.code.len();
         receipts.push(typed(
-            2,
+            kind,
             &[
                 encode(1u64),
                 encode(used),
@@ -752,7 +798,16 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
 fn main() -> io::Result<()> {
     let mut args = env::args_os().skip(1);
     let dir = args.next().expect("expected an empty output directory");
-    assert!(args.next().is_none());
+    let workloads = match (args.next(), args.next()) {
+        (None, None) => NAMES,
+        (Some(flag), None) if flag == "--shift-sweep" => SHIFT_SWEEP,
+        (Some(flag), None) if flag == "--transfers" => TRANSFERS,
+        _ => {
+            return Err(io::Error::other(
+                "expected OUTPUT_DIR [--shift-sweep|--transfers]",
+            ));
+        }
+    };
     let dir = Path::new(&dir);
     fs::create_dir_all(dir)?;
     if dir.read_dir()?.next().is_some() {
@@ -764,7 +819,7 @@ fn main() -> io::Result<()> {
         table,
         "case,transactions,gas,code_bytes,iterations,events,selected"
     )?;
-    for name in NAMES {
+    for name in workloads {
         emit(dir, name, &mut cases, &mut table)?;
     }
     Ok(())
@@ -834,9 +889,34 @@ mod tests {
     }
 
     #[test]
+    fn shift_sweep_only_replaces_adds() {
+        for tx in 0..TXS {
+            let mut previous = loop_body("add", tx);
+            let mut count = 0;
+            for name in SHIFT_SWEEP {
+                let next = loop_body(name, tx);
+                assert_eq!(
+                    (previous.used, previous.events, previous.code.len()),
+                    (next.used, next.events, next.code.len())
+                );
+                for (a, b) in previous.code.iter().zip(&next.code) {
+                    if a != b {
+                        assert_eq!((*a, *b), (1, 0x1b));
+                        count += next.repeats;
+                    }
+                }
+                assert_eq!(next.selected, count);
+                previous = next;
+            }
+            assert_eq!(previous.selected, previous.events);
+            assert_eq!(previous.code, loop_body("shl", tx).code);
+        }
+    }
+
+    #[test]
     fn all_cases_fit_the_gas_window() {
         let mut names = std::collections::BTreeSet::new();
-        for &name in NAMES {
+        for &name in NAMES.iter().chain(SHIFT_SWEEP).chain(TRANSFERS) {
             assert!(names.insert(name));
             let (accounts, transactions) = population(name);
             let mut gas = 0;
