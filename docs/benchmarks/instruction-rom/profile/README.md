@@ -24,6 +24,8 @@ The first numeric column uses 629,756,964 live Boolean packs after excluding cur
 - **Shifts** account for 11.0% of binary calls and 30.7% of binary live packs. SHL, SHR and SAR each use 50 packs per call. ADD and SUB each use 14.
 - **Modexp** accounts for 1,619,410 of the 1,963,758 Mul256 calls outside the two excluded groups. Four blocks account for 99.3% of those Modexp calls. The largest contributor is block 26,235,159 (57,734,946 gas), with 643,316 such calls.
 
+The [trie branch breakdown](branch/README.md) covers child occupancy, hash counts and the masked shifts inside branch assembly. Those shifts account for at least 57.3% of branch assembly packs. The separate alignment helpers consume 0.78% of all live packs and receive 7.76% of all sent bits.
+
 ## Channel volume
 
 The sample has 162,277,521 sends containing 103,340,391,776 bits, an average of 636.81 bits per tuple. The union of send and receive sources covers 76.67% of witness bits. This includes the dedicated Keccak and Mul256 components.
