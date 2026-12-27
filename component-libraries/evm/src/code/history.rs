@@ -38,7 +38,8 @@ pub(crate) struct Images {
     prior: Vec<((u32, u32), Record)>,
     recent: [usize; 2],
     prior_code: HashMap<u32, Arc<decoded::Index>>,
-    instruction_times: HashMap<(u32, u32), u64>,
+    recent_code: Option<(u32, Arc<decoded::Index>)>,
+    instruction_times: decoded::Times,
     recording: Option<Box<Recording>>,
 }
 
@@ -46,6 +47,7 @@ pub(crate) struct Images {
 struct Recording {
     start: Images,
     hashes: HashSet<Word>,
+    last_code: u32,
 }
 
 impl Coordinator {
