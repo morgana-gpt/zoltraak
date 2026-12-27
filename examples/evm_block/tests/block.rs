@@ -72,12 +72,19 @@ fn signature(key: &SigningKey, domain: u8, mut fields: Vec<Vec<u8>>) -> Vec<Vec<
     fields
 }
 
-fn signed(key: &SigningKey, nonce: u64, to: Option<Address>, data: &[u8], kind: u8) -> Vec<u8> {
+fn signed(
+    key: &SigningKey,
+    nonce: u64,
+    to: Option<Address>,
+    data: &[u8],
+    kind: u8,
+    limit: u64,
+) -> Vec<u8> {
     if kind == 0 {
         let mut legacy = vec![
             encode(nonce),
             encode(5u64),
-            encode(100_000u64),
+            encode(limit),
             encode(to.unwrap().as_slice()),
             encode(7u64),
             encode(data),
@@ -98,7 +105,7 @@ fn signed(key: &SigningKey, nonce: u64, to: Option<Address>, data: &[u8], kind: 
         encode(nonce),
         encode(3u64),
         encode(25u64),
-        encode(100_000u64),
+        encode(limit),
         encode(to.as_ref().map_or(&[][..], |a| a.as_slice())),
         encode(7u64),
         encode(data),
@@ -184,10 +191,12 @@ enum Case {
     Environment(u32),
     Messages,
     Deployment,
+    PushStackLimit,
     StorageReset,
     FaultThenCall,
     NestedRevert,
     InstructionFetch,
+    InstructionGas,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Alter {
@@ -222,6 +231,16 @@ const FETCH_CODE: &[u8; 64] = &[
 ];
 const HIGH_JUMP: Address = Address::repeat_byte(0x16);
 const PAST_END: Address = Address::repeat_byte(0x17);
+
+const JUMPER: Address = Address::repeat_byte(0x18);
+// Each pair calls the same image at the exact fee and one gas short.
+// PUSH2 first succeeds, then faults. JUMPDEST first faults, then succeeds.
+const INSTRUCTION_GAS: [(Address, u64, bool); 4] = [
+    (STORE, 3, true),
+    (STORE, 2, false),
+    (JUMPER, 3 + 8, false),
+    (JUMPER, 3 + 8 + 1, true),
+];
 
 fn fixture(case: Case, alter: Alter) -> Input {
     match alter {
@@ -266,6 +285,11 @@ fn fixture(case: Case, alter: Alter) -> Input {
             install(BEACON, &[0x5f, 0x35, 0x5f, 0x55, 0]);
             install(HISTORY, &[0x5f, 0x5f, 0xfd]);
         }
+        if case == Case::InstructionGas {
+            // STOP after each target makes success depend on the final charge.
+            install(STORE, &[0x61, 0x12, 0x34, 0]);
+            install(JUMPER, &[0x60, 3, 0x56, 0x5b, 0]);
+        }
         if case == Case::InstructionFetch {
             install(STORE, FETCH_CODE);
             // The same JUMP and byte 0x5b at PC 4, this time inside PUSH1.
@@ -297,6 +321,14 @@ fn fixture(case: Case, alter: Alter) -> Input {
             ];
             install(STORE, CODE);
             install(LOGGER, &[0x5f, 0x5f, 0xa0, 0]);
+        }
+        if case == Case::PushStackLimit {
+            // Net growth of 32 words per lap. On lap 32 PUSH1 42 fills
+            // slot 1023 and the previously successful PUSH1 0 must fault.
+            let mut code = vec![0x5b]; // JUMPDEST at PC 0
+            code.extend([0x5f; 31]);
+            code.extend([0x60, 42, 0x60, 0, 0x56]);
+            install(REVERTER, &code);
         }
         if let Case::Environment(distance) = case {
             // Store BLOCKHASH(number - distance) and BLOBHASH(0) separately.
@@ -350,6 +382,10 @@ fn fixture(case: Case, alter: Alter) -> Input {
         }
         let calls = if case == Case::FaultThenCall {
             vec![(Some(REVERTER), 100_000), (Some(LOGGER), 21_379)]
+        } else if case == Case::InstructionGas {
+            INSTRUCTION_GAS
+                .map(|(to, gas, _)| (Some(to), 21_000 + gas))
+                .to_vec()
         } else if case == Case::InstructionFetch {
             after.get_mut(&STORE).unwrap().storage_root = storage_root_unhashed([
                 (B256::ZERO, U256::from_limbs(number(&FETCH_CODE[17..49]))),
@@ -381,6 +417,8 @@ fn fixture(case: Case, alter: Alter) -> Input {
                 (Some(STORE), 21_000 + parent + child + checks),
                 (Some(LOGGER), 21_379),
             ]
+        } else if case == Case::PushStackLimit {
+            vec![(Some(REVERTER), 100_000)]
         } else if case == Case::Deployment {
             // The only STOP preimage is created by the first transaction.
             vec![(None, 53_274), (Some(sender.create(5)), 21_000)]
@@ -418,7 +456,9 @@ fn fixture(case: Case, alter: Alter) -> Input {
         };
         for (i, (to, gas)) in calls.into_iter().enumerate() {
             let nonce = after[&sender].nonce;
-            let success = if case == Case::InstructionFetch {
+            let success = if case == Case::InstructionGas {
+                INSTRUCTION_GAS[i].2
+            } else if case == Case::InstructionFetch {
                 to == Some(STORE)
             } else {
                 to != Some(REVERTER) && !(case == Case::StorageReset && i == 1)
@@ -439,7 +479,12 @@ fn fixture(case: Case, alter: Alter) -> Input {
             } else {
                 2
             };
-            transactions.push(signed(&key, nonce, to, data, kind));
+            let limit = if case == Case::InstructionGas {
+                gas
+            } else {
+                100_000
+            };
+            transactions.push(signed(&key, nonce, to, data, kind, limit));
             used += gas;
             let from = after.get_mut(&sender).unwrap();
             from.nonce += 1;
@@ -591,6 +636,14 @@ fn execute(p: &BuiltProgram, case: Case, alter: Alter) {
             r.component == close && matches!(r.inputs(), [_, _, 0, _, 0x5b00, 0, 0, 0])
         }));
     }
+    if case == Case::PushStackLimit {
+        // A premature fault would give the same receipt. Require the last
+        // legal PUSH to have written its marker at the top of the stack.
+        let close = witness::component_index(witness::id!(evm::workers::close_scratch));
+        assert!(rows.iter().any(|r| {
+            r.component == close && matches!(r.inputs(), [_, _, 1023, _, 42, 0, 0, 0])
+        }));
+    }
     let w = checks::write(&rows, 2);
     assert_eq!(
         checks::balanced(p, &w, vec![public], vec![]),
@@ -661,8 +714,18 @@ fn signer_memo_matches_only_the_complete_recovery_call() {
 }
 
 #[test]
+fn repeated_push_faults_only_after_filling_the_stack() {
+    checks::generated(|| execute(&checks::build(), Case::PushStackLimit, Alter::None));
+}
+
+#[test]
 fn instruction_fetch_uses_original_byte_offsets() {
     checks::generated(|| execute(&checks::build(), Case::InstructionFetch, Alter::None));
+}
+
+#[test]
+fn repeated_push_and_taken_jump_charge_exact_gas() {
+    checks::generated(|| execute(&checks::build(), Case::InstructionGas, Alter::None));
 }
 
 #[test]
@@ -674,6 +737,7 @@ fn transaction_workers_match_serial_discovery() {
             Case::FaultThenCall,
             Case::NestedRevert,
             Case::InstructionFetch,
+            Case::InstructionGas,
             Case::Messages,
             Case::StorageReset,
             Case::Deployment,
