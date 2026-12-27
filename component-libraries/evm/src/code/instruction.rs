@@ -12,19 +12,26 @@ use crate::{EvmState, Handoff, OpcodeRunner, Outcome, opcodes};
 use rcs::dsl::build::{SpawnExt, U, Val, advice};
 
 #[advice(ordered)]
-pub fn kind<S: EvmState>(s: &mut S, image: u32, pc: u32) -> (U<1>, U<1>) {
+pub fn kind<S: EvmState>(s: &mut S, image: u32, pc: u32) -> (U<1>, U<1>, U<1>) {
     let (byte, end) = s.evm().images.probe_instruction(image, pc);
     let wide = (0x60..=0x7f).contains(&byte);
     (
         U::from_words([u64::from(wide)]),
         U::from_words([u64::from(end)]),
+        U::from_words([u64::from(byte == 0x5b)]),
     )
 }
 
 #[advice(ordered)]
-pub fn touch<S: EvmState>(s: &mut S, image: u32, pc: u32, time: u64) -> (U<1>, u64, u8) {
+pub fn touch<S: EvmState>(s: &mut S, image: u32, pc: u32, time: u64) -> (U<1>, U<1>, u32, u32, u8) {
     let (prev, byte) = s.evm().images.touch_instruction(image, pc, time);
-    (U::from_words([u64::from(prev != 0)]), prev, byte)
+    (
+        U::from_words([u64::from(prev != 0)]),
+        U::from_words([u64::from((prev >> 32) == (time >> 32))]),
+        prev as u32,
+        (prev >> 32) as u32,
+        byte,
+    )
 }
 
 #[advice(ordered)]
@@ -53,10 +60,16 @@ fn physical(ctx: &mut Context<impl Config>, image: Wire, pc: Wire) -> (Wire, Wir
     (lane, word, jumps, next)
 }
 
-// A read of 0x5b can certify a future jump. Check the sealed bitmap in
-// the same lookup, so an immediate containing 0x5b cannot certify one.
+// The sealed bitmap already certifies both the opcode and the instruction
+// boundary. Every introduction of a short 0x5b row must check that bit.
+fn certify_dest(ctx: &mut Context<impl Config>, image: Wire, pc: Wire) {
+    let (lane, _, jumps, _) = physical(ctx, image, pc);
+    let flag = bytes::read::lane_at(ctx.b, lane, jumps);
+    require(ctx.b, flag);
+}
+
 fn read_short(ctx: &mut Context<impl Config>, image: Wire, pc: Wire) -> Wire {
-    let (lane, word, jumps, _) = physical(ctx, image, pc);
+    let (lane, word, _, _) = physical(ctx, image, pc);
     let byte = bytes::read::align(ctx.b, word, lane, 1);
     let (_, prefix) = ctx.b.apply(split, (byte, 5));
     let wide = ctx.b.constant(3, &[3]);
@@ -68,8 +81,7 @@ fn read_short(ctx: &mut Context<impl Config>, image: Wire, pc: Wire) -> Wire {
     let dest = ctx.b.constant(8, &[0x5b]);
     let diff = ctx.b.apply(xor, (byte, dest));
     let is_dest = is_zero(ctx.b, diff);
-    let flag = bytes::read::lane_at(ctx.b, lane, jumps);
-    ctx.b.assert_and(is_dest, flag, is_dest);
+    equal(ctx.b, is_dest, clear);
     byte
 }
 
@@ -112,10 +124,21 @@ fn read_push(ctx: &mut Context<impl Config>, image: Wire, pc: Wire, hint: Val) -
     (opcode, ctx.b.apply(bytes::swap_bytes, big))
 }
 
-fn predecessor(b: &mut Builder<impl Config>, prev: Val, time: Wire) -> Wire {
-    let prev = b.to_wtns(prev);
-    before(b, prev, time);
-    prev
+// Each incoming row carries its full 64-bit time. Reuse the current upper
+// half and prove a strict increase in the lower half, or prove the upper
+// half increased. Both cases need just one 32-bit comparison.
+fn predecessor(b: &mut Builder<impl Config>, time: Wire, same: Val, lo: Val, hi: Val) -> Wire {
+    let (low, high) = b.apply(split, (time, 32));
+    let lo = b.to_wtns(lo);
+    let hi = if b.decide(same) {
+        before(b, lo, low);
+        high
+    } else {
+        let hi = b.to_wtns(hi);
+        before(b, hi, high);
+        hi
+    };
+    b.apply(join, (lo, hi))
 }
 
 pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
@@ -123,7 +146,7 @@ pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
     let pc = ctx.hot.pc;
     // Each incoming dispatch already advanced the clock.
     let time = ctx.hot.clock.full(ctx.b);
-    let [wide, end] = kind::apply(ctx.b, [image, pc]);
+    let [wide, end, dest] = kind::apply(ctx.b, [image, pc]);
     if ctx.b.decide(wide) {
         // A failing PUSH only needs its opcode class. Do not build a
         // payload or advance the instruction history on that path.
@@ -135,9 +158,9 @@ pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
             let _ = ctx.exit(Outcome::Fault);
             return;
         }
-        let [hit, prev, op] = touch::apply(ctx.b, [image, pc, time]);
+        let [hit, same, lo, hi, op] = touch::apply(ctx.b, [image, pc, time]);
         let (byte, value) = if ctx.b.decide(hit) {
-            let prev = predecessor(ctx.b, prev, time);
+            let prev = predecessor(ctx.b, time, same, lo, hi);
             let byte = ctx.b.to_wtns(op);
             let [data] = payload::apply(ctx.b, [image, pc]);
             let value = ctx.b.to_wtns(data);
@@ -150,9 +173,9 @@ pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
         ctx.set_instruction(pc, byte);
         let _ = opcodes::push_decoded(ctx, value);
     } else {
-        let [hit, prev, op] = touch::apply(ctx.b, [image, pc, time]);
+        let [hit, same, lo, hi, op] = touch::apply(ctx.b, [image, pc, time]);
         let byte = if ctx.b.decide(hit) {
-            let prev = predecessor(ctx.b, prev, time);
+            let prev = predecessor(ctx.b, time, same, lo, hi);
             let byte = ctx.b.to_wtns(op);
             Channel::Instruction.receive(ctx.b, &[image, pc, prev, byte]);
             byte
@@ -160,6 +183,9 @@ pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
             let len = ctx.code_len(image);
             at_most(ctx.b, len, pc);
             zero(ctx.b, 8)
+        } else if ctx.b.decide(dest) {
+            certify_dest(&mut ctx, image, pc);
+            ctx.b.constant(8, &[0x5b])
         } else {
             read_short(&mut ctx, image, pc)
         };
@@ -183,15 +209,13 @@ pub(crate) fn taken_jump(mut ctx: Context<impl OpcodeRunner>, dst: Wire) -> Hand
     let clear = zero(ctx.b, 224);
     equal(ctx.b, high, clear);
     let time = ctx.hot.clock.full(ctx.b);
-    let [hit, prev, _] = touch::apply(ctx.b, [image, pc, time]);
+    let [hit, same, lo, hi, _] = touch::apply(ctx.b, [image, pc, time]);
     let dest = ctx.b.constant(8, &[0x5b]);
     if ctx.b.decide(hit) {
-        let prev = predecessor(ctx.b, prev, time);
+        let prev = predecessor(ctx.b, time, same, lo, hi);
         Channel::Instruction.receive(ctx.b, &[image, pc, prev, dest]);
     } else {
-        let (lane, _, jumps, _) = physical(&mut ctx, image, pc);
-        let flag = bytes::read::lane_at(ctx.b, lane, jumps);
-        require(ctx.b, flag);
+        certify_dest(&mut ctx, image, pc);
     }
     Channel::Instruction.send(ctx.b, &[image, pc, time, dest]);
     ctx.set_instruction(pc, dest);
