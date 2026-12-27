@@ -23,6 +23,9 @@
 //!
 //! Use --dense-mul for one long call with a running product. The ADD
 //! and POP references keep its event count, so they spend less gas.
+//!
+//! Use --memory-growth for four matched blocks in which every word access
+//! grows memory. The default mstore-growth workload mixes both growth states.
 #[path = "../fixtures.rs"]
 mod fixtures;
 
@@ -412,6 +415,45 @@ fn growing_stores(tx: usize) -> Work {
     }
 }
 
+const MEMORY_GROWTH: &[&str] = &[
+    "mload-grow-aligned",
+    "mload-grow-cross",
+    "mstore-grow-aligned",
+    "mstore-grow-cross",
+];
+
+// The first access reaches word 1, then every access adds one word. Moving
+// the address back one byte crosses a boundary without changing the extent.
+// MSIZE supplies a changing store value for the same two gas as the load's POP.
+fn growing_words(name: &str, tx: usize) -> Work {
+    let load = name.starts_with("mload");
+    let aligned = name.ends_with("-aligned");
+    let events = 4078;
+    let mut code = Vec::with_capacity(6 * events + 3);
+    for i in 1..=events {
+        if !load {
+            code.push(0x59); // MSIZE
+        }
+        let offset = 32 * i - usize::from(!aligned);
+        code.push(0x62); // PUSH3
+        code.extend(&(offset as u32).to_be_bytes()[1..]);
+        if load {
+            code.extend([0x51, 0x50]);
+        } else {
+            code.push(0x52);
+        }
+    }
+    code.extend([0, 0x60, tx as u8]);
+    let words = events + 1;
+    Work {
+        code,
+        used: (21_000 + 8 * events + 3 * words + words * words / 512) as u64,
+        repeats: 1,
+        events,
+        selected: if aligned { events } else { 0 },
+    }
+}
+
 // Standard BLS12-381 generators in the 64-byte coefficient format of EIP-2537.
 fn generators() -> (Vec<u8>, Vec<u8>) {
     (
@@ -686,6 +728,7 @@ fn workload(name: &str, i: usize) -> (Work, Slots) {
             n if DENSE_MUL.contains(&n) => (dense_mul(n), Slots::default()),
             "sload" | "sstore" => storage(name, i),
             "mstore-growth" => (growing_stores(i), Slots::default()),
+            n if MEMORY_GROWTH.contains(&n) => (growing_words(n, i), Slots::default()),
             "precompile-mix" => (precompile_calls(i), Slots::default()),
             "call-empty" | "callcode-empty" | "delegatecall-empty" | "staticcall-empty" => {
                 (empty_call(name, i), Slots::default())
@@ -794,6 +837,7 @@ fn population(name: &str) -> (usize, usize) {
         label if TRANSFERS.contains(&label) => (1, (12_000_000 / transfer_gas(label)) as usize),
         "sload" => (92, TXS),
         "mstore-growth" => (TXS, 2 * TXS),
+        n if MEMORY_GROWTH.contains(&n) => (122, 122),
         _ => (TXS, TXS),
     }
 }
@@ -933,9 +977,10 @@ fn main() -> io::Result<()> {
         (Some(flag), None) if flag == "--transfers" => TRANSFERS,
         (Some(flag), None) if flag == "--push-payments" => PUSH_PAYMENTS,
         (Some(flag), None) if flag == "--dense-mul" => DENSE_MUL,
+        (Some(flag), None) if flag == "--memory-growth" => MEMORY_GROWTH,
         _ => {
             return Err(io::Error::other(
-                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul]",
+                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul|--memory-growth]",
             ));
         }
     };
@@ -959,6 +1004,34 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_growth_control_advances_to_the_same_next_word() {
+        for &name in MEMORY_GROWTH {
+            let (w, _) = workload(name, 0);
+            let mut words = 0;
+            let mut aligned = 0;
+            let (code, suffix) = w.code.as_chunks::<6>();
+            for op in code {
+                let bytes = match op {
+                    [0x62, a, b, c, 0x51, 0x50] if name.starts_with("mload") => [0, *a, *b, *c],
+                    [0x59, 0x62, a, b, c, 0x52] if name.starts_with("mstore") => [0, *a, *b, *c],
+                    _ => panic!("unexpected code for {name}"),
+                };
+                let offset = u32::from_be_bytes(bytes) as usize;
+                aligned += usize::from(offset % 32 == 0);
+                let needed = (offset + 32).div_ceil(32);
+                assert_eq!(needed, if words == 0 { 2 } else { words + 1 });
+                words = needed;
+            }
+            assert_eq!(suffix, [0, 0x60, 0]);
+            assert_eq!((words, aligned), (w.events + 1, w.selected));
+            assert_eq!(
+                w.used,
+                (21_000 + w.events * 8 + 3 * words + words * words / 512) as u64
+            );
+        }
+    }
 
     #[test]
     fn matches_trace_frequencies() {
