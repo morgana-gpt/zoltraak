@@ -24,6 +24,12 @@ pub trait OpcodeRunner: CallConvention {
         ctx.set_instruction(pc, byte);
         ctx.dispatch_opcode();
     }
+    /// Execute PUSH1..32 entered through an opcode dispatch. A runner
+    /// that fuses these instructions into fetch can reuse its fetch path.
+    fn execute_push(ctx: Context<Self>) -> Handoff {
+        crate::opcodes::push_from_bytes(ctx)
+    }
+
     /// Check a taken jump against the current image. A runner that already
     /// authenticated the JUMPDEST may execute it without fetching it again.
     fn taken_jump(mut ctx: Context<Self>, dst: Wire) -> Handoff {

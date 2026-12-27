@@ -157,7 +157,7 @@ pub fn jump(mut ctx: Context) -> Handoff {
     let Some([dst]) = operands(&mut ctx, 8) else {
         return ctx.exit(Outcome::Fault);
     };
-    taken_jump(ctx, dst)
+    OpcodeRunner::taken_jump(ctx, dst)
 }
 
 #[opcode]
@@ -169,11 +169,7 @@ pub fn jumpi(mut ctx: Context) -> Handoff {
     if ctx.b.branch(skip) {
         return ctx.next();
     }
-    taken_jump(ctx, dst)
-}
-
-fn taken_jump<C: OpcodeRunner>(ctx: Context<C>, dst: Wire) -> Handoff {
-    C::taken_jump(ctx, dst)
+    OpcodeRunner::taken_jump(ctx, dst)
 }
 
 #[opcode]
@@ -244,10 +240,14 @@ pub fn swap(mut ctx: Context) -> Handoff {
     ctx.next()
 }
 
+#[opcode]
+pub fn push(ctx: Context) -> Handoff {
+    OpcodeRunner::execute_push(ctx)
+}
+
 /// Pick the width before building the byte window. A truncated PUSH still
 /// advances over the entire declared payload.
-#[opcode]
-pub fn push(mut ctx: Context) -> Handoff {
+pub(crate) fn push_from_bytes(mut ctx: Context<impl OpcodeRunner>) -> Handoff {
     if !begin_push(&mut ctx) {
         return ctx.exit(Outcome::Fault);
     }
@@ -270,9 +270,10 @@ pub(crate) fn begin_push(ctx: &mut Context<impl OpcodeRunner>) -> bool {
 pub(crate) fn push_decoded(mut ctx: Context<impl OpcodeRunner>, value: Wire) -> Handoff {
     ctx.push(value);
     let (size_minus_one, _) = ctx.b.apply(split, (ctx.hot().opcode(), 5));
-    let size_minus_one = ctx.b.apply(zero_ext_high, (size_minus_one, 32));
-    let two = ctx.b.constant(32, &[2]);
+    let size_minus_one = ctx.b.apply(zero_ext_high, (size_minus_one, 6));
+    let two = ctx.b.constant(6, &[2]);
     let advance = checked_add(ctx.b, size_minus_one, two);
+    let advance = ctx.b.apply(zero_ext_high, (advance, 32));
     let pc = checked_add(ctx.b, ctx.hot().pc(), advance);
     ctx.next_at(pc)
 }

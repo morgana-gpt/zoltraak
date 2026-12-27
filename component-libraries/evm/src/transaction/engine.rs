@@ -251,6 +251,15 @@ impl<C: TransactionRunner> OpcodeRunner for C {
         ctx.set_instruction(pc, pending);
         ctx.dispatch(id!(fetch));
     }
+
+    fn execute_push(ctx: Context<Self>) -> crate::Handoff {
+        // Normal fetch already executes PUSH. A direct continuation to a
+        // PUSH opcode uses the same authenticated path at its original PC,
+        // avoiding a second set of 32 width-specific raw readers.
+        let pc = ctx.hot.pc;
+        ctx.next_at(pc)
+    }
+
     fn taken_jump(ctx: Context<Self>, dst: Wire) -> crate::Handoff {
         crate::code::instruction::taken_jump(ctx, dst)
     }
