@@ -239,6 +239,12 @@ It expands to `max(old_words, ceil(end / 32))` and charges the difference in
 [`3w + floor(w² / 512)`](src/memory.rs#L177) using 34-bit arithmetic.
 A zero-length request ignores even a maximal offset and yields the empty range at zero.
 
+For MLOAD and MSTORE the length is always 32. The helper checks that
+`offset + 63` fits in 26 bits before shifting it right by five to get the
+required word count. Only an increase in that count evaluates the two costs.
+The alignment decision is independent, giving four successful paths per opcode.
+MSTORE8 and longer word vectors use the general range check.
+
 For example, a 32-byte store at offset 31 writes byte 31 of word 0 and bytes
 0 through 30 of word 1. Both updates preserve the other bytes. At offset 32
 there is only one write. Within a RAM word the lowest address occupies the low

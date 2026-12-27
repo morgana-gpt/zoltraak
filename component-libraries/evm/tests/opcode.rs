@@ -118,16 +118,21 @@ component_registry!(OPS: [
 fn byte_paths() {
     let preview = |id, path: &[bool]| OPS.target(id).preview(&Fixture, path).unwrap();
     // One call plus stack pops, scratch operations and a push on success.
-    for (path, count) in [
-        (&[true][..], 1),
-        (&[false, true], 1),
-        (&[false, false, false], 2),
-        (&[false, false, true, true], 4),
-        (&[false, false, true, false], 5),
-    ] {
-        let c = preview(mload::ID, path);
-        assert_eq!(c.permutation[0].tuples.len(), count);
-        assert_eq!(c.permutation[1].tuples.len(), count);
+    for (id, popped) in [(mload::ID, 1), (mstore::ID, 2)] {
+        for (path, count) in [
+            (&[true][..], 1),
+            (&[false, true], 1),
+            (&[false, false, false], 1 + popped), // address out of range
+            (&[false, false, true, true, true], 1 + popped), // insufficient gas
+            (&[false, false, true, false, true], 4),
+            (&[false, false, true, false, false], 5),
+            (&[false, false, true, true, false, true], 4),
+            (&[false, false, true, true, false, false], 5),
+        ] {
+            let c = preview(id, path);
+            assert_eq!(c.permutation[0].tuples.len(), count);
+            assert_eq!(c.permutation[1].tuples.len(), count);
+        }
     }
     for (path, target) in [
         (&[true][..], 257),
@@ -137,13 +142,6 @@ fn byte_paths() {
         let c = preview(revert::ID, path);
         let call = c.permutation[0].tuples.last().unwrap();
         assert_eq!(c.expression(call[1].expression).constant, [target]);
-    }
-    for (path, count) in [
-        (&[false, false, false][..], 3),
-        (&[false, false, true, true], 4),
-        (&[false, false, true, false], 5),
-    ] {
-        assert_eq!(preview(mstore::ID, path).permutation[0].tuples.len(), count);
     }
     for ok in [false, true] {
         let c = preview(mstore8::ID, &[false, false, ok]);

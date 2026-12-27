@@ -152,9 +152,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     /// Read 1 to 255 consecutive EVM stack words, charging expansion once.
     pub fn try_mload_words<const N: usize>(&mut self, offset: Wire) -> Option<[Wire; N]> {
         assert!((1..=MAX_BYTES / 32).contains(&N));
-        let size = self.b.constant(256, &[(N * 32) as u64, 0, 0, 0]);
-        let range = self.try_memory_range(offset, size)?;
-        let start = low(self.b, range.offset(), 26);
+        let start = self.try_fixed_address(offset, N * 32)?;
         let raw = read(self, &Current, start, N * 32, None);
         Some(stack_words(self.b, raw))
     }

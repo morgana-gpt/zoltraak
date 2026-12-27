@@ -94,7 +94,8 @@ fn one_expansion_and_at_most_one_extra_word() {
             assert_eq!(c.permutation[0].tuples.len(), 1 + words);
             assert_eq!(c.permutation[1].tuples.len(), 2 + words);
         }
-        let separate = preview(scalar, &[true, false].repeat(4));
+        // Each successive unaligned word extends the paid range by one word.
+        let separate = preview(scalar, &[true, true, false, false].repeat(4));
         assert_eq!(separate.permutation[0].tuples.len(), 1 + 8);
         assert!(boolean_bits(&aligned) < boolean_bits(&unaligned));
         assert!(boolean_bits(&unaligned) < boolean_bits(&separate));

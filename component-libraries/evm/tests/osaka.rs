@@ -530,19 +530,40 @@ fn byte_accesses_include_implicit_helper_decisions() {
     let mload = opcodes::mload::ID;
     let store = opcodes::store::ID;
     let input = opcodes::calldata_load::ID;
-    path(mload, &[false, false, false], FAULT, (2, 2));
+    // Stack and base gas succeed. The store's third decision selects MSTORE.
+    for (id, prefix, n) in [
+        (mload, &[false, false][..], 2),
+        (store, &[false, false, false], 3),
+    ] {
+        for failure in [&[false][..], &[true, true, true]] {
+            path(id, &[prefix, failure].concat(), FAULT, (n, n));
+        }
+        for aligned in [true, false] {
+            let n = if aligned { 4 } else { 5 };
+            for (access, fees) in [
+                (&[true, false, aligned][..], 0),
+                (&[true, true, false, aligned], 2),
+            ] {
+                let c = path(id, &[prefix, access].concat(), NEXT, (n, n));
+                assert_eq!(
+                    c.scopes()
+                        .iter()
+                        .filter(|s| s.helper == "evm::memory::memory_cost")
+                        .count(),
+                    fees
+                );
+            }
+        }
+    }
     path(input, &[false, false, false], NEXT, (4, 4));
     for aligned in [true, false] {
-        let n = if aligned { 4 } else { 5 };
-        path(mload, &[false, false, true, aligned], NEXT, (n, n));
-        path(store, &[false, false, false, true, aligned], NEXT, (n, n));
         let n = if aligned { 6 } else { 8 };
         path(input, &[false, false, true, !aligned], NEXT, (n, n));
     }
     path(store, &[false, false, true, true], NEXT, (4, 4));
+    path(store, &[false, false, true, false], FAULT, (3, 3));
     path(opcodes::finish::ID, &[true], FAULT, (1, 1));
     for bit in [true, false] {
-        path(store, &[false, false, bit, false], FAULT, (3, 3));
         path(opcodes::finish::ID, &[false, bit, false], FAULT, (3, 3));
         path(
             opcodes::finish::ID,

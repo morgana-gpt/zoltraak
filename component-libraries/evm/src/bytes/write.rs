@@ -19,13 +19,6 @@ pub(crate) fn place(b: &mut Builder, mut data: Wire, lane: Wire) -> Wire {
 }
 
 impl<C: Config> Context<'_, '_, C> {
-    fn address(&mut self, offset: Wire, size: u64) -> Option<(Wire, Wire)> {
-        let length = self.b.constant(256, &[size, 0, 0, 0]);
-        let range = self.try_memory_range(offset, length)?;
-        let addr = low(self.b, range.offset, 26);
-        Some(self.b.apply(split, (addr, 5)))
-    }
-
     // The shifted payload has zeroes outside the replacement mask.
     fn patch(&mut self, index: Wire, mask: Wire, payload: Wire) {
         self.update_word(index, |b, old| {
@@ -45,9 +38,10 @@ impl<C: Config> Context<'_, '_, C> {
     #[must_use]
     pub fn try_mstore_words<const N: usize>(&mut self, offset: Wire, words: [Wire; N]) -> bool {
         assert!((1..=MAX_BYTES / 32).contains(&N));
-        let Some((lane, mut index)) = self.address(offset, (N * 32) as u64) else {
+        let Some(address) = self.try_fixed_address(offset, N * 32) else {
             return false;
         };
+        let (lane, mut index) = self.b.apply(split, (address, 5));
         let raw = words.map(|word| self.b.apply(swap_bytes, width(word, 256)));
         let aligned = is_zero(self.b, lane);
         if self.b.branch(aligned) {
@@ -86,10 +80,11 @@ impl<C: Config> Context<'_, '_, C> {
     /// MSTORE8 writes the low byte of the full stack operand.
     #[must_use]
     pub fn try_mstore8(&mut self, offset: Wire, value: Wire) -> bool {
-        let Some((lane, index)) = self.address(offset, 1) else {
+        let Some(address) = self.try_fixed_address(offset, 1) else {
             return false;
         };
         let b = &mut *self.b;
+        let (lane, index) = b.apply(split, (address, 5));
         let byte = low(b, width(value, 256), 8);
         let ones = b.constant(8, &[255]);
         let mask = place(b, ones, lane);

@@ -118,6 +118,42 @@ impl<C: Config> Context<'_, '_, C> {
             frame: self.hot.frame_id(b),
         })
     }
+
+    // Return a paid 26-bit byte address. Only single-word MLOAD/MSTORE split
+    // on growth. The caller still branches independently on alignment.
+    fn try_fixed_address(&mut self, offset: Wire, bytes: usize) -> Option<Wire> {
+        if bytes != 32 {
+            let length = self.b.constant(256, &[bytes as u64, 0, 0, 0]);
+            let range = self.try_memory_range(offset, length)?;
+            return Some(low(self.b, range.offset, 26));
+        }
+
+        let b = &mut *self.b;
+        // ceil((offset + 32) / 32) = (offset + 63) >> 5. Check both
+        // discarded parts before treating the rounded extent as 21 bits.
+        let (address, high) = b.apply(split, (width(offset, 256), 26));
+        let bias = b.constant(26, &[63]);
+        let (rounded, carry) = overflowing_add(b, address, bias);
+        let excess = b.apply(join, (high, carry));
+        let fits = is_zero(b, excess);
+        if !b.branch(fits) {
+            return None;
+        }
+
+        let (_, needed) = b.apply(split, (rounded, 5));
+        let old = self.hot.words;
+        let (_, grow) = overflowing_sub(b, old, needed);
+        if b.branch(grow) {
+            let (remaining, short) =
+                crate::opcodes::gas::expansion_balance(b, self.hot.gas, old, needed);
+            if b.branch(short) {
+                return None;
+            }
+            self.hot.words = needed;
+            self.hot.gas = remaining;
+        }
+        Some(address)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
