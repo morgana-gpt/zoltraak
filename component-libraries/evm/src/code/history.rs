@@ -10,6 +10,8 @@ use std::{
     sync::Arc,
 };
 
+mod decoded;
+
 #[derive(Clone, Copy)]
 struct Record {
     time: u64,
@@ -22,6 +24,7 @@ struct Image {
     header: Option<Record>,
     words: Vec<Record>,
     source: Arc<[u8]>,
+    decoded: Option<Arc<decoded::Index>>,
 }
 
 #[derive(Default)]
@@ -34,6 +37,8 @@ pub(crate) struct Images {
     base: u32,
     prior: Vec<((u32, u32), Record)>,
     recent: [usize; 2],
+    prior_code: HashMap<u32, Arc<decoded::Index>>,
+    instruction_times: HashMap<(u32, u32), u64>,
     recording: Option<Box<Recording>>,
 }
 
@@ -178,6 +183,7 @@ pub fn publish<S: EvmState>(s: &mut S, id: u32, slot: u32, time: u64, data: U<25
     let image = &mut images.entries[index];
     assert!(image.header.is_none(), "code image already sealed");
     if slot == 0 {
+        image.decoded = Some(Arc::new(decoded::Index::new(&image.words, extra)));
         image.header = Some(record);
         image.source = Arc::default();
         // Code deposited by CREATE or EIP-7702 may be loaded later in the

@@ -2,8 +2,8 @@
 //! release. The block runner owns commitments and schedules the next input.
 use super::*;
 use crate::{
-    BlockField, CodeReader, Context, DataKind, FrameInfo, Frames, HOT_WIDTHS, MemoryRange,
-    OpcodeRunner, Outcome, Rom, TxField,
+    BlockField, Context, DataKind, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner,
+    Outcome, Rom, TxField,
     account::{narrow, same},
     bytes::is_zero,
     opcodes::message::Execution,
@@ -13,7 +13,15 @@ component_registry!(pub ENGINE: [
     ...crate::EXECUTION, ...super::TRANSACTIONS, crate::code::init_step,
     launch_call, launch_create, fetch, input_bounds, input_word,
     success, revert, fault, accepted, reverted, failed, payments,
+    crate::code::instruction::close_short, crate::code::instruction::close_push,
 ]);
+
+/// Settle the instruction and raw image histories once, after the last
+/// transaction using this engine and before publishing the block result.
+pub fn close_images(b: &mut Builder<impl CallConvention>) {
+    crate::code::instruction::close(b);
+    crate::code::close_images(b);
+}
 
 /// Use the normal EVM dispatch convention. TransactionRunner supplies
 /// OpcodeRunner for this config, including root calldata and child returns.
@@ -233,10 +241,7 @@ pub fn fetch<C>(b: &mut Builder<C>)
 where
     C: TransactionRunner,
 {
-    let mut ctx = Context::receive(b);
-    let byte = ctx.code_byte(ctx.hot.code, ctx.hot.pc);
-    ctx.set_instruction(ctx.hot.pc, byte);
-    ctx.dispatch_opcode();
+    crate::code::instruction::fetch(Context::receive(b));
     b.wtns_return([]);
 }
 
@@ -246,6 +251,10 @@ impl<C: TransactionRunner> OpcodeRunner for C {
         ctx.set_instruction(pc, pending);
         ctx.dispatch(id!(fetch));
     }
+    fn taken_jump(ctx: Context<Self>, dst: Wire) -> crate::Handoff {
+        crate::code::instruction::taken_jump(ctx, dst)
+    }
+
     fn exit(mut ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
         let target = match outcome {
             Outcome::Success => id!(success),

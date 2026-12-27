@@ -187,6 +187,7 @@ enum Case {
     StorageReset,
     FaultThenCall,
     NestedRevert,
+    InstructionFetch,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Alter {
@@ -201,6 +202,26 @@ enum Alter {
     Requests,
     Withdrawals,
 }
+
+// All PCs are byte offsets into the original image. PUSH32 reads bytes 17..49,
+// while CODECOPY reads 0..32, including opcodes and part of the same payload.
+#[rustfmt::skip]
+const FETCH_CODE: &[u8; 64] = &[
+    0x60, 4, 0x56, 0xfe, 0x5b, // jump over INVALID to JUMPDEST at PC 4
+    0x58, 0x60, 5, 0x18,       // PC XOR 5 must be zero
+    0x64, 1, 0, 0, 0, 3, 0x57, // untaken JUMPI ignores a garbage destination
+    0x7f, // PUSH32
+    0x5b, 0xfe, 0x7f, 0x03, 0x04, 0x05, 0x06, 0x07,
+    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x5b,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+    0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0xff,
+    0x5f, 0x55,                     // SSTORE(0, immediate)
+    0x60, 32, 0x60, 0, 0x5f, 0x39, // CODECOPY(0, 0, 32)
+    0x5f, 0x51, 0x60, 1, 0x55,     // SSTORE(1, MLOAD(0))
+    0x61, 0x5b,                     // truncated PUSH2, then implicit STOP
+];
+const HIGH_JUMP: Address = Address::repeat_byte(0x16);
+const PAST_END: Address = Address::repeat_byte(0x17);
 
 fn fixture(case: Case, alter: Alter) -> Input {
     match alter {
@@ -244,6 +265,16 @@ fn fixture(case: Case, alter: Alter) -> Input {
         } else {
             install(BEACON, &[0x5f, 0x35, 0x5f, 0x55, 0]);
             install(HISTORY, &[0x5f, 0x5f, 0xfd]);
+        }
+        if case == Case::InstructionFetch {
+            install(STORE, FETCH_CODE);
+            // The same JUMP and byte 0x5b at PC 4, this time inside PUSH1.
+            install(REVERTER, &[0x60, 4, 0x56, 0x60, 0x5b, 0]);
+            // Taken JUMPI to 2^32 + 9. Its low 32 bits point to a real JUMPDEST.
+            install(HIGH_JUMP, &[0x60, 1, 0x64, 1, 0, 0, 0, 9, 0x57, 0x5b, 0]);
+            // A jump to the first byte past the end must fault, even though
+            // reaching the same offset by fallthrough would execute STOP.
+            install(PAST_END, &[0x60, 3, 0x56]);
         }
         if case == Case::NestedRevert {
             // The signed call sends 7 wei. The zero-value self-CALL enters the
@@ -319,6 +350,25 @@ fn fixture(case: Case, alter: Alter) -> Input {
         }
         let calls = if case == Case::FaultThenCall {
             vec![(Some(REVERTER), 100_000), (Some(LOGGER), 21_379)]
+        } else if case == Case::InstructionFetch {
+            after.get_mut(&STORE).unwrap().storage_root = storage_root_unhashed([
+                (B256::ZERO, U256::from_limbs(number(&FETCH_CODE[17..49]))),
+                (
+                    B256::from(U256::from(1)),
+                    U256::from_limbs(number(&FETCH_CODE[..32])),
+                ),
+            ]);
+            let branches = (3 + 8 + 1) + (2 + 3 + 3 + 3 + 10);
+            let push_store = 3 + 2 + 22_100;
+            let copy = 3 + 3 + 2 + 3 + 3 + 3; // includes one word of memory growth
+            let load_store = 2 + 3 + 3 + 22_100;
+            let gas = 21_000 + branches + push_store + copy + load_store + 3;
+            vec![
+                (Some(STORE), gas),
+                (Some(REVERTER), 100_000),
+                (Some(HIGH_JUMP), 100_000),
+                (Some(PAST_END), 100_000),
+            ]
         } else if case == Case::NestedRevert {
             after.get_mut(&STORE).unwrap().storage_root =
                 storage_root_unhashed([(B256::ZERO, U256::from(1))]);
@@ -368,7 +418,11 @@ fn fixture(case: Case, alter: Alter) -> Input {
         };
         for (i, (to, gas)) in calls.into_iter().enumerate() {
             let nonce = after[&sender].nonce;
-            let success = to != Some(REVERTER) && !(case == Case::StorageReset && i == 1);
+            let success = if case == Case::InstructionFetch {
+                to == Some(STORE)
+            } else {
+                to != Some(REVERTER) && !(case == Case::StorageReset && i == 1)
+            };
             let data: &[u8] = if case == Case::StorageReset {
                 // SSTORE(0, SLOAD(0) + 1), then commit the first and revert the second.
                 let exit = if success { 0xf3 } else { 0xfd };
@@ -529,6 +583,14 @@ fn execute(p: &BuiltProgram, case: Case, alter: Alter) {
     );
     let (mut state, args) = input.seed().unwrap();
     let (rows, []) = witness::wg1(&mut state, &args);
+    if case == Case::InstructionFetch {
+        // No later opcode can consume the truncated immediate. Check the
+        // final depth-zero stack word when the transaction closes instead.
+        let close = witness::component_index(witness::id!(evm::workers::close_scratch));
+        assert!(rows.iter().any(|r| {
+            r.component == close && matches!(r.inputs(), [_, _, 0, _, 0x5b00, 0, 0, 0])
+        }));
+    }
     let w = checks::write(&rows, 2);
     assert_eq!(
         checks::balanced(p, &w, vec![public], vec![]),
@@ -599,6 +661,11 @@ fn signer_memo_matches_only_the_complete_recovery_call() {
 }
 
 #[test]
+fn instruction_fetch_uses_original_byte_offsets() {
+    checks::generated(|| execute(&checks::build(), Case::InstructionFetch, Alter::None));
+}
+
+#[test]
 fn transaction_workers_match_serial_discovery() {
     assert!(evm_block::execute(fixture(Case::Messages, Alter::None), 0).is_err());
     checks::generated(|| {
@@ -606,6 +673,7 @@ fn transaction_workers_match_serial_discovery() {
             Case::Empty,
             Case::FaultThenCall,
             Case::NestedRevert,
+            Case::InstructionFetch,
             Case::Messages,
             Case::StorageReset,
             Case::Deployment,

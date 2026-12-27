@@ -526,7 +526,7 @@ pub fn system_return(b: &mut Builder<Osaka>) {
 pub fn finish(b: &mut Builder<Osaka>) {
     let p = Progress::receive(b);
     let requests = b.wtns_input(6);
-    crate::code::close_images(b);
+    engine::close_images(b);
     let [initial, state] = trie::state_roots(b);
     let transactions = List::Transactions.root(b);
     let receipts = List::Receipts.root(b);

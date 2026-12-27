@@ -1,6 +1,8 @@
 //! Sealed executable images are independent of the time-zero raw word catalogue.
 #[doc(hidden)]
 pub mod history;
+#[doc(hidden)]
+pub mod instruction;
 use crate::Wire;
 pub use history::close_images;
 

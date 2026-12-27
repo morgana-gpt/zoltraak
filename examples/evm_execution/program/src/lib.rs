@@ -37,7 +37,7 @@ impl TransactionRunner for Runner {
         [digest, kind, ok, gas, blobs, logs]
     }
     fn advance(b: &mut Builder<Self>, fields: Self::Receipt) {
-        evm::code::close_images(b);
+        evm::transaction::engine::close_images(b);
         BlockEnvironment::close(b, &[]);
         let roots = trie::state_roots(b);
         let tag = b.constant(64, &[0x1300]);

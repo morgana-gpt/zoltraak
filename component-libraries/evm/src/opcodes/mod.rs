@@ -172,15 +172,16 @@ pub fn jumpi(mut ctx: Context) -> Handoff {
     taken_jump(ctx, dst)
 }
 
-fn taken_jump(mut ctx: Context<impl OpcodeRunner>, dst: Wire) -> Handoff {
-    match ctx.try_jumpdest(dst) {
-        Some(pc) => ctx.next_at(pc),
-        None => ctx.exit(Outcome::Fault),
-    }
+fn taken_jump<C: OpcodeRunner>(ctx: Context<C>, dst: Wire) -> Handoff {
+    C::taken_jump(ctx, dst)
 }
 
 #[opcode]
-pub fn jumpdest(mut ctx: Context) -> Handoff {
+pub fn jumpdest(ctx: Context) -> Handoff {
+    run_jumpdest(ctx)
+}
+
+pub(crate) fn run_jumpdest(mut ctx: Context<impl OpcodeRunner>) -> Handoff {
     if !charge(&mut ctx, 1) {
         return ctx.exit(Outcome::Fault);
     }
@@ -247,8 +248,7 @@ pub fn swap(mut ctx: Context) -> Handoff {
 /// advances over the entire declared payload.
 #[opcode]
 pub fn push(mut ctx: Context) -> Handoff {
-    let overflow = full(&mut ctx);
-    if ctx.b.branch(overflow) || !charge(&mut ctx, 3) {
+    if !begin_push(&mut ctx) {
         return ctx.exit(Outcome::Fault);
     }
     let ids: [u8; 32] = std::array::from_fn(|i| 0x60 + i as u8);
@@ -256,6 +256,23 @@ pub fn push(mut ctx: Context) -> Handoff {
     let value = ctx.push_immediate(n.into());
     ctx.push(value);
     let advance = ctx.b.constant(32, &[u64::from(n) + 1]);
+    let pc = checked_add(ctx.b, ctx.hot().pc(), advance);
+    ctx.next_at(pc)
+}
+
+pub(crate) fn begin_push(ctx: &mut Context<impl OpcodeRunner>) -> bool {
+    let overflow = full(ctx);
+    !ctx.b.branch(overflow) && charge(ctx, 3)
+}
+
+/// The instruction ROM binds both the opcode and the complete stack
+/// value. Use one shape for every width on repeated reads.
+pub(crate) fn push_decoded(mut ctx: Context<impl OpcodeRunner>, value: Wire) -> Handoff {
+    ctx.push(value);
+    let (size_minus_one, _) = ctx.b.apply(split, (ctx.hot().opcode(), 5));
+    let size_minus_one = ctx.b.apply(zero_ext_high, (size_minus_one, 32));
+    let two = ctx.b.constant(32, &[2]);
+    let advance = checked_add(ctx.b, size_minus_one, two);
     let pc = checked_add(ctx.b, ctx.hot().pc(), advance);
     ctx.next_at(pc)
 }

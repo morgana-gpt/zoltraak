@@ -7,7 +7,7 @@ use rcs::dsl::build::{
 };
 
 /// The default fetch reads the sealed image. The program owns frame exits.
-/// The two consuming methods must transfer or settle the cursor on every path.
+/// Consuming methods must transfer or settle the cursor on every path.
 pub trait OpcodeRunner: CallConvention {
     /// Map each Osaka address to a distinct single-ID handler above 255 via id!(handler).
     fn precompile_id(_: &mut Builder<Self>, which: crate::Precompile) -> Wire {
@@ -24,6 +24,15 @@ pub trait OpcodeRunner: CallConvention {
         ctx.set_instruction(pc, byte);
         ctx.dispatch_opcode();
     }
+    /// Check a taken jump against the current image. A runner that already
+    /// authenticated the JUMPDEST may execute it without fetching it again.
+    fn taken_jump(mut ctx: Context<Self>, dst: Wire) -> Handoff {
+        match ctx.try_jumpdest(dst) {
+            Some(pc) => ctx.next_at(pc),
+            None => ctx.exit(Outcome::Fault),
+        }
+    }
+
     /// Delegate to [`Context::finish_frame`] with root and code deposit handlers.
     /// None means empty output. Fault always supplies None.
     fn exit(ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>);

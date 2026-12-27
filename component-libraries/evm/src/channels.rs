@@ -23,6 +23,8 @@ pub(crate) enum Channel {
     Executable,        // image, slot, time, digest or word, byte length or JUMPDEST mask
     IndexedLeaf,       // block trie, RLP key index, path start, child reference, byte length
     Block,             // header commitments consumed by the completed execution
+    Instruction,       // image, byte PC, time, non-PUSH opcode
+    Immediate,         // image, byte PC, time, PUSH1..32 opcode, stack value
 }
 
 impl Channel {
