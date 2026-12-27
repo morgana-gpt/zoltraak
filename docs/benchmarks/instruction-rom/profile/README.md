@@ -4,6 +4,8 @@
 
 One pass over the [15 benchmark blocks](../data/inputs.csv) covers 4,532 transactions and 445,399,117 gas. The profile uses the program at `749713c174fa`. The counts describe work. [Elapsed times](../current-performance.csv) are available at the phase level.
 
+[First-round worker timings](worker/README.md) cover 12 and 24 physical cores. Trie ranked first in non-EC worker time on all 15 blocks. The [per-block rankings](worker/leaders.csv) list the ten busiest non-EC components in each case.
+
 ## Largest non-EC families
 
 The first numeric column uses 629,756,964 live Boolean packs after excluding curves, signatures, pairings and BN/BLS field products. The next column uses all 1,136,481,470 live packs. Each remaining column uses the total for that metric across **all** components. The table lists selected families. The CSV includes all 16 groups.
