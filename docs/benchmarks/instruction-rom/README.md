@@ -1,8 +1,8 @@
-# Zoltraak zkEVM performance on the instruction ROM branch
+# Zoltraak zkEVM performance with the compact instruction ROM
 
 [Two-page PDF](current-performance.pdf) · [Throughput and IOP costs](current-performance.csv) · [Per-block results](data/current-blocks.csv) · [Baseline comparison](data/comparison.csv)
 
-The headline covers the compact instruction ROM on `rust-3-evm-rom` at `749713c174fa`.
+The benchmark measures the compact instruction ROM at `749713c174fa`. The same program is now on `feature/evm`.
 The [previous benchmark](../prover-cores.md) used baseline `c3e65e93c54b`. We reran it here with the same inputs, CPU, prover, transaction-parallel witness pipeline and timers as the ROM build. The comparison measures the ROM circuit and its host index together. Each circuit has its own reference proofs.
 
 ## Workload and timing
@@ -15,6 +15,8 @@ The [previous benchmark](../prover-cores.md) used baseline `c3e65e93c54b`. We re
 - The six time shares sum to the witness and proof interval before rounding. Keccak excludes callbacks assigned to the other IOPs. BitZ measures the inner multiplication proof. Rest includes its outer reduction, witness generation, packing, statement setup and all other prover work. WG1 includes WG0.
 
 ## Data
+
+[Component work](profile/README.md) breaks down Boolean packs, witness volume, channel traffic and direct Keccak and Mul256 calls by family, component and block.
 
 The [summary](data/paired-summary.csv) and [process logs](data/paired-runs.csv) retain both builds. The [ROM trials](data/current-trials.csv) and [baseline trials](data/baseline-trials.csv) include all original timing spans in milliseconds. Filter out rows with `warmup = 1` for timing statistics. The [comparison](data/comparison.csv) gives wall time, throughput and phase savings. Positive saved seconds mean less time on the ROM build. The CSV files give the exact revisions, executable hashes and block identifiers.
 
