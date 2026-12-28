@@ -26,6 +26,9 @@
 //!
 //! Use --memory-growth for four matched blocks in which every word access
 //! grows memory. The default mstore-growth workload mixes both growth states.
+//! Use --memory-steps for four- and five-word increments. These cases
+//! alternate aligned and crossing addresses, with the same gas per block
+//! to within 0.05%. Event counts differ because larger steps cost more.
 #[path = "../fixtures.rs"]
 mod fixtures;
 
@@ -422,19 +425,33 @@ const MEMORY_GROWTH: &[&str] = &[
     "mstore-grow-cross",
 ];
 
-// The first access reaches word 1, then every access adds one word. Moving
-// the address back one byte crosses a boundary without changing the extent.
+const MEMORY_STEPS: &[&str] = &["mload-step4", "mload-step5", "mstore-step4", "mstore-step5"];
+
+// The one-word cases start at two words so both alignments have the same
+// extent. Moving the address back one byte crosses a word boundary.
 // MSIZE supplies a changing store value for the same two gas as the load's POP.
 fn growing_words(name: &str, tx: usize) -> Work {
     let load = name.starts_with("mload");
-    let aligned = name.ends_with("-aligned");
-    let events = 4078;
+    let (step, events) = match name {
+        "mload-step4" | "mstore-step4" => (4, 1286),
+        "mload-step5" | "mstore-step5" => (5, 1045),
+        _ => (1, 4078),
+    };
     let mut code = Vec::with_capacity(6 * events + 3);
-    for i in 1..=events {
+    let mut words = usize::from(step == 1);
+    let mut selected = 0;
+    for i in 0..events {
         if !load {
             code.push(0x59); // MSIZE
         }
-        let offset = 32 * i - usize::from(!aligned);
+        let aligned = if step == 1 {
+            name.ends_with("-aligned")
+        } else {
+            (i + tx).is_multiple_of(2)
+        };
+        selected += usize::from(aligned);
+        words += step;
+        let offset = 32 * (words - 1) - usize::from(!aligned);
         code.push(0x62); // PUSH3
         code.extend(&(offset as u32).to_be_bytes()[1..]);
         if load {
@@ -444,13 +461,12 @@ fn growing_words(name: &str, tx: usize) -> Work {
         }
     }
     code.extend([0, 0x60, tx as u8]);
-    let words = events + 1;
     Work {
         code,
         used: (21_000 + 8 * events + 3 * words + words * words / 512) as u64,
         repeats: 1,
         events,
-        selected: if aligned { events } else { 0 },
+        selected,
     }
 }
 
@@ -728,7 +744,9 @@ fn workload(name: &str, i: usize) -> (Work, Slots) {
             n if DENSE_MUL.contains(&n) => (dense_mul(n), Slots::default()),
             "sload" | "sstore" => storage(name, i),
             "mstore-growth" => (growing_stores(i), Slots::default()),
-            n if MEMORY_GROWTH.contains(&n) => (growing_words(n, i), Slots::default()),
+            n if MEMORY_GROWTH.contains(&n) || MEMORY_STEPS.contains(&n) => {
+                (growing_words(n, i), Slots::default())
+            }
             "precompile-mix" => (precompile_calls(i), Slots::default()),
             "call-empty" | "callcode-empty" | "delegatecall-empty" | "staticcall-empty" => {
                 (empty_call(name, i), Slots::default())
@@ -837,7 +855,7 @@ fn population(name: &str) -> (usize, usize) {
         label if TRANSFERS.contains(&label) => (1, (12_000_000 / transfer_gas(label)) as usize),
         "sload" => (92, TXS),
         "mstore-growth" => (TXS, 2 * TXS),
-        n if MEMORY_GROWTH.contains(&n) => (122, 122),
+        n if MEMORY_GROWTH.contains(&n) || MEMORY_STEPS.contains(&n) => (122, 122),
         _ => (TXS, TXS),
     }
 }
@@ -978,9 +996,10 @@ fn main() -> io::Result<()> {
         (Some(flag), None) if flag == "--push-payments" => PUSH_PAYMENTS,
         (Some(flag), None) if flag == "--dense-mul" => DENSE_MUL,
         (Some(flag), None) if flag == "--memory-growth" => MEMORY_GROWTH,
+        (Some(flag), None) if flag == "--memory-steps" => MEMORY_STEPS,
         _ => {
             return Err(io::Error::other(
-                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul|--memory-growth]",
+                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul|--memory-growth|--memory-steps]",
             ));
         }
     };
@@ -1006,9 +1025,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_growth_control_advances_to_the_same_next_word() {
-        for &name in MEMORY_GROWTH {
+    fn every_growth_control_uses_the_expected_increment() {
+        for &name in MEMORY_GROWTH.iter().chain(MEMORY_STEPS) {
             let (w, _) = workload(name, 0);
+            let step = match name.rsplit_once("-step") {
+                Some((_, n)) => n.parse().unwrap(),
+                None => 1,
+            };
             let mut words = 0;
             let mut aligned = 0;
             let (code, suffix) = w.code.as_chunks::<6>();
@@ -1021,11 +1044,16 @@ mod tests {
                 let offset = u32::from_be_bytes(bytes) as usize;
                 aligned += usize::from(offset % 32 == 0);
                 let needed = (offset + 32).div_ceil(32);
-                assert_eq!(needed, if words == 0 { 2 } else { words + 1 });
+                assert_eq!(needed, (words + step).max(2));
                 words = needed;
             }
             assert_eq!(suffix, [0, 0x60, 0]);
-            assert_eq!((words, aligned), (w.events + 1, w.selected));
+            assert_eq!(words, w.events * step + usize::from(step == 1));
+            assert_eq!(aligned, w.selected);
+            if step > 1 {
+                assert_eq!(aligned, w.events.div_ceil(2));
+                assert_eq!(aligned + workload(name, 1).0.selected, w.events);
+            }
             assert_eq!(
                 w.used,
                 (21_000 + w.events * 8 + 3 * words + words * words / 512) as u64
@@ -1167,7 +1195,13 @@ mod tests {
     #[test]
     fn all_cases_fit_the_gas_window() {
         let mut names = std::collections::BTreeSet::new();
-        for &name in NAMES.iter().chain(SHIFT_SWEEP).chain(TRANSFERS) {
+        for &name in NAMES
+            .iter()
+            .chain(SHIFT_SWEEP)
+            .chain(TRANSFERS)
+            .chain(MEMORY_GROWTH)
+            .chain(MEMORY_STEPS)
+        {
             assert!(names.insert(name));
             let (accounts, transactions) = population(name);
             let mut gas = 0;

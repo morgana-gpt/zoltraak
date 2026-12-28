@@ -1,4 +1,6 @@
-//! Attribute live Boolean cells to the two memory fees and their squares.
+//! Attribute live Boolean cells to memory fees and their square products.
+//! Square counts include both products used for the short path's remainder.
+//! Shifts, selects and additions used for the increment count as fee work.
 //!
 //! Run memory_fees [--all STATS.json] WORKERS BLOCK.rlp WITNESS.json [BLOCK.rlp WITNESS.json ...]
 //! on previously verified inputs. This diagnostic only generates witnesses.
@@ -28,7 +30,7 @@ fn owners(scopes: &[Scope]) -> Vec<Owner> {
     for s in scopes {
         assert_eq!(path.len(), s.id);
         let owner = match (path[s.parent], s.helper) {
-            (_, "evm::memory::memory_cost") => Owner::Fee,
+            (_, "evm::memory::memory_cost" | "evm::memory::word_growth_cost") => Owner::Fee,
             (Owner::Fee, "rcs::dsl::build::helpers::multiply::mul") => Owner::Square,
             (parent, _) => parent,
         };
@@ -220,11 +222,15 @@ mod tests {
             helper(3, 2, mul),
             helper(4, 3, "nested"),
             helper(5, 2, "addition"),
+            helper(6, 0, "evm::memory::word_growth_cost"),
+            helper(7, 6, mul),
+            helper(8, 6, "select"),
         ]);
         assert!(path[1] == Owner::Other);
         assert!(path[2] == Owner::Fee);
         assert!(path[3] == Owner::Square && path[4] == Owner::Square);
         assert!(path[5] == Owner::Fee);
+        assert!(path[6] == Owner::Fee && path[7] == Owner::Square && path[8] == Owner::Fee);
     }
 
     #[test]
