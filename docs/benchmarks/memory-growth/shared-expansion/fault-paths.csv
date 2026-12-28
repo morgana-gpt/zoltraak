@@ -1,0 +1,5 @@
+opcode,outcome,growth,base_id,narrow_id,base_targets,narrow_targets,base_witness_bits,narrow_witness_bits
+MLOAD,insufficient_expansion_gas,1-4,387,427,2688,897,3239,1403
+MLOAD,insufficient_expansion_gas,5+,387,424,2688,2625,3239,3143
+MSTORE,insufficient_expansion_gas,1-4,394,437,2777,986,3709,1873
+MSTORE,insufficient_expansion_gas,5+,394,434,2777,2714,3709,3613

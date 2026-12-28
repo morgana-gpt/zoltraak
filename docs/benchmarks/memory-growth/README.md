@@ -1,5 +1,7 @@
 # MLOAD and MSTORE with separate memory growth paths
 
+For the newer shared memory benchmark, see the [two-page summary](shared-expansion/public/zkEVM-Osaka.pdf), [detailed card](shared-expansion/public/zkEVM-Osaka-detailed.pdf) and [measurements](shared-expansion/README.md).
+
 [Two-page benchmark](memory-access.pdf) · [Mainnet rates](throughput.csv) · [Per block](blocks.csv) · [Controlled workloads](controls.csv) · [Verifier](verifier.csv)
 
 At 12 physical cores and 12 witness workers, sustained throughput changed from **4.670 to 4.697 MGas/s** (+0.59%). The split was faster on 12 of 15 blocks. [Paired runs](paired.csv) ranged from +0.50% to +0.66%. These measurements describe this sample on one machine. Fewer raw targets on a path do not guarantee a shorter proof time on every block.

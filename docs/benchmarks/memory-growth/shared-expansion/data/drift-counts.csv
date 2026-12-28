@@ -1,0 +1,6 @@
+case,gas,total_component_calls,unchanged_calls,changed_calls,changed_calls_pct,mload_calls,mstore_calls,withdrawal_mstore8,withdrawal_return
+shl,11999340,6055390,6055388,2,0.0000330284,0,0,1,1
+swap6,11998080,7594501,7594499,2,0.0000263348,0,0,1,1
+calldataload-empty,11997600,8509423,8509421,2,0.0000235034,0,0,1,1
+dup6-pop,11998200,9013406,9013404,2,0.0000221892,0,0,1,1
+jumpi,11994900,3903990,3903988,2,0.0000512296,0,0,1,1
