@@ -40,6 +40,10 @@ required-features = ["timings"]
 name = "witness_cost"
 required-features = ["timings"]
 
+# Match the release profile used for the published benchmark.
+[profile.release]
+codegen-units = 16
+
 # Split the two large generated crates into smaller LLVM units while
 # keeping both witness passes at the normal release optimization level.
 [profile.release.package.zoltraak-wg1-witness]
