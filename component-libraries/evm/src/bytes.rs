@@ -142,10 +142,12 @@ impl<C: Config> Context<'_, '_, C> {
 
         let (_, needed) = b.apply(split, (rounded, 5));
         let old = self.hot.words;
-        let (_, grow) = overflowing_sub(b, old, needed);
+        let (difference, grow) = overflowing_sub(b, old, needed);
         if b.branch(grow) {
-            let (remaining, short) =
-                crate::opcodes::gas::expansion_balance(b, self.hot.gas, old, needed);
+            // On borrow, !(old - needed) is exactly the increment minus one.
+            let extra = b.apply(not, difference);
+            let fee = crate::memory::word_growth_cost(b, old, needed, extra);
+            let (remaining, short) = crate::opcodes::gas::expansion_balance(b, self.hot.gas, fee);
             if b.branch(short) {
                 return None;
             }

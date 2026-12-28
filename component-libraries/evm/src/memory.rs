@@ -1,5 +1,5 @@
 use crate::{Context, Wire, channels::*, hints};
-use rcs::dsl::build::{Builder, Config, helpers::*, primitives::*, scoped};
+use rcs::dsl::build::{Builder, Config, Dag, helpers::*, primitives::*, scoped};
 
 pub trait Stack {
     fn push(&mut self, value: Wire);
@@ -175,13 +175,74 @@ impl<C: Config> Stack for Context<'_, '_, C> {
 // exceeding the entire gas budget. Never truncate before checking the fee.
 #[scoped]
 pub(crate) fn memory_cost(b: &mut Builder, words: Wire) -> Wire {
+    let quadratic = quadratic_cost(b, words);
+    with_linear_cost(b, words, quadratic)
+}
+
+fn quadratic_cost(b: &mut Builder<impl Config>, words: Wire) -> Wire {
     let square = mul(b, words, words);
-    let (_, quadratic) = b.apply(split, (square, 9));
+    b.apply(split, (square, 9)).1
+}
+
+fn with_linear_cost(b: &mut Builder<impl Config>, words: Wire, quadratic: Wire) -> Wire {
     let quadratic = b.apply(zero_ext_high, (quadratic, 34));
     let w = b.apply(zero_ext_high, (words, 34));
     let double = b.apply(shift_up, (w, 1));
     let linear = checked_add(b, w, double);
     checked_add(b, linear, quadratic)
+}
+
+// For w = 16h + l, w² mod 512 = l² + 32lh + 256(h mod 2) mod 512.
+// Only four bits of h matter. The cross term affects bits 5 through 8.
+fn square_remainder(b: &mut Builder<impl Config>, words: Wire) -> Wire {
+    let (lo, rest) = b.apply(split, (words, 4));
+    let (hi, _) = b.apply(split, (rest, 4));
+    let (parity, _) = b.apply(split, (hi, 1));
+    let square = mul(b, lo, lo);
+    let ends = b.apply(join, (square, parity));
+    let (bottom, top) = b.apply(split, (ends, 5));
+    let cross = mul(b, lo, hi);
+    let (cross, _) = b.apply(split, (cross, 4));
+    let top = wrapping_add(b, top, cross);
+    b.apply(join, (bottom, top))
+}
+
+// The caller has established 0 < d = new - old and extra = d - 1.
+#[scoped]
+pub(crate) fn word_growth_cost(b: &mut Builder, old: Wire, new: Wire, extra: Wire) -> Wire {
+    let (low, high) = b.apply(split, (extra, 2));
+    let small = crate::bytes::is_zero(b, high);
+    if !b.branch(small) {
+        // Subtract the rounded squares separately. Charge 3d just once.
+        let before = quadratic_cost(b, old);
+        let after = quadratic_cost(b, new);
+        let quadratic = checked_sub(b, after, before);
+        let delta = bump(b, extra);
+        return with_linear_cost(b, delta, quadratic);
+    }
+
+    // new² = old² + d * (old + new). Keep the old division remainder
+    // so that the two floors are exact even when a step crosses a boundary.
+    // For 1..=4 words the fee is
+    // floor((d * (old + new + 3 * 512) + (old² mod 512)) / 512).
+    // The factor fits 23 bits, and four times its maximum plus 511 fits 25.
+    let residue = square_remainder(b, old);
+    let residue = b.apply(zero_ext_high, (residue, 25));
+    let old = b.apply(zero_ext_high, (old, 25));
+    let new = b.apply(zero_ext_high, (new, 25));
+    let sum = checked_add(b, old, new);
+    let linear = b.constant(25, &[3 * 512]);
+    let factor = checked_add(b, sum, linear);
+    let twice = b.apply(shift_up, (factor, 1));
+    // d = 1 + bit0 + 2 * bit1.
+    let (bit0, bit1) = b.apply(split, (low, 1));
+    let first = select(b, bit0, twice, factor);
+    let none = zero(b, 25);
+    let second = select(b, bit1, twice, none);
+    let product = checked_add(b, first, second);
+    let total = checked_add(b, product, residue);
+    let (_, fee) = b.apply(split, (total, 9));
+    b.apply(zero_ext_high, (fee, 34))
 }
 
 impl<C: Config> Ram<C> for Context<'_, '_, C> {

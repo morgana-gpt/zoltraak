@@ -241,9 +241,18 @@ A zero-length request ignores even a maximal offset and yields the empty range a
 
 For MLOAD and MSTORE the length is always 32. The helper checks that
 `offset + 63` fits in 26 bits before shifting it right by five to get the
-required word count. Only an increase in that count evaluates the two costs.
-The alignment decision is independent, giving four successful paths per opcode.
-MSTORE8 and longer word vectors use the general range check.
+required word count. A prepaid access skips the expansion fee. For an increase
+of one through four words, let `d = new - old`. The identity
+`new² = old² + d × (old + new)` gives the exact charge
+`floor(((old² mod 512) + d × (old + new + 1536)) / 512)`. Keeping the old
+remainder accounts for every change in the rounded quadratic cost. Only
+the low byte of the old word count affects that remainder. Both word counts
+still contribute their full width to the product.
+
+Larger increases subtract the two rounded quadratic costs and add `3d`.
+Both paths check the gas balance at 34 bits. The independent alignment
+decision gives six successful paths per opcode. MSTORE8 and longer word
+vectors use the general range check.
 
 For example, a 32-byte store at offset 31 writes byte 31 of word 0 and bytes
 0 through 30 of word 1. Both updates preserve the other bytes. At offset 32

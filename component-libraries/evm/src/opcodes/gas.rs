@@ -135,23 +135,21 @@ pub fn expansion(
     let old = width(old, 21);
     let (_, grow) = overflowing_sub(b, old, needed);
     let words = select(b, grow, needed, old);
-    let (remaining, short) = expansion_balance(b, gas, old, words);
+    let before = memory_cost(b, old);
+    let after = memory_cost(b, words);
+    let fee = checked_sub(b, after, before);
+    let (remaining, short) = expansion_balance(b, gas, fee);
     let errors = join_words(b, &[high, carry, overflow, short]);
     let ok = is_zero(b, errors);
     (offset, words, remaining, ok)
 }
 
-// Both extents fit in 21 bits and words >= old. Only use the low 32 bits
-// of the balance if the full 34-bit subtraction did not borrow.
+// Only use the low 32 bits if the full 34-bit subtraction did not borrow.
 pub(crate) fn expansion_balance(
     b: &mut Builder<impl Config>,
     gas: Wire,
-    old: Wire,
-    words: Wire,
+    fee: Wire,
 ) -> (Wire, Wire) {
-    let before = memory_cost(b, old);
-    let after = memory_cost(b, words);
-    let fee = checked_sub(b, after, before);
     let gas = b.apply(zero_ext_high, (width(gas, 32), 34));
     let (remaining, short) = overflowing_sub(b, gas, fee);
     (b.apply(split, (remaining, 32)).0, short)

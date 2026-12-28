@@ -83,6 +83,36 @@ const INSTRUCTION_GAS: [(Address, u64, bool); 4] = [
     (JUMPER, 3 + 8 + 1, true),
 ];
 
+// Visit every possible low byte of the old word count for each increment.
+// GAS snapshots check the individual debits. Checking only the final total
+// could let adjacent rounding errors cancel.
+fn growth_sweep(delta: u64) -> (Vec<u8>, u64) {
+    let price = |w: u64| 3 * w + w * w / 512;
+    let bytes = |n: u64| u16::try_from(n).unwrap().to_be_bytes();
+    let mut code = Vec::new();
+    let mut end = 0;
+    for i in 0..256 {
+        // The stride is coprime to 256 and accommodates the five-word fallback.
+        let old = 5 * i + 1;
+        end = old + delta;
+        let [hi, lo] = bytes(32 * (old - 1));
+        code.extend([0x5f, 0x61, hi, lo, 0x52]); // MSTORE up to old
+        code.push(0x5a); // GAS
+        let [hi, lo] = bytes(32 * (end - 1) - i % 32);
+        if i & 32 == 0 {
+            code.extend([0x61, hi, lo, 0x51, 0x50]); // MLOAD, POP
+        } else {
+            code.extend([0x5f, 0x61, hi, lo, 0x52]); // MSTORE
+        }
+        // The measured sequence costs 8 gas plus expansion plus the second GAS.
+        let [hi, lo] = bytes(10 + price(end) - price(old));
+        // SWAP1, SUB and XOR leave zero on success. PC 0 is not a JUMPDEST.
+        code.extend([0x5a, 0x90, 0x03, 0x61, hi, lo, 0x18, 0x5f, 0x57]);
+    }
+    code.push(0);
+    (code, 256 * (8 + 2 + 8 + 2 + 24) + price(end))
+}
+
 fn memory_gas(state: &mut Prestate) -> Vec<(Address, u64, bool)> {
     let mut calls = Vec::new();
     // Pay for 22 words first. Extending to 23 crosses the first quadratic
@@ -93,6 +123,11 @@ fn memory_gas(state: &mut Prestate) -> Vec<(Address, u64, bool)> {
             (U256::from(671), Some(0)),         // spans the last two paid words
             (U256::from(704), Some(4)),         // first unpaid word
             (U256::from(673), Some(4)),         // one byte beyond the paid range
+            (U256::from(800), Some(13)),        // 22 to 26 words
+            (U256::from(769), Some(13)),        // unaligned, still four more words
+            (U256::from(832), Some(16)),        // 22 to 27, full-width fallback
+            (U256::from(801), Some(16)),        // unaligned fallback
+            (U256::from(8864), Some(918)),      // 256 more words
             (U256::from(47_428_544), None),     // fee = 2^32 + 2255
             (U256::from((1 << 26) - 63), None), // rounding carry
             (U256::from(1) << 255, None),       // nonzero high bits, low address zero
@@ -118,6 +153,12 @@ fn memory_gas(state: &mut Prestate) -> Vec<(Address, u64, bool)> {
                 calls.push((to, base + 3000, false));
             }
         }
+    }
+    for delta in 1..=5 {
+        let to = Address::repeat_byte(0x20 + calls.len() as u8);
+        let (code, gas) = growth_sweep(delta);
+        state.install(to, &code);
+        calls.push((to, gas, true));
     }
     // The unaligned write ends just before the previous low byte. Check
     // both views of the data and MSIZE, faulting on any mismatch.

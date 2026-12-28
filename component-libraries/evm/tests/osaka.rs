@@ -535,24 +535,30 @@ fn byte_accesses_include_implicit_helper_decisions() {
         (mload, &[false, false][..], 2),
         (store, &[false, false, false], 3),
     ] {
-        for failure in [&[false][..], &[true, true, true]] {
+        for failure in [
+            &[false][..],
+            &[true, true, true, true],
+            &[true, true, false, true],
+        ] {
             path(id, &[prefix, failure].concat(), FAULT, (n, n));
         }
         for aligned in [true, false] {
             let n = if aligned { 4 } else { 5 };
-            for (access, fees) in [
-                (&[true, false, aligned][..], 0),
-                (&[true, true, false, aligned], 2),
-            ] {
+            let size = |access: &[bool], fees| {
                 let c = path(id, &[prefix, access].concat(), NEXT, (n, n));
                 assert_eq!(
                     c.scopes()
                         .iter()
-                        .filter(|s| s.helper == "evm::memory::memory_cost")
+                        .filter(|s| s.helper == "evm::memory::word_growth_cost")
                         .count(),
                     fees
                 );
-            }
+                c.boolean.layout.bits
+            };
+            let prepaid = size(&[true, false, aligned], 0);
+            let small = size(&[true, true, true, false, aligned], 1);
+            let large = size(&[true, true, false, false, aligned], 1);
+            assert!(prepaid < small && small < large);
         }
     }
     path(input, &[false, false, false], NEXT, (4, 4));

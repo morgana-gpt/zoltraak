@@ -119,19 +119,25 @@ fn byte_paths() {
     let preview = |id, path: &[bool]| OPS.target(id).preview(&Fixture, path).unwrap();
     // One call plus stack pops, scratch operations and a push on success.
     for (id, popped) in [(mload::ID, 1), (mstore::ID, 2)] {
+        let check = |path: &[bool], count| {
+            let c = preview(id, path);
+            assert_eq!(c.permutation[0].tuples.len(), count);
+            assert_eq!(c.permutation[1].tuples.len(), count);
+        };
         for (path, count) in [
             (&[true][..], 1),
             (&[false, true], 1),
             (&[false, false, false], 1 + popped), // address out of range
-            (&[false, false, true, true, true], 1 + popped), // insufficient gas
             (&[false, false, true, false, true], 4),
             (&[false, false, true, false, false], 5),
-            (&[false, false, true, true, false, true], 4),
-            (&[false, false, true, true, false, false], 5),
         ] {
-            let c = preview(id, path);
-            assert_eq!(c.permutation[0].tuples.len(), count);
-            assert_eq!(c.permutation[1].tuples.len(), count);
+            check(path, count);
+        }
+        for small in [true, false] {
+            // Insufficient expansion gas faults before touching scratch memory.
+            check(&[false, false, true, true, small, true], 1 + popped);
+            check(&[false, false, true, true, small, false, true], 4);
+            check(&[false, false, true, true, small, false, false], 5);
         }
     }
     for (path, target) in [
