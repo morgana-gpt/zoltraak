@@ -81,8 +81,10 @@ fn decode(bytes: &[u8]) -> (Case, u64, usize, u64) {
     let start = offset(payload, 504);
     let end = offset(payload, 508);
     let transactions = items(&payload[start..end]);
-    let withdrawals: Vec<_> = payload[end..]
-        .chunks_exact(44)
+    let (withdrawals, trailing) = payload[end..].as_chunks::<44>();
+    assert!(trailing.is_empty(), "partial withdrawal in pinned payload");
+    let withdrawals: Vec<_> = withdrawals
+        .iter()
         .map(|w| {
             list(&[
                 encode(number(w, 0)),
