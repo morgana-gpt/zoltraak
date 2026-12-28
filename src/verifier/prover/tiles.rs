@@ -7,30 +7,23 @@ use primitives::bit_fold::{BLOCK, BitFold};
 mod product;
 mod slices;
 use product::word_product;
-use slices::projections;
+use slices::{Projection, projections};
 
 struct Piece {
     base: usize,
     point: Vec<F128>,
     scale: F128,
 }
-fn pieces(s: &Shape, v: View, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
+fn pieces(
+    s: &Shape,
+    queries: &[(&LocalPoint, F128)],
+    #[cfg(feature = "bitz")] products: Option<(Vec<E>, F128)>,
+) -> Vec<Piece> {
     use crate::verifier::prover::eq_index;
     let mut out = vec![];
-    // On the six bit coordinates k, scale * eq(point, k) equals X^k.
-    // These tile selectors reconstruct native words inside the same bit opening.
-    let basis = if v == View::Word {
-        std::array::from_fn::<_, 6, _>(|i| {
-            let x = F64(tiling::basis_power(i));
-            F128::from(x * (F64::ONE + x).inv())
-        })
-        .to_vec()
-    } else {
-        vec![]
-    };
     for &(r, w) in queries {
         let (x, y, z) = (native_point(&r.a), native_point(&r.y), native_point(&r.z));
-        for t in s.header.tiles.iter().filter(|t| s.tile_view(t) == v) {
+        for t in &s.header.tiles {
             let c = t.component as usize;
             let a = usize::from(t.local.free_bits);
             let b = usize::from(t.instance_bits);
@@ -44,15 +37,27 @@ fn pieces(s: &Shape, v: View, queries: &[(&LocalPoint, F128)]) -> Vec<Piece> {
             if weight != F128::ZERO {
                 out.push(Piece {
                     base: t.source_offset as usize,
-                    point: [&basis[..], &y[..b], &x[..a]].concat(),
-                    scale: if v == View::Word {
-                        weight.mul_base(F64(u64::MAX))
+                    point: if s.program.whole_word(t) {
+                        [&x[..6], &y[..b], &x[6..a]].concat()
                     } else {
-                        weight
+                        [&y[..b], &x[..a]].concat()
                     },
+                    scale: weight,
                 });
             }
         }
+    }
+    #[cfg(feature = "bitz")]
+    if let Some((point, mix)) = products {
+        out.extend(
+            bitz::pieces(s, &point)
+                .into_iter()
+                .map(|(base, point, scale)| Piece {
+                    base,
+                    point: native_point(&point),
+                    scale: mix * native(scale),
+                }),
+        );
     }
     out
 }
@@ -70,9 +75,8 @@ fn bits<const LANES: usize, const BYTES: usize>(
     let low_bits = 6 + extra;
     let size = 1 << low_bits;
     let mut low = Vec::new();
-    let mut ids = Vec::with_capacity(pieces.len());
+    let mut jobs = Vec::with_capacity(pieces.len());
     let mut selectors = std::collections::HashMap::new();
-    let (mut ranges, mut points) = (Vec::new(), Vec::new());
     for pc in &pieces {
         let h = pc.point.len().min(low_bits);
         let address = pc.base % size;
@@ -83,21 +87,20 @@ fn bits<const LANES: usize, const BYTES: usize>(
             .or_insert_with(|| {
                 let mut lo = vec![F128::ZERO; size];
                 lo[address..address + (1 << h)].copy_from_slice(&eq_table(&pc.point[..h]));
-                low.push((lo, vec![F128::ZERO; size]));
+                low.push(lo);
                 low.len() - 1
             });
-        ids.push(id);
         // Fixed low address bits also need the witness at their siblings.
-        ranges.push((pc.base >> low_bits) * LANES);
-        points.push(&pc.point[h..]);
+        jobs.push(Projection {
+            base: (pc.base >> low_bits) * LANES,
+            point: &pc.point[h..],
+            group: id,
+            scale: pc.scale,
+        });
     }
-    for ((pc, &id), slices) in pieces
-        .iter()
-        .zip(&ids)
-        .zip(projections::<LANES>(stack, &ranges, &points))
-    {
-        slices::add_scaled(&mut low[id].1, slices.as_flattened(), pc.scale);
-    }
+    let sums = projections::<LANES>(stack, &jobs, low.len());
+    let mut low: Vec<_> = low.into_iter().zip(sums).collect();
+    let ids: Vec<_> = jobs.into_iter().map(|job| job.group).collect();
     if low.is_empty() {
         low.push((vec![F128::ZERO; size], vec![F128::ZERO; size]));
     }
@@ -111,25 +114,88 @@ fn bits<const LANES: usize, const BYTES: usize>(
     let (high, v) = word_product(ps, width - extra, pieces, values);
     ps.add_scalar(v);
     let suffix = [&point[6..], &high].concat();
-    let [slices] = projections::<1>(stack, &[0], &[&suffix])[0];
+    let all = Projection {
+        base: 0,
+        point: &suffix,
+        group: 0,
+        scale: F128::ONE,
+    };
+    let slices = projections::<1>(stack, &[all], 1).pop().unwrap();
     ps.add_scalars(&slices);
     RingSwitchClaim {
         suffix_point: suffix,
-        s_hat_v: Some(slices.to_vec()),
+        s_hat_v: Some(slices),
     }
+}
+
+// On AVX2 without GFNI, the donor's row fold looks up 64 byte tables.
+// Transpose a 64-by-64 block so its column fold can use vector shuffles.
+#[cfg(all(
+    target_arch = "x86_64",
+    target_feature = "avx2",
+    not(target_feature = "gfni")
+))]
+#[target_feature(enable = "avx2")]
+fn fold_wide(rows: &[[u8; 64]], fold: &BitFold, out: &mut [F128; BLOCK]) {
+    use core::arch::x86_64::_mm256_set_m128i;
+
+    let mut columns = [[0u8; BLOCK]; 64];
+    for (k, group) in columns.as_chunks_mut::<16>().0.iter_mut().enumerate() {
+        for first in [0, 32] {
+            // Each 128-bit lane carries one 16-row square.
+            let mut block = std::array::from_fn(|i| {
+                _mm256_set_m128i(
+                    primitives::load_at(&rows[first + 16 + i], 16 * k),
+                    primitives::load_at(&rows[first + i], 16 * k),
+                )
+            });
+            primitives::bits::transpose_bytes16x16_per_lane256(&mut block);
+            for (column, bytes) in group.iter_mut().zip(block) {
+                primitives::store_at(column, first, bytes);
+            }
+        }
+    }
+    fold.fold_columns(&columns, out);
 }
 
 fn bind_words<const BYTES: usize>(stack: &[F64], point: &[F128]) -> Vec<F128> {
     let lanes = BYTES / 8;
     let n = stack.len().div_ceil(lanes);
     let fold = BitFold::new(&eq_table(point));
-    let mut values = vec![F128::ZERO; n];
+    // The first word round pairs an odd tail with a zero sibling.
+    let mut values = vec![F128::ZERO; n.next_multiple_of(2)];
+    values.truncate(n);
     parallel::chunks_mut(&mut values, BLOCK, |i, out| {
         let start = BLOCK * i * lanes;
         let words = &stack[start..stack.len().min(start + BLOCK * lanes)];
+        if words.iter().all(|&w| w == F64::ZERO) {
+            return;
+        }
         #[cfg(target_endian = "little")]
         if words.len() == BLOCK * lanes {
             let rows: &[[u8; BYTES]] = primitives::cast_slice(words);
+            if rows[1..] == rows[..BLOCK - 1] {
+                let mut first = [F128::ZERO; BLOCK];
+                fold.fold_block(&rows[..1], &mut first);
+                out.fill(first[0]);
+                return;
+            }
+            #[cfg(all(
+                target_arch = "x86_64",
+                target_feature = "avx2",
+                not(target_feature = "gfni")
+            ))]
+            if BYTES == 64 {
+                // SAFETY: AVX2 is enabled at compile time.
+                unsafe {
+                    fold_wide(
+                        primitives::cast_slice(words),
+                        &fold,
+                        out.try_into().unwrap(),
+                    )
+                };
+                return;
+            }
             fold.fold_block(rows, out.try_into().unwrap());
             return;
         }
@@ -151,6 +217,7 @@ pub(super) fn claims(
     stack: &[F64],
     r: &LocalPoint,
     endpoints: Option<&[keccak::Opening; 2]>,
+    #[cfg(feature = "bitz")] products: Option<Vec<E>>,
 ) -> RingSwitchOpen {
     let width = usize::from(s.header.word_bits);
     let mut q = vec![(r, F128::ONE)];
@@ -160,11 +227,18 @@ pub(super) fn claims(
             .flatten()
             .map(|(r, _)| (r, ps.sample())),
     );
-    let mut tiles = pieces(s, View::Word, &q[..1]);
-    tiles.extend(pieces(s, View::Bit, &q));
-    // Keep the six-bit window for short or heavily fragmented commitments.
-    // The wider window projects 256 field elements per piece.
-    let claim = if width >= 2 && stack.len() / 256 >= tiles.len().max(1) {
+    let tiles = pieces(
+        s,
+        &q,
+        #[cfg(feature = "bitz")]
+        products.map(|point| (point, ps.sample())),
+    );
+    // Group eight words when the smaller word-fold buffer offsets the
+    // larger 512-entry selectors. Keep the narrower windows on short or
+    // heavily fragmented commitments.
+    let claim = if width >= 3 && stack.len() / 2048 >= tiles.len().max(512) {
+        bits::<8, 64>(ps, stack, width, tiles)
+    } else if width >= 2 && stack.len() / 256 >= tiles.len().max(1) {
         bits::<4, 32>(ps, stack, width, tiles)
     } else {
         bits::<1, 8>(ps, stack, width, tiles)
@@ -231,6 +305,55 @@ mod tests {
             assert_eq!(opening.suffix_point, point[6..]);
             assert_eq!(opening.s_hat_v.as_deref(), Some(expected.as_slice()));
             assert_eq!(actual.into_proof(), reference.into_proof());
+        }
+    }
+
+    #[test]
+    fn wide_window_matches_four_words_on_full_partial_and_repeated_rows() {
+        const WIDTH: usize = 14;
+        let stack: Vec<_> = (0..1 << WIDTH)
+            .map(|i| {
+                let x = match i / 512 {
+                    1 => 0,
+                    2 => i % 8,
+                    _ => i,
+                };
+                F64((x as u64).wrapping_mul(0x9379ab7de4752fc1))
+            })
+            .collect();
+        for (n, single) in [
+            (511, false),
+            (512, false),
+            (513, false),
+            (1536, false),
+            (1543, false),
+            (8191, true),
+            (8192, true),
+            (8193, true),
+            (stack.len(), false),
+            (stack.len(), true),
+        ] {
+            let pieces = || {
+                [(0, WIDTH + 6), (0, WIDTH + 2), (256, 8)]
+                    .into_iter()
+                    .take(if single { 1 } else { 3 })
+                    .map(|(base, bits)| Piece {
+                        base,
+                        point: (0..bits)
+                            .map(|i| F128::new(11 * i as u64 + bits as u64, 31 + i as u64))
+                            .collect(),
+                        scale: F128::new(3, bits as u64),
+                    })
+                    .collect()
+            };
+            let state = || ProverState::from_label(b"tiled wide window");
+            let mut old = state();
+            let mut new = state();
+            let before = bits::<4, 32>(&mut old, &stack[..n], WIDTH, pieces());
+            let after = bits::<8, 64>(&mut new, &stack[..n], WIDTH, pieces());
+            assert_eq!(before.suffix_point, after.suffix_point);
+            assert_eq!(before.s_hat_v, after.s_hat_v);
+            assert_eq!(old.into_proof(), new.into_proof(), "words={n}");
         }
     }
 }

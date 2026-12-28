@@ -3,7 +3,7 @@
 //! second trace's input, at the same address in the committed bit view.
 use super::{
     round_matrix::{Projections, WireWeight},
-    shape::{Channel, Entry, Shape, log},
+    shape::{Shape, log},
     tiling::LocalPoint,
 };
 use crate::{
@@ -29,32 +29,6 @@ pub(super) const MIDDLE: usize = 0;
 pub(super) const INPUT: usize = 1 << 11;
 pub(super) const OUTPUT: usize = 1 << 12;
 pub(super) const STATES: [usize; 3] = [OUTPUT, INPUT, MIDDLE];
-
-/// Keccak contributes only its normal call port to the program tensor.
-pub(super) fn fixed_entries(id: usize) -> Vec<Entry> {
-    let mut entries = Vec::with_capacity(1 + 2 * BITS);
-    if id != 0 {
-        entries.push(Entry {
-            channel: Channel::Right,
-            row: 1,
-            column: None,
-            component: id as u32,
-            coefficient: [id as u64, 0],
-        });
-    }
-    for (first, start) in [(2, INPUT), (27, OUTPUT)] {
-        for j in 0..BITS {
-            entries.push(Entry {
-                channel: Channel::Right,
-                row: (first + j / 64) as u32,
-                column: Some((start + j) as u32),
-                component: id as u32,
-                coefficient: [1 << (j % 64), 0],
-            });
-        }
-    }
-    entries
-}
 
 pub(super) type Opening = (LocalPoint, E);
 #[derive(Clone)]

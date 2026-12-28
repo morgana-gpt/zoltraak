@@ -1,12 +1,19 @@
 //! Prove an execution from its compact word table under a prepared tiled key.
+#[cfg(feature = "bitz")]
+mod bitz_open;
 mod chi;
 mod cubic;
 mod fold;
+mod generated;
+pub use generated::Wg2;
 mod layer;
 mod open;
 mod pack;
-pub use pack::pack_frames;
+#[cfg(feature = "recursion")]
+pub(crate) use pack::wg2_frames;
+#[cfg(any(feature = "recursion", feature = "xmss-root"))]
 pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};
+pub use pack::{pack_frames, pack_wg2};
 mod poly;
 mod prefix;
 mod rs64;
@@ -14,7 +21,8 @@ mod tables;
 mod tiles;
 use super::{shape::Shape, *};
 use crate::transcript::grinding_bits;
-pub(super) use fold::FoldMatrices;
+pub(super) use fold::FoldAxes;
+pub use fold::{FoldProfile, MatrixProfile};
 use primitives::{
     field::{F64, F128},
     multilinear::eq_table,
@@ -29,14 +37,108 @@ fn query(ps: &mut ProverState, n: usize) -> Vec<F128> {
 fn scalars(v: &[F128]) -> Vec<E> {
     v.iter().copied().map(scalar).collect()
 }
+
+/// Optional scratch for sequential proofs. A large Mul256 batch can leave
+/// several GiB allocated. Drop the workspace to release it between batches.
+/// Each proof constructs a fresh transcript and overwrites the scratch it uses.
+/// Unused capacity may still hold data from previous witnesses.
+#[derive(Default)]
+pub struct ProverWorkspace {
+    #[cfg(feature = "bitz")]
+    mul256: zoltraak_bitz::Workspace,
+}
+
+impl ProverWorkspace {
+    /// Total bytes held between calls, excluding the key and caller's inputs.
+    pub fn scratch_bytes(&self) -> usize {
+        #[cfg(feature = "bitz")]
+        return self.mul256.scratch_bytes();
+        #[cfg(not(feature = "bitz"))]
+        0
+    }
+
+    /// Like [`Verifier::prove_owned`], retaining scratch for the next proof.
+    pub fn prove_owned(
+        &mut self,
+        key: &Verifier,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+    ) -> Result<Proof> {
+        key.prove_words(st, header, words.into(), None, Some(self))
+    }
+
+    /// Like [`Verifier::prove_wg2`], retaining scratch for the next proof.
+    pub fn prove_wg2(
+        &mut self,
+        key: &Verifier,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        wg2: Wg2<'_>,
+    ) -> Result<Proof> {
+        key.prove_words(
+            st,
+            header,
+            words.into(),
+            Some(vec![wg2.batch()]),
+            Some(self),
+        )
+    }
+}
+
 impl Verifier {
     pub fn prove(&self, st: &Statement, header: &Header, words: &[u64]) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Borrowed(words))
+        self.prove_words(st, header, words.into(), None, None)
     }
 
     /// Transfers the packed witness buffer directly to the commitment and opening.
     pub fn prove_owned(&self, st: &Statement, header: &Header, words: Vec<u64>) -> Result<Proof> {
-        self.prove_words(st, header, std::borrow::Cow::Owned(words))
+        self.prove_words(st, header, words.into(), None, None)
+    }
+
+    /// Consume the same commitment as prove_owned while taking the ordinary
+    /// gate and permutation images directly from the generated WG2 writer.
+    pub fn prove_wg2(
+        &self,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        wg2: Wg2<'_>,
+    ) -> Result<Proof> {
+        self.prove_words(st, header, words.into(), Some(vec![wg2.batch()]), None)
+    }
+
+    /// Consume generated images, releasing each family after its last
+    /// read. Supply the header and words returned by [`pack_wg2`] for these
+    /// images. Complete word tiles can then also serve as the input to the
+    /// universal contraction. Use [`Self::prove_wg2`] to reuse the storage.
+    pub fn prove_wg2_owned(
+        &self,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        wg2: Wg2<'_, zoltraak_witness_runtime::allocation::Images<Box<[u64]>>>,
+        workspace: Option<&mut ProverWorkspace>,
+    ) -> Result<Proof> {
+        self.prove_words(st, header, words.into(), Some(vec![wg2.batch()]), workspace)
+    }
+
+    #[cfg(feature = "recursion")]
+    pub(crate) fn prove_wg2_parts(
+        &self,
+        st: &Statement,
+        header: &Header,
+        words: Vec<u64>,
+        batches: &[Wg2<'_>],
+    ) -> Result<Proof> {
+        self.prove_words(
+            st,
+            header,
+            words.into(),
+            Some(batches.iter().copied().map(Wg2::batch).collect()),
+            None,
+        )
     }
 
     fn prove_words(
@@ -44,13 +146,24 @@ impl Verifier {
         st: &Statement,
         header: &Header,
         words: std::borrow::Cow<'_, [u64]>,
+        wg2: Option<Vec<generated::Batch<'_>>>,
+        _workspace: Option<&mut ProverWorkspace>,
     ) -> Result<Proof> {
+        shape::ensure(
+            wg2.is_some() || self.wg2_only.is_none(),
+            "WG2-only key requires generated images",
+        )?;
         let s = Shape::new(self, st, header)?;
+        let generated = wg2
+            .map(|batches| generated::Batch::collect(&batches, &s))
+            .transpose()?;
         let n = 1 << header.word_bits;
         let live = words.len();
         shape::ensure(live <= n, "tiled witness exceeds word table")?;
-        let parts = tracing::info_span!("Tiled scatter and linear maps")
-            .in_scope(|| tables::scatter(&s, &words));
+        let (mut parts, maps) = tracing::info_span!("Tiled scatter and linear maps")
+            .in_scope(|| tables::scatter(&s, &words, generated.as_deref()));
+        drop(generated);
+        generated::Consumed::Field.release(&mut parts);
         let rate = st.log_inv_rate as usize;
         // WHIR commits whole lanes. Every subsequent lane is implicitly zero.
         let written = stack_words(live, s.stack);
@@ -69,15 +182,33 @@ impl Verifier {
         let mut ps = ProverState::new(self.id.words(), header.digest(st).words());
         ps.add_root(&commitment.root);
         let ood = pcs::ood::ood_sample(&mut ps, &stack, s.stack);
+        #[cfg(feature = "bitz")]
+        let products = tracing::info_span!("Mul256 reduction").in_scope(|| {
+            bitz_open::prove(
+                &mut ps,
+                &s,
+                &stack[..live],
+                _workspace.map(|w| &mut w.mul256),
+            )
+        })?;
         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
-            .in_scope(|| layer::prove(&mut ps, &s, &parts, prefix));
+            .in_scope(|| layer::prove(&mut ps, &s, &mut parts, prefix, maps));
         let r = tracing::info_span!("Tiled universal contraction")
-            .in_scope(|| open::universal(&mut ps, &s, &parts, &ops, &y, &z));
+            .in_scope(|| open::universal(&mut ps, &s, &parts, &stack[..live], &ops, &y, &z));
         drop(parts);
-        let ring = tracing::info_span!("Initial tiling")
-            .in_scope(|| tiles::claims(&mut ps, &s, &stack[..live], &r, endpoints.as_ref()));
+        let ring = tracing::info_span!("Initial tiling").in_scope(|| {
+            tiles::claims(
+                &mut ps,
+                &s,
+                &stack[..live],
+                &r,
+                endpoints.as_ref(),
+                #[cfg(feature = "bitz")]
+                products,
+            )
+        });
         let config = leanvm_verifier::derive_config(s.stack, rate).unwrap();
         tracing::info_span!("Tiled PCS opening").in_scope(|| {
             pcs::stack_open::open_batch_mixed_whir_stacked(

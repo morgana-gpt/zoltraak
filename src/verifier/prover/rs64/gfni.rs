@@ -64,7 +64,7 @@ fn accumulate(t: &Tables, row: &Operands, rest: &[F128], scale: F128, out: &mut 
             }
             // SAFETY: a Column consists of two 32-byte vectors.
             let bytes = unsafe { std::mem::transmute::<Column, [u8; MESSAGE]>(acc) };
-            let lift = &t.convert[j * 256..(j + 1) * 256];
+            let lift = t.lift(j);
             for (s, v) in sum.iter_mut().zip(bytes) {
                 *s += lift[v as usize];
             }

@@ -1,10 +1,10 @@
-use super::{W, lengths};
-use crate::E;
-use crate::description::WordSource;
-use crate::programs::aggregate::{
+use super::super::{
     field::{Builder, Expr, encode},
     fold::Layout,
 };
+use super::{W, lengths};
+use crate::E;
+use crate::description::WordSource;
 
 // A chunk of W coordinates uses one-based heap indices below 2^(W+1).
 pub(super) const INDEX_BITS: usize = W + 1;
@@ -21,7 +21,7 @@ fn in_chunk(bits: usize, chunk: usize) -> usize {
     bits.saturating_sub(chunk * W).min(W)
 }
 
-pub(in crate::programs::aggregate) enum Width<'a> {
+pub(in super::super) enum Width<'a> {
     Fixed(usize),
     Selected(&'a [Expr]),
 }
@@ -39,7 +39,7 @@ impl Width<'_> {
 /// width and zero above its actual width. For n live bits and u free bits,
 /// heap_index * 2^u = 2^n XOR offset_chunk. Even a malformed W+1 bit index
 /// has a product of at most 2W+1 bits, so this is an unreduced shift.
-pub(in crate::programs::aggregate) fn certify(
+pub(in super::super) fn certify(
     b: &mut Builder,
     offsets: [&[Expr]; 4],
     widths: [Width; 4],
@@ -70,20 +70,18 @@ pub(in crate::programs::aggregate) fn certify(
 }
 
 #[cfg(feature = "prover")]
-pub(in crate::programs::aggregate) fn pack(
+pub(in super::super) fn pack(
     l: Layout,
     header: &crate::verifier::Header,
     tile: &crate::verifier::Tile,
     count: u32,
-    view: crate::verifier::View,
 ) -> Vec<u64> {
-    use crate::verifier::{View, shape::offset};
+    use crate::verifier::shape::offset;
     let a = usize::from(tile.local.free_bits);
     let b = usize::from(tile.instance_bits);
     let d = usize::from(header.word_bits) + 6;
-    let shift = 6 * usize::from(view == View::Word);
     let widths = [l.x, usize::from(header.instance_bits), l.z, d];
-    let free = [a, b, 0, a + b + shift];
+    let free = [a, b, 0, a + b];
     let offsets = [
         tile.local.offset,
         offset(u64::from(count), b),

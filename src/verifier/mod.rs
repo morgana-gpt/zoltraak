@@ -3,7 +3,7 @@
 //!
 //! Build a [`Verifier`] once per program. [`Verifier::verify`] makes the
 //! final decision. [`Verifier::verify_core`] exposes the obligation for
-//! callers that accumulate it with [`Verifier::fold`].
+//! callers that accumulate it with [`Verifier::fold_children`].
 //!
 //! A callable Keccak-f receives 25 input and 25 expected output lanes.
 //! Each call additionally commits its private 25-lane state after twelve rounds.
@@ -13,25 +13,35 @@
 //! with the other witness claim in one bit-view ringswitch and WHIR opening.
 pub(crate) mod accumulation;
 pub use accumulation::{FoldChild, MatrixPair};
+#[cfg(feature = "bitz")]
+mod bitz;
 mod keccak;
+mod key;
+mod matrix;
+pub use matrix::{Matrix, NaiveMatrix, ProgramMatrix};
+#[cfg(feature = "prover")]
+pub use primitives::field::F128;
 mod program;
 #[cfg(feature = "prover")]
 pub(crate) mod prover;
 #[cfg(feature = "prover")]
-pub use prover::pack_frames;
+pub use prover::{FoldProfile, MatrixProfile, Wg2, pack_frames, pack_wg2};
 pub(crate) mod product;
 mod quadratic;
 mod rmfe;
 pub(crate) mod round_matrix;
 pub(crate) mod rs64;
-pub use round_matrix::RoundMatrixClaim;
+pub use round_matrix::{KeccakMatrix, RoundMatrixClaim};
 pub(crate) mod shape;
+mod stats;
+#[cfg(feature = "prover")]
+pub use stats::{ChannelStats, LinearLayerStats};
+pub use stats::{ComponentStats, ExecutionStats, ProgramStats};
 mod sumcheck;
 mod tensor;
 mod tiling;
-pub(crate) use tiling::basis_power;
-#[cfg(feature = "prover")]
-pub(crate) use tiling::word_basis as tiling_basis;
+mod vspark;
+pub use vspark::VsparkMatrix;
 #[cfg(feature = "prover")]
 pub(crate) mod whir_trace;
 
@@ -42,7 +52,7 @@ use crate::{
 };
 use shape::Shape;
 pub use shape::{
-    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, Tile, View,
+    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, Tile,
 };
 pub use tensor::{Accumulator, TemplateClaim};
 use tiling::LocalPoint;
@@ -52,44 +62,70 @@ pub struct ChildObligations {
     pub keccak: Vec<RoundMatrixClaim>,
 }
 pub struct Verifier {
-    program: Program,
+    matrix: Box<dyn ProgramMatrix>,
     id: Digest,
-    fixed: Vec<Entry>,
     #[cfg(feature = "prover")]
-    maps: std::sync::OnceLock<prover::PreparedMaps>,
+    maps: [std::sync::OnceLock<prover::PreparedMaps>; 2],
+    // Only the explicit WG2-only constructor discards the direct prover's
+    // entries. A regular key can have an empty tensor too.
     #[cfg(feature = "prover")]
-    fold_matrices: std::sync::OnceLock<prover::FoldMatrices>,
+    wg2_only: Option<stats::ChannelSummary>,
+    #[cfg(feature = "prover")]
+    fold_axes: std::sync::OnceLock<prover::FoldAxes>,
 }
 fn query(t: &mut ProofTranscript, n: usize) -> Result<Vec<E>> {
     t.grind_check(grinding_bits(n as u128))?;
     Ok(t.samples(n))
 }
 impl Verifier {
-    pub fn new(program: Program) -> Result<Self> {
+    /// The key producer supplies the matrix once. No evaluation path can
+    /// replace it, including when evaluating a fresh (unfolded) proof.
+    pub fn new(matrix: impl ProgramMatrix + 'static) -> Result<Self> {
+        let program = matrix.program();
         program.validate()?;
-        let id = program.identity()?;
-        let fixed = program
-            .components
-            .iter()
-            .position(|c| c.keccak)
-            .map(keccak::fixed_entries)
-            .unwrap_or_default();
+        let id = key::identity(&matrix);
         Ok(Self {
-            program,
+            matrix: Box::new(matrix),
             id,
-            fixed,
             #[cfg(feature = "prover")]
             maps: Default::default(),
             #[cfg(feature = "prover")]
-            fold_matrices: Default::default(),
+            wg2_only: None,
+            #[cfg(feature = "prover")]
+            fold_axes: Default::default(),
         })
     }
-    fn entries(&self) -> impl Iterator<Item = &Entry> {
-        self.program.tensor.iter().chain(&self.fixed)
+    /// Explicit entry-based key for programs supplied as sparse tensors.
+    pub fn naive(program: Program) -> Result<Self> {
+        Self::new(NaiveMatrix::new(program)?)
     }
+    /// The standard key for an extracted affine DSL program.
+    pub fn vspark(built: &crate::dsl::build::BuiltProgram, profile: Profile) -> Result<Self> {
+        Self::new(VsparkMatrix::new(built, profile, 3)?)
+    }
+    /// A V-SPARK key for proving exclusively from complete WG2 images.
+    /// Build and validate the same matrix as [`Self::vspark`], then release
+    /// the expanded entries used by the direct prover. This lowers retained
+    /// memory after construction. Verification and folding are unchanged.
+    #[cfg(feature = "prover")]
+    pub fn vspark_wg2_only(
+        built: &crate::dsl::build::BuiltProgram,
+        profile: Profile,
+    ) -> Result<Self> {
+        let (matrix, channels) = VsparkMatrix::wg2_only(built, profile, 3)?;
+        let mut key = Self::new(matrix)?;
+        key.wg2_only = Some(channels);
+        Ok(key)
+    }
+    pub fn matrix(&self) -> &dyn ProgramMatrix {
+        self.matrix.as_ref()
+    }
+    /// Program layout. V-SPARK retains sparse entries only on keys that
+    /// support direct proving. Use `lower_sparse` for an explicit key.
     pub fn program(&self) -> &Program {
-        &self.program
+        self.matrix.program()
     }
+    /// Fiat–Shamir identity of this verifying key, including its matrix description.
     pub fn program_id(&self) -> Digest {
         self.id
     }
@@ -181,6 +217,8 @@ impl Verifier {
         );
         let root = Digest::from_halves(t.next_scalar()?, t.next_scalar()?);
         let ood = leanvm_verifier::read_ood(&mut t, s.stack, leanvm_verifier::OOD_GRINDING_BITS)?;
+        #[cfg(feature = "bitz")]
+        let products = bitz::verify(&mut t, &s, projections.trace.is_some())?;
         let prefix = keccak::read(&mut t, &s, &mut projections)?;
         if let Some((_, trace)) = &mut projections.trace {
             trace.prefix_end = t.scalars_read();
@@ -192,6 +230,8 @@ impl Verifier {
             value,
             endpoints,
         } = quadratic::reduce(&mut t, &s, prefix, &mut projections)?;
+        #[cfg(feature = "profile-verifier")]
+        let affine = tracing::info_span!("Verify affine contraction").entered();
         let linear = sumcheck::verify(&mut t, value, 1 + s.x() + s.z(), 2)?;
         let mut u = linear.point;
         let z = u.split_off(1 + s.x());
@@ -215,6 +255,8 @@ impl Verifier {
             z,
             value: m,
         };
+        #[cfg(feature = "profile-verifier")]
+        drop(affine);
         close(
             &mut t,
             &s,
@@ -224,6 +266,8 @@ impl Verifier {
             &logical,
             p,
             endpoints,
+            #[cfg(feature = "bitz")]
+            products,
             projections.trace.as_mut().map(|(_, t)| &mut **t),
         )?;
         let read = t.finish()?;
@@ -253,6 +297,7 @@ fn close(
     r: &LocalPoint,
     p: E,
     endpoints: Option<[keccak::Opening; 2]>,
+    #[cfg(feature = "bitz")] products: Option<sumcheck::EvaluationClaim>,
     mut trace: Option<&mut round_matrix::ChildTrace>,
 ) -> Result<()> {
     let width = usize::from(s.header.word_bits);
@@ -263,14 +308,20 @@ fn close(
         .collect::<Vec<_>>();
     if s.header.tiles.is_empty() {
         require(p == crate::transcript::ZERO, "empty initial tiling")?;
-    }
-    if !extra.is_empty() && !s.header.tiles.iter().any(|tile| s.tile_is_bit(tile)) {
+
         require(
             extra.iter().all(|(_, v, _)| *v == crate::transcript::ZERO),
             "empty Keccak bit witness",
         )?;
     }
     let target = p + extra.iter().map(|(_, v, w)| *v * *w).sum::<E>();
+    #[cfg(feature = "bitz")]
+    let products = products.map(|o| (o, t.sample()));
+    #[cfg(feature = "bitz")]
+    let target = target
+        + products
+            .as_ref()
+            .map_or(crate::transcript::ZERO, |(o, mix)| o.value * *mix);
     let open = sumcheck::verify(t, target, width + 6, 2)?;
     let v = t.next_scalar()?;
     let mut record = |kind, p: &LocalPoint, source: &[E], value| {
@@ -283,12 +334,22 @@ fn close(
         }
     };
     let (low, words) = open.point.split_at(6);
-    let mut weight = s.initial(r, &open.point, false);
+    let mut weight = s.initial(r, &open.point);
     record(0, r, &open.point, weight);
     for (i, (q, _, mix)) in extra.iter().enumerate() {
-        let value = s.initial(q, &open.point, true);
+        let value = s.initial(q, &open.point);
         record(i + 1, q, &open.point, value);
         weight += *mix * value;
+    }
+    #[cfg(feature = "bitz")]
+    if let Some((o, mix)) = products {
+        for (base, point, scale) in bitz::pieces(s, &o.point) {
+            let (low, high) = open.point.split_at(point.len());
+            weight += mix
+                * scale
+                * crate::transcript::eq_eval(low, &point)
+                * eq_index(high, base >> low.len());
+        }
     }
     require(open.value == weight * v, "initial tiling")?;
     let slices = t.next_scalars(64)?;

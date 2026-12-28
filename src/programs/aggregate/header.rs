@@ -1,39 +1,39 @@
 //! Canonical statement/header bytes for a guessed child. Producers link
 //! consecutive words (bytes in the unaligned tile suffix) by their semantic
 //! positions. The sponge can only traverse them in serialization order.
+#[path = "header/descriptor.rs"]
 mod descriptor;
 #[cfg(feature = "prover")]
 use super::field::Kernel;
 use super::field::{Assembly, Definition};
 use super::{
     child,
-    field::{Builder, Expr, port, wires},
+    field::{Builder, Expr, port, sum, wires},
     fold::Layout,
     sponge,
 };
 use crate::{E, description::WordSource};
 use WordSource::Constant as C;
 const ROOT: usize = sponge::END;
-const ROW: usize = ROOT + 1;
-const TILE: usize = ROW + 1;
+const TILE: usize = ROOT + 1;
 const EIGHT_TILES: usize = TILE + 1;
 const IDLE_SINK: usize = EIGHT_TILES + 1;
 const PACK: usize = IDLE_SINK + 1;
-const BLOCK: usize = PACK + 1;
-pub(super) const END: usize = BLOCK + 1;
-const WORD: u64 = u64::from_le_bytes(*b"RCShword");
+pub(super) const END: usize = PACK + 1;
+pub(super) use crate::programs::ranges::BOUNDARY;
+use crate::programs::ranges::{HASH, ROW_STRIDE, ROWS, WORD};
 const BYTE: u64 = u64::from_le_bytes(*b"RCShbyte");
 const IDLE: u64 = u64::from_le_bytes(*b"RCShidle");
 const WALK: u64 = u64::from_le_bytes(*b"RCShtile");
-const HASH: u64 = u64::from_le_bytes(*b"RCShhash");
+
 pub(super) const COUNT: u64 = u64::from_le_bytes(*b"RCSpop01");
 pub(super) const DESCRIPTOR: u64 = u64::from_le_bytes(*b"RCStile1");
-pub(super) const BOUNDARY: u64 = u64::from_le_bytes(*b"RCSbound");
+
 pub(super) const SHAPE: u64 = u64::from_le_bytes(*b"RCSsize1");
 const BEGIN: u64 = 1 << 48;
 const COUNTS: u64 = 2 << 48;
 const FIXED: u64 = 3 << 48;
-const ROWS: u64 = 4 << 48;
+
 const HEAD: u64 = 5 << 48;
 const TILES: u64 = 6 << 48;
 const LAST: u64 = 7 << 48;
@@ -41,15 +41,11 @@ const B_PAD: u64 = 8 << 48;
 const W_PAD: u64 = 9 << 48;
 fn expr_token(section: u64, index: &WordSource, offset: u64) -> Expr {
     Expr::word(index)
-        .scale(E::new(1 << 16, 0))
+        .scale(E::new(ROW_STRIDE, 0))
         .add(&Expr::lit(E::new(section | offset, 0)))
 }
 fn token(b: &mut Builder, section: u64, index: &WordSource, offset: u64) -> WordSource {
     b.base(expr_token(section, index, offset))
-}
-fn mask(b: &mut Builder, flag: &Expr, v: &WordSource) -> WordSource {
-    let v = b.mul(flag.clone(), Expr::word(v));
-    b.base(v)
 }
 fn send(
     b: &mut Builder,
@@ -62,14 +58,7 @@ fn send(
 ) {
     let values = [child.clone(), from, to, val];
     let tuple = if let Some(f) = flag {
-        let t = b.base(
-            f.clone()
-                .scale(E::new(family ^ IDLE, 0))
-                .add(&Expr::lit(E::new(IDLE, 0))),
-        );
-        std::iter::once(t)
-            .chain(values.iter().map(|v| mask(b, f, v)))
-            .collect()
+        b.masked_port(f, family, IDLE, &values)
     } else {
         port(family, &[&values])
     };
@@ -87,14 +76,8 @@ fn receive(
         .push(port(family, &[&[child.clone(), from, to, val]]));
 }
 fn bytes(b: &mut Builder, w: &WordSource, n: usize) -> Vec<WordSource> {
-    let bits = b.bits(w, 8 * n);
-    bits.chunks_exact(8)
-        .map(|v| {
-            b.base(v.iter().enumerate().fold(Expr::default(), |acc, (i, x)| {
-                acc.add(&x.clone().scale(E::new(1 << i, 0)))
-            }))
-        })
-        .collect()
+    b.unsigned(w, 8 * n);
+    (0..n).map(|i| b.slice(w, i * 8, 8)).collect()
 }
 fn data_edges(
     b: &mut Builder,
@@ -116,8 +99,12 @@ fn data_edges(
         prev = next;
     }
 }
-fn root(l: Layout, min_y: usize) -> Definition {
-    let public = 5 + 2 * (l.tensor() + 24); // N, self key, two carried openings
+fn root(l: Layout, min_y: usize, rate: usize) -> Definition {
+    let public = if super::DIRECT {
+        1
+    } else {
+        5 + 2 * (l.tensor() + 24)
+    };
     let mut b = Builder::new(public + 1, 0);
     let w = wires(0, public + 1);
     let id = &w[0];
@@ -150,7 +137,7 @@ fn root(l: Layout, min_y: usize) -> Definition {
         id,
         C(BEGIN),
         C(BEGIN + 1),
-        C(u64::from_le_bytes(*b"RCSST014")),
+        C(u64::from_le_bytes(*b"RCSST016")),
         None,
     );
     send(
@@ -163,19 +150,25 @@ fn root(l: Layout, min_y: usize) -> Definition {
         None,
     );
     for (i, c) in counts.iter().enumerate() {
-        let live = uu[i + 1..].iter().fold(Expr::default(), |v, x| v.add(x));
-        let v = b.mul(live.clone().plus_one(), Expr::word(c));
-        b.zero(v);
-        last_count = last_count.add(&b.mul(uu[i + 1].clone(), Expr::word(c)));
-        send(
-            &mut b,
-            WORD,
-            id,
-            C(COUNTS | ((i as u64) << 16)),
-            C(COUNTS | (((i + 1) as u64) << 16)),
-            c.clone(),
-            Some(&live),
-        );
+        let live = sum(&uu[i + 1..]);
+        let contribution = b.scoped("header.count", |b| {
+            b.zero_product(live.clone().plus_one(), Expr::word(c));
+            let mut msg = b.masked_port(
+                &live,
+                WORD,
+                IDLE,
+                &[
+                    id.clone(),
+                    C(COUNTS | ((i as u64) << 16)),
+                    C(COUNTS | (((i + 1) as u64) << 16)),
+                ],
+            );
+            // The count is already constrained to zero outside the live prefix.
+            msg.push(c.clone());
+            b.left.push(msg);
+            b.mul(uu[i + 1].clone(), Expr::word(c))
+        });
+        last_count = last_count.add(&contribution);
         b.left.push(port(
             COUNT,
             &[&[id.clone(), C(i as u64), c.clone(), y.clone()]],
@@ -183,20 +176,19 @@ fn root(l: Layout, min_y: usize) -> Definition {
     }
     b.nonzero(last_count);
     let loc = token(&mut b, COUNTS, used, 0);
-    send(&mut b, WORD, id, loc, C(FIXED), C(public as u64), None);
-    let mut fixed = w[1..].to_vec();
-    fixed.extend([C(0), C(0), n.clone()]);
-    data_edges(&mut b, WORD, id, FIXED, &C(0), &fixed, C(ROWS));
+    if super::DIRECT {
+        // A standalone statement has exactly n XMSS calls and no entry row.
+        send(&mut b, WORD, id, loc, C(ROWS), n.clone(), None);
+    } else {
+        let left_len = b.increment(n);
+        send(&mut b, WORD, id, loc, C(FIXED), left_len, None);
+        let mut fixed = vec![C(public as u64 + 2), C(0), C(super::ENTRY.into())];
+        fixed.extend_from_slice(&w[1..]);
+        data_edges(&mut b, WORD, id, FIXED, &C(0), &fixed, C(ROWS));
+    }
     let end_rows = token(&mut b, ROWS, n, 0);
-    send(
-        &mut b,
-        WORD,
-        id,
-        end_rows,
-        C(HEAD),
-        C(super::CHILD_LOG_INV_RATE as u64),
-        None,
-    );
+    send(&mut b, WORD, id, end_rows, C(LAST), C(0), None); // empty right side
+    send(&mut b, WORD, id, C(LAST), C(HEAD), C(rate as u64), None);
     b.left.push(port(BOUNDARY, &[&[id.clone(), C(0)], &w[1..]]));
     let db = b.bits(d, 5);
     let dy = b.bits(y, 5);
@@ -204,7 +196,7 @@ fn root(l: Layout, min_y: usize) -> Definition {
     let yy = b.eq_table(&dy);
     let min = leanvm_verifier::MIN_STACKED_LOG;
     let max = leanvm_verifier::MAX_STACKED_LOG;
-    b.zero(dd[max + 1..].iter().fold(Expr::default(), |v, x| v.add(x)));
+    b.zero(sum(&dd[max + 1..]));
     b.zero(
         yy[..min_y]
             .iter()
@@ -217,7 +209,11 @@ fn root(l: Layout, min_y: usize) -> Definition {
     b.left.push(port(
         sponge::HEADER,
         &[
-            &[id.clone(), counts[super::partition::PERM].clone(), stack],
+            &[
+                id.clone(),
+                counts[crate::programs::ranges::PERM].clone(),
+                stack,
+            ],
             digest,
         ],
     ));
@@ -231,7 +227,7 @@ fn root(l: Layout, min_y: usize) -> Definition {
             id.clone(),
             d.clone(),
             y.clone(),
-            counts[super::partition::PERM].clone(),
+            counts[crate::programs::ranges::PERM].clone(),
         ]],
     ));
     let mut prefix = crate::verifier::shape::HEADER_DOMAIN
@@ -251,22 +247,29 @@ fn root(l: Layout, min_y: usize) -> Definition {
         &[&[id.clone(), nt.clone(), d.clone(), y.clone()]],
     ));
     let end_tiles = token(&mut b, TILES, nt, 0);
-    send(&mut b, BYTE, id, end_tiles, C(LAST + 1), C(0), None);
-    for j in 1..8 {
-        send(&mut b, BYTE, id, C(LAST + j), C(LAST + j + 1), C(0), None);
-    }
-    // Eight bytes for the empty final-times vector, then the first pad bit.
-    send(&mut b, BYTE, id, C(LAST + 8), C(B_PAD), C(1), None);
+    send(&mut b, BYTE, id, end_tiles, C(B_PAD), C(1), None);
     let low = b.bits(nt, 32);
     let residues = b.eq_table(&low[..3]);
-    let pad = |tiles| (8 - (crate::verifier::shape::HEADER_DOMAIN.len() + 19 + descriptor::BYTES * tiles) % 8) % 8;
-    let byte_count: Vec<_> = (0..8).map(|n| {
-        residues.iter().enumerate().filter(|(tiles, _)| pad(*tiles) == n)
-            .fold(Expr::default(), |value, (_, flag)| value.add(flag))
-    }).collect();
-    let pb = b.base(byte_count.iter().enumerate().fold(Expr::default(), |value, (n, flag)| {
-        value.add(&flag.clone().scale(E::new(n as u64, 0)))
-    }));
+    let pad = |tiles| {
+        (8 - (crate::verifier::shape::HEADER_DOMAIN.len() + 11 + descriptor::BYTES * tiles) % 8) % 8
+    };
+    let byte_count: Vec<_> = (0..8)
+        .map(|n| {
+            residues
+                .iter()
+                .enumerate()
+                .filter(|(tiles, _)| pad(*tiles) == n)
+                .fold(Expr::default(), |value, (_, flag)| value.add(flag))
+        })
+        .collect();
+    let pb = b.base(
+        byte_count
+            .iter()
+            .enumerate()
+            .fold(Expr::default(), |value, (n, flag)| {
+                value.add(&flag.clone().scale(E::new(n as u64, 0)))
+            }),
+    );
     for j in 0..7 {
         let flag = byte_count[j + 1..]
             .iter()
@@ -283,10 +286,10 @@ fn root(l: Layout, min_y: usize) -> Definition {
     }
     let wb = b.bits(padding, 5);
     let wx = b.eq_table(&wb);
-    b.zero(wx[17..].iter().fold(Expr::default(), |v, x| v.add(x)));
+    b.zero(sum(&wx[17..]));
     let end_bytes = b.base(Expr::word(&pb).add(&Expr::lit(E::new(B_PAD, 0))));
     for j in 0..16 {
-        let live = wx[j + 1..].iter().fold(Expr::default(), |v, x| v.add(x));
+        let live = sum(&wx[j + 1..]);
         let prev = if j == 0 {
             end_bytes.clone()
         } else {
@@ -303,8 +306,8 @@ fn root(l: Layout, min_y: usize) -> Definition {
         );
     }
     let pn = Expr::word(padding).add(&Expr::lit(E::new(W_PAD, 0)));
-    let delta = b.mul(wx[0].clone(), pn.clone().add(&Expr::word(&end_bytes)));
-    let last = b.base(pn.add(&delta));
+    let last = b.select(wx[0].clone(), Expr::word(&end_bytes), pn);
+    let last = b.base(last);
     b.left.push(port(
         HASH,
         &[&[id.clone(), C(0), C(BEGIN)], &vec![C(0); 25]],
@@ -313,25 +316,6 @@ fn root(l: Layout, min_y: usize) -> Definition {
         HASH,
         &[&[id.clone(), C(1), last], digest, &vec![C(0); 21]],
     ));
-    b.finish(None, vec![])
-}
-fn row() -> Definition {
-    let mut b = Builder::new(10, 0);
-    let w = wires(0, 10);
-    b.right.push(port(child::PUBLIC_ROW, &[&w]));
-    let next = b.increment(&w[1]);
-    let end = token(&mut b, ROWS, &next, 0);
-    data_edges(
-        &mut b,
-        WORD,
-        &w[0],
-        ROWS,
-        &w[1],
-        &[vec![C(8)], w[2..].to_vec()].concat(),
-        end,
-    );
-    b.left
-        .push(port(BOUNDARY, &[&[w[0].clone(), C(2)], &w[1..]]));
     b.finish(None, vec![])
 }
 fn pack() -> Definition {
@@ -353,42 +337,6 @@ fn pack() -> Definition {
     send(&mut b, WORD, &w[0], w[1].clone(), w[9].clone(), v, None);
     b.finish(None, vec![])
 }
-fn block() -> Definition {
-    // child, final flag, 25 old lanes, 18 cursors, 17 message words
-    let mut b = Builder::new(62, 25);
-    let w = wires(0, 62);
-    let last = b.bits(&w[1], 1)[0].clone();
-    b.right.push(port(
-        HASH,
-        &[&[w[0].clone(), C(0), w[27].clone()], &w[2..27]],
-    ));
-    let mut input = w[2..27].to_vec();
-    for j in 0..17 {
-        let v = &w[45 + j];
-        receive(
-            &mut b,
-            WORD,
-            &w[0],
-            w[27 + j].clone(),
-            w[28 + j].clone(),
-            v.clone(),
-        );
-        let mut bit = Expr::word(&input[j]).add(&Expr::word(v));
-        if j == 16 {
-            bit = bit.add(&last.clone().scale(E::new(1 << 63, 0)));
-        }
-        input[j] = b.base(bit);
-    }
-    let state = b.permute(input);
-    let mut terminal = state[..4].to_vec();
-    let live = last.plus_one();
-    terminal.extend(state[4..].iter().map(|v| mask(&mut b, &live, v)));
-    b.left.push(port(
-        HASH,
-        &[&[w[0].clone(), w[1].clone(), w[44].clone()], &terminal],
-    ));
-    b.finish(None, state)
-}
 #[cfg(feature = "prover")]
 struct EdgeSource {
     id: usize,
@@ -397,46 +345,38 @@ struct EdgeSource {
 pub(super) struct Heading {
     #[cfg(feature = "prover")]
     root: EdgeSource,
-    #[cfg(feature = "prover")]
-    row: EdgeSource,
+
     #[cfg(feature = "prover")]
     descriptors: [Kernel; 2],
     #[cfg(feature = "prover")]
     pack: EdgeSource,
-    #[cfg(feature = "prover")]
-    block: Kernel,
 }
 impl Heading {
-    pub fn build(p: &mut Assembly, l: Layout, min_y: usize) -> crate::Result<Self> {
+    pub fn build(p: &mut Assembly, l: Layout, min_y: usize, rate: usize) -> crate::Result<Self> {
         assert_eq!(p.len(), ROOT);
 
-        let root = p.add(root(l, min_y));
-        let row = p.add(row());
-        let descriptors = [1, descriptor::BATCH].map(|n| p.add(descriptor::component(n)));
+        let root = p.add("header.root", root(l, min_y, rate));
+
+        let descriptors = [1, descriptor::BATCH].map(|n| {
+            p.add(
+                if n == 1 {
+                    "header.descriptor"
+                } else {
+                    "header.descriptor_batch"
+                },
+                descriptor::component(n),
+            )
+        });
         // Only disabled optional root emissions send IDLE. Its sink can consume
         // any number of these and cannot match a real byte or word.
-        p.raw(
-            crate::Component {
-                witness_words: 1,
-                relation: crate::description::Relation::R1cs {
-                    constraints: Default::default(),
-                },
-                left: vec![],
-                right: vec![vec![C(IDLE)]],
-            },
-            None,
-        );
-        let pack = p.add(pack());
-        let block = p.add(block());
+        p.idle(IDLE);
+        let pack = p.add("header.pack", pack());
+
         #[cfg(feature = "prover")]
-        let (root, row, pack) = (
+        let (root, pack) = (
             EdgeSource {
                 id: ROOT,
                 kernel: root,
-            },
-            EdgeSource {
-                id: ROW,
-                kernel: row,
             },
             EdgeSource {
                 id: PACK,
@@ -444,18 +384,15 @@ impl Heading {
             },
         );
         #[cfg(not(feature = "prover"))]
-        let _ = (root, row, descriptors, pack, block);
+        let _ = (root, descriptors, pack);
         Ok(Self {
             #[cfg(feature = "prover")]
             root,
-            #[cfg(feature = "prover")]
-            row,
+
             #[cfg(feature = "prover")]
             descriptors,
             #[cfg(feature = "prover")]
             pack,
-            #[cfg(feature = "prover")]
-            block,
         })
     }
 }
@@ -467,7 +404,7 @@ impl Heading {
         out: &mut [Vec<Vec<u64>>],
         ordinal: usize,
         node: &super::NodeProof,
-    ) -> crate::Result<()> {
+    ) -> crate::Result<Vec<[u64; 35]>> {
         use crate::{Error, Result};
         use std::collections::BTreeMap;
         type Edges = BTreeMap<u64, (u64, u64)>;
@@ -477,7 +414,7 @@ impl Heading {
         let used = st.counts.iter().rposition(|&v| v != 0).map_or(0, |i| i + 1);
         let byte_len = st.transcript_bytes().len()
             + crate::verifier::shape::HEADER_DOMAIN.len()
-            + 18
+            + 10
             + descriptor::BYTES * h.tiles.len();
         let padded_words = (byte_len + 1).div_ceil(8);
         let zeroes = (17 - padded_words % 17) % 17;
@@ -525,21 +462,30 @@ impl Heading {
         };
         emit(
             &self.root,
-            &[vec![id], st.public_input.clone()].concat(),
+            &if super::DIRECT {
+                vec![id, st.left.len() as u64]
+            } else {
+                [vec![id], st.left[0][2..].to_vec()].concat()
+            },
             &advice,
             &mut words,
             &mut bytes,
             out,
         )?;
-        for (i, cell) in st.read_once.iter().enumerate() {
-            emit(
-                &self.row,
-                &[vec![id, i as u64], cell.clone()].concat(),
-                &[],
-                &mut words,
-                &mut bytes,
-                out,
-            )?;
+        // The affine range walk supplies these exact edges on the word bus.
+        for (i, cell) in st.left[usize::from(!super::DIRECT)..].iter().enumerate() {
+            let start = ROWS + (i as u64) * ROW_STRIDE;
+            for (j, v) in std::iter::once(cell.len() as u64)
+                .chain(cell.iter().copied())
+                .enumerate()
+            {
+                let next = if j == cell.len() {
+                    ROW_STRIDE
+                } else {
+                    j as u64 + 1
+                };
+                words.insert(start + j as u64, (start + next, v));
+            }
         }
         let mut i = 0;
         while i < h.tiles.len() {
@@ -606,19 +552,14 @@ impl Heading {
             )?;
         }
         let mut pos = BEGIN;
-        let mut state = vec![0; 25];
+        let mut blocks = Vec::with_capacity(words.len() / 17);
         while !words.is_empty() {
             let (chain, data) = take::<17>(&mut words, &mut pos)?;
-            let args = [vec![id, u64::from(words.is_empty())], state, chain, data].concat();
-            let (f, s) = self
-                .block
-                .run(&args, &[], |i, w| super::permutation_frame(out, i, w))?;
-            f.emit(BLOCK, out);
-            state = s;
+            let mut block = [0; 35];
+            block[..18].copy_from_slice(&chain);
+            block[18..].copy_from_slice(&data);
+            blocks.push(block);
         }
-        if state[..4] != digest {
-            return Err(Error::Reduction("child RCS header digest"));
-        }
-        Ok(())
+        Ok(blocks)
     }
 }

@@ -1,6 +1,16 @@
 *.md
 !/README.md
 !/src/dsl/README.md
+!/component-libraries/evm/README.md
+!/component-libraries/evm/OPCODES.md
+!/component-libraries/evm/HELPERS.md
+!/component-libraries/evm/CONTROLLER.md
+!/component-libraries/evm/CODE_HANDOFF.md
+!/component-libraries/evm/CALL_HANDOFF.md
+!/docs/benchmarks/recursion-components.md
+!/docs/benchmarks/evm/README.md
+!/bitz/README.md
+!/docs/review/*.md
 /leanVM/
 /lean_model/.lake/
 **/target/

@@ -1,11 +1,16 @@
 //! Chunked suffix-equality tables and matched prefix products in immutable
 //! scratch memory. Each lookup advances the cell's private read counter.
+#[path = "tiling/address.rs"]
 pub(super) mod address;
 #[cfg(feature = "prover")]
+#[path = "tiling/lookup.rs"]
 mod lookup;
 #[cfg(all(test, feature = "prover"))]
+#[path = "tiling/tests.rs"]
 mod tests;
+#[path = "tiling/tile.rs"]
 mod tile;
+#[path = "tiling/tree.rs"]
 mod tree;
 #[cfg(feature = "prover")]
 use super::field::Kernel;
@@ -24,8 +29,7 @@ const SPLIT: usize = CHUNK + 1;
 const LEAF: usize = SPLIT + 4;
 const MATCH_Y: usize = LEAF + 1;
 const MATCH_X: usize = MATCH_Y + 1;
-const WORD_TILE: usize = MATCH_X + 1;
-const BIT_TILE: usize = WORD_TILE + 1;
+const BIT_TILE: usize = MATCH_X + 1;
 const KECCAK_TILE: usize = BIT_TILE + 1;
 pub(super) const END: usize = KECCAK_TILE + 1;
 pub(super) const Y: usize = 24;
@@ -54,13 +58,13 @@ fn root() -> Definition {
     let mut b = Builder::new(4, 0);
     let w = wires(0, 4); // child,D,y,number of tiles
     b.right.push(port(header::SHAPE, &[&w]));
+    // Every recursive child has at least one witness tile.
+    b.nonzero(Expr::word(&w[3]));
     let ends = b.advice(6);
     b.left
-        .push(port(CURSOR, &[&[w[0].clone(), C(0)], &vec![C(0); 8]]));
-    b.right.push(port(
-        CURSOR,
-        &[&[w[0].clone(), w[3].clone()], &ends, &[C(1), C(1)]],
-    ));
+        .push(port(CURSOR, &[&[w[0].clone(), C(0)], &vec![C(0); 6]]));
+    b.right
+        .push(port(CURSOR, &[&[w[0].clone(), w[3].clone()], &ends]));
     for q in 0..3 {
         b.call(
             C(QUERY as u64),
@@ -90,8 +94,7 @@ fn query(l: Layout) -> Definition {
             .push(port(POINT, &[&w[..2], &[C(axis as u64)], &point]));
         let len = table(&mut b, &lens[axis], 6);
         for (i, v) in fields(&point).into_iter().enumerate() {
-            let invalid = b.mul(sum(&len[..=i]), v);
-            b.zero(invalid);
+            b.zero_product(sum(&len[..=i]), v);
         }
         for (j, data) in point.chunks(2 * W).enumerate() {
             let n = b.base(map(&len, |i| i.saturating_sub(j * W).min(W) as u64));
@@ -114,23 +117,22 @@ fn query(l: Layout) -> Definition {
     for shift in [0, 6] {
         b.call(
             C(MATCH_Y as u64),
-            [w[..2].to_vec(), vec![C(shift as u64)], axes[1].clone(),
-                src[2 * shift..2 * (Y + shift)].to_vec()].concat(),
+            [
+                w[..2].to_vec(),
+                vec![C(shift as u64)],
+                axes[1].clone(),
+                src[2 * shift..2 * (Y + shift)].to_vec(),
+            ]
+            .concat(),
             0,
         );
     }
-    let basis = b.product(fields(&src[..12]).into_iter().enumerate().map(|(i, r)| {
-        r.scale(E::new(crate::verifier::basis_power(i) ^ 1, 0)).plus_one()
-    }));
-    let basis = b.field(basis);
-    register(&mut b, &[w[..2].to_vec(), vec![C(6), C(0), C(0)]].concat(), &basis);
     let y = table(&mut b, &w[3], 5);
     let s = table(&mut b, &lens[3], 6);
-    // Row j uses s[j..]. Native destinations start six axes later, so
-    // the shared table also covers rows through min(y + 6, source_width).
+    // Row j uses the suffix of the source point after j instance axes.
     let mut end = Expr::default();
-    for j in 0..=Y + 6 {
-        let live = b.mul(sum(&y[j.saturating_sub(6)..]), sum(&s[j..]));
+    for j in 0..=Y {
+        let live = b.mul(sum(&y[j..]), sum(&s[j..]));
         end = end.add(&live.scale(E::new((j ^ (j + 1)) as u64, 0)));
     }
     let end = b.base(end);
@@ -158,8 +160,7 @@ fn chunk() -> Definition {
         let coord = b.field(coord);
         // A zero-length history at inactive heights makes it impossible to
         // split past this chunk's actual width.
-        let inactive = b.mul(sum(&eq[..=j]), Expr::word(&reads[j]));
-        b.zero(inactive);
+        b.zero_product(sum(&eq[..=j]), Expr::word(&reads[j]));
         let key = [w[..4].to_vec(), vec![C(base)]].concat();
         b.left.push(port(COORD, &[&key, &[C(0)], &coord]));
         b.right.push(port(COORD, &[&key, &reads[j..j + 1], &coord]));
@@ -177,23 +178,29 @@ fn matches(width: usize, axis: usize) -> Definition {
         b.left
             .push(port(MATCH, &[&w[..2], &[next], p, &s[2..], &[C(0), C(0)]]));
     }
-    let mut v = Expr::lit(ONE);
-    for i in 0..=width {
-        let key = [
-            w[..2].to_vec(),
-            vec![C(axis as u64), w[2].clone(), C(i as u64)],
-        ]
-        .concat();
-        let limbs = b.field(v.clone());
-        register(&mut b, &key, &limbs);
-        if i < width {
-            v = b.mul(
-                v,
-                ext(&p[2 * i..2 * i + 2])
+    // A packed Boolean word places six local bits before the instance
+    // coordinates. Bank 6 skips them and starts at source position j+6.
+    let mut prefixes = |bank: usize, start: usize| {
+        let mut v = Expr::lit(ONE);
+        for i in start..=width {
+            let key = [
+                w[..2].to_vec(),
+                vec![C(bank as u64), w[2].clone(), C(i as u64)],
+            ]
+            .concat();
+            let limbs = b.field(v.clone());
+            register(&mut b, &key, &limbs);
+            if i < width {
+                let eq = ext(&p[2 * i..2 * i + 2])
                     .plus_one()
-                    .add(&ext(&s[2 * i..2 * i + 2])),
-            );
+                    .add(&ext(&s[2 * i..2 * i + 2]));
+                v = b.mul(v, eq);
+            }
         }
+    };
+    prefixes(axis, 0);
+    if axis == 5 {
+        prefixes(6, 6);
     }
     b.finish((axis == 4).then_some(MATCH_Y), vec![])
 }
@@ -201,37 +208,31 @@ pub(super) struct Tiles {
     #[cfg(feature = "prover")]
     kernels: Vec<Kernel>,
     #[cfg(feature = "prover")]
-    bit_ends: Vec<u64>,
-    #[cfg(feature = "prover")]
     l: Layout,
 }
 impl Tiles {
-    pub fn build(p: &mut Assembly, l: Layout, meta: &[crate::verifier::Component]) -> Self {
+    pub fn build(p: &mut Assembly, l: Layout) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let cs = [
-            root(),
-            query(l),
-            chunk(),
-            tree::node(Some(0)),
-            tree::node(Some(1)),
-            tree::node(Some(2)),
-            tree::node(Some(3)),
-            tree::node(None),
-            matches(Y, 4),
-            matches(l.x, 5),
-            tile::definition(l, tile::Kind::Word),
-            tile::definition(l, tile::Kind::Bit),
-            tile::definition(l, tile::Kind::Keccak),
+        let kernels = vec![
+            p.add("tiling.root", root()),
+            p.add("tiling.query", query(l)),
+            p.add("tiling.chunk", chunk()),
+            p.add("tiling.tree0", tree::node(Some(0))),
+            p.add("tiling.tree1", tree::node(Some(1))),
+            p.add("tiling.tree2", tree::node(Some(2))),
+            p.add("tiling.tree3", tree::node(Some(3))),
+            p.add("tiling.tree", tree::node(None)),
+            p.add("tiling.match_y", matches(Y, 4)),
+            p.add("tiling.match_x", matches(l.x, 5)),
+            p.add("tiling.bit", tile::definition(l, tile::Kind::Bit)),
+            p.add("tiling.keccak", tile::definition(l, tile::Kind::Keccak)),
         ];
-        let kernels: Vec<_> = cs.into_iter().map(|d| p.add(d)).collect();
         #[cfg(not(feature = "prover"))]
-        let _ = (kernels, meta);
+        let _ = kernels;
         Self {
             #[cfg(feature = "prover")]
             kernels,
-            #[cfg(feature = "prover")]
-            bit_ends: meta.iter().map(|c| c.bit_end(l.x)).collect(),
             #[cfg(feature = "prover")]
             l,
         }
@@ -264,23 +265,16 @@ impl Tiles {
             wanted[q.kind] = q.value;
         }
         let mut cells = lookup::Tables::new(self.l, &axes);
-        let mut sums = vec![0; 8];
+        let mut sums = vec![0; 6];
         for (i, t) in h.tiles.iter().enumerate() {
             let c = t.component as usize;
             let n = node.statement.counts[c];
-            let view = if t.local.offset < self.bit_ends[c] {
-                crate::verifier::View::Bit
-            } else {
-                crate::verifier::View::Word
-            };
-            let kind = if c == super::partition::PERM {
+            let kind = if c == crate::programs::ranges::PERM {
                 tile::Kind::Keccak
-            } else if view == crate::verifier::View::Bit {
-                tile::Kind::Bit
             } else {
-                tile::Kind::Word
+                tile::Kind::Bit
             };
-            let packed = address::pack(self.l, h, t, n, view);
+            let packed = address::pack(self.l, h, t, n);
             let advice = tile::witness(
                 self.l,
                 kind,
@@ -305,7 +299,7 @@ impl Tiles {
             f.emit(kind.id(), out);
             sums = next;
         }
-        if sums[..6] != words(&wanted) || sums[6..] != [1, 1] {
+        if sums != words(&wanted) {
             return Err(Error::Reduction("recursive tiling result"));
         }
         let solve_match = |q: usize,
@@ -315,16 +309,19 @@ impl Tiles {
                            args: &[u64],
                            out: &mut [Vec<Vec<u64>>]|
          -> Result<()> {
-            let load = (0..=l)
+            let mut load = (0..=l)
                 .map(|i| cells.matched_reads([q, a, j, i]))
                 .collect::<Vec<_>>();
+            if a == 5 {
+                load.extend((6..=l).map(|i| cells.matched_reads([q, 6, j, i])));
+            }
             let k = if a == 4 { MATCH_Y } else { MATCH_X };
             let (f, _) = self.kernels[k - ROOT].run(args, &load, |_, _| unreachable!())?;
             f.emit(k, out);
             Ok(())
         };
         let rootargs = [id, d as u64, y as u64, h.tiles.len() as u64];
-        let (f, _) = self.kernels[0].run(&rootargs, &sums[..6], |which, w| {
+        let (f, _) = self.kernels[0].run(&rootargs, &sums, |which, w| {
             if which != QUERY {
                 return Err(Error::Statement("tiling query component"));
             }
@@ -335,13 +332,12 @@ impl Tiles {
                 p.resize(n, ZERO);
             }
             let mut data = padded.iter().flat_map(|v| words(v)).collect::<Vec<_>>();
-            let end = (y + 6).min(points[3].len()) + 1;
+            let end = y.min(points[3].len()) + 1;
             let suffix = |j: usize| {
                 let mut tail = padded[3][j..].to_vec();
                 tail.resize(SOURCE, ZERO);
                 words(&tail)
             };
-            data.push(cells.matched_reads([q, 6, 0, 0]));
             data.extend(suffix(end));
             let (f, _) = self.kernels[QUERY - ROOT].run(w, &data, |target, args| {
                 if target == MATCH_Y {

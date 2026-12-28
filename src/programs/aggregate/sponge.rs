@@ -7,10 +7,7 @@ use super::{
     field::{Builder, Expr, fields, sum, wires},
     keccak, partition,
 };
-use crate::{
-    E,
-    description::WordSource,
-};
+use crate::{E, description::WordSource};
 use WordSource::Constant as C;
 use leanvm_verifier::keccak::PRODUCT_BITS;
 const OPEN: usize = keccak::END;
@@ -31,20 +28,6 @@ fn scalar(v: &[WordSource]) -> Vec<WordSource> {
 fn nonce(v: &[WordSource]) -> Vec<WordSource> {
     [v.to_vec(), vec![C(0), C(4)]].concat()
 }
-fn select(b: &mut Builder, s: &Expr, yes: &[WordSource], no: &[WordSource]) -> Vec<WordSource> {
-    assert_eq!(yes.len(), no.len());
-    yes.iter()
-        .zip(no)
-        .map(|(a, c)| {
-            if a == c {
-                return c.clone();
-            }
-            let diff = Expr::word(a).add(&Expr::word(c));
-            let t = b.mul(s.clone(), diff);
-            b.base(t.add(&Expr::word(c)))
-        })
-        .collect()
-}
 fn duplex(
     b: &mut Builder,
     cap: &[WordSource],
@@ -55,36 +38,22 @@ fn duplex(
     rate.resize(16, C(0));
     rate.extend_from_slice(cap);
     let target = when.map_or(C(partition::PERM as u64), |s| {
-        let value = s
-            .clone()
-            .scale(E::new((partition::PERM ^ IDENTITY) as u64, 0))
-            .add(&Expr::lit(E::new(IDENTITY as u64, 0)));
+        let value = b.select(
+            s.clone(),
+            Expr::lit(E::new(partition::PERM as u64, 0)),
+            Expr::lit(E::new(IDENTITY as u64, 0)),
+        );
         b.base(value)
     });
     b.call(target, rate, 25)
-}
-fn only_if(b: &mut Builder, s: &Expr, a: &[WordSource], c: &[WordSource]) {
-    for (v, w) in a.iter().zip(c) {
-        let z = b.mul(s.clone(), Expr::word(v).add(&Expr::word(w)));
-        b.zero(z);
-    }
-}
-fn zero_low(b: &mut Builder, w: &WordSource, n: usize) {
-    let bits = b.bits(w, 64);
-    for x in &bits[..n] {
-        b.zero(x.clone());
-    }
 }
 fn power_flags(b: &mut Builder, n: &WordSource, max: usize) -> Vec<Expr> {
     let bs = b.bits(n, max + 1);
     b.nonzero(Expr::word(n));
     for v in &bs[..max] {
-        let e = b.mul(bs[max].clone(), v.clone());
-        b.zero(e);
+        b.zero_product(bs[max].clone(), v.clone());
     }
-    (0..max)
-        .map(|i| keccak::larger_than_pow2(b, &bs, i))
-        .collect()
+    b.above_powers_of_two(&bs)
 }
 fn open(max_y: usize) -> Definition {
     // ordinal, self key, Keccak count, stacked log, header digest
@@ -120,11 +89,7 @@ fn open(max_y: usize) -> Definition {
         [scalar(&raw[..2]), scalar(&raw[2..4]), nonce(&raw[4..6])].concat(),
         None,
     );
-    zero_low(
-        &mut b,
-        &state[2],
-        leanvm_verifier::OOD_GRINDING_BITS as usize,
-    );
+    b.zero_low(&state[2], leanvm_verifier::OOD_GRINDING_BITS as usize);
     let mut ood = state[..2].to_vec();
     for j in 1..max {
         if j < min {
@@ -133,7 +98,7 @@ fn open(max_y: usize) -> Definition {
         } else {
             let live = sum(&dd[j + 1..]);
             state = duplex(&mut b, &state[16..], vec![], Some(&live));
-            ood.extend(select(&mut b, &live, &state[..2], &[C(0), C(0)]));
+            ood.extend(b.select_words(&live, &state[..2], &[C(0), C(0)]));
         }
     }
     b.left.push(tag(
@@ -156,16 +121,15 @@ fn open(max_y: usize) -> Definition {
     b.zero(pow[0].clone());
     for (j, axis) in [(1, 4), (2, 20)] {
         if let Some(a) = active.get(axis) {
-            let v = b.mul(a.clone(), pow[j].clone());
-            b.zero(v);
+            b.zero_product(a.clone(), pow[j].clone());
         }
     }
     let mut current = state[..2].to_vec();
     let mut instance = vec![];
     for live in &active {
-        instance.extend(select(&mut b, live, &current, &[C(0), C(0)]));
+        instance.extend(b.select_words(live, &current, &[C(0), C(0)]));
         state = duplex(&mut b, &state[16..], vec![], Some(live));
-        current = select(&mut b, live, &state[..2], &current);
+        current = b.select_words(live, &state[..2], &current);
     }
     let segment = current;
     let mut wire = vec![];
@@ -237,7 +201,7 @@ fn layer(max_y: usize) -> Definition {
     let mut observations = Vec::new();
     for j in 0..PRODUCT_BITS {
         let prev = if j == 0 { &w[12..14] } else { &v[j - 1] };
-        observations.push(select(&mut b, first, prev, &v[j]));
+        observations.push(b.select_words(first, prev, &v[j]));
     }
     for block in observations[..44].chunks_exact(4) {
         cap = duplex(
@@ -261,10 +225,9 @@ fn layer(max_y: usize) -> Definition {
     tail.extend(nonce(&grind));
     let mut first_tail = nonce(&grind);
     first_tail.resize(16, C(0));
-    let rate = select(&mut b, first, &first_tail, &tail);
+    let rate = b.select_words(first, &first_tail, &tail);
     let state = duplex(&mut b, &cap, rate, None);
-    zero_low(
-        &mut b,
+    b.zero_low(
         &state[2],
         crate::transcript::grinding_bits((PRODUCT_BITS - 1) as u128) as usize,
     );
@@ -276,7 +239,10 @@ fn layer(max_y: usize) -> Definition {
         let live = (j != 0).then(|| &active[j + 3]);
         let state = duplex(&mut b, &cap, [scalar(&c[0]), scalar(&c[1])].concat(), live);
         if let Some(flag) = live {
-            only_if(&mut b, flag, &state[..2], &c[2]);
+            b.zero_product(
+                flag.clone(),
+                Expr::pair(&state[..2]).add(&Expr::pair(&c[2])),
+            );
         } else {
             b.same(&state[..2], &c[2]);
         }
@@ -320,9 +286,12 @@ impl Prefix {
     pub fn build(p: &mut Assembly, max_y: usize) -> Self {
         assert_eq!(p.len(), OPEN);
 
-        let open = p.add(open(max_y));
-        let layer = p.add(layer(max_y));
-        let identity = p.add(Builder::new(25, 25).finish(Some(IDENTITY), wires(0, 25)));
+        let open = p.add("sponge.open", open(max_y));
+        let layer = p.add("sponge.layer", layer(max_y));
+        let identity = p.add(
+            "sponge.identity",
+            Builder::new(25, 25).finish(Some(IDENTITY), wires(0, 25)),
+        );
         #[cfg(not(feature = "prover"))]
         let _ = (open, layer, identity);
         Self {
