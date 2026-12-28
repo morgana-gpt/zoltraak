@@ -15,7 +15,8 @@ fn prove(
     use evm_block::{Input, decode_witness};
     use std::io::Write;
     let witness = decode_witness(&fs::read(preimages)?)?;
-    let input = Input::from_rlp(&fs::read(rlp)?, witness)?;
+    let input = Input::from_rlp(&fs::read(rlp)?, witness)
+        .map_err(|err| format!("invalid block RLP in {rlp:?} ({err})"))?;
     #[cfg(feature = "timings")]
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
