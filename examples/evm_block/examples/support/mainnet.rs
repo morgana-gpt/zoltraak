@@ -15,13 +15,20 @@ use std::{error::Error, fs, path::Path};
 
 const INPUTS: &str = include_str!("../../../../docs/benchmarks/evm/inputs.csv");
 
-pub(super) fn load(dir: &Path) -> Result<Vec<Case>, Box<dyn Error>> {
+pub(super) fn load(dir: &Path, budget: Option<usize>) -> Result<Vec<Case>, Box<dyn Error>> {
     let mut cases = Vec::new();
+    let mut skipped = Vec::new();
+    let mut total_gas = 0;
     for line in INPUTS.lines().skip(1) {
         let fields: Vec<_> = line.split(',').collect();
-        let &[file, digest, number, count, gas, parent, child] = fields.as_slice() else {
+        let &[file, digest, number, count, gas, parent, child, ram_gib] = fields.as_slice() else {
             return Err("invalid mainnet manifest".into());
         };
+        let required = ram_gib.parse::<usize>()?;
+        if budget.is_some_and(|limit| required > limit) {
+            skipped.push(number);
+            continue;
+        }
         let path = dir.join(file);
         let bytes = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         if const_hex::encode(Sha256::digest(&bytes)) != digest {
@@ -36,7 +43,18 @@ pub(super) fn load(dir: &Path) -> Result<Vec<Case>, Box<dyn Error>> {
         {
             return Err(format!("block metadata mismatch for {file}").into());
         }
+        total_gas += used;
         cases.push(case);
+    }
+    if let Some(limit) = budget {
+        eprintln!(
+            "max_ram_gib={limit} selected_blocks={} gas_per_pass={total_gas} skipped_blocks=[{}]",
+            cases.len(),
+            skipped.join(",")
+        );
+        if cases.is_empty() {
+            eprintln!("No pinned blocks fit this RAM budget. Skipping the benchmark.");
+        }
     }
     Ok(cases)
 }

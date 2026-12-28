@@ -41,45 +41,69 @@ python3 scripts/summarize_proofs.py --phases docs/benchmarks/evm/trials.csv
 
 ## Run the benchmark
 
-Use the [root build instructions](../../../README.md#prove-and-verify-a-mainnet-block)
-through witness code generation. Build the instrumented example in the same
-shell. Fetch the [pinned ZisK reth inputs](https://github.com/0xPolygonHermez/zisk-eth-client/tree/8fcd4bda8ce4d55c9d69cbc10af486edab329342/bin/guests/stateless-validator-reth/inputs).
-The harness checks each SHA-256 digest before decoding and checks the parent
-and child hashes, block number, transaction count and gas against the manifest.
+Run the [root build instructions](../../../README.md#prove-and-verify-a-mainnet-block)
+through witness code generation. Skip the standalone CLI build. The instrumented
+example handles every CPU count and witness worker count.
 
 ```bash
-set -euo pipefail
 manifest=examples/evm_block/Cargo.toml
 cargo build --release --locked --manifest-path "$manifest" --features timings --example prove_cost
 bench="$CARGO_TARGET_DIR/release/examples/prove_cost"
 work=$(mktemp -d)
-revision=8fcd4bda8ce4d55c9d69cbc10af486edab329342
-base="https://raw.githubusercontent.com/0xPolygonHermez/zisk-eth-client/$revision"
-tail -n +2 docs/benchmarks/evm/inputs.csv | while IFS=, read -r file rest; do
-    curl --fail --location --retry 3 --output "$work/$file" \
-        "$base/bin/guests/stateless-validator-reth/inputs/$file"
-done
 ```
 
-On the measurement host, CPUs 0 through 23 belong to different physical
-cores. Check `lscpu -e=CPU,CORE,SOCKET` and adapt the CPU lists on other hosts.
-Run on an idle machine. The largest process used about 33.3 GiB of resident memory.
+Choose a memory budget or run the full benchmark. The [Linux runner](../../../scripts/bench_evm.sh)
+uses curl to fetch missing [pinned ZisK reth inputs](https://github.com/0xPolygonHermez/zisk-eth-client/tree/8fcd4bda8ce4d55c9d69cbc10af486edab329342/bin/guests/stateless-validator-reth/inputs).
+The benchmark verifies the SHA-256 digest before decoding each file, then checks
+both header hashes, block number, transaction count and gas. Each invocation
+saves both orders in a new results directory and prints the throughput and
+phase summaries.
+
+### Limit benchmark memory
+
+For a 16 GiB benchmark budget with four cores and four witness workers, run
 
 ```bash
-export GLIBC_TUNABLES=glibc.malloc.hugetlb=1:glibc.malloc.mmap_threshold=524288:glibc.malloc.trim_threshold=4194304
-for pair in 4/4 12/12 24/24 24/12; do
-    cores=${pair%/*}
-    workers=${pair#*/}
-    echo "$cores physical cores, $workers witness workers"
-    export RAYON_NUM_THREADS="$cores"
-    prefix="$work/${cores}c${workers}w"
-    cmd=(taskset -c "0-$((cores-1))" "$bench" 2 fresh --witness-workers "$workers" --mainnet "$work")
-    "${cmd[@]}" > "$prefix-forward.csv"
-    "${cmd[@]}" --reverse > "$prefix-reverse.csv"
-    python3 scripts/summarize_proofs.py "$prefix-forward.csv" "$prefix-reverse.csv"
-    python3 scripts/summarize_proofs.py --phases "$prefix-forward.csv" "$prefix-reverse.csv"
-done
+bash scripts/bench_evm.sh --max-ram-gib 16 "$work" 4/4
 ```
+
+Enter a whole number of GiB and leave room for the OS. The launcher limits
+each benchmark process's virtual address space with `ulimit -v`, respects
+tighter limits and caps glibc at eight allocation arenas. The budget applies
+after compilation. The benchmark's own `--max-ram-gib` option selects inputs.
+Use the launcher to enforce the process limit.
+
+| Budget in GiB | Blocks | Execution gas per pass |
+| ---: | ---: | ---: |
+| Below 16 | 0 | 0 |
+| 16–23 | 4 | 30,289,178 |
+| 24–31 | 8 | 99,247,084 |
+| 32–39 | 10 | 167,491,934 |
+| 40–47 | 12 | 274,570,701 |
+| 48 and above | 15 | 445,399,117 |
+
+The [manifest](inputs.csv) assigns each block a conservative `min_ram_gib`
+based on the resident memory observed during a fresh pass with 24 cores and
+24 workers. Actual use varies with the host and allocator. Both orders use
+the same subset. Skipped blocks require no download or decoding. The runner
+reports skipped heights, block count and gas per pass on stderr. When nothing
+fits it exits successfully before key construction. Report subset rates with
+their block counts and gas totals.
+
+### Full benchmark
+
+For the published workload, omit the budget. Its largest process used
+33.3 GiB of resident memory. Run on an idle machine.
+
+```bash
+bash scripts/bench_evm.sh "$work"
+```
+
+The default configurations are 4/4, 12/12, 24/24 and 24/12. The first number
+selects consecutive CPUs starting at zero with `taskset`. The second sets
+the number of witness workers. Check `lscpu -e=CPU,CORE,SOCKET` to ensure
+those CPUs belong to different physical cores. Pass one or more configurations
+after the directory to run just those configurations.
 
 ## Gas-normalized costs
 
@@ -112,6 +136,7 @@ or `Block to proof` for the full interval. The generator also accepts
 the word-growth cases.
 
 ```bash
+export GLIBC_TUNABLES=glibc.malloc.hugetlb=1:glibc.malloc.mmap_threshold=524288:glibc.malloc.trim_threshold=4194304
 cargo build --release --locked --manifest-path "$manifest" --features timings --example opcode_cases
 cases=$(mktemp -d)
 "$CARGO_TARGET_DIR/release/examples/opcode_cases" "$cases"
