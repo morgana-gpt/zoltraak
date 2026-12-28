@@ -1,125 +1,191 @@
 # ZoltraaK VM
 
-This project uses a "circuits with branching" paradigm, which we call RCS (Recursive Constaint Systems) arithmetization. 
-Read the [paper](./paper.pdf) for the high-level mathematical description of the protocol.
+ZoltraaK proves programs written in an [affine Rust DSL](src/dsl/README.md).
+The [Ethereum program](docs/review/evm-block.md) proves execution of a mainnet
+block under Osaka rules. It takes the block and a pre-state witness, so a local
+Ethereum database is unnecessary. The verifier supplies a trusted parent hash
+and the expected child hash. Consensus and data availability are outside this proof.
 
-## Current layout
+**6.30 MGas/s sustained for witness generation and proving** on one AMD EPYC
+7443P with 24 physical cores and 12 witness workers. The sample covers 15
+mainnet blocks, 4,532 transactions and 445,399,117 execution gas. All 240
+timed proofs verified. Key construction, input decoding, I/O, proof
+serialization and verification are outside the timing interval.
 
-RCS proves executions of Boolean and native-word R1CS components with ordinary
-calls, public read-once inputs, RAM, and one optional Keccak-f[1600] component.
-The prover commits a single table of 64-bit words. The verifier checks the tiled
-reduction on the bits of that table and opens it with LeanVM's ringswitch and WHIR.
+[Benchmark PDF](docs/benchmarks/evm/zkEVM-Osaka.pdf) ·
+[Results and reproduction instructions](docs/benchmarks/evm/README.md) ·
+[DSL guide](src/dsl/README.md) · [Protocol paper](paper.pdf)
 
-The current XMSS program, `xmss_1_layer`, verifies a 1,556-byte signature
-with one height-32 authentication path. It makes 100 Keccak-f calls per
-signature. Compiled Rust witness kernels drive the batch and the signature
-checks. All hashes use the native permutation and its round-12 midpoint.
+## Prove and verify a mainnet block
 
-## Single-layer XMSS aggregation benchmark
-
-Each leaf proves 1,300 signatures at code rate 1/4. The root aggregates 16
-distinct leaf proofs at rate 1/2, covering 20,800 signer/message pairs.
-Run the comparison from the repository root with a fresh output directory.
+The repository includes block 26,709,514 and its witness. The block contains
+one transfer using 21,000 gas and 16 withdrawals. Run these commands from the
+repository root with Rustup and the pinned [nightly toolchain](rust-toolchain.toml).
+The generated crates are large. This configuration limits compiler concurrency
+on a 64 GiB Linux host. Regenerate them after changing the program.
 
 ```sh
-python3 scripts/bench_aggregate.py --output .local/xmss-one-layer-run
+export RUSTFLAGS="-C target-cpu=native"
+export CARGO_BUILD_JOBS=1
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo xtask codegen evm_block
+cargo build --release --locked --manifest-path examples/evm_block/Cargo.toml --features proof --bin evm-block
+
+exe="$CARGO_TARGET_DIR/release/evm-block"
+data=examples/evm_block/tests/data
+parent=0x14b2a08dbe0bb58a485df8214987f17509aa41d5ac1bfa26bbb1e2ca565587ca
+child=0x86adbd05a6b25c34f47d07b0c7712b4c7d89a01da0f019fd02505ae700a9fc4f
+out=$(mktemp -d)
+"$exe" prove "$parent" "$child" "$data/26709514.rlp" "$data/26709514.json" "$out/block.json"
+"$exe" verify "$parent" "$child" "$out/block.json"
 ```
 
-RCS and both stock LeanVM revisions used the same signatures and 16 pinned
-vCPUs (0–15) on a KVM guest exposing an Intel Core i9-13980HX. The table
-shows medians from five warmed runs per prover. One leaf plus one root
-estimates proving latency when the 16 leaves can run concurrently.
+The prover checks its proof before writing a new file. The second command
+verifies it in a separate process using only the two hashes and the proof.
+The [block guide](docs/review/evm-block.md) describes the input formats,
+execution requests and blob fixtures. For opcode work, start with the
+[opcode API](component-libraries/evm/README.md), [path previews](component-libraries/evm/OPCODES.md#first-opcode)
+and [controller guide](component-libraries/evm/CONTROLLER.md).
 
-| Prover | Leaf (s) | Root (s) | One leaf + root (s) | Leaf proof (bytes) | Root proof (bytes) |
-| :----- | -------: | -------: | ------------------: | -----------------: | -----------------: |
-| RCS, compiled DSL | 0.485 | 0.710 | **1.195** | 218,401 | 271,937 |
-| LeanVM website, `2af6d8f49` | 0.644 | 1.102 | 1.746 | 210,164 | 286,136 |
-| LeanVM upstream, `5e77be1c` | 0.672 | 1.148 | 1.821 | 209,272 | 285,024 |
-
-RCS proof sizes count the execution proof stream. Its header and deferred
-claims travel separately. LeanVM sizes use its serialized aggregate proof,
-which includes its deferred bytecode claim. Both exclude the signer list.
-
-In our measurement, RCS used 31.6% less proving time than the website revision and
-34.4% less than upstream. RCS committed 15,702,684 words for the leaf and
-17,581,330 for the root. Both stock revisions committed 28,573,696 and
-70,778,880 words respectively.
-
-| RCS stage | Witness generation (ms) | Packing (ms) | Proving (ms) |
-| :-------- | ----------------------: | -----------: | -----------: |
-| XMSS leaf | 9.7 | 30.4 | 444.7 |
-| Recursive root | 89.4 | 25.3 | 593.4 |
-
-The driver verifies every timed proof against its signer/message pairs.
-It writes the comparison to `summary.md`, individual samples to
-`samples.jsonl`, and the CPU mask, revisions and signer digest to
-`metadata.json` in the output directory. [Benchmark method and inputs](docs/xmss.txt) ·
-[Comparison driver](scripts/bench_aggregate.py) ·
-[Website revision](https://github.com/leanEthereum/leanVM/commit/2af6d8f490ec198bed25d87948c89bd896b87832) ·
-[Upstream base](https://github.com/leanEthereum/leanVM/commit/5e77be1c5fc2d4dbade2092993260b10bae593ae)
-
-## Build and check
+## Run the tests
 
 ```sh
-cargo xtask codegen
 cargo check --locked --no-default-features
-RUSTFLAGS='-C target-cpu=native' cargo test --release --locked --all-features --all-targets
-cargo run --release --locked --example xmss -- --count 1 --known-answers
-cargo run --locked --no-default-features --example program_domain -- xmss_1_layer
+cargo test --locked --all-features --all-targets
+cargo test --locked --manifest-path component-libraries/evm/Cargo.toml
+cargo test --release --locked --manifest-path examples/evm_block/Cargo.toml --features proof --test block -- --test-threads=1
 ```
 
-The default `prover` feature enables witness generation and proof construction.
-A verifier-only application uses `rcs::programs::xmss_1_layer::verifier()` to prepare
-the key once, then calls `verify(statement, header, proof)` for each batch.
-The program domain is computed during key preparation.
-Rebuild cached proofs when switching WHIR proof encodings.
+The last command uses the generated crates from the block example above.
+The [DSL guide](src/dsl/README.md) also walks through a smaller RAM program.
 
-## Program organization
+## Proof system
 
-Define and bundle reusable components under `src/programs/`. Each benchmark
-lives under `examples/<benchmark>/`. Its `program.rs` selects the registry and
-entrypoint and attaches the generated witness kernels. Its `harness.rs` handles
-fixtures, command-line options, and measurements. Its `main.rs` wires the two
-together and is Cargo’s entrypoint for `cargo run --example <benchmark>`.
+The arithmetization uses recursive constraint systems (RCS) for circuits
+with branching. [Lifecycle diagrams](docs/review/README.md) trace compilation,
+witness generation, key construction, proving and verification.
 
-## Regenerate the witness generators
+RCS proves Boolean and field constraints with one optional Keccak-f[1600]
+component. Applications supply public tuples on either side of the
+[permutation](docs/protocol.txt) to express calls, read-once inputs and RAM
+boundaries. Every witness column represents one bit. The prover packs bits
+into 64-bit words for commitment. Field arithmetic uses basis-weighted bit
+columns in the same tensor. The verifier checks the tiled reduction and opens
+the packed table with LeanVM's ringswitch and WHIR.
 
-Run this command from a fresh checkout before building or testing, and again
-after changing a component. It writes the gitignored crate to `.local/witness/`.
-Cargo flags such as `--offline` can be passed to the script.
+The prover packs 64 adjacent Boolean rows per instance with RS64. Keccak uses Hashcaster2 with RMFE.
+The optional `rs64-gfni` feature
+is on by default and selects the accelerated kernel on supported CPUs.
+
+## XMSS
+
+The XMSS program verifies a height-32 signature with synchronous calls and a
+custom Keccak component. Each call along the authentication path processes
+two levels. The [component profile](docs/benchmarks/recursion-components.md#xmss)
+lists the call counts for a 1,300-signature batch. Run the known-answer
+and rejection tests, then benchmark the RS64 prover. The runner reuses
+witness buffers and verifies every timed proof.
 
 ```sh
-cargo xtask codegen
+cargo xtask codegen xmss
+cargo test --release --locked --manifest-path examples/xmss/Cargo.toml
+cargo run --release --locked --manifest-path examples/xmss/Cargo.toml -- 64 8 3
 ```
 
-Generated kernels carry source-location comments. The recursive modules
-contain their respective program IDs. RMFE16 remains the default.
-The experimental [RS64 recursive verifier](docs/rs64.txt) uses a separate
-key. Pass `--rs64` before `stage` and `measure` in `aggregate_scale` and
-use separate caches for each profile. The optional `rs64-gfni` Cargo
-feature accelerates the prover's RS64 skip message on x86-64 CPUs with
-AVX2 and GFNI. It keeps the same RS64 key and proof format.
+The three numbers select signatures per proof, threads and measured trials.
+An optional fourth argument supplies a [signer file](docs/benchmarks/recursion-components.md#signer-records).
+Include one batch for warmup and one per measured trial.
 
-Cargo compiles the generated witness crate when building a benchmark example.
-Generated kernels use `zoltraak-witness-runtime` for the host
-interface, scheduler, and register cache. The runtime has no default dependencies.
-Enable `field` or `fast-field` when compiling generated kernels that use field
-arithmetic.
+## Fixed root for sixteen standalone XMSS proofs
 
-The following tests verify XMSS and recursive proofs. The XMSS test compares
-the compiled, interpreted, and grouped frame paths. The `bench` feature enables
-benchmark examples and their allocator dependency.
+The `xmss-root` feature builds the root and its child verifier with the
+affine DSL. Choose a trusted standalone
+XMSS key and one child WHIR rate when building the root key. Rate 1/2
+is the default. The sixteen proofs can have different positive batch sizes.
+
+The receiver supplies the sixteen ordered groups of public keys and messages.
+Each row enters both the child's transcript and the permutation check.
+The root verifies the child reductions, authenticates their openings and
+folds the remaining evaluations in one sumcheck. Its public output contains
+one opening of the XMSS program tensor and one of the Keccak linear map.
+Use `verify_deferred` when passing these obligations to a parent. Use
+`verify` for the final decision. The root proof omits the public rows
+and all child proof streams. See
+[src/programs/xmss_root/mod.rs:199-213](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/src/programs/xmss_root/mod.rs#L199-L213).
+
+After generating the XMSS witness crates, run the mixed-size test and
+the benchmark with two signatures per leaf and eight workers.
 
 ```sh
-RUSTFLAGS='-C target-cpu=native' cargo test --release --locked --features bench --test xmss_1_layer --test aggregate --test rs64_recursion
+cargo test --release --locked --manifest-path examples/xmss/Cargo.toml --features xmss-root --test root
+cargo run --release --locked --manifest-path examples/xmss/Cargo.toml --features xmss-root --example root -- 2 8 - 3 2
 ```
+
+The arguments select signatures per child, workers, a signer file or
+`-` for test vectors, measured pairs and the child log inverse rate
+(1 or 2). The benchmark stages fifteen leaves, warms up once and times a
+fresh sixteenth leaf plus its root on each trial. It verifies every proof
+outside the proving timer. Byte counts cover proof streams only.
+The [matched benchmark](docs/benchmarks/recursion-components.md#benchmark)
+uses child rate 1/4 and root rate 1/2 for both topologies.
+
+## Recursive XMSS aggregation
+
+A node proves an ordered list of public keys and messages. It may verify a
+signature directly or consume a child proof for a contiguous range. Each
+child covers at least two rows and fewer rows than its parent. The same
+program key works at every depth.
+
+```sh
+cargo xtask codegen recursion
+cargo test --locked --features recursion --all-targets
+cargo test --release --locked --manifest-path examples/recursion/Cargo.toml
+cargo run --release --locked --manifest-path examples/recursion/Cargo.toml -- 4 8 2 1 0 0
+```
+
+The last command times one eight-signature leaf and a two-child root.
+The recursive verifier and XMSS components share one affine program. Its
+layout is computed until the dimensions used by the verifier match the
+program it verifies. Only then is the V-SPARK key built.
+
+A node reduces its children in parallel. One fold combines their fresh
+and inherited openings. The receiver checks the ordered list, execution
+proof and both carried matrix openings. The same key handles leaves,
+mixed nodes and roots. See
+[src/programs/aggregate/mod.rs:97-184](https://github.com/morgana-gpt/zoltraak/blob/fc7dc2ca7c2f43bd90067edabed93fe4b44e254e/src/programs/aggregate/mod.rs#L97-L184).
+
+See the [benchmark and component profiles](docs/benchmarks/recursion-components.md)
+for one 1,300-signature leaf and a root over 16 proofs, including the
+fold timing and packed word counts.
+
+## Component reports
+
+Set `RECURSION_STATS=1` for either root benchmark to print
+[component sizes and call counts](docs/benchmarks/recursion-components.md).
+For a DSL-built V-SPARK verifier, `program_stats()` returns the static report.
+Use `execution_stats(&statement.counts)` for a single run, or pass
+`&proof.counts` for a fixed root. The `calls()` iterator includes unused
+components. A bare sparse tensor lacks the layout metadata for these reports.
+See [src/verifier/stats.rs:87-121](https://github.com/morgana-gpt/zoltraak/blob/f4cba3a9aa39d09d957dbbb10095bccd5fc0085a/src/verifier/stats.rs#L87-L121).
+
+## Witness generation examples
+
+Generate the [RAM example](examples/ram/program/src/lib.rs) and run its trace checks with
+
+```sh
+cargo xtask codegen ram
+cargo test --locked --manifest-path examples/ram/Cargo.toml
+cargo test --locked --no-default-features --test dag
+```
+
+The [branching test](tests/dag.rs) compiles both witness passes and runs
+all paths. The [DSL guide](src/dsl/README.md) covers state and calls.
 
 ## Documentation
 
-- [Writing programs in the typed DSL](src/dsl/README.md)
+- [Writing programs with the affine DSL](src/dsl/README.md)
 - [Protocol and program interfaces](docs/protocol.txt)
-- [RS64 Boolean zerocheck and recursive XMSS verification](docs/rs64.txt)
-- [XMSS signature dispatch, witness generation and benchmark method](docs/xmss.txt)
+- [XMSS, fixed root and self-recursion benchmarks](docs/benchmarks/recursion-components.md)
 - [Kernel sources and licenses](src/kernels/UPSTREAM)
 
 ## License

@@ -32,6 +32,14 @@ profile-verifier = ["rcs/profile-verifier", "dep:tracing"]
 proof = ["rcs/prover", "rcs/rs64-gfni", "dep:tracing"]
 timings = ["proof", "rcs/profile-prover", "dep:alloy-rlp", "dep:tracing-subscriber"]
 
+[[example]]
+name = "prove_cost"
+required-features = ["timings"]
+
+[[example]]
+name = "witness_cost"
+required-features = ["timings"]
+
 # Split the two large generated crates into smaller LLVM units while
 # keeping both witness passes at the normal release optimization level.
 [profile.release.package.zoltraak-wg1-witness]
