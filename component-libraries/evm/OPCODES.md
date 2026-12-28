@@ -239,9 +239,12 @@ It expands to `max(old_words, ceil(end / 32))` and charges the difference in
 [`3w + floor(w² / 512)`](src/memory.rs#L177) using 34-bit arithmetic.
 A zero-length request ignores even a maximal offset and yields the empty range at zero.
 
-For MLOAD and MSTORE the length is always 32. The helper checks that
-`offset + 63` fits in 26 bits before shifting it right by five to get the
-required word count. A prepaid access skips the expansion fee. For an increase
+For a fixed positive width the helper checks that `offset + bytes + 31`
+fits in 26 bits and shifts it right by five to get the required word count.
+For a variable width it checks the high bits of both operands and the carries
+from addition and rounding. Only a zero length permits a high offset.
+
+All these accesses skip the fee for an already paid range. For an increase
 of one through four words, let `d = new - old`. The identity
 `new² = old² + d × (old + new)` gives the exact charge
 `floor(((old² mod 512) + d × (old + new + 1536)) / 512)`. Keeping the old
@@ -251,8 +254,15 @@ still contribute their full width to the product.
 
 Larger increases subtract the two rounded quadratic costs and add `3d`.
 Both paths check the gas balance at 34 bits. The independent alignment
-decision gives six successful paths per opcode. MSTORE8 and longer word
-vectors use the general range check.
+decision gives MLOAD and MSTORE six successful paths each. MSTORE8 has
+three successful paths because it always updates a single word.
+
+CALL, CALLCODE, DELEGATECALL and STATICCALL check their input and output
+ranges independently. They use a shared component to price the farther
+rounded end once. For consecutive extents a ≤ b ≤ c the two charges add
+up to C(c) − C(a), including at a rounding boundary. The caller commits
+the new extent and balance only if both ranges are valid and affordable.
+This keeps the three pricing paths independent of the call dispatch paths.
 
 For example, a 32-byte store at offset 31 writes byte 31 of word 0 and bytes
 0 through 30 of word 1. Both updates preserve the other bytes. At offset 32

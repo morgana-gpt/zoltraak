@@ -207,9 +207,19 @@ fn square_remainder(b: &mut Builder<impl Config>, words: Wire) -> Wire {
     b.apply(join, (bottom, top))
 }
 
-// The caller has established 0 < d = new - old and extra = d - 1.
+// None means the requested extent is already paid. In the growing branch
+// !(old - needed) is exactly the increment minus one, in 21 bits.
+pub(crate) fn growth_fee(b: &mut Builder<impl Config>, old: Wire, needed: Wire) -> Option<Wire> {
+    let (difference, grow) = overflowing_sub(b, old, needed);
+    if !b.branch(grow) {
+        return None;
+    }
+    let extra = b.apply(not, difference);
+    Some(word_growth_cost(b, old, needed, extra))
+}
+
 #[scoped]
-pub(crate) fn word_growth_cost(b: &mut Builder, old: Wire, new: Wire, extra: Wire) -> Wire {
+fn word_growth_cost(b: &mut Builder, old: Wire, new: Wire, extra: Wire) -> Wire {
     let (low, high) = b.apply(split, (extra, 2));
     let small = crate::bytes::is_zero(b, high);
     if !b.branch(small) {

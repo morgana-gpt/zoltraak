@@ -37,11 +37,11 @@ fn guard_paths_do_no_copy_work() {
     for (id, paths) in [
         (
             mcopy::ID,
-            &[&[false][..], &[true, false], &[true, true, false]][..],
+            &[&[false][..], &[true, false], &[true, true, false, false]][..],
         ),
         (
             returndata::ID,
-            &[&[false][..], &[true, false], &[true, true, true]][..],
+            &[&[false][..], &[true, false], &[true, true, false, true]][..],
         ),
     ] {
         for &choices in paths {
@@ -50,15 +50,24 @@ fn guard_paths_do_no_copy_work() {
             assert_eq!(c.permutation[1].tuples.len(), 1);
         }
     }
-    for (id, choices) in [
-        (mcopy::ID, &[true, true, true][..]),
-        (returndata::ID, &[true, true, false][..]),
-    ] {
-        let c = ACCESS.target(id).preview(&Fixture, choices).unwrap();
-        assert_eq!(c.permutation[0].tuples.len(), 1);
-        assert_eq!(c.permutation[1].tuples.len(), 2);
-        let reply = &c.permutation[1].tuples[0];
-        assert!(reply.iter().map(|v| v.expression.bits()).eq([8, 64, 40]));
+    for (id, copy) in [(mcopy::ID, true), (returndata::ID, false)] {
+        for small in [true, false] {
+            // Expansion ran out of gas. No copy request goes out.
+            let c = ACCESS
+                .target(id)
+                .preview(&Fixture, &[true, true, true, small, true])
+                .unwrap();
+            assert!(c.permutation[0].tuples.is_empty());
+            assert_eq!(c.permutation[1].tuples.len(), 1);
+        }
+        for fee in [&[false][..], &[true, true, false], &[true, false, false]] {
+            let choices = [&[true, true][..], fee, &[copy]].concat();
+            let c = ACCESS.target(id).preview(&Fixture, &choices).unwrap();
+            assert_eq!(c.permutation[0].tuples.len(), 1);
+            assert_eq!(c.permutation[1].tuples.len(), 2);
+            let reply = &c.permutation[1].tuples[0];
+            assert!(reply.iter().map(|v| v.expression.bits()).eq([8, 64, 40]));
+        }
     }
     path(copy::copy_done::ID, &[], 0);
 }

@@ -38,6 +38,7 @@ enum Case {
     InstructionFetch,
     InstructionGas,
     MemoryGas,
+    RangeGas,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Alter {
@@ -201,6 +202,103 @@ fn memory_gas(state: &mut Prestate) -> Vec<(Address, u64, bool)> {
     calls
 }
 
+fn range_gas(state: &mut Prestate) -> Vec<(Address, u64, bool)> {
+    let mut calls = Vec::new();
+    let price = |words: u64| 3 * words + words * words / 512;
+    // Arguments are listed in pop order. Use PUSH32 even for zero so every
+    // operand has the same cost and high-bit cases use the very same setup.
+    let mut check = |op: u8, args: &[U256], cost: u64, words: Option<u64>| {
+        let to = Address::repeat_byte(0x20 + u8::try_from(calls.len()).unwrap());
+        // Pay for 22 words, immediately below the first quadratic step.
+        let mut code = vec![0x60, 42, 0x61, 2, 0xa0, 0x52];
+        for value in args.iter().rev() {
+            code.push(0x7f);
+            code.extend(value.to_be_bytes::<32>());
+        }
+        code.push(op);
+        let base = 9 + 3 * args.len() as u64 + cost;
+        if let Some(words) = words {
+            let mut gas = base + price(words);
+            if matches!(op, 0xf1 | 0xf2 | 0xf4 | 0xfa) {
+                // Assert success and MSIZE. Jumping to PC 0 would fault.
+                let [hi, lo] = u16::try_from(32 * words).unwrap().to_be_bytes();
+                code.extend([0x15, 0x5f, 0x57, 0x59, 0x61, hi, lo, 0x18, 0x5f, 0x57]);
+                gas += (3 + 2 + 10) + (2 + 3 + 3 + 2 + 10);
+            }
+            calls.push((to, gas, true));
+            calls.push((to, gas - 1, false));
+        } else {
+            // Enough to cover the cost if an invalid range were truncated.
+            calls.push((to, base + 3000, false));
+        }
+        code.push(0);
+        state.install(to, &code);
+    };
+    let n = U256::from;
+    let z = U256::ZERO;
+    let high = U256::from(1) << 255;
+    let max = U256::MAX;
+    for (offset, end) in [(703, 22), (704, 23), (831, 26), (832, 27)] {
+        check(0x53, &[n(offset), z], 3, Some(end)); // MSTORE8
+    }
+    check(0x53, &[max, z], 3, None);
+    // Overlap in both directions, identical ranges, and either end farther.
+    for (dst, src, end) in [
+        (703, 672, 23),
+        (672, 703, 23),
+        (800, 800, 26),
+        (801, 0, 27),
+        (0, 801, 27),
+    ] {
+        check(0x5e, &[n(dst), n(src), n(32)], 6, Some(end));
+    }
+    check(0x5e, &[max, high, z], 3, Some(22));
+    check(0x5e, &[z, high, n(1)], 6, None);
+    for op in [0x37, 0x39] {
+        // CALLDATACOPY, CODECOPY
+        check(op, &[max, z, z], 3, Some(22));
+        check(op, &[n(800), z, n(32)], 6, Some(26));
+        check(op, &[n(801), z, n(32)], 6, Some(27));
+    }
+    check(0x3e, &[max, z, z], 3, Some(22)); // RETURNDATACOPY
+    check(0x3e, &[z, n(1), z], 3, None); // invalid even with zero length
+    check(0x20, &[n(800), n(32)], 36, Some(26)); // KECCAK256
+    check(0xf3, &[max, z], 0, Some(22)); // RETURN
+    check(0xf3, &[n(801), n(32)], 0, Some(27));
+    for (offset, size) in [
+        (high, n(1)),
+        (z, high),
+        (max, n(2)),
+        (n((1 << 26) - 33), n(2)),
+        (n((1 << 26) - 1), n(1)),
+    ] {
+        check(0xf3, &[offset, size], 0, None);
+    }
+    // Call the warm identity precompile with zero value. Both ends grow,
+    // just one grows, or the empty range ignores all 256 offset bits.
+    let gas = n(1000);
+    let id = n(4);
+    let charge = 100 + 15 + 3; // warm call and one word of input
+    check(
+        0xf1,
+        &[gas, id, z, n(704), n(32), n(800), n(32)],
+        charge,
+        Some(26),
+    );
+    check(
+        0xf2,
+        &[gas, id, z, n(801), n(32), n(704), n(32)],
+        charge,
+        Some(27),
+    );
+    check(0xf4, &[gas, id, n(672), n(32), max, z], charge, Some(22));
+    check(0xfa, &[gas, id, max, z, n(704), n(1)], 115, Some(23));
+    check(0xfa, &[gas, id, max, z, high, z], 115, Some(22));
+    check(0xfa, &[gas, id, high, n(1), z, z], charge, None);
+    check(0xfa, &[gas, id, z, z, max, n(1)], 115, None);
+    calls
+}
+
 fn fixture(case: Case, alter: Alter) -> Input {
     match alter {
         Alter::None => {}
@@ -234,6 +332,8 @@ fn fixture(case: Case, alter: Alter) -> Input {
             exact_gas.extend(INSTRUCTION_GAS);
         } else if case == Case::MemoryGas {
             exact_gas = memory_gas(&mut state);
+        } else if case == Case::RangeGas {
+            exact_gas = range_gas(&mut state);
         }
         if case == Case::InstructionFetch {
             state.install(STORE, FETCH_CODE);
@@ -652,6 +752,11 @@ fn word_accesses_charge_only_for_growth_and_reject_oversized_offsets() {
 }
 
 #[test]
+fn memory_ranges_charge_the_farthest_nonempty_end_once() {
+    checks::generated(|| execute(&checks::build(), Case::RangeGas, Alter::None));
+}
+
+#[test]
 fn transaction_workers_match_serial_discovery() {
     assert!(evm_block::execute(fixture(Case::Messages, Alter::None), 0).is_err());
     checks::generated(|| {
@@ -662,6 +767,7 @@ fn transaction_workers_match_serial_discovery() {
             Case::InstructionFetch,
             Case::InstructionGas,
             Case::MemoryGas,
+            Case::RangeGas,
             Case::Messages,
             Case::StorageReset,
             Case::Deployment,
@@ -809,6 +915,7 @@ fn proof_binds_both_headers() {
             Case::FaultThenCall,
             Case::NestedRevert,
             Case::MemoryGas,
+            Case::RangeGas,
             Case::Mainnet,
             Case::BlobLimit,
             Case::Environment(256),

@@ -142,15 +142,26 @@ fn byte_paths() {
     }
     for (path, target) in [
         (&[true][..], 257),
-        (&[false, true], 259),
+        (&[false, true, false], 259),
+        (&[false, true, true, true, false], 259),
+        (&[false, true, true, false, false], 259),
+        (&[false, true, true, true, true], 257),
+        (&[false, true, true, false, true], 257),
         (&[false, false], 257),
     ] {
         let c = preview(revert::ID, path);
         let call = c.permutation[0].tuples.last().unwrap();
         assert_eq!(c.expression(call[1].expression).constant, [target]);
     }
-    for ok in [false, true] {
-        let c = preview(mstore8::ID, &[false, false, ok]);
+    for (fee, ok) in [
+        (&[false][..], false),
+        (&[true, false], true),
+        (&[true, true, true, false], true),
+        (&[true, true, false, false], true),
+        (&[true, true, true, true], false),
+        (&[true, true, false, true], false),
+    ] {
+        let c = preview(mstore8::ID, &[&[false, false][..], fee].concat());
         assert_eq!(c.permutation[0].tuples.len(), 3 + usize::from(ok));
     }
     // Each backing read touches a frame and a scratch cell.

@@ -7,7 +7,7 @@ use crate::{
     memory::memory_cost,
 };
 use rcs::dsl::build::{
-    Builder, Config,
+    Builder, Config, component,
     helpers::{checked_add, checked_sub, overflowing_add, overflowing_sub, select},
     primitives::{not, shift_up, sign_ext_high, split, xor, zero_ext_high},
     scoped,
@@ -113,8 +113,34 @@ pub fn words(b: &mut Builder<impl Config>, gas: Wire, len: Wire, rate: u32) -> (
     (b.apply(split, (remaining, 32)).0, ok)
 }
 
-/// Candidate normalized offset, new extent, balance and success bit.
-/// Empty ranges ignore even a maximal offset. Commit only on success.
+// Return the normalized offset, rounded end in words and a validity bit.
+// Check the discarded bits of both operands before using the 26-bit sum.
+pub(crate) fn memory_request(
+    b: &mut Builder<impl Config>,
+    offset: Wire,
+    length: Wire,
+) -> (Wire, Wire, Wire) {
+    let (base, high) = b.apply(split, (width(offset, 256), 26));
+    let (len, excess) = b.apply(split, (width(length, 256), 26));
+    // Excess length bits always fail. A zero length ignores the entire offset.
+    let empty = is_zero(b, len);
+    let fits = is_zero(b, high);
+    let outside = b.apply(not, fits);
+    let nonempty = b.apply(not, empty);
+    let invalid = b.and(outside, nonempty);
+    let clear = zero(b, 26);
+    let base = select(b, empty, clear, base);
+    let (end, carry) = overflowing_add(b, base, len);
+    let bias = b.constant(26, &[31]);
+    let (rounded, overflow) = overflowing_add(b, end, bias);
+    let (_, needed) = b.apply(split, (rounded, 5));
+    let errors = join_words(b, &[excess, invalid, carry, overflow]);
+    let valid = is_zero(b, errors);
+    (b.apply(zero_ext_high, (base, 256)), needed, valid)
+}
+
+/// Branch-free quote for straight-line components. Only use the normalized
+/// offset, new extent and gas balance when the success bit is set.
 pub fn expansion(
     b: &mut Builder<impl Config>,
     gas: Wire,
@@ -122,16 +148,7 @@ pub fn expansion(
     offset: Wire,
     length: Wire,
 ) -> (Wire, Wire, Wire, Wire) {
-    let empty = is_zero(b, width(length, 256));
-    let clear = zero(b, 256);
-    let offset = select(b, empty, clear, width(offset, 256));
-    let (end, carry) = overflowing_add(b, offset, length);
-    // A 21-bit word count covers at most (2^21 - 1) * 32 bytes.
-    // Retain both carries in the decision, even for unaffordable addresses.
-    let (end, high) = b.apply(split, (end, 26));
-    let bias = b.constant(26, &[31]);
-    let (rounded, overflow) = overflowing_add(b, end, bias);
-    let (_, needed) = b.apply(split, (rounded, 5));
+    let (offset, needed, valid) = memory_request(b, offset, length);
     let old = width(old, 21);
     let (_, grow) = overflowing_sub(b, old, needed);
     let words = select(b, grow, needed, old);
@@ -139,9 +156,23 @@ pub fn expansion(
     let after = memory_cost(b, words);
     let fee = checked_sub(b, after, before);
     let (remaining, short) = expansion_balance(b, gas, fee);
-    let errors = join_words(b, &[high, carry, overflow, short]);
-    let ok = is_zero(b, errors);
+    let paid = b.apply(not, short);
+    let ok = b.and(valid, paid);
     (offset, words, remaining, ok)
+}
+
+// CALL has two ranges. Quote their joint expansion once in a synchronous
+// component so its three paths do not replicate the caller's dispatch tree.
+#[component(wtns_inputs = [21, 21, 21])]
+pub fn call_expansion(b: &mut Builder) {
+    let [old, input, output] = std::array::from_fn(|i| b.wtns_input(i));
+    let (_, larger) = overflowing_sub(b, input, output);
+    let needed = select(b, larger, output, input);
+    let quote = match crate::memory::growth_fee(b, old, needed) {
+        Some(fee) => [needed, fee],
+        None => [old, zero(b, 34)],
+    };
+    b.wtns_return(quote);
 }
 
 // Only use the low 32 bits if the full 34-bit subtraction did not borrow.

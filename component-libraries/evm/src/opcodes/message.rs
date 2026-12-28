@@ -135,10 +135,7 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
             return ctx.exit(Outcome::Fault);
         }
     }
-    let Some(input) = ctx.try_memory_range(start, size) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let Some(output) = ctx.try_memory_range(dst, len) else {
+    let Some([input, output]) = ctx.try_call_ranges(start, size, dst, len) else {
         return ctx.exit(Outcome::Fault);
     };
     if !ctx.charge_access(address) {

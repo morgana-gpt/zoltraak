@@ -88,8 +88,8 @@ fn one_expansion_and_at_most_one_extra_word() {
     // The first scratch access pops the offset. A failed expansion stops there.
     for (vector, scalar) in [(load::ID, scalar_load::ID), (store::ID, scalar_store::ID)] {
         let failed = preview(vector, &[false]);
-        let aligned = preview(vector, &[true, true]);
-        let unaligned = preview(vector, &[true, false]);
+        let aligned = preview(vector, &[true, true, true, false, true]);
+        let unaligned = preview(vector, &[true, true, true, false, false]);
         for (c, words) in [(&failed, 0), (&aligned, 4), (&unaligned, 5)] {
             assert_eq!(c.permutation[0].tuples.len(), 1 + words);
             assert_eq!(c.permutation[1].tuples.len(), 2 + words);

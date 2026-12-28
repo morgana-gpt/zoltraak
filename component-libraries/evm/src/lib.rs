@@ -58,7 +58,7 @@ use rcs::dsl::build::{
 component_registry!(pub EXECUTION: [
     ...opcodes::OPCODES, ...precompile::PRECOMPILES, ...RESOURCES, ...COPIES, ...code::IMAGES, ...keccak::HASHING,
     opcodes::arithmetic::power, opcodes::arithmetic::power_done, logs::data_step,
-    custom::keccak, custom::mul256,
+    custom::keccak, custom::mul256, opcodes::gas::call_expansion,
 ]);
 
 /// A program can also supply a custom configuration using the same channel

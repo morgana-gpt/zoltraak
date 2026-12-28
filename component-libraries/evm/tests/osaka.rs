@@ -240,7 +240,21 @@ fn keccak_checks_the_full_gas_path_before_calling_the_sponge() {
     faults(id);
     path(id, &[false, false, false], FAULT, (3, 3));
     path(id, &[false, false, true, false], FAULT, (3, 3));
-    let c = path(id, &[false, false, true, true], NEXT, (5, 5));
+    for small in [true, false] {
+        path(
+            id,
+            &[false, false, true, true, true, small, true],
+            FAULT,
+            (3, 3),
+        );
+        path(
+            id,
+            &[false, false, true, true, true, small, false],
+            NEXT,
+            (5, 5),
+        );
+    }
+    let c = path(id, &[false, false, true, true, false], NEXT, (5, 5));
     let reply = &c.permutation[1].tuples[2];
     assert!(
         reply
@@ -483,6 +497,15 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         let c = path(id, &route, FAULT, (n, n));
         assert_opcode(&c, byte);
         *route.last_mut().unwrap() = true;
+        for small in [true, false] {
+            let mut paid = route.clone();
+            paid.extend([true, small, true]);
+            path(id, &paid, FAULT, (n, n));
+            *paid.last_mut().unwrap() = false;
+            paid.push(memory);
+            path(id, &paid, NEXT, (n + 1, n + 1));
+        }
+        route.push(false); // already paid
         // MCOPY branches on nonempty and distinct. Views branch on empty.
         route.push(!memory);
         let c = path(id, &route, NEXT, (n, n));
@@ -566,14 +589,14 @@ fn byte_accesses_include_implicit_helper_decisions() {
         let n = if aligned { 6 } else { 8 };
         path(input, &[false, false, true, !aligned], NEXT, (n, n));
     }
-    path(store, &[false, false, true, true], NEXT, (4, 4));
+    path(store, &[false, false, true, true, false], NEXT, (4, 4));
     path(store, &[false, false, true, false], FAULT, (3, 3));
     path(opcodes::finish::ID, &[true], FAULT, (1, 1));
     for bit in [true, false] {
         path(opcodes::finish::ID, &[false, bit, false], FAULT, (3, 3));
         path(
             opcodes::finish::ID,
-            &[false, bit, true],
+            &[false, bit, true, false],
             if bit { REVERT } else { STOP },
             (3, 3),
         );
@@ -631,6 +654,36 @@ fn transfer(id: &'static str, choices: &[bool], target: Option<u64>) -> BuiltCom
 }
 
 #[test]
+fn call_expansion_prices_the_union_once() {
+    let quote = |choices: &[bool], fees| {
+        let c = PREVIEW
+            .target(opcodes::gas::call_expansion::ID)
+            .preview(&Inspect::default(), choices)
+            .unwrap();
+        assert!(c.permutation[0].tuples.is_empty());
+        assert_eq!(c.permutation[1].tuples.len(), 1);
+        assert!(
+            c.permutation[1].tuples[0]
+                .iter()
+                .map(|v| v.expression.bits())
+                .eq([8, 64, 21, 21, 21, 21, 34])
+        );
+        assert_eq!(
+            c.scopes()
+                .iter()
+                .filter(|s| s.helper == "evm::memory::word_growth_cost")
+                .count(),
+            fees
+        );
+        c.boolean.layout.bits
+    };
+    let prepaid = quote(&[false], 0);
+    let small = quote(&[true, true], 1);
+    let large = quote(&[true, false], 1);
+    assert!(prepaid < small && small < large);
+}
+
+#[test]
 fn call_previews_keep_delegation_and_direct_precompiles_distinct() {
     use opcodes::message::*;
     for id in [call::ID, callcode::ID, delegatecall::ID, staticcall::ID] {
@@ -642,8 +695,8 @@ fn call_previews_keep_delegation_and_direct_precompiles_distinct() {
             transfer(id, &[false, true], Some(FAULT));
             p.push(false);
         }
-        for success in [true, true, false] {
-            // input, output, access fee
+        for success in [true, false] {
+            // Joint memory expansion, then access fee.
             p.push(!success);
             transfer(id, &p, Some(FAULT));
             *p.last_mut().unwrap() = success;
@@ -700,6 +753,7 @@ fn create_previews_isolate_attempt_and_child_writes() {
             transfer(id, &p, Some(FAULT));
             *p.last_mut().unwrap() = good;
         }
+        p.push(false); // already paid
         for (attempt, effects) in [
             (&[false][..], &[][..]),     // insufficient balance, depth or nonce
             (&[true, false], &[11, 11]), // collision after warmth + increment
@@ -750,11 +804,11 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
         assert_eq!(sends(&c, 1), 1 + load);
     }
     for (rest, target, calls) in [
-        (&[false][..], FAULT, 0),               // per-word charge
-        (&[true, false], FAULT, 0),             // expansion
-        (&[true, true, true], NEXT, 0),         // no bytes
-        (&[true, true, false, true], NEXT, 1),  // zero-fill only
-        (&[true, true, false, false], NEXT, 2), // authenticate image and copy
+        (&[false][..], FAULT, 0),                      // per-word charge
+        (&[true, false], FAULT, 0),                    // expansion
+        (&[true, true, false, true], NEXT, 0),         // no bytes
+        (&[true, true, false, false, true], NEXT, 1),  // zero-fill only
+        (&[true, true, false, false, false], NEXT, 2), // authenticate image and copy
     ] {
         let c = transfer(
             extcodecopy::ID,
@@ -787,7 +841,7 @@ fn logs_share_static_stack_and_expansion_guards() {
     let ops = [0xa0, 0xa1, 0xa2, 0xa3, 0xa4];
     for op in ops {
         let mut path = choices(&ops, op);
-        path.insert(2, true);
+        path.splice(2..2, [true, false]); // valid, prepaid
         // Empty and nonempty payloads share the opcode path. The log
         // worker decides how many data words to read.
         for (tail, target) in [(&[true][..], FAULT), (&[false][..], NEXT)] {

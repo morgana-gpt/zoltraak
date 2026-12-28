@@ -1,6 +1,6 @@
 //! Byte offsets and stack values are 256-bit wires. RAM stores the first byte
 //! in the low bits. Stack integers use EVM byte order at the boundary.
-use crate::{Context, OpcodeRunner, Ram, Wire, channels::*};
+use crate::{Context, OpcodeRunner, Ram, Wire, channels::*, opcodes::gas};
 use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*, scoped, uint};
 
 /// The paid half-open interval in the current frame. Empty ranges start at zero.
@@ -101,38 +101,28 @@ impl<C: Config> Context<'_, '_, C> {
         }
     }
 
-    /// Check non-wrapping offset + length and charge expansion only. The single
-    /// decision is true on success. Failure leaves both registers untouched.
+    /// Check non-wrapping offset + length and charge expansion only. Failure
+    /// leaves both registers untouched, including on insufficient gas.
     pub fn try_memory_range(&mut self, offset: Wire, length: Wire) -> Option<MemoryRange> {
-        let b = &mut *self.b;
-        let (offset, words, remaining, ok) =
-            crate::opcodes::gas::expansion(b, self.hot.gas, self.hot.words, offset, length);
-        if !b.branch(ok) {
+        let (offset, needed, valid) = gas::memory_request(self.b, offset, length);
+        if !self.b.branch(valid) {
             return None;
         }
-        self.hot.words = words;
-        self.hot.gas = remaining;
+        self.try_expand(needed)?;
         Some(MemoryRange {
             offset,
             length,
-            frame: self.hot.frame_id(b),
+            frame: self.frame_id(),
         })
     }
 
-    // Return a paid 26-bit byte address. Only single-word MLOAD/MSTORE split
-    // on growth. The caller still branches independently on alignment.
+    // Return a paid 26-bit byte address. All fixed sizes are positive, so
+    // ceil((offset + bytes) / 32) = (offset + bytes + 31) >> 5.
     fn try_fixed_address(&mut self, offset: Wire, bytes: usize) -> Option<Wire> {
-        if bytes != 32 {
-            let length = self.b.constant(256, &[bytes as u64, 0, 0, 0]);
-            let range = self.try_memory_range(offset, length)?;
-            return Some(low(self.b, range.offset, 26));
-        }
-
+        assert!((1..=MAX_BYTES).contains(&bytes));
         let b = &mut *self.b;
-        // ceil((offset + 32) / 32) = (offset + 63) >> 5. Check both
-        // discarded parts before treating the rounded extent as 21 bits.
         let (address, high) = b.apply(split, (width(offset, 256), 26));
-        let bias = b.constant(26, &[63]);
+        let bias = b.constant(26, &[(bytes + 31) as u64]);
         let (rounded, carry) = overflowing_add(b, address, bias);
         let excess = b.apply(join, (high, carry));
         let fits = is_zero(b, excess);
@@ -141,20 +131,20 @@ impl<C: Config> Context<'_, '_, C> {
         }
 
         let (_, needed) = b.apply(split, (rounded, 5));
-        let old = self.hot.words;
-        let (difference, grow) = overflowing_sub(b, old, needed);
-        if b.branch(grow) {
-            // On borrow, !(old - needed) is exactly the increment minus one.
-            let extra = b.apply(not, difference);
-            let fee = crate::memory::word_growth_cost(b, old, needed, extra);
-            let (remaining, short) = crate::opcodes::gas::expansion_balance(b, self.hot.gas, fee);
-            if b.branch(short) {
+        self.try_expand(needed)?;
+        Some(address)
+    }
+
+    fn try_expand(&mut self, needed: Wire) -> Option<()> {
+        if let Some(fee) = crate::memory::growth_fee(self.b, self.hot.words, needed) {
+            let (remaining, short) = gas::expansion_balance(self.b, self.hot.gas, fee);
+            if self.b.branch(short) {
                 return None;
             }
             self.hot.words = needed;
             self.hot.gas = remaining;
         }
-        Some(address)
+        Some(())
     }
 }
 
@@ -194,6 +184,43 @@ pub struct ByteView<'v, 'a, 'cfg, C: Config, S = DataKind> {
 pub struct ReturnData<'v, 'a, 'cfg, C: OpcodeRunner>(ByteView<'v, 'a, 'cfg, C>);
 
 impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
+    // Successive expansion charges telescope to the price of the farther
+    // end. Validate each range separately, including its zero-length rule.
+    pub(crate) fn try_call_ranges(
+        &mut self,
+        start: Wire,
+        size: Wire,
+        dst: Wire,
+        len: Wire,
+    ) -> Option<[MemoryRange; 2]> {
+        use rcs::dsl::build::id;
+        let b = &mut *self.b;
+        let (start, input, valid_in) = gas::memory_request(b, start, size);
+        let (dst, output, valid_out) = gas::memory_request(b, dst, len);
+        let valid = b.and(valid_in, valid_out);
+        let [words, fee] = b.call_sync(
+            id!(gas::call_expansion),
+            &[self.hot.words, input, output],
+            [21, 34],
+        );
+        let (remaining, short) = gas::expansion_balance(b, self.hot.gas, fee);
+        let paid = b.apply(not, short);
+        let ok = b.and(valid, paid);
+        if !b.branch(ok) {
+            return None;
+        }
+        self.hot.words = words;
+        self.hot.gas = remaining;
+        let frame = self.hot.frame_id(b);
+        Some(
+            [(start, size), (dst, len)].map(|(offset, length)| MemoryRange {
+                offset,
+                length,
+                frame,
+            }),
+        )
+    }
+
     fn view(&mut self, kind: DataKind) -> ByteView<'_, 'a, 'cfg, C> {
         let (base, length) = C::data_bounds(self, kind);
         checked_add(self.b, width(base, 32), width(length, 32));
