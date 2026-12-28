@@ -1,0 +1,304 @@
+//! One sparse map and one undo order across all address spaces.
+use crate::{Context, Wire, channels::*, hints, workers};
+use rcs::dsl::build::{
+    Builder, Config, U,
+    helpers::{overflowing_add, select},
+    id,
+    primitives::*,
+};
+
+// The low 24 bits are the transaction ordinal. Zero selects the block-wide
+// tables. All local keys share the same sorted boundary and undo log.
+pub(crate) const KIND_BITS: usize = 3;
+const FRESH_BIT: usize = 25;
+pub(crate) const ACCOUNT_DOMAIN: u32 = 1 << 24;
+pub(crate) const FRESH_DOMAIN: u32 = 1 << FRESH_BIT;
+pub(crate) const DOMAIN_BITS: usize = 24 + KIND_BITS;
+pub(crate) const CURSOR_BITS: usize = 1 + KIND_BITS + 160 + 256;
+pub(crate) type SlotDomain = U<DOMAIN_BITS>;
+pub(crate) type LocalCursor = U<CURSOR_BITS>;
+
+#[repr(u8)]
+pub(crate) enum Local {
+    Transient = 0,
+    WarmAccount = 1,
+    Written = 2,
+    Original = 3,
+    WarmSlot = 4,
+    Refund = 5,
+    Log = 6,
+    Deleted = 7,
+}
+
+impl Local {
+    pub(crate) fn domain(self, b: &mut Builder<impl Config>, tx: Wire) -> Wire {
+        let kind = b.constant(KIND_BITS, &[self as u64]);
+        b.apply(join, (tx, kind))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Table {
+    Storage,
+    Account,
+    Transient,
+    /// Physical namespace for the storage walker after a committed reset.
+    /// Ordinary readers and writers use Storage and the creation marker.
+    #[doc(hidden)]
+    Fresh,
+}
+
+#[derive(Clone, Copy)]
+pub struct Slot {
+    pub table: Table,
+    pub account: Wire,
+    pub index: Wire,
+}
+
+impl Table {
+    pub fn at(self, account: Wire, index: Wire) -> Slot {
+        Slot {
+            table: self,
+            account: width(account, 160),
+            index: width(index, 256),
+        }
+    }
+    pub(crate) fn persistent_domain(self, b: &mut Builder<impl Config>) -> Wire {
+        match self {
+            Self::Storage => zero(b, DOMAIN_BITS),
+            Self::Fresh => b.constant(DOMAIN_BITS, &[FRESH_DOMAIN.into()]),
+            Self::Account => b.constant(DOMAIN_BITS, &[ACCOUNT_DOMAIN.into()]),
+            Self::Transient => panic!("transient storage is opened and closed by the transaction"),
+        }
+    }
+    fn domain(self, b: &mut Builder<impl Config>, tx: Wire) -> Wire {
+        if self == Self::Transient {
+            Local::Transient.domain(b, tx)
+        } else {
+            self.persistent_domain(b)
+        }
+    }
+}
+
+// Select original or reset storage with the same physical bit in the
+// execution path and the trie boundary, independent of the domain width.
+pub(crate) fn storage_domain(b: &mut Builder<impl Config>, fresh: Wire) -> Wire {
+    let flag = b.apply(zero_ext_high, (width(fresh, 1), DOMAIN_BITS));
+    b.apply(shift_up, (flag, FRESH_BIT))
+}
+
+pub trait Kv {
+    fn get(&mut self, key: Slot) -> Wire;
+    /// Return the previous value. All tables share the same rollback order.
+    fn set(&mut self, key: Slot, value: Wire) -> Wire;
+}
+
+impl<C: Config> Kv for Context<'_, '_, C> {
+    fn get(&mut self, key: Slot) -> Wire {
+        let domain = self.slot_domain(key);
+        self.read_key(domain, key.account, key.index)
+    }
+    fn set(&mut self, key: Slot, value: Wire) -> Wire {
+        let writable = zero(self.b, 1);
+        equal(self.b, self.hot.read_only, writable);
+        let domain = self.slot_domain(key);
+        let old = self.write_key(domain, key.account, key.index, value);
+        if key.table == Table::Storage {
+            let seen = Local::Written.domain(self.b, self.hot.clock.tx);
+            let cache = Local::Original.domain(self.b, self.hot.clock.tx);
+            let one = self.b.constant(256, &[1, 0, 0, 0]);
+            let prior = self.write_key(seen, key.account, key.index, one);
+            let seen = self.b.apply(split, (prior, 1)).0;
+            let original = self.read_key(cache, key.account, key.index);
+            let first = select(self.b, seen, original, old);
+            self.write_key(cache, key.account, key.index, first);
+        }
+        old
+    }
+}
+
+impl<C: Config> Context<'_, '_, C> {
+    fn slot_domain(&mut self, key: Slot) -> Wire {
+        assert_ne!(
+            key.table,
+            Table::Fresh,
+            "physical storage domains belong to the walker"
+        );
+        if key.table == Table::Storage {
+            let marker = self.creation_tx(key.account);
+            self.storage_namespace(marker)
+        } else {
+            key.table.domain(self.b, self.hot.clock.tx)
+        }
+    }
+
+    fn storage_namespace(&mut self, marker: Wire) -> Wire {
+        let original = crate::bytes::is_zero(self.b, marker);
+        let fresh = self.b.apply(not, original);
+        storage_domain(self.b, fresh)
+    }
+
+    // Index four is block-local metadata, separate from the four RLP fields.
+    pub(crate) fn creation_tx(&mut self, owner: Wire) -> Wire {
+        let word = self.field(owner, 4);
+        crate::account::narrow(self.b, word, 24)
+    }
+
+    pub fn created_in_transaction(&mut self, owner: Wire) -> Wire {
+        let tx = self.creation_tx(owner);
+        crate::account::same(self.b, tx, self.hot.clock.tx)
+    }
+
+    /// The first live write saves the transaction-start word. A creation
+    /// in this transaction supersedes any saved value until it reverts.
+    pub fn original_storage(&mut self, owner: Wire, index: Wire) -> Wire {
+        self.storage_values(owner, index).0
+    }
+
+    /// Return (transaction-start, current) for SSTORE pricing in one pass.
+    /// Access charging and slot warmth are separate from reading the values.
+    pub fn storage_values(&mut self, owner: Wire, index: Wire) -> (Wire, Wire) {
+        let changed = Local::Written.domain(self.b, self.hot.clock.tx);
+        let cache = Local::Original.domain(self.b, self.hot.clock.tx);
+        let seen = self.read_key(changed, owner, index);
+        let seen = self.b.apply(split, (seen, 1)).0;
+        let first = self.read_key(cache, owner, index);
+        let marker = self.creation_tx(owner);
+        let domain = self.storage_namespace(marker);
+        let now = self.read_key(domain, owner, index);
+        let original = select(self.b, seen, first, now);
+        let created = crate::account::same(self.b, marker, self.hot.clock.tx);
+        let none = zero(self.b, 256);
+        (select(self.b, created, none, original), now)
+    }
+
+    fn touch(&mut self, kind: Local, account: Wire, index: Wire) -> Wire {
+        let domain = kind.domain(self.b, self.hot.clock.tx);
+        let one = self.b.constant(256, &[1, 0, 0, 0]);
+        let old = self.write_key(domain, account, index, one);
+        self.b.apply(split, (old, 1)).0
+    }
+
+    /// Seed with authenticated transaction addresses before instruction
+    /// dispatch. Later touches use the same journal, even in static frames.
+    pub fn touch_account(&mut self, account: Wire) -> Wire {
+        let index = zero(self.b, 256);
+        self.touch(Local::WarmAccount, account, index)
+    }
+
+    /// Return the previous warmth bit and warm (storage owner, slot).
+    /// Access-list seeding and static reads use the same reversible history.
+    pub fn touch_slot(&mut self, owner: Wire, index: Wire) -> Wire {
+        self.touch(Local::WarmSlot, owner, index)
+    }
+
+    fn refund_key(&mut self) -> (Wire, Wire, Wire) {
+        let domain = Local::Refund.domain(self.b, self.hot.clock.tx);
+        (domain, zero(self.b, 160), zero(self.b, 256))
+    }
+
+    /// Transaction-wide, unsigned 64-bit counter before the settlement cap.
+    pub fn refund_counter(&mut self) -> Wire {
+        let (domain, owner, key) = self.refund_key();
+        let word = self.read_key(domain, owner, key);
+        crate::account::narrow(self.b, word, 64)
+    }
+
+    /// Apply a signed 32-bit gas adjustment after a successful SSTORE.
+    /// A child can consume a parent's credit. The total must stay nonnegative.
+    pub fn adjust_refund(&mut self, delta: Wire) {
+        let old = self.refund_counter();
+        let sign = self.b.apply(split, (width(delta, 32), 31)).1;
+        let signed = self.b.apply(sign_ext_high, (delta, 64));
+        let (next, carry) = overflowing_add(self.b, old, signed);
+        // Adding a negative two's-complement value must carry. A positive
+        // addition must fit. This rejects both underflow and overflow.
+        equal(self.b, carry, sign);
+        let word = self.b.apply(zero_ext_high, (next, 256));
+        let (domain, owner, key) = self.refund_key();
+        self.write_key(domain, owner, key, word);
+    }
+
+    pub(crate) fn read_key(&mut self, domain: Wire, account: Wire, index: Wire) -> Wire {
+        let clock = self.tick();
+        let b = &mut *self.b;
+        let time = clock.full(b);
+        let [prev, word] =
+            hints::read_slot::apply(b, [domain, account, index, time]).map(|v| b.to_wtns(v));
+        before(b, prev, time);
+        Channel::Slot.receive(b, &[domain, account, index, prev, word]);
+        Channel::Slot.send(b, &[domain, account, index, time, word]);
+        word
+    }
+
+    pub(crate) fn write_key(
+        &mut self,
+        domain: Wire,
+        account: Wire,
+        index: Wire,
+        value: Wire,
+    ) -> Wire {
+        let clock = self.tick();
+        let b = &mut *self.b;
+        let time = clock.full(b);
+        let [prev, old, frontier, head] =
+            hints::write_slot::apply(b, [domain, account, index, time, value])
+                .map(|v| b.to_wtns(v));
+        before(b, prev, time);
+        Channel::Slot.receive(b, &[domain, account, index, prev, old]);
+        Channel::Slot.send(b, &[domain, account, index, time, value]);
+
+        // The head is the local timestamp of the last still-live mutation.
+        // Its observation time keeps increasing even when a revert moves it back.
+        before(b, frontier, clock.step);
+        Channel::Journal.receive(b, &[clock.tx, frontier, head]);
+        Channel::Journal.send(b, &[clock.tx, clock.step, clock.step]);
+        Channel::Undo.send(b, &[time, head, domain, account, index, old]);
+        old
+    }
+}
+
+impl<C: Config> Context<'_, '_, C> {
+    /// The frame birth is also its checkpoint. Each worker consumes one
+    /// authenticated undo entry and writes the previous value at a new time.
+    pub(crate) fn rewind(&mut self) {
+        let start = self.tick();
+        let b = &mut *self.b;
+        let mark = self.hot.born;
+        let [frontier, head, end, after] =
+            hints::rewind::apply(b, [id!(workers::restore_slot), start.step, mark])
+                .map(|v| b.to_wtns(v));
+        before(b, frontier, start.step);
+        Channel::Journal.receive(b, &[start.tx, frontier, head]);
+        Channel::Rewind.send(b, &[start.tx, mark, start.step, head]);
+        Channel::Rewind.receive(b, &[start.tx, mark, end, after]);
+        at_most(b, start.step, end);
+        at_most(b, after, mark);
+        Channel::Journal.send(b, &[start.tx, end, after]);
+        self.hot.clock.step = end;
+    }
+
+    /// Only transaction settlement releases live undo records. On child
+    /// success, an outer revert must still be able to consume them.
+    pub(crate) fn close_journal(&mut self) {
+        let now = self.tick();
+        let b = &mut *self.b;
+        let [frontier, head, end] = hints::release::apply(
+            b,
+            [
+                id!(workers::release_slot),
+                id!(workers::release_fresh),
+                id!(workers::release_deletion),
+                now.step,
+            ],
+        )
+        .map(|v| b.to_wtns(v));
+        before(b, frontier, now.step);
+        Channel::Journal.receive(b, &[now.tx, frontier, head]);
+        Channel::Release.send(b, &[now.tx, head, now.step]);
+        let empty = zero(b, 40);
+        Channel::Release.receive(b, &[now.tx, empty, end]);
+        at_most(b, now.step, end);
+        self.hot.clock.step = end;
+    }
+}

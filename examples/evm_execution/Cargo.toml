@@ -1,0 +1,21 @@
+[package]
+name = "evm-execution"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dev-dependencies]
+program = { package = "evm_execution-program", path = "program" }
+evm = { path = "../../component-libraries/evm" }
+rcs = { path = "../..", default-features = false, features = ["bitz"] }
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm_execution-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/evm_execution-wg2-witness" }
+affine-kernels = { path = "../../.local/evm_execution-affine-kernels", features = ["extract"] }
+sha3 = "0.11"
+alloy-rlp = "0.3.15"
+alloy-primitives = { version = "1.6.0", default-features = false }
+alloy-trie = { version = "0.9.9", features = ["ethereum"], default-features = false }
+k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
+
+[features]
+proof = ["rcs/prover", "rcs/rs64-gfni"]

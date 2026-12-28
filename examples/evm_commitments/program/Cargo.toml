@@ -1,0 +1,12 @@
+[package]
+name = "evm_commitments-program"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "program"
+
+[dependencies]
+rcs = { path = "../../..", default-features = false }
+evm = { path = "../../../component-libraries/evm" }

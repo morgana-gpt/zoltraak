@@ -1,0 +1,119 @@
+//! Place bytes in RAM. Only the first and last partial words need a mask.
+use super::*;
+
+// Inverse of the reader's alignment. Grow by one possible shift per stage.
+// The bytes outside the shifted payload stay zero.
+#[scoped]
+pub(crate) fn place(b: &mut Builder, mut data: Wire, lane: Wire) -> Wire {
+    for bit in 0..lane.bits() {
+        // Mask before widening. Only the original bits need AND rows.
+        let flags = b.apply(broadcast, (lane, bit, data.bits()));
+        let moved = b.and(flags, data);
+        let kept = b.apply(xor, (data, moved));
+        let width = data.bits() + (8 << bit);
+        let left = b.apply(zero_ext_low, (moved, width));
+        let same = b.apply(zero_ext_high, (kept, width));
+        data = b.apply(xor, (same, left));
+    }
+    data
+}
+
+impl<C: Config> Context<'_, '_, C> {
+    // The shifted payload has zeroes outside the replacement mask.
+    fn patch(&mut self, index: Wire, mask: Wire, payload: Wire) {
+        self.update_word(index, |b, old| {
+            let keep = b.apply(not, mask);
+            let kept = b.and(old, keep);
+            b.apply(xor, (kept, payload))
+        });
+    }
+
+    #[must_use]
+    pub fn try_mstore(&mut self, offset: Wire, value: Wire) -> bool {
+        self.try_mstore_words(offset, [value])
+    }
+
+    /// Write 1 to 255 consecutive stack words, charging expansion once.
+    /// Preserve the bytes on both sides, including at unaligned offsets.
+    #[must_use]
+    pub fn try_mstore_words<const N: usize>(&mut self, offset: Wire, words: [Wire; N]) -> bool {
+        assert!((1..=MAX_BYTES / 32).contains(&N));
+        let Some(address) = self.try_fixed_address(offset, N * 32) else {
+            return false;
+        };
+        let (lane, mut index) = self.b.apply(split, (address, 5));
+        let raw = words.map(|word| self.b.apply(swap_bytes, width(word, 256)));
+        let aligned = is_zero(self.b, lane);
+        if self.b.branch(aligned) {
+            for (i, word) in raw.into_iter().enumerate() {
+                if i != 0 {
+                    index = bump(self.b, index);
+                }
+                self.store(index, word);
+            }
+            return true;
+        }
+
+        // The low 'lane' bytes are preserved at the head and replaced at the tail.
+        let b = &mut *self.b;
+        let one = b.constant(5, &[1]);
+        let last = checked_sub(b, lane, one);
+        let tail = through(b, last);
+        let head = b.apply(not, tail);
+        let data = join_words(b, &raw);
+        let shifted = place(b, data, lane);
+        let mut rest = b.apply(zero_ext_high, (shifted, (N + 1) * 256));
+        for i in 0..N {
+            let (word, more) = self.b.apply(split, (rest, 256));
+            if i == 0 {
+                self.patch(index, head, word);
+            } else {
+                self.store(index, word);
+            }
+            rest = more;
+            index = bump(self.b, index);
+        }
+        self.patch(index, tail, rest);
+        true
+    }
+
+    /// MSTORE8 writes the low byte of the full stack operand.
+    #[must_use]
+    pub fn try_mstore8(&mut self, offset: Wire, value: Wire) -> bool {
+        let Some(address) = self.try_fixed_address(offset, 1) else {
+            return false;
+        };
+        let b = &mut *self.b;
+        let (lane, index) = b.apply(split, (address, 5));
+        let byte = low(b, width(value, 256), 8);
+        let ones = b.constant(8, &[255]);
+        let mask = place(b, ones, lane);
+        let payload = place(b, byte, lane);
+        self.patch(index, mask, payload);
+        true
+    }
+}
+
+// Write 1..=32 bytes within one destination word. The caller bounds the
+// fragment by the space left in the word and supplies a zero-padded payload.
+pub(super) fn fragment(
+    ctx: &mut Context<impl Config>,
+    index: Wire,
+    lane: Wire,
+    n: Wire,
+    raw: Wire,
+) {
+    let b = &mut *ctx.b;
+    let one = b.constant(26, &[1]);
+    let last = checked_sub(b, n, one);
+    let last = low(b, last, 5);
+    let last = checked_add(b, lane, last);
+    let end = through(b, last);
+    let from = b.apply(not, lane);
+    let start = through(b, from);
+    let start = b.apply(swap_bytes, start);
+    let mask = b.and(start, end);
+    let data = place(b, raw, lane);
+    let data = low(b, data, 256);
+    ctx.patch(index, mask, data);
+}

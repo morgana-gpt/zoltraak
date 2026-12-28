@@ -1,0 +1,41 @@
+[package]
+name = "evm-block"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rayon = "1"
+alloy-rlp = { version = "0.3.15", optional = true }
+tracing = { version = "0.1", optional = true }
+tracing-subscriber = { version = "0.3.23", optional = true, default-features = false, features = ["fmt"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+const-hex = { version = "1.20", features = ["serde"] }
+program = { package = "evm_block-program", path = "program" }
+evm = { path = "../../component-libraries/evm" }
+rcs = { path = "../..", default-features = false, features = ["bitz"] }
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm_block-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/evm_block-wg2-witness" }
+affine-kernels = { path = "../../.local/evm_block-affine-kernels", features = ["extract"] }
+
+[dev-dependencies]
+sha2 = "0.11"
+alloy-rlp = "0.3.15"
+alloy-eips = { version = "2.0.0", default-features = false }
+alloy-primitives = { version = "1.6.0", default-features = false }
+alloy-trie = { version = "0.9.9", features = ["ethereum"], default-features = false }
+k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
+
+[features]
+profile-verifier = ["rcs/profile-verifier", "dep:tracing"]
+proof = ["rcs/prover", "rcs/rs64-gfni", "dep:tracing"]
+timings = ["proof", "rcs/profile-prover", "dep:alloy-rlp", "dep:tracing-subscriber"]
+
+# Split the two large generated crates into smaller LLVM units while
+# keeping both witness passes at the normal release optimization level.
+[profile.release.package.zoltraak-wg1-witness]
+codegen-units = 256
+
+[profile.release.package.zoltraak-wg2-witness]
+codegen-units = 256
