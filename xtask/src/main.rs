@@ -88,7 +88,13 @@ fn component_libraries(root: &Path, manifest: &Path) -> io::Result<String> {
     }
     let metadata = Command::new(env!("CARGO"))
         .current_dir(root)
-        .args(["metadata", "--format-version", "1", "--manifest-path"])
+        .args([
+            "metadata",
+            "--locked",
+            "--format-version",
+            "1",
+            "--manifest-path",
+        ])
         .arg(manifest)
         .output()?;
     if !metadata.status.success() {
@@ -120,10 +126,38 @@ fn component_libraries(root: &Path, manifest: &Path) -> io::Result<String> {
     Ok(libraries)
 }
 
+// Each stage is a standalone Cargo project. Programs with the same dependency
+// graph share a complete lockfile. Only the two local package names vary.
+fn stage(root: &Path, name: &str, kind: &str) -> io::Result<tempfile::TempDir> {
+    let template = match name {
+        "evm" => "evm_block",
+        n if n.starts_with("evm_") => "evm_block",
+        "recursion" => "recursion",
+        _ => "ram",
+    };
+    let source = root
+        .join("xtask/locks")
+        .join(template)
+        .join(format!("{kind}.lock"));
+    let lock = fs::read_to_string(source)?
+        .replace(
+            &format!("\"{template}-program\""),
+            &format!("\"{name}-program\""),
+        )
+        .replace(
+            &format!("\"zoltraak-wgc-{template}\""),
+            &format!("\"zoltraak-wgc-{name}\""),
+        );
+    let dir = tempfile::Builder::new()
+        .prefix("witness-codegen-")
+        .tempdir_in(root.join(".local"))?;
+    fs::write(dir.path().join("Cargo.lock"), lock)?;
+    Ok(dir)
+}
+
 fn run(root: &Path, name: &str) -> io::Result<()> {
-    let runner = root.join(".local").join(format!("{name}-wgc"));
-    fs::create_dir_all(&runner)?;
-    let manifest = runner.join("Cargo.toml");
+    let runner = stage(root, name, "wgc")?;
+    let manifest = runner.path().join("Cargo.toml");
     let contents = format!(
         r#"[package]
 name = "zoltraak-wgc-{name}"
@@ -140,18 +174,14 @@ rcs = {{ path = "../..", default-features = false }}
 program = {{ package = "{name}-program", path = "../../examples/{name}/program" }}
 "#
     );
-    if fs::read_to_string(&manifest).ok().as_ref() != Some(&contents) {
-        fs::write(&manifest, contents)?;
-    }
-    // Seed the runner with the repository's pinned dependency versions.
-    let lock = runner.join("Cargo.lock");
-    if !lock.exists() {
-        fs::copy(root.join("Cargo.lock"), lock)?;
-    }
+    fs::write(&manifest, contents)?;
     let libraries = component_libraries(root, &manifest)?;
+    let kernels = stage(root, name, "affine-kernels")?;
+    let wg1 = stage(root, name, "wg1-witness")?;
+    let wg2 = stage(root, name, "wg2-witness")?;
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
-        .args(["run", "--quiet", "--manifest-path"])
+        .args(["run", "--locked", "--quiet", "--manifest-path"])
         .arg(manifest)
         .arg("--target-dir")
         .arg(
@@ -160,6 +190,9 @@ program = {{ package = "{name}-program", path = "../../examples/{name}/program" 
         .arg("--")
         .arg(name)
         .arg(libraries)
+        .arg(kernels.path().file_name().unwrap())
+        .arg(wg1.path().file_name().unwrap())
+        .arg(wg2.path().file_name().unwrap())
         .status()?;
     if !status.success() {
         return Err(io::Error::other(format!(
@@ -171,7 +204,8 @@ program = {{ package = "{name}-program", path = "../../examples/{name}/program" 
 
 #[test]
 fn generated_libraries_follow_dependencies_and_crate_names() -> io::Result<()> {
-    let root = env::temp_dir().join(format!("zoltraak-libraries-{}", std::process::id()));
+    let temp = tempfile::tempdir()?;
+    let root = temp.path().canonicalize()?;
     let program = root.join("examples/renamed/program");
     let library = root.join("component-libraries/memory");
     for dir in [&program, &library] {
@@ -197,10 +231,24 @@ version = "0.1.0"
 alias = { package = "vm-memory", path = "../../../component-libraries/memory" }
 "#,
     )?;
-    let libraries = component_libraries(&root.canonicalize()?, &manifest);
-    fs::remove_dir_all(&root)?;
+    let lock = program.join("Cargo.lock");
+    assert!(component_libraries(&root, &manifest).is_err());
+    assert!(!lock.exists(), "metadata must not generate a lockfile");
+    fs::write(
+        lock,
+        r#"version = 4
+[[package]]
+name = "renamed"
+version = "0.1.0"
+dependencies = ["vm-memory"]
+[[package]]
+name = "vm-memory"
+version = "0.1.0"
+"#,
+    )?;
+    let libraries = component_libraries(&root, &manifest)?;
     assert_eq!(
-        libraries?,
+        libraries,
         "cells = { package = \"vm-memory\", path = \"../../component-libraries/memory\", default-features = false }\n"
     );
     Ok(())
@@ -208,8 +256,8 @@ alias = { package = "vm-memory", path = "../../../component-libraries/memory" }
 
 #[test]
 fn discovers_only_program_manifests_in_name_order() -> io::Result<()> {
-    let root = env::temp_dir().join(format!("zoltraak-discovery-{}", std::process::id()));
-    fs::create_dir(&root)?;
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
     let examples = root.join("examples");
     for path in ["z-example/program", "common", "a_example/program"] {
         let dir = examples.join(path);
@@ -217,8 +265,6 @@ fn discovers_only_program_manifests_in_name_order() -> io::Result<()> {
         fs::write(dir.join("Cargo.toml"), "")?;
     }
     fs::create_dir_all(examples.join("unfinished/program"))?;
-    let names = programs(&root);
-    fs::remove_dir_all(root)?;
-    assert_eq!(names?, ["a_example", "z-example"]);
+    assert_eq!(programs(root)?, ["a_example", "z-example"]);
     Ok(())
 }

@@ -108,9 +108,17 @@ outputs. It has no dependency on the concrete program state.
 With no name, `cargo xtask codegen` processes all programs in sorted order.
 For a single program, `cargo xtask codegen <name>` builds the
 [shared driver](../../xtask/src/codegen.rs) against that program alone.
-The [launcher](../../xtask/src/main.rs) creates a Cargo manifest in
-`.local/<name>-wgc/` and aliases the dependency as `program`.
-Adding an example requires no changes to xtask.
+The [launcher](../../xtask/src/main.rs) creates fresh temporary projects under
+`.local/` for the driver, affine kernels, WG1 and WG2. Each uses the selected
+program under the alias `program`. All Cargo commands run with `--locked`,
+including dependency discovery. A previous generation cannot supply the lockfile.
+
+Programs with the same dependencies share [checked-in lockfiles](../../xtask/locks).
+The EVM examples use the `evm_block` set, recursion uses `recursion`, and
+ordinary DSL examples use `ram`. Only the local program and driver names
+change between examples in a set. When adding a new dependency graph,
+provide matching locks for all four stages and select them in the launcher.
+Cargo rejects a mismatch before compiling the affected stage.
 
 The [program crate](../../examples/ram/program/src/lib.rs) is shared by
 `xtask` and WG1. It builds independently of generated code. Both use one

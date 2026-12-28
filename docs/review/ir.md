@@ -60,7 +60,7 @@ The important distinction is visible at ID 3. Execution needs two operands to co
                              └─ physical stores   → WG2 writer
 ```
 
-These branches show dependencies. The [code generation driver](../../xtask/src/codegen.rs#L121 "codegen+45") installs extraction before emitting WG1 and the matrix modules, then emits WG2. A component's execution plan is built lazily and shared.
+These branches show dependencies. The [code generation driver](../../xtask/src/codegen.rs#L120 "codegen+43") installs extraction before emitting WG1 and the matrix modules, then emits WG2. A component's execution plan is built lazily and shared.
 
 | Pass | Reads → writes | What survives |
 |---|---|---|

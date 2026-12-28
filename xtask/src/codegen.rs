@@ -3,7 +3,6 @@ use std::{
     env, fs, io,
     path::{Path, PathBuf},
     process,
-    time::{SystemTime, UNIX_EPOCH},
 };
 
 const KERNEL_MANIFEST: &str = r#"[package]
@@ -70,10 +69,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     let name = args.next().expect("xtask supplies the program name");
     let libraries = args.next().expect("xtask supplies component dependencies");
-    codegen::<program::Target>(&name, &libraries)
+    let stages =
+        std::array::from_fn(|_| args.next().expect("xtask supplies the staging directories"));
+    codegen::<program::Target>(&name, &libraries, stages)
 }
 
-fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn codegen<P: Program>(
+    name: &str,
+    libraries: &str,
+    [candidate, wg1, wg2]: [String; 3],
+) -> Result<(), Box<dyn std::error::Error>> {
     let built = P::build();
     let runner = Path::new(env!("CARGO_MANIFEST_DIR"));
     let local = runner.parent().unwrap();
@@ -89,26 +94,20 @@ fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::e
     let witness_manifest = specialize(WITNESS_MANIFEST);
     let generator = witness_manifest.clone() + &specialize(MATRIX_DEPS);
     let kernel_path = format!("../{prefix}affine-kernels");
-    let nonce = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
-    let candidate = format!("witness-codegen-{}-{nonce}", process::id());
-    let directory = local.join(&candidate);
     let target = env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| root.join("target"));
-    fs::create_dir(&directory)?;
-    let staging = Staging(directory);
     // Compile the candidate kernels before publishing them. A rejected helper
     // must leave the previous kernels and matrices paired.
-    let tmp = &staging.0;
+    let tmp = local.join(&candidate);
     fs::create_dir(tmp.join("src"))?;
     fs::write(tmp.join("Cargo.toml"), specialize(KERNEL_MANIFEST))?;
     fs::write(tmp.join("src/lib.rs"), built.emit_kernels())?;
     fs::write(tmp.join("src/main.rs"), WGC)?;
-    fs::copy(runner.join("Cargo.lock"), tmp.join("Cargo.lock"))?;
-    let terms = staging.0.join("terms.json");
+    let terms = tmp.join("terms.json");
     let status = process::Command::new(env!("CARGO"))
         .current_dir(root)
-        .args(["run", "--quiet", "--manifest-path"])
+        .args(["run", "--locked", "--quiet", "--manifest-path"])
         .arg(tmp.join("Cargo.toml"))
         .arg("--target-dir")
         .arg(&target)
@@ -127,9 +126,8 @@ fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::e
     let vspark = built.emit_vspark();
     // Compile concrete advice calls against this candidate's kernels. This is
     // where Rust checks the selected state's capabilities, before publication.
-    let wg1 = Staging(local.join(format!("{candidate}-wg1")));
-    let draft = &wg1.0;
-    fs::create_dir_all(draft.join("src"))?;
+    let draft = local.join(wg1);
+    fs::create_dir(draft.join("src"))?;
     fs::write(draft.join("src/lib.rs"), lib)?;
     fs::write(draft.join("src/matrices.rs"), matrices)?;
     fs::write(draft.join("src/vspark.rs"), vspark)?;
@@ -139,22 +137,20 @@ fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::e
         draft.join("Cargo.toml"),
         generator.replace(&kernel_path, &format!("../{candidate}")),
     )?;
-    fs::copy(tmp.join("Cargo.lock"), draft.join("Cargo.lock"))?;
-    compile(root, draft, &target, "WG1")?;
+    compile(root, &draft, &target, "WG1")?;
     fs::write(draft.join("Cargo.toml"), &generator)?;
 
-    let wg2 = Staging(local.join(format!("{candidate}-wg2")));
-    fs::create_dir_all(wg2.0.join("src"))?;
-    fs::write(wg2.0.join("src/lib.rs"), built.emit_wg2())?;
+    let wg2 = local.join(wg2);
+    fs::create_dir(wg2.join("src"))?;
+    fs::write(wg2.join("src/lib.rs"), built.emit_wg2())?;
     // Both generators call the same program and helper crates, independently.
     let manifest = witness_manifest.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
     fs::write(
-        wg2.0.join("Cargo.toml"),
+        wg2.join("Cargo.toml"),
         manifest.replace(&kernel_path, &format!("../{candidate}")),
     )?;
-    fs::copy(tmp.join("Cargo.lock"), wg2.0.join("Cargo.lock"))?;
-    compile(root, &wg2.0, &target, "WG2")?;
-    fs::write(wg2.0.join("Cargo.toml"), manifest)?;
+    compile(root, &wg2, &target, "WG2")?;
+    fs::write(wg2.join("Cargo.toml"), manifest)?;
 
     let kernels = local.join(format!("{prefix}affine-kernels"));
     let witness = local.join(format!("{prefix}wg1-witness"));
@@ -177,7 +173,7 @@ fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::e
     let writer = local.join(format!("{prefix}wg2-witness"));
     fs::create_dir_all(writer.join("src"))?;
     for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs"] {
-        install(&wg2.0.join(path), &writer.join(path))?;
+        install(&wg2.join(path), &writer.join(path))?;
     }
     println!("Generated {name} kernels, WG1 and WG2 in .local/");
     Ok(())
@@ -186,7 +182,7 @@ fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::e
 fn compile(root: &Path, draft: &Path, target: &Path, name: &str) -> io::Result<()> {
     let status = process::Command::new(env!("CARGO"))
         .current_dir(root)
-        .args(["build", "--quiet", "--lib", "--manifest-path"])
+        .args(["build", "--locked", "--quiet", "--lib", "--manifest-path"])
         .arg(draft.join("Cargo.toml"))
         .arg("--target-dir")
         .arg(target)
@@ -206,12 +202,4 @@ fn install(from: &Path, to: &Path) -> io::Result<()> {
         Err(err) => return Err(err),
     }
     fs::rename(from, to)
-}
-
-struct Staging(PathBuf);
-
-impl Drop for Staging {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
 }

@@ -110,7 +110,7 @@ These IDs and word positions come from the arithmetic fixture. They can change w
 
 ## How the same graph becomes two static matrix modules
 
-The [WG1 crate build](../../xtask/src/codegen.rs#L122 "codegen+46") emits two additional representations alongside the executable tasklets. Both start from the extracted component. They answer different questions about the same Boolean row.
+The [WG1 crate build](../../xtask/src/codegen.rs#L121 "codegen+44") emits two additional representations alongside the executable tasklets. Both start from the extracted component. They answer different questions about the same Boolean row.
 
 ```text
   BuiltComponent     witness offsets in bits    x=0  y=64  outgoing=128  cin=192

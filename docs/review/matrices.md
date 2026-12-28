@@ -47,7 +47,7 @@ sequenceDiagram
 
 | Step | Source | Lifetime and handoff |
 |---|---|---|
-| 8 | [emit_vspark](../../src/dsl/build/vspark/export.rs#L183 "BuiltProgram::emit_vspark") · [write module](../../xtask/src/codegen.rs#L135 "codegen+59") | Generated Rust survives the compiler process. |
+| 8 | [emit_vspark](../../src/dsl/build/vspark/export.rs#L183 "BuiltProgram::emit_vspark") · [write module](../../xtask/src/codegen.rs#L133 "codegen+56") | Generated Rust survives the compiler process. |
 | 9 | [StaticProgram::load](../../src/dsl/build/vspark/export.rs#L89 "StaticProgram::load") · [test setup](../../examples/common/vspark.rs#L55 "all_images_match_sparse_and_generated_writers") | The test owns reconstructed maps alongside flat, scoped and sparse references. |
 | 10 | [generate and write](../../examples/common/vspark.rs#L66 "all_images_match_sparse_and_generated_writers+11") | Records feed allocation. The result owns the buffers used below. |
 | 11 | [expand and compare](../../examples/common/vspark.rs#L118 "all_images_match_sparse_and_generated_writers+63") · [coordinates](../../examples/common/vspark.rs#L8 "coordinates") | Expanded columns are temporary per image. This loop also covers components with zero instances. |

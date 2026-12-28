@@ -37,7 +37,7 @@ The [wrapper emitter](../../src/dsl/build/kernels.rs#L51 "BuiltProgram::emit_ker
 
 ## 2 · Compile the wrapper and recover its columns
 
-The [candidate crate](../../xtask/src/codegen.rs#L100 "codegen+24") contains the generated wrappers and an [extract function](../../src/dsl/build/kernels.rs#L109 "BuiltProgram::emit_kernels+72") that adapts dynamic vectors to their fixed array signatures. Cargo runs the [wgc binary](../../xtask/src/codegen.rs#L29 "WGC") with extraction enabled. The original BuiltProgram stays in the driver process.
+The [candidate crate](../../xtask/src/codegen.rs#L102 "codegen+25") contains the generated wrappers and an [extract function](../../src/dsl/build/kernels.rs#L109 "BuiltProgram::emit_kernels+72") that adapts dynamic vectors to their fixed array signatures. Cargo runs the [wgc binary](../../xtask/src/codegen.rs#L28 "WGC") with extraction enabled. The original BuiltProgram stays in the driver process.
 
 ```text
  split::native::<64,32,32>(U::<64>::from_words(*v0))
@@ -72,4 +72,4 @@ The [split](../../src/dsl/build/primitives.rs#L25 "split") compresses 64 contrib
       └────── low half  → v12 → NOT → v16 ───▶ b1[1] bits  0…31
 ```
 
-The [WG1 build script](../../xtask/src/codegen.rs#L57 "CHECK_MATRICES") reruns extraction and compares the serialized bytes against the saved terms before accepting the generated matrices.
+The [WG1 build script](../../xtask/src/codegen.rs#L56 "CHECK_MATRICES") reruns extraction and compares the serialized bytes against the saved terms before accepting the generated matrices.
