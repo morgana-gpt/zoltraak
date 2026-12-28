@@ -59,8 +59,8 @@ Read the graph from the inputs down. The purple branch supplies the Boolean cons
 |---|---|---|
 | [BinaryDefinition](../../src/dsl/build/affine.rs#L143 "BinaryDefinition") for carry_terms | [Generate a typed wrapper](../../src/dsl/build/kernels.rs#L37 "BuiltProgram::emit_kernels"), compile, [probe](../../src/dsl/build/affine.rs#L242 "probe") and coalesce runs | One callable kernel plus three affine outputs containing 2, 4 and 1 terms. [Kernel passes](kernels.md) |
 | [ComponentIr](../../src/dsl/build/mod.rs#L166 "ComponentIr") with 26 value IDs | [Resolve producers and dependencies](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build") | ExecutionPlan with three input words, zero advice words and output offsets [0,1]. Pure advice is recomputed. |
-| [Outputs and effects](../../src/dsl/build/sequential.rs#L272 "BuiltProgram::emit_family") | Select reachable nodes and [emit the visitor](../../src/dsl/build/sequential.rs#L404 "emit_leaf") | visit_0 needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
-| [Layouts and target handles](../../src/dsl/build/wg2.rs#L236 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L329 "emit_writer+18") | write_0 needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
+| [Outputs and effects](../../src/dsl/build/sequential.rs#L372 "BuiltProgram::emit_family") | Select reachable nodes and [emit the visitor](../../src/dsl/build/sequential.rs#L504 "emit_leaf") | visit_0 needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
+| [Layouts and target handles](../../src/dsl/build/wg2.rs#L240 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L333 "emit_writer+18") | write_0 needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
 
 ## What extraction puts in the definition
 
@@ -100,7 +100,7 @@ The [native function](../../src/dsl/build/helpers/mod.rs#L50 "carry_terms") rece
 
 [The application set](../../src/dsl/build/codegen.rs#L198 "Emitter::application") suppresses a second call for a sibling output. The defined set suppresses a second computation of an existing value. Both functions destructure all three kernel results. Only the requested outputs get value locals. This describes generated Rust before any optimization by rustc.
 
-[Record loading](../../src/dsl/build/codegen.rs#L102 "Emitter::load_record") borrows whole words and masks partial final words in a local copy. [Expression emission](../../src/dsl/build/codegen.rs#L298 "Emitter::expression") splits terms [at either limb boundary](../../src/dsl/build/wiring.rs#L2 "chunks"), omits zero shifts and full masks, then XORs overlapping contributions. [Destination packing](../../src/dsl/build/wg2.rs#L185 "Output::assign") instead ORs disjoint pieces.
+[Record loading](../../src/dsl/build/codegen.rs#L102 "Emitter::load_record") borrows whole words and masks partial final words in a local copy. [Expression emission](../../src/dsl/build/codegen.rs#L298 "Emitter::expression") splits terms [at either limb boundary](../../src/dsl/build/wiring.rs#L2 "chunks"), omits zero shifts and full masks, then XORs overlapping contributions. [Destination packing](../../src/dsl/build/wg2.rs#L189 "Output::assign") instead ORs disjoint pieces.
 
 ## Check against an execution
 
@@ -110,7 +110,7 @@ These IDs and word positions come from the arithmetic fixture. They can change w
 
 ## How the same graph becomes two static matrix modules
 
-The [WG1 crate build](../../xtask/src/codegen.rs#L131 "codegen+55") emits two additional representations alongside the executable tasklets. Both start from the extracted component. They answer different questions about the same Boolean row.
+The [WG1 crate build](../../xtask/src/codegen.rs#L122 "codegen+46") emits two additional representations alongside the executable tasklets. Both start from the extracted component. They answer different questions about the same Boolean row.
 
 ```text
   BuiltComponent     witness offsets in bits    x=0  y=64  outgoing=128  cin=192

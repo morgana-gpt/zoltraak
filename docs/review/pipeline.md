@@ -12,7 +12,7 @@ DSL → Build → BuiltProgram → WGC → generated Rust
 
 | DSL declaration | Meaning during Build | Effect on generated code |
 |---|---|---|
-| [Program::Config](../../src/dsl/build/program.rs#L186 "Program") | Selects the configuration type. [Config](../../src/dsl/build/mod.rs#L65 "Config") specifies Metadata, communication WORD_BITS, registry COMPONENT_ID_BITS and FIELD_BITS. | The [driver](../../xtask/src/codegen.rs#L133 "codegen+57") passes P::Config to WG1, which emits metadata initializers and checks word and ID widths. Field encoding is fixed at 128 bits. |
+| [Program::Config](../../src/dsl/build/program.rs#L186 "Program") | Selects the configuration type. [Config](../../src/dsl/build/mod.rs#L65 "Config") specifies Metadata, communication WORD_BITS, registry COMPONENT_ID_BITS and FIELD_BITS. | The [driver](../../xtask/src/codegen.rs#L124 "codegen+48") passes P::Config to WG1, which emits metadata initializers and checks word and ID widths. Field encoding is fixed at 128 bits. |
 | [Program::State and Inputs](../../src/dsl/build/program.rs#L188 "Program::State") | State is the application context. Inputs is the root input representation in little-endian u64 limbs. | The generated entry accepts state and input words. Program::inputs supplies a fresh execution. init_root prepares entry resources. allocation_hints estimates record capacity. |
 | [Component signature](../../src/dsl/build/program.rs#L115 "BuildPass::run") | Width lists declare authenticated inputs followed by executor-only inputs. For wtns_inputs, [accept](../../src/dsl/build/program.rs#L38 "CallConvention::accept") builds the identity constraints before the body. The receipt uses the accepted ID and authenticated results. | Input order determines word offsets. Only authenticated inputs are automatically allocated in W. |
 | [Component body](../../src/dsl/build/program.rs#L94 "BuildPass::run_called") | Builder calls introduce values, computations, constraints and returns. | WG1 needs effects and return values. WG2 needs the computations that supply physical stores. |
@@ -22,7 +22,7 @@ DSL → Build → BuiltProgram → WGC → generated Rust
 
 | Input | Transformation | Result in the IR |
 |---|---|---|
-| Declared widths | [Allocate handles](../../src/dsl/build/program.rs#L123 "BuildPass::run+8"), materialize authenticated inputs and [bind registry IDs](../../src/dsl/registry.rs#L513 "bind_ids"). | inputs and exprs with one index per value. An executor-only input starts with no formula. |
+| Declared widths | [Allocate handles](../../src/dsl/build/program.rs#L124 "BuildPass::run+9"), materialize authenticated inputs and [bind registry IDs](../../src/dsl/registry.rs#L513 "bind_ids"). | inputs and exprs with one index per value. An executor-only input starts with no formula. |
 | Private value | [to_wtns](../../src/dsl/build/mod.rs#L289 "Builder::to_wtns") assigns a witness location if needed. | Same handle, an identity formula over W, and a witnesses entry. |
 | Affine helper and arguments | [Intern the signature and reuse identical applications](../../src/dsl/build/mod.rs#L390 "Builder::application"). | defs describes operations. applications binds arguments. An expression selects a result lane. |
 | Advice callback | [Check widths and allocate result handles](../../src/dsl/build/advice.rs#L45 "Builder::advise"). | A Site with arguments, results and calling convention. Stateful results are saved during WG1. |
@@ -35,7 +35,7 @@ DSL → Build → BuiltProgram → WGC → generated Rust
 
 The [registry](../../src/dsl/registry.rs#L452 "Target::resolve") merges all introductions of the same component into one set of ID ranges. In the [opcode example](../../tests/dispatch.rs#L13 "Opcodes::accept"), the IDs 8 through 11 share one component. Build calls `b.accept(args)` once. The convention uses the first authenticated argument as the ID and emits the Boolean constraint `opcode & !3 == 8`. The [body](../../tests/dispatch.rs#L27 "operation") returns that expression. The [receipt](../../src/dsl/build/program.rs#L94 "BuildPass::run_called") uses it as the target.
 
-With opcode 10, both sides encode `[10, 10, 10, 1]` as argument, result, ID and terminator. [WG1 dispatch](../../src/dsl/build/wg1.rs#L79 "BuiltProgram::emit_dispatch") maps 10 to dense index 1. One component record selects the same WG2 writer and matrices for all four opcodes.
+With opcode 10, both sides encode `[10, 10, 10, 1]` as argument, result, ID and terminator. [WG1 dispatch](../../src/dsl/build/wg1.rs#L93 "BuiltProgram::emit_dispatch") maps 10 to dense index 1. One component record selects the same WG2 writer and matrices for all four opcodes.
 
 ## The exact boundary between Build and WGC
 

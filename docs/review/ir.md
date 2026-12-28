@@ -60,7 +60,7 @@ The important distinction is visible at ID 3. Execution needs two operands to co
                              └─ physical stores   → WG2 writer
 ```
 
-These branches show dependencies. The [code generation driver](../../xtask/src/codegen.rs#L130 "codegen+54") installs extraction before emitting WG1 and the matrix modules, then emits WG2. A component's execution plan is built lazily and shared.
+These branches show dependencies. The [code generation driver](../../xtask/src/codegen.rs#L121 "codegen+45") installs extraction before emitting WG1 and the matrix modules, then emits WG2. A component's execution plan is built lazily and shared.
 
 | Pass | Reads → writes | What survives |
 |---|---|---|
@@ -88,6 +88,6 @@ These branches show dependencies. The [code generation driver](../../xtask/src/c
               WG2 forward    emit producers → combine pieces → word store
 ```
 
-[Dependency construction](../../src/dsl/build/execution.rs#L65 "ExecutionPlan::build+31") requires each dependency ID to precede its user. Stateful values are leaves for replay. The [WG1 visitor](wg1.md) executes stateful sites in order and saves live results.
+[Dependency construction](../../src/dsl/build/execution.rs#L57 "ExecutionPlan::build+23") requires each dependency ID to precede its user. Stateful values are leaves for replay. The [WG1 visitor](wg1.md) executes stateful sites in order and saves live results.
 
-[WG2 output planning](../../src/dsl/build/wg2.rs#L236 "outputs") starts from witness and image destinations. [The writer](../../src/dsl/build/wg2.rs#L311 "emit_writer") checks coverage, sorts stores by each word's largest contributing ID and requires only reachable producers. The custom Keccak frame uses its own output layout.
+[WG2 output planning](../../src/dsl/build/wg2.rs#L240 "outputs") starts from witness and image destinations. [The writer](../../src/dsl/build/wg2.rs#L315 "emit_writer") checks coverage, sorts stores by each word's largest contributing ID and requires only reachable producers. The custom Keccak frame uses its own output layout.
