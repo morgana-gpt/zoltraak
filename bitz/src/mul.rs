@@ -1,7 +1,6 @@
 //! Integer multiplication reduction. The caller must derive the seed after
 //! committing the words, and authenticate the resulting binary query.
 use crate::{Query, Workspace, check};
-use crypto_primitives::LiftElement;
 use field::{DynField as F, FieldWithDynamicModulus};
 use num_traits::{ConstOne, ConstZero};
 use poly::DenseMultilinearExtension;
@@ -9,7 +8,7 @@ use rayon::prelude::*;
 use spartan::{OuterSumcheckProof, R1csProductMles, SumcheckProof};
 use std::sync::Mutex;
 pub use transcript::Proof;
-use transcript::{SqueezableTranscript, build_prover, build_verifier};
+use transcript::{Encoding, SqueezableTranscript, build_prover, build_verifier};
 
 const DOMAIN: &[u8] = b"zoltraak/bitz/mul256/v2";
 static MODULUS: Mutex<()> = Mutex::new(());
@@ -27,7 +26,13 @@ fn weights(r: &[F], k: usize) -> Vec<u128> {
     let mut out = Vec::with_capacity(1 << k);
     for mut x in poly::eq_table(&r[..k - 6]) {
         for _ in 0..64 {
-            out.push(x.lift());
+            // BitZ encodes the canonical representative as a little-endian u128.
+            out.push(u128::from_le_bytes(
+                x.encode()
+                    .as_ref()
+                    .try_into()
+                    .expect("16-byte DynField encoding"),
+            ));
             x += x;
         }
     }
