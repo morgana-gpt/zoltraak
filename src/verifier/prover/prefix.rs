@@ -114,5 +114,6 @@ pub(super) fn prove(ps: &mut ProverState, s: &Shape, parts: &[Part]) -> Option<P
     for depth in (1..HALF_ROUNDS).rev() {
         prefix.round(ps, depth, challenge);
     }
+    prefix.circuit.retain_base();
     Some(prefix)
 }

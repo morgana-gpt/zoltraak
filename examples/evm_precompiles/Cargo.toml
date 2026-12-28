@@ -1,0 +1,32 @@
+[package]
+name = "evm-precompiles"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dev-dependencies]
+program = { package = "evm_precompiles-program", path = "program" }
+evm = { path = "../../component-libraries/evm" }
+rcs = { path = "../..", default-features = false, features = ["bitz"] }
+witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm_precompiles-wg1-witness" }
+writer = { package = "zoltraak-wg2-witness", path = "../../.local/evm_precompiles-wg2-witness" }
+affine-kernels = { path = "../../.local/evm_precompiles-affine-kernels", features = ["extract"] }
+sha2 = "0.10"
+ripemd = "0.1"
+sha3 = "0.11"
+k256 = { version = "0.13.4", default-features = false, features = ["ecdsa"] }
+p256 = { version = "0.13.2", default-features = false, features = ["ecdsa"] }
+ruint = { version = "1.21.1", default-features = false }
+ark-bn254 = "0.5"
+ark-bls12-381 = "0.5"
+ark-ec = "0.5"
+ark-ff = "0.5"
+num-bigint = "0.4"
+
+[features]
+proof = ["rcs/prover", "rcs/rs64-gfni"]
+
+# Keep debug assertions and two-worker tests. Unoptimized compression
+# writers allocate more temporaries than a default worker stack can hold.
+[profile.test.package.zoltraak-wg2-witness]
+opt-level = 1

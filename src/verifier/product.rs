@@ -5,6 +5,7 @@ use crate::{
     error::require,
     transcript::{ONE, ProofTranscript, grinding_bits, multilinear_eval, poly_eval},
 };
+
 fn fingerprint(words: &[u64], gamma: &[E], beta: E) -> E {
     words
         .iter()
@@ -12,44 +13,16 @@ fn fingerprint(words: &[u64], gamma: &[E], beta: E) -> E {
         .fold(beta, |v, (&word, &g)| v + g * E::new(word, 0))
 }
 
-pub fn boundary_products(
-    entry_id: usize,
-    statement: &Statement,
-    final_times: &[u32],
-    gamma: &[E],
-    beta: E,
-) -> [E; 2] {
-    let entry: Vec<u64> = [0, entry_id as u64]
-        .into_iter()
-        .chain(statement.public_input.iter().copied())
-        .collect();
-    let mut products = [fingerprint(&entry, gamma, beta), ONE];
-    for (address, initial) in statement.initial_ram.iter().enumerate() {
-        let initial: Vec<u64> = [1, address as u64]
-            .into_iter()
-            .chain(initial.iter().copied())
-            .collect();
-        let final_values: Vec<u64> = if statement.final_ram.is_empty() {
-            vec![0; statement.initial_ram[address].len()]
-        } else {
-            statement.final_ram[address].clone()
-        };
-        let final_tuple: Vec<u64> = [1, address as u64 | ((final_times[address] as u64) << 32)]
-            .into_iter()
-            .chain(final_values)
-            .collect();
-        products[0] *= fingerprint(&initial, gamma, beta);
-        products[1] *= fingerprint(&final_tuple, gamma, beta);
-    }
-    for (address, value) in statement.read_once.iter().enumerate() {
-        let tuple: Vec<u64> = [2, address as u64]
-            .into_iter()
-            .chain(value.iter().copied())
-            .collect();
-        products[0] *= fingerprint(&tuple, gamma, beta);
-    }
-    products
+/// The shape check bounds every tuple by gamma.len(). Unused high words
+/// contribute zero. Each tuple, including a zero tuple, contributes one factor.
+pub(super) fn boundary_products(statement: &Statement, gamma: &[E], beta: E) -> [E; 2] {
+    [&statement.left, &statement.right].map(|side| {
+        side.iter().fold(ONE, |product, tuple| {
+            product * fingerprint(tuple, gamma, beta)
+        })
+    })
 }
+
 /// The donor's radix-four GKR protocol, with two separate roots.
 pub fn verify_tree(
     transcript: &mut ProofTranscript,

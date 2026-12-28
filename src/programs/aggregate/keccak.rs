@@ -42,21 +42,6 @@ fn masked(pt: &[Expr], mask: u64) -> Expr {
         .enumerate()
         .filter_map(|(j, x)| (mask >> j & 1 != 0).then_some(x)))
 }
-fn or(b: &mut Builder, a: Expr, c: Expr) -> Expr {
-    a.clone().add(&c).add(&b.mul(a, c))
-}
-pub(super) fn larger_than_pow2(b: &mut Builder, bits: &[Expr], i: usize) -> Expr {
-    let high = bits[i + 1..]
-        .iter()
-        .cloned()
-        .fold(Expr::default(), |a, c| or(b, a, c));
-    let low = bits[..i]
-        .iter()
-        .cloned()
-        .fold(Expr::default(), |a, c| or(b, a, c));
-    let eq = b.mul(bits[i].clone(), low);
-    or(b, high, eq)
-}
 pub(super) fn prefix(b: &mut Builder, bits: &[Expr], r: &[Expr]) -> Expr {
     assert_eq!(bits.len(), r.len() + 1);
     let mut v = Expr::default();
@@ -190,6 +175,7 @@ fn round(max_y: usize) -> Definition {
         .map(|i| selectors[i].clone().scale(E::new((i + 3) as u64, 0)))
         .collect::<Vec<_>>()));
     let nb = b.bits(&w[2], max_y + 1);
+    let flags = b.above_powers_of_two(&nb);
     let old = input(&mut b, &w, m);
     let raw = b.advice(2 * (PRODUCT_BITS + 1 + 3 * m + 4 * 11 + 4));
     tape(&mut b, &w[0], &w[1], &raw, false);
@@ -223,10 +209,9 @@ fn round(max_y: usize) -> Definition {
         // A missing high coordinate is represented by a zero message and zero
         // challenge, which carries value through this expression unchanged.
         if j != 0 {
-            let disabled = larger_than_pow2(&mut b, &nb, j + 3).plus_one();
+            let disabled = flags[j + 3].clone().plus_one();
             for x in co {
-                let v = b.mul(disabled.clone(), x.clone());
-                b.zero(v);
+                b.zero_product(disabled.clone(), x.clone());
             }
         }
     }
@@ -248,8 +233,7 @@ fn round(max_y: usize) -> Definition {
         [w[..2].to_vec(), local_words.clone(), proj_words].concat(),
     ));
     let eq = ordinary_wire(&mut b, &old.wire, &local);
-    let first = b.mul(selectors[0].clone(), eq.add(&proj));
-    b.zero(first);
+    b.zero_product(selectors[0].clone(), eq.add(&proj));
     let ka = b.mul(k.clone(), u.clone());
     let bc = b.mul(k.add(v), z.clone());
     let terminal = b.mul(proj, ka.add(&bc));
@@ -286,6 +270,7 @@ fn base(max_y: usize) -> Definition {
     b.same(&w[1..2], &[C(12)]);
     b.right.push(tagged(RUN, w[..2].to_vec()));
     let nb = b.bits(&w[2], max_y + 1);
+    let flags = b.above_powers_of_two(&nb);
     let old = input(&mut b, &w, 1 + max_y - 4);
     let raw = b.advice(2 * (3 * 15 + 1));
     tape(&mut b, &w[0], &w[1], &raw, false);
@@ -300,9 +285,7 @@ fn base(max_y: usize) -> Definition {
             &co[2],
         );
         if j < 4 {
-            let live = larger_than_pow2(&mut b, &nb, j);
-            let diff = b.mul(live, next.add(&v));
-            v = v.add(&diff);
+            v = b.select(flags[j].clone(), next, v);
         } else {
             v = next;
         }
@@ -339,8 +322,8 @@ impl Layers {
     pub fn build(p: &mut Assembly, max_y: usize) -> Self {
         assert_eq!(p.len(), ROUND);
 
-        let round = p.add(round(max_y));
-        let base = p.add(base(max_y));
+        let round = p.add("keccak.round", round(max_y));
+        let base = p.add("keccak.base", base(max_y));
         #[cfg(not(feature = "prover"))]
         let _ = (round, base);
         Self {

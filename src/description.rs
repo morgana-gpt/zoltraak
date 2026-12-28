@@ -1,7 +1,6 @@
 //! Component relations, public statements and source program validation.
 //! JSON is the interchange format; serializing this structure is canonical.
 
-pub(crate) mod projection;
 use crate::{Error, Result};
 use serde::{Deserialize, Serialize};
 
@@ -113,28 +112,16 @@ pub struct Component {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "kind", deny_unknown_fields)]
 pub enum Relation {
-    R1cs {
-        constraints: Layer,
-    },
-    /// One physical frame. The first boolean_words are addressed by bit in
-    /// both matrices. The remaining words occupy one native coordinate each.
-    MixedR1cs {
-        boolean_words: u32,
-        constraints: Layer,
-        rows: Vec<FieldRow>,
-    },
+    R1cs { constraints: Layer },
     Keccak,
-    FieldR1cs {
-        rows: Vec<FieldRow>,
-    },
+    Mul256,
+    FieldR1cs { rows: Vec<FieldRow> },
 }
 
 impl Component {
     pub fn local_r1cs(&self) -> Option<&Layer> {
         match &self.relation {
-            Relation::R1cs { constraints } | Relation::MixedR1cs { constraints, .. } => {
-                Some(constraints)
-            }
+            Relation::R1cs { constraints } => Some(constraints),
             _ => None,
         }
     }
@@ -151,16 +138,16 @@ pub struct Program {
     pub components: Vec<Component>,
 }
 
+/// The application supplies the public tuples to append to each side of
+/// the component permutation. Each inner vector is one tuple in wire order.
+/// The permutation zero-extends each tuple to the program's width. The
+/// transcript binds the supplied word count, including explicit high zeros.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Statement {
     pub counts: Vec<u32>,
-    pub public_input: Vec<u64>,
-    pub initial_ram: Vec<Vec<u64>>,
-    /// Empty means all-zero final memory, with the initial cells' word widths.
-    pub final_ram: Vec<Vec<u64>>,
-    /// Address-indexed public cells, each consumed exactly once by a flag=2 port.
-    pub read_once: Vec<Vec<u64>>,
+    pub left: Vec<Vec<u64>>,
+    pub right: Vec<Vec<u64>>,
     pub log_inv_rate: u32,
 }
 
@@ -181,27 +168,24 @@ impl Program {
         {
             return Err(bad("version, components, or entry"));
         }
+        let mut mul_seen = false;
         for (id, c) in self.components.iter().enumerate() {
+            if matches!(c.relation, Relation::Mul256) {
+                if mul_seen || *c != crate::programs::mul256::callable(id) {
+                    return Err(bad("Mul256 requires a unique 16-word call port"));
+                }
+                mul_seen = true;
+            }
             if c.is_keccak() && *c != crate::programs::keccak::callable_permutation(id) {
                 return Err(bad("Keccak must use the ordinary permutation call ABI"));
             }
             if c.witness_words == 0 {
                 return Err(bad("empty witness"));
             }
-            let bit_words = match c.relation {
-                Relation::MixedR1cs { boolean_words, .. } => {
-                    if boolean_words > c.witness_words
-                        || u64::from(boolean_words) * 64
-                            + u64::from(c.witness_words - boolean_words)
-                            > u64::from(u32::MAX)
-                    {
-                        return Err(bad("mixed frame dimensions"));
-                    }
-                    boolean_words
-                }
-                _ => c.witness_words,
-            };
-            let witness_bits = bit_words as usize * 64;
+            let witness_bits = u64::from(c.witness_words) * 64;
+            if witness_bits > 1u64 << 32 {
+                return Err(bad("frame exceeds bit column index"));
+            }
             if let Some(layer) = c.local_r1cs()
                 && (layer.left.len() != layer.right.len()
                     || layer.left.len() != layer.add.len()
@@ -211,21 +195,17 @@ impl Program {
                         .chain(&layer.right)
                         .chain(&layer.add)
                         .flat_map(|r| &r.terms)
-                        .any(|&i| i as usize >= witness_bits))
+                        .any(|&i| u64::from(i) >= witness_bits))
             {
                 return Err(bad("local R1CS matrix dimensions"));
             }
-            if let Relation::FieldR1cs { rows } | Relation::MixedR1cs { rows, .. } = &c.relation {
-                let columns = match c.relation {
-                    Relation::MixedR1cs { .. } => bit_words * 64 + (c.witness_words - bit_words),
-                    _ => c.witness_words,
-                };
+            if let Relation::FieldR1cs { rows } = &c.relation {
                 if rows.is_empty()
                     || rows
                         .iter()
                         .flatten()
                         .flat_map(|row| &row.terms)
-                        .any(|&(column, _)| column >= columns)
+                        .any(|&(column, _)| column >= c.witness_words)
                 {
                     return Err(bad("field R1CS matrix dimensions"));
                 }
@@ -238,24 +218,12 @@ impl Program {
                         WordSource::Affine(rows) => {
                             rows.len() > 64
                                 || rows.iter().any(|row| {
-                                    row.terms
-                                        .iter()
-                                        .any(|&i| u64::from(i) >= 64 * u64::from(c.witness_words))
+                                    row.terms.iter().any(|&i| u64::from(i) >= witness_bits)
                                 })
                         }
                     })
                 {
                     return Err(bad("selection matrix index"));
-                }
-                if matches!(c.relation, Relation::MixedR1cs { .. })
-                    && port.iter().any(|s| {
-                        projection::Projection::new(s)
-                            .bits
-                            .iter()
-                            .any(|(bit, _)| bit / 64 >= bit_words)
-                    })
-                {
-                    return Err(bad("partial bit access on a native-only word"));
                 }
             }
         }
@@ -264,10 +232,11 @@ impl Program {
 }
 
 impl Statement {
-    /// Canonical witness-verifier input. Each integer occupies a little-endian
-    /// word, including vector lengths, so the guest can absorb whole rate blocks.
+    /// The key fixes the component count, so trailing zero counts are implicit.
+    /// Prefix each side and tuple with its length so recursive programs can
+    /// emit a fixed number of words per tuple regardless of its values.
     pub fn transcript_bytes(&self) -> Vec<u8> {
-        let mut bytes = b"RCSST014".to_vec();
+        let mut bytes = b"RCSST016".to_vec();
         let mut word = |v: u64| bytes.extend(v.to_le_bytes());
         let used = self
             .counts
@@ -276,22 +245,45 @@ impl Statement {
             .map_or(0, |i| i + 1);
         word(used as u64);
         for &n in &self.counts[..used] {
-            word(u64::from(n));
+            word(n.into());
         }
-        word(self.public_input.len() as u64);
-        for &v in &self.public_input {
-            word(v);
-        }
-        for memory in [&self.initial_ram, &self.final_ram, &self.read_once] {
-            word(memory.len() as u64);
-            for cell in memory {
-                word(cell.len() as u64);
-                for &v in cell {
-                    word(v);
+        for side in [&self.left, &self.right] {
+            word(side.len() as u64);
+            for tuple in side {
+                word(tuple.len() as u64);
+                for &value in tuple {
+                    word(value);
                 }
             }
         }
         word(self.log_inv_rate.into());
         bytes
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Statement;
+
+    #[test]
+    fn transcript_preserves_tuple_and_side_boundaries() {
+        let mut st = Statement {
+            counts: vec![3, 0],
+            left: vec![vec![7], vec![8, 0]],
+            right: vec![vec![]],
+            log_inv_rate: 1,
+        };
+        let encoded = st.transcript_bytes();
+        // Counts, left tuples, right tuples, then log_inv_rate.
+        let words = [1u64, 3, 2, 1, 7, 2, 8, 0, 1, 0, 1];
+        assert_eq!(&encoded[..8], b"RCSST016");
+        assert_eq!(&encoded[8..], words.map(u64::to_le_bytes).as_flattened());
+
+        // The concatenated payload is identical in all three statements.
+        st.left = vec![vec![7, 8], vec![0]];
+        assert_ne!(encoded, st.transcript_bytes());
+        st.left = vec![vec![7]];
+        st.right.insert(0, vec![8, 0]);
+        assert_ne!(encoded, st.transcript_bytes());
     }
 }

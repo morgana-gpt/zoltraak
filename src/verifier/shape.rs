@@ -5,22 +5,14 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
+/// The serialized program profile and verifying key both identify the
+/// Boolean encoding. The packed prover and verifier have one schedule.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[repr(u8)]
 pub enum BooleanBackend {
-    Ordinary,
-    Rmfe16,
-    /// Packs of 64 instances in a Reed-Solomon code over GF(2^8).
-    Rs64,
-}
-impl BooleanBackend {
-    /// Low instance coordinates bound after all the others.
-    pub fn low(self) -> usize {
-        match self {
-            Self::Ordinary => 0,
-            Self::Rmfe16 => 4,
-            Self::Rs64 => super::rs64::LOW,
-        }
-    }
+    /// Reed–Solomon packing across adjacent Boolean rows of each instance.
+    /// Keccak retains its own RMFE projection and round schedule.
+    Rs64Component = 2,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Profile {
@@ -37,46 +29,42 @@ impl Default for Profile {
             y_max: 24,
             z_max: 16,
             chunk_bits: 8,
-            boolean: BooleanBackend::Ordinary,
+            boolean: BooleanBackend::Rs64Component,
         }
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum View {
-    Word,
-    Bit,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Component {
-    pub view: View,
-    /// In a mixed frame, the first N packed words supply bit columns; the rest supply native columns.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub boolean_words: Option<u32>,
     /// The unique callable Keccak-f component commits 25 lanes each for input, midpoint and output.
     pub keccak: bool,
+    /// Fixed four-word integer relation, each word is 256 bits.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mul256: bool,
     pub slots: [u32; 2],
 }
+
 impl Component {
-    pub(crate) fn bit_end(&self, width: usize) -> u64 {
-        self.boolean_words.map_or_else(
-            || {
-                if self.view == View::Bit {
-                    1u64 << width
-                } else {
-                    0
-                }
-            },
-            |n| u64::from(n) * 64,
-        )
+    pub(super) fn custom(&self) -> bool {
+        self.keccak || self.mul256
     }
-    pub(crate) fn view_at(&self, x: u64) -> View {
-        self.boolean_words.map_or(self.view, |n| {
-            if x < u64::from(n) * 64 {
-                View::Bit
-            } else {
-                View::Word
-            }
-        })
+
+    /// Source bit for each consecutive 64-bit lane after the tag and ID.
+    /// Both matrix encodings must agree on the same fixed right tuple.
+    pub(super) fn port_lanes(&self) -> impl Iterator<Item = usize> {
+        let (input, output, bits) = if self.keccak {
+            (
+                super::keccak::INPUT,
+                super::keccak::OUTPUT,
+                super::keccak::BITS,
+            )
+        } else {
+            assert!(self.mul256);
+            (0, 512, 512)
+        };
+        [input, output]
+            .into_iter()
+            .flat_map(move |start| (start..start + bits).step_by(64))
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -116,9 +104,9 @@ impl Entry {
     }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Program {
     pub profile: Profile,
-    pub entry: u32,
     pub input_bits: u8,
     pub output_bits: u8,
     pub tuple_words: u32,
@@ -154,7 +142,7 @@ impl Program {
     pub fn tensor_dimension(&self) -> usize {
         4 + usize::from(self.output_bits) + usize::from(self.input_bits) + self.z()
     }
-    pub(super) fn validate(&self) -> Result<()> {
+    pub(crate) fn validate(&self) -> Result<()> {
         let p = self.profile;
         // Components, input columns, rows and counts have u32 wire encodings.
         ensure(
@@ -167,30 +155,34 @@ impl Program {
                 && p.chunk_bits > 0
                 && self.input_bits <= p.x_max
                 && self.output_bits <= p.x_max
+                && self.output_bits >= super::rs64::LOW as u8
                 && self.z() <= usize::from(p.z_max),
             "tiled profile widths",
         )?;
         ensure(
-            (self.entry as usize) < self.components.len() && self.tuple_words >= 2,
-            "tiled program entry or tuple width",
+            !self.components.is_empty() && self.tuple_words > 0,
+            "tiled components or tuple width",
         )?;
         ensure(
             self.slots() + self.words() <= usize::from(self.output_bits),
             "tiled tuple layout",
         )?;
+        ensure(
+            self.components.iter().filter(|c| c.mul256).count() <= 1,
+            "multiple Mul256 components",
+        )?;
         for c in &self.components {
             ensure(
-                c.boolean_words.is_none_or(|n| {
-                    !c.keccak && c.view == View::Bit && u64::from(n) * 64 <= 1u64 << self.input_bits
-                }),
-                "mixed component layout",
+                !c.mul256
+                    || (cfg!(feature = "bitz")
+                        && !c.keccak
+                        && self.input_bits >= 10
+                        && c.slots == [0, 1]
+                        && self.tuple_words >= 18),
+                "Mul256 requires BitZ and a 16-word call",
             )?;
             ensure(
-                !c.keccak
-                    || (c.view == View::Bit
-                        && self.input_bits >= 13
-                        && c.slots == [0, 1]
-                        && self.tuple_words >= 52),
+                !c.keccak || (self.input_bits >= 13 && c.slots == [0, 1] && self.tuple_words >= 52),
                 "callable Keccak component shape",
             )?;
         }
@@ -210,18 +202,15 @@ impl Program {
                         .is_none_or(|x| u64::from(x) < 1u64 << self.input_bits),
                 "tensor index",
             )?;
-            ensure(!c.keccak, "Keccak component has fixed gates and call port")?;
+            ensure(
+                !c.custom(),
+                "custom component has fixed gates and call port",
+            )?;
             match e.channel {
-                Channel::A | Channel::B | Channel::C => ensure(
-                    c.view == View::Word || c.boolean_words.is_some(),
-                    "native channel component",
-                )?,
+                Channel::A | Channel::B | Channel::C => {}
                 Channel::BitA | Channel::BitB | Channel::BitC => {
                     ensure(
-                        c.view == View::Bit
-                            && e.column
-                                .is_none_or(|x| c.view_at(u64::from(x)) == View::Bit)
-                            && (e.value() == ZERO || e.value() == ONE),
+                        e.value() == ZERO || e.value() == ONE,
                         "Boolean channel coefficient",
                     )?;
                 }
@@ -236,11 +225,6 @@ impl Program {
             }
         }
         Ok(())
-    }
-    pub(super) fn identity(&self) -> Result<Digest> {
-        let mut bytes = b"Morglir/tiled-RCS/0.2/keccak-12-12/bit-tiling/pruned-whir/key\0".to_vec();
-        serde_json::to_writer(&mut bytes, self)?;
-        Ok(Digest(keccak256::hash(&bytes)))
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -267,12 +251,12 @@ pub struct Tile {
     pub source_offset: u64,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Header {
     /// Width of the compact word table, before the PCS minimum-size padding.
     pub word_bits: u8,
     pub instance_bits: u8,
     pub tiles: Vec<Tile>,
-    pub final_times: Vec<u32>,
 }
 #[cfg(feature = "prover")]
 pub(super) fn blocks(n: u64) -> impl Iterator<Item = (usize, u64)> {
@@ -296,6 +280,10 @@ pub(super) struct Shape<'a> {
 }
 pub(crate) const HEADER_DOMAIN: &[u8] = b"Morglir/tiled-RCS/0.3/keccak-12-12/bit-tiling/header\0";
 impl Header {
+    #[cfg_attr(
+        feature = "profile-verifier",
+        tracing::instrument(name = "Hash tiled header", skip_all)
+    )]
     pub(crate) fn digest(&self, st: &Statement) -> Digest {
         let mut bytes = st.transcript_bytes();
         bytes.extend(HEADER_DOMAIN);
@@ -307,10 +295,6 @@ impl Header {
             bytes.push(t.local.free_bits);
             bytes.extend(t.local.offset.to_le_bytes());
             bytes.extend(t.source_offset.to_le_bytes());
-        }
-        bytes.extend((self.final_times.len() as u64).to_le_bytes());
-        for v in &self.final_times {
-            bytes.extend(v.to_le_bytes());
         }
         Digest(keccak256::hash(&bytes))
     }
@@ -326,7 +310,7 @@ impl<'a> Shape<'a> {
         let stack = usize::from(h.word_bits).max(leanvm_verifier::MIN_STACKED_LOG);
         leanvm_verifier::derive_config(stack, st.log_inv_rate as usize)?;
         ensure(
-            h.instance_bits <= program.profile.y_max && y >= program.profile.boolean.low(),
+            h.instance_bits <= program.profile.y_max,
             "tiled instance width",
         )?;
         ensure(
@@ -335,25 +319,15 @@ impl<'a> Shape<'a> {
             "tiled component counts",
         )?;
         ensure(
-            st.initial_ram.len() == h.final_times.len()
-                && (st.final_ram.is_empty()
-                    || st.initial_ram.len() == st.final_ram.len()
-                        && st
-                            .initial_ram
-                            .iter()
-                            .zip(&st.final_ram)
-                            .all(|(a, b)| a.len() == b.len()))
-                && st.initial_ram.len() <= u32::MAX as usize
-                && st.read_once.len() <= u32::MAX as usize,
-            "tiled memory boundary",
-        )?;
-        ensure(
-            std::iter::once(&st.public_input)
-                .chain(&st.initial_ram)
-                .chain(&st.read_once)
-                .all(|c| c.len() <= program.tuple_words as usize - 2),
+            st.left
+                .iter()
+                .chain(&st.right)
+                .all(|tuple| tuple.len() <= program.tuple_words as usize),
             "tiled public tuple width",
         )?;
+        // Each set count bit contributes exactly one full-width tile to the
+        // single padded BitZ statement. Short or split frames are ambiguous.
+        let mut mul_blocks = 0u32;
         for tile in &h.tiles {
             let c = tile.component as usize;
             let component = program
@@ -361,18 +335,21 @@ impl<'a> Shape<'a> {
                 .get(c)
                 .ok_or(Error::Statement("tiled source component"))?;
             tile.local.validate(usize::from(program.input_bits))?;
-            let last = tile.local.offset + ((1u64 << tile.local.free_bits) - 1);
-            let view = component.view_at(tile.local.offset);
-            ensure(
-                component.view_at(last) == view,
-                "tiled source view",
-            )?;
             let b = usize::from(tile.instance_bits);
             ensure(
                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,
                 "noncanonical tiled instance block",
             )?;
-            if program.components[c].keccak {
+            if component.mul256 {
+                ensure(
+                    tile.local.offset == 0
+                        && tile.local.free_bits == 10
+                        && mul_blocks & (1u32 << b) == 0,
+                    "Mul256 block layout",
+                )?;
+                mul_blocks |= 1u32 << b;
+            }
+            if component.keccak {
                 let end = tile.local.offset + (1u64 << tile.local.free_bits);
                 // The gaps zero-extend each 1600-bit state to its 11-bit wire axis.
                 ensure(
@@ -387,13 +364,16 @@ impl<'a> Shape<'a> {
             let free_bits = tile
                 .local
                 .free_bits
-                .checked_add(tile.instance_bits + 6 * u8::from(view == View::Word))
+                .checked_add(tile.instance_bits)
                 .ok_or(Error::Statement("tiled source width"))?;
             Interval {
                 offset: tile.source_offset,
                 free_bits,
             }
             .validate(width)?;
+        }
+        if let Some(id) = program.components.iter().position(|c| c.mul256) {
+            ensure(mul_blocks == st.counts[id], "missing Mul256 block")?;
         }
         let keccak = program
             .components

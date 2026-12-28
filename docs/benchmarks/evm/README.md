@@ -1,0 +1,158 @@
+# Ethereum Osaka benchmark
+
+[Two-page PDF](zkEVM-Osaka.pdf) · [Throughput and phases](throughput.csv) ·
+[Per block](blocks.csv) · [Raw trials](trials.csv) · [Input manifest](inputs.csv)
+
+One AMD EPYC 7443P processed 15 mainnet blocks containing 4,532 transactions
+and 445,399,117 execution gas. Each selected physical core ran one hardware
+thread. The witness workers share those cores with the prover. All 240 timed
+proofs and 120 warm-ups verified.
+
+| Physical cores | Witness workers | Sustained MGas/s | Mean | Median | Worst | Best |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 4 | 2.127 | 2.127 | 2.080 | 1.705 | 2.681 |
+| 12 | 12 | 4.702 | 4.647 | 4.633 | 3.615 | 5.998 |
+| 24 | 24 | 6.252 | 6.135 | 6.024 | 4.692 | 8.010 |
+| 24 | 12 | 6.301 | 6.167 | 6.033 | 4.694 | 8.098 |
+
+The timer starts with witness generation and includes statement setup, packing
+and proving. It excludes key construction, input decoding, I/O, serialization
+and verification. Use the `Block to proof` column in milliseconds.
+`pipeline_ms` also includes verification. Only execution gas counts.
+
+Each process builds one key. With fresh buffers for each block it runs one
+warm-up pass (trial 0) and two timed passes. A second process repeats this in
+reverse block order. The per-block rate divides gas used by the mean of four
+elapsed times. Mean, median, worst and best describe those 15 rates in MGas/s.
+Sustained throughput divides all measured gas by total measured time.
+
+## Recompute the tables
+
+From the repository root, run with Python 3.10 or newer. The combined CSV
+adds the physical core count, witness worker count and run number to the
+harness output. The phase summary removes overlap between nested timers.
+`Rest` includes witness generation, packing, setup and remaining prover work
+when reporting end-to-end shares. The prover-only columns use only proof time.
+
+```sh
+python3 scripts/summarize_proofs.py docs/benchmarks/evm/trials.csv
+python3 scripts/summarize_proofs.py --phases docs/benchmarks/evm/trials.csv
+```
+
+## Run the benchmark
+
+Run the [root build instructions](../../../README.md#prove-and-verify-a-mainnet-block)
+through witness code generation. Skip the standalone CLI build. The instrumented
+example handles every CPU count and witness worker count.
+
+```bash
+manifest=examples/evm_block/Cargo.toml
+cargo build --release --locked --manifest-path "$manifest" --features timings --example prove_cost
+bench="$CARGO_TARGET_DIR/release/examples/prove_cost"
+work=$(mktemp -d)
+```
+
+Choose a memory budget or run the full benchmark. The [Linux runner](../../../scripts/bench_evm.sh)
+uses curl to fetch missing [pinned ZisK reth inputs](https://github.com/0xPolygonHermez/zisk-eth-client/tree/8fcd4bda8ce4d55c9d69cbc10af486edab329342/bin/guests/stateless-validator-reth/inputs).
+The benchmark verifies the SHA-256 digest before decoding each file, then checks
+both header hashes, block number, transaction count and gas. Each invocation
+saves both orders in a new results directory and prints the throughput and
+phase summaries.
+
+### Limit benchmark memory
+
+For a 16 GiB benchmark budget with four cores and four witness workers, run
+
+```bash
+bash scripts/bench_evm.sh --max-ram-gib 16 "$work" 4/4
+```
+
+Enter a whole number of GiB and leave room for the OS. The launcher limits
+each benchmark process's virtual address space with `ulimit -v`, respects
+tighter limits and caps glibc at eight allocation arenas. The budget applies
+after compilation. The benchmark's own `--max-ram-gib` option selects inputs.
+Use the launcher to enforce the process limit.
+
+| Budget in GiB | Blocks | Execution gas per pass |
+| ---: | ---: | ---: |
+| Below 16 | 0 | 0 |
+| 16–23 | 4 | 30,289,178 |
+| 24–31 | 8 | 99,247,084 |
+| 32–39 | 10 | 167,491,934 |
+| 40–47 | 12 | 274,570,701 |
+| 48 and above | 15 | 445,399,117 |
+
+The [manifest](inputs.csv) assigns each block a conservative `min_ram_gib`
+based on the resident memory observed during a fresh pass with 24 cores and
+24 workers. Actual use varies with the host and allocator. Both orders use
+the same subset. Skipped blocks require no download or decoding. The runner
+reports skipped heights, block count and gas per pass on stderr. When nothing
+fits it exits successfully before key construction. Report subset rates with
+their block counts and gas totals.
+
+### Full benchmark
+
+For the published workload, omit the budget. Its largest process used
+33.3 GiB of resident memory. Run on an idle machine.
+
+```bash
+bash scripts/bench_evm.sh "$work"
+```
+
+The default configurations are 4/4, 12/12, 24/24 and 24/12. The first number
+selects consecutive CPUs starting at zero with `taskset`. The second sets
+the number of witness workers. Check `lscpu -e=CPU,CORE,SOCKET` to ensure
+those CPUs belong to different physical cores. Pass one or more configurations
+after the directory to run just those configurations.
+
+## Gas-normalized costs
+
+[Operation costs](costs.csv) · [Transaction initialization](transactions.csv)
+
+All rates here use 12 cores and 12 witness workers. Lower ns/gas means less
+wall time for a unit of gas. Two columns separate proving alone from witness
+generation through proof completion.
+
+* The 20 **measured signed blocks** divide wall time by total header gas.
+  Setup, loop control and supporting instructions contribute to that rate.
+* **Opcode and precompile estimates** allocate phase time to work observed in
+  the 15 blocks. The denominator is the operation's own gross charge before
+  refunds, excluding faults and child execution. Blank rates mark zero base
+  gas or no successful observation. Account-access estimates that include
+  code loading overlap the ordinary opcode rows.
+* **Signed initialization** covers work before launching the destination.
+  The primary denominator is intrinsic gas. The transaction table also gives
+  time per transaction and rates against base gas and whole-block gas.
+
+The estimates use three calibration blocks totaling 39,013,696 gas. On the
+other 12 blocks, median absolute error in predicted whole-block time was 2.72%
+and the maximum was 12.10%. Individual operation errors can be larger.
+
+The following example selects the MLOAD workload, a signed block using
+11,997,360 gas. The summary converts mean milliseconds to ns/gas by dividing
+by that gas value and multiplying by 1,000,000. Use `Block prover` for proving alone
+or `Block to proof` for the full interval. The generator also accepts
+`--memory-growth` and `--memory-steps` after a new output directory for
+the word-growth cases.
+
+```bash
+export GLIBC_TUNABLES=glibc.malloc.hugetlb=1:glibc.malloc.mmap_threshold=524288:glibc.malloc.trim_threshold=4194304
+cargo build --release --locked --manifest-path "$manifest" --features timings --example opcode_cases
+cases=$(mktemp -d)
+"$CARGO_TARGET_DIR/release/examples/opcode_cases" "$cases"
+read -r stem parent child reference < <(grep '^mload ' "$cases/cases")
+for run in 1 2; do
+    RAYON_NUM_THREADS=12 taskset -c 0-11 "$bench" 2 fresh --witness-workers 12 \
+        "$parent" "$child" "$cases/$stem.rlp" "$cases/$stem.json" "$reference" > "$cases/$run.csv"
+done
+python3 scripts/summarize_proofs.py "$cases/1.csv" "$cases/2.csv"
+```
+
+For a single block, pass the same parent hash, child hash, block, witness
+and `-` to `prove_cost`. Set `EVM_BLOCK_CAPTURE_DIR` to a new directory to
+save the verified warm-up proof and program statistics outside the timer.
+Two more examples isolate stages. `witness_cost` takes a trial count and
+block/witness pairs. `verify_cost` takes a trial count and parent/child/proof
+triples. The `memory_growth` and `memory_fees` examples report word-access
+patterns and fee accounting for verified inputs. Build these examples with
+the same `timings` feature.

@@ -31,7 +31,7 @@ pub(super) struct Layout {
     pub x: usize,
     pub z: usize,
     pub slots: usize,
-    word_bits: usize,
+    pub word_bits: usize,
     pub gamma: usize,
 }
 impl Layout {
@@ -55,9 +55,6 @@ impl Layout {
     }
     pub fn tensor(self) -> usize {
         4 + self.a + self.x + self.z
-    }
-    pub fn rows(self) -> usize {
-        self.a
     }
     fn dim(self) -> usize {
         self.tensor().max(DK)
@@ -296,17 +293,16 @@ impl Fold {
     pub fn build(p: &mut Assembly, layout: Layout) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let components = [
-            root(layout),
-            child(layout),
-            step(layout),
-            record(layout, 0),
-            record(layout, 1),
-            record(layout, 2),
-            record(layout, 3),
-            round(),
+        let kernels = vec![
+            p.add("fold.root", root(layout)),
+            p.add("fold.child", child(layout)),
+            p.add("fold.step", step(layout)),
+            p.add("fold.inherited_tensor", record(layout, 0)),
+            p.add("fold.fresh_tensor", record(layout, 1)),
+            p.add("fold.inherited_keccak", record(layout, 2)),
+            p.add("fold.fresh_keccak", record(layout, 3)),
+            p.add("fold.round", round()),
         ];
-        let kernels: Vec<_> = components.into_iter().map(|d| p.add(d)).collect();
         #[cfg(not(feature = "prover"))]
         let _ = kernels;
         Self {
@@ -407,7 +403,7 @@ impl Fold {
             records: &records,
             scalars: &scalars,
             round: 0,
-            frames: vec![vec![]; verifier.program().components.len()],
+            frames: vec![vec![]; verifier.program().components.len().max(END)],
             state: [&iv[16..], &seed, &[0; 6]].concat(),
         };
         let pt = if self.layout.tensor() >= DK {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! LeanVM's sliced round cache. The input planes already contain packed bits.
 //! Pack 2p starts at the input, pack 2p+1 at the committed midpoint.
-use super::super::{Part, tables::Column};
+use super::super::Part;
 use crate::{
     programs::keccak::HALF_ROUNDS,
     verifier::keccak::{BITS, INPUT, MIDDLE},
@@ -27,10 +27,8 @@ impl Cache {
                     | (a & 0xffff_0000) << 16
                     | (b & 0xffff_0000) << 32
             };
-            let read = |axis, w: usize| match p.input.get(axis) {
-                Some(Column::Bits(v)) => {
-                    v.get(4 * g + w / 2).copied().unwrap_or(0) >> (32 * (w % 2))
-                }
+            let read = |axis: usize, w: usize| match p.input.get(axis) {
+                Some(v) => v.get(4 * g + w / 2).copied().unwrap_or(0) >> (32 * (w % 2)),
                 _ => 0,
             };
             for (j, col) in state.iter_mut().enumerate() {
@@ -87,5 +85,35 @@ impl Cache {
 impl Cache {
     pub(in crate::verifier::prover) fn written(&self) -> usize {
         self.blocks.len()
+    }
+
+    // After depths 11 through 1, the base reads state 1 and opening
+    // reads state 0. Release the rest before allocating the common rows.
+    pub(in crate::verifier::prover) fn retain_base(&mut self) {
+        parallel::chunks_mut(&mut self.blocks, 1, |_, blocks| {
+            let block = &mut blocks[0];
+            block.truncate(2 * BITS);
+            block.shrink_to_fit();
+        });
+    }
+}
+
+#[test]
+fn retained_base_preserves_both_states_and_the_partial_block() {
+    let part = Part {
+        n: 257,
+        packed: None,
+        input: (0..MIDDLE + BITS).map(|i| vec![i as u64 + 1; 5]).collect(),
+        channels: Default::default(),
+    };
+    let mut cache = Cache::new(&part);
+    let before = [0, 1].map(|g| [0, 1].map(|r| cache.state(r, g).to_vec()));
+    cache.retain_base();
+    assert_eq!(cache.written(), 2);
+    for (g, states) in before.iter().enumerate() {
+        assert_eq!(cache.blocks[g].len(), 2 * BITS);
+        for (r, expected) in states.iter().enumerate() {
+            assert_eq!(cache.state(r, g), expected.as_slice());
+        }
     }
 }

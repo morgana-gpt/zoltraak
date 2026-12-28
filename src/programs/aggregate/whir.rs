@@ -1,4 +1,4 @@
-//! The pinned rate-one WHIR ladder. Levels reuse the same two fold shapes,
+//! The WHIR ladder fixed by the child proof rate. Levels reuse the same two fold shapes,
 //! query packets consume the donor's little-endian challenge bits, and each
 //! authenticated row contributes both its corrected value and terminal weight.
 #[cfg(feature = "prover")]
@@ -13,6 +13,7 @@ use super::{
 };
 use crate::{E, description::WordSource, transcript::ONE};
 use WordSource::Constant as C;
+#[path = "whir/query.rs"]
 mod query;
 
 const ROOT: usize = closing::END;
@@ -48,8 +49,7 @@ fn root() -> Definition {
     let term = parameter(&mut b, &w[0], 6, D);
     let s = table(&mut b, &w[1], 5);
     for (j, v) in term.iter().enumerate() {
-        let z = b.mul(sum(&s[..=j]), v.clone());
-        b.zero(z);
+        b.zero_product(sum(&s[..=j]), v.clone());
     }
     let term = packed(&mut b, &term);
     send(
@@ -75,10 +75,10 @@ fn samples() -> Definition {
     b.right.push(port(POS, &[&w[..4], &end, &w[3..4]]));
     b.finish(Some(SAMPLES), end)
 }
-fn depths() -> Vec<usize> {
+fn depths(rate: usize) -> Vec<usize> {
     let mut range = vec![];
     for stack in MIN..=D {
-        let c = leanvm_verifier::derive_config(stack, super::CHILD_LOG_INV_RATE).unwrap();
+        let c = leanvm_verifier::derive_config(stack, rate).unwrap();
         let mut mu = stack;
         for (&f, &r) in c.folds.iter().zip(&c.log_inv_rates) {
             mu -= f;
@@ -89,7 +89,7 @@ fn depths() -> Vec<usize> {
     range.dedup();
     range
 }
-fn packet() -> Definition {
+fn packet(rate: usize) -> Definition {
     let mut b = Builder::new(7, 2);
     let w = wires(0, 7);
     b.right.push(port(POS, &[&w[..6]]));
@@ -104,34 +104,30 @@ fn packet() -> Definition {
     };
     let sample = cur.io(&mut b, Expr::lit(ONE), false, grind);
     let words = b.field(sample);
-    let bits = words.iter().flat_map(|a| b.bits(a, 64)).collect::<Vec<_>>();
     let dep = table(&mut b, &w[2], 5);
     let rem = table(&mut b, &w[6], 8);
-    let depths = depths();
+    let depths = depths(rate);
     let mut idx = w[5].clone();
     for j in 0..128 / depths[0] {
-        let valid = depths
-            .iter()
-            .copied()
-            .filter(|d| (j + 1) * d <= 128)
-            .collect::<Vec<_>>();
-        let avail = sum(&valid.iter().map(|d| dep[*d].clone()).collect::<Vec<_>>());
-        let live = b.mul(avail, sum(&rem[j + 1..]));
-        let mut x = Expr::default();
-        for d in valid {
-            let chunk = encode(&bits[j * d..(j + 1) * d], |k| 1 << k);
-            x = x.add(&b.mul(dep[d].clone(), chunk));
-        }
-        let x = b.base(x);
-        send(
-            &mut b,
-            live.clone(),
-            INDEX,
-            &[w[0].clone(), w[1].clone(), idx.clone(), x],
-        );
-        let next = b.increment(&idx);
-        let d = b.mul(live, Expr::word(&next).add(&Expr::word(&idx)));
-        idx = b.base(Expr::word(&idx).add(&d));
+        idx = b.scoped("whir.index", |b| {
+            let mut avail = Expr::default();
+            let mut x = Expr::default();
+            for &d in depths.iter().take_while(|&&d| (j + 1) * d <= 128) {
+                avail = avail.add(&dep[d]);
+                let chunk = b.window(&words, j * d, d);
+                x = x.add(&b.mul(dep[d].clone(), chunk));
+            }
+            let live = b.mul(avail, sum(&rem[j + 1..]));
+            let x = b.base(x);
+            send(
+                b,
+                live.clone(),
+                INDEX,
+                &[w[0].clone(), w[1].clone(), idx.clone(), x],
+            );
+            let step = b.base(live);
+            b.add32(&idx, &step)
+        });
     }
     b.left
         .push(port(POS, &[&w[..4], &[cur.at.clone(), idx.clone()]]));
@@ -156,7 +152,13 @@ struct Config {
     last: Expr,
     level: Vec<Expr>,
 }
-fn config(b: &mut Builder, stack: &WordSource, level: &WordSource, ext: bool) -> Config {
+fn config(
+    b: &mut Builder,
+    stack: &WordSource,
+    level: &WordSource,
+    ext: bool,
+    rate: usize,
+) -> Config {
     let se = table(b, stack, 5);
     let le = table(b, level, 3);
     let mut mu = vec![Expr::default(); D + 1];
@@ -165,7 +167,7 @@ fn config(b: &mut Builder, stack: &WordSource, level: &WordSource, ext: bool) ->
     let mut block = Expr::default();
     let mut last = Expr::default();
     for s in MIN..=D {
-        let c = leanvm_verifier::derive_config(s, super::CHILD_LOG_INV_RATE).unwrap();
+        let c = leanvm_verifier::derive_config(s, rate).unwrap();
         let mut left = s;
         for (i, &k) in c.folds.iter().enumerate() {
             left -= k;
@@ -209,7 +211,7 @@ fn shifted(b: &mut Builder, le: &[Expr], p: &[Expr], j: usize, after: bool) -> E
         }
     })
 }
-fn level(ext: bool) -> Definition {
+fn level(ext: bool, rate: usize) -> Definition {
     let n = 12 + 2 * D;
     let mut b = Builder::new(n, 0);
     let w = wires(0, n);
@@ -218,7 +220,7 @@ fn level(ext: bool) -> Definition {
         merkle::AUTH,
         &[&w[..1], &w[2..3], &[C(1), C(0)], &w[4..8]],
     ));
-    let shape = config(&mut b, &w[1], &w[2], ext);
+    let shape = config(&mut b, &w[1], &w[2], ext, rate);
     let k = if ext { 4 } else { 6 };
     let mut cur = Cursor {
         child: w[0].clone(),
@@ -343,15 +345,13 @@ fn level(ext: bool) -> Definition {
         let on = b.mul(last.clone(), sum(&shape.mu[j + 1..]));
         let (next, r) = gate::poly2(&mut b, &mut cur, claim, on.clone());
         claim = next;
-        let v = b.mul(on, r.clone().add(&suffix[j]));
-        b.zero(v);
+        b.zero_product(on, r.clone().add(&suffix[j]));
         tail.push(r);
     }
     let eq = b.eq_table(&tail);
     let final_open = b.dot(&low, &eq);
     let v = b.mul(weight, final_open).add(&claim);
-    let v = b.mul(last.clone(), v);
-    b.zero(v);
+    b.zero_product(last.clone(), v);
     send(&mut b, last, transcript::FINISH, &[w[0].clone(), cur.at]);
     b.finish(None, vec![])
 }
@@ -360,25 +360,29 @@ pub(super) struct Opening {
     plans: Vec<Kernel>,
 }
 impl Opening {
-    pub fn build(p: &mut Assembly) -> Self {
+    pub fn build(p: &mut Assembly, rate: usize) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let plans: Vec<_> = [
-            root(),
-            level(false),
-            level(true),
-            samples(),
-            packet(),
-            batch(),
-        ]
-        .into_iter()
-        .chain(
-            query::Kind::ALL
-                .into_iter()
-                .flat_map(|kind| [1, query::GROUP].map(|n| query::worker(kind, n))),
-        )
-        .map(|d| p.add(d))
-        .collect();
+        let mut plans = vec![
+            p.add("whir.root", root()),
+            p.add("whir.base_level", level(false, rate)),
+            p.add("whir.extension_level", level(true, rate)),
+            p.add("whir.samples", samples()),
+            p.add("whir.packet", packet(rate)),
+            p.add("whir.batch", batch()),
+        ];
+        for kind in query::Kind::ALL {
+            let names = match kind {
+                query::Kind::Base => ["whir.base", "whir.base_batch"],
+                query::Kind::WideBase => ["whir.wide_base", "whir.wide_base_batch"],
+                query::Kind::Extension => ["whir.extension", "whir.extension_batch"],
+                query::Kind::WideExtension => ["whir.wide_extension", "whir.wide_extension_batch"],
+                query::Kind::Final => ["whir.final", "whir.final_batch"],
+            };
+            for (name, n) in names.into_iter().zip([1, query::GROUP]) {
+                plans.push(p.add(name, query::worker(kind, n)));
+            }
+        }
         #[cfg(not(feature = "prover"))]
         let _ = plans;
         Self {

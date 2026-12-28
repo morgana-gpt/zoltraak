@@ -6,7 +6,7 @@ use super::{
     common::{parameter, publish},
     field::{Builder, Expr, encode, fields, packed, port, sum, table, wires},
     fold::Layout,
-    gate, keccak, partition, sponge, tiling,
+    gate, keccak, sponge, tiling,
     transcript::Cursor,
 };
 use crate::{E, description::WordSource, transcript::ONE};
@@ -27,9 +27,11 @@ fn psi() -> Definition {
     let v = fields(&w);
     let mut x = v[0].clone();
     let mut out = Expr::default();
-    for g in &v[1..] {
+    for (i, g) in v[1..].iter().enumerate() {
+        if i != 0 {
+            x = square(&mut b, x);
+        }
         out = out.add(&b.mul(g.clone(), x.clone()));
-        x = square(&mut b, x);
     }
     let out = b.field(out);
     b.finish(Some(PSI), out)
@@ -95,7 +97,7 @@ fn close(l: Layout) -> Definition {
     start_a.extend([ii[4].clone().plus_one(), Expr::default()]);
     start_a.resize(l.x, Expr::default());
     let kz = (0..l.z)
-        .map(|j| Expr::lit(E::new(((partition::PERM >> j) & 1) as u64, 0)))
+        .map(|j| Expr::lit(E::new(((crate::programs::ranges::PERM >> j) & 1) as u64, 0)))
         .collect::<Vec<_>>();
     let eval = fields(&b.advice(6));
     for (i, v) in eval.iter().enumerate() {
@@ -129,8 +131,7 @@ fn close(l: Layout) -> Definition {
     }
     let bit_v = cur.read(&mut b);
     let weight = b.dot(&extra, &eval[1..]).add(&eval[0]);
-    let t = b.mul(weight, bit_v.clone());
-    b.zero(t.add(&value));
+    b.assert_product(weight, bit_v.clone(), value);
     point(&mut b, id, 0, [a, y, z, &bits]);
     point(&mut b, id, 1, [&end_a, &oo[..Y], &kz, &bits]);
     point(&mut b, id, 2, [&start_a, &start_y, &kz, &bits]);
@@ -235,9 +236,9 @@ impl Closing {
     pub fn build(p: &mut Assembly, l: Layout) -> Self {
         assert_eq!(p.len(), ROOT);
 
-        let root = p.add(close(l));
-        let psi = p.add(psi());
-        let map = p.add(map());
+        let root = p.add("closing.root", close(l));
+        let psi = p.add("closing.psi", psi());
+        let map = p.add("closing.map", map());
         #[cfg(not(feature = "prover"))]
         let _ = (root, psi, map);
         Self {

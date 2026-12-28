@@ -5,7 +5,11 @@
 //! over a proper contiguous subrange with at least two rows. One quadratic
 //! sumcheck folds every child’s carried openings and fresh obligations.
 //! The final receiver supplies the public rows to [`AggregateProgram::verify`].
-use crate::programs::xmss_1_layer::{self as xmss, Claim};
+use super::node::public_input;
+pub use super::node::{Claim, NodeProof};
+#[cfg(feature = "prover")]
+use field::permutation_frame;
+const DIRECT: bool = false;
 mod child;
 mod closing;
 mod common;
@@ -21,8 +25,8 @@ mod sponge;
 mod tiling;
 mod transcript;
 mod whir;
-use crate::verifier::{Accumulator, BooleanBackend, Header, MatrixPair, Profile};
-use crate::{Digest, E, Error, Program, Proof, Result, Statement, Verifier};
+use crate::verifier::{Accumulator, MatrixPair, Profile};
+use crate::{Digest, E, Error, Result, Statement, Verifier};
 
 const WIRES: usize = 11;
 /// The WHIR schedule embedded in the recursive child verifier.
@@ -30,93 +34,46 @@ pub const CHILD_LOG_INV_RATE: usize = 2;
 /// Root component of the recursive partition walk.
 pub const ENTRY: u32 = partition::ROOT as u32;
 
-/// The child proof is always interpreted under the same prepared application key.
-/// The public signature pairs remain in the statement's read-once memory.
-#[derive(Clone)]
-pub struct NodeProof {
-    pub statement: Statement,
-    pub header: Header,
-    pub proof: Proof,
-}
-
+/// One fixed point of the circuit layout, including its own verifier.
+#[cfg_attr(not(feature = "prover"), allow(dead_code))]
 pub struct AggregateProgram {
     pub verifier: Verifier,
     #[cfg(feature = "prover")]
-    signature_witness: Option<xmss::SignatureKernel>,
-    #[cfg(feature = "prover")]
-    recursive_witness: Option<field::RecursiveKernel>,
+    images: crate::dsl::build::images::FrameImages,
     partition: partition::Partition,
-    recursive_kernels: Vec<field::Linked>,
-    #[cfg(feature = "prover")]
     fold: fold::Fold,
-    #[cfg(feature = "prover")]
     intake: child::Intake,
-    #[cfg(feature = "prover")]
     layers: keccak::Layers,
-    #[cfg(feature = "prover")]
     sponge: sponge::Prefix,
-    #[cfg(feature = "prover")]
     heading: header::Heading,
-    #[cfg(feature = "prover")]
     bounds: shape::Bounds,
-    #[cfg(feature = "prover")]
     tiles: tiling::Tiles,
-    #[cfg(feature = "prover")]
     merkle: merkle::Rows,
-    #[cfg(feature = "prover")]
     ledger: transcript::Schedule,
-    #[cfg(feature = "prover")]
     common: common::Phases,
-    #[cfg(feature = "prover")]
     gate: gate::Gate,
-    #[cfg(feature = "prover")]
     closing: closing::Closing,
-    #[cfg(feature = "prover")]
     whir: whir::Opening,
-}
-
-#[cfg(feature = "prover")]
-fn permutation_frame(out: &mut [Vec<Vec<u64>>], id: usize, args: &[u64]) -> Result<Vec<u64>> {
-    if id != partition::PERM {
-        return Err(Error::Statement("unexpected recursive permutation call"));
-    }
-    let input: [u64; 25] = args
-        .try_into()
-        .map_err(|_| Error::Statement("permutation input"))?;
-    let mut value = input;
-    keccak256::keccak_f(&mut value);
-    out[id].push([value, input].concat());
-    Ok(value.to_vec())
-}
-
-fn public_input(id: Digest, n: u32, pair: &MatrixPair) -> Vec<u64> {
-    [u64::from(n)]
-        .into_iter()
-        .chain(id.words())
-        .chain(
-            pair.tensor
-                .point
-                .iter()
-                .chain([&pair.tensor.value])
-                .chain(&pair.keccak_point)
-                .chain([&pair.keccak_value])
-                .flat_map(|x| [x.c0, x.c1]),
-        )
-        .collect()
 }
 
 fn read_output(key: &Verifier, st: &Statement) -> Result<MatrixPair> {
     let bad = || Error::Statement("aggregate public statement");
     let dimension = key.program().tensor_dimension();
-    let words = &st.public_input;
+    let entry = st.left.first().ok_or_else(bad)?;
+    if !entry.starts_with(&[0, u64::from(ENTRY)]) {
+        return Err(bad());
+    }
+    let words = &entry[2..];
     if words.len() != 5 + 2 * (dimension + 2 * WIRES + 2)
-        || words[0] != st.read_once.len() as u64
+        || words[0] != (st.left.len() - 1) as u64
         || words[0] > u64::from(u32::MAX)
         || words[1..5] != key.program_id().words()
         || !matches!(st.log_inv_rate, 1 | 2)
-        || !st.initial_ram.is_empty()
-        || !st.final_ram.is_empty()
-        || st.read_once.iter().any(|row| row.len() != 8)
+        || !st.right.is_empty()
+        || st.left[1..]
+            .iter()
+            .enumerate()
+            .any(|(i, row)| row.len() != 10 || row[..2] != [2, i as u64])
     {
         return Err(bad());
     }
@@ -137,133 +94,77 @@ fn read_output(key: &Verifier, st: &Statement) -> Result<MatrixPair> {
     })
 }
 
-/// The RCS description, with the same component IDs and dimensions as the
-/// prepared verifier. The fixed point determines tuple and matrix widths.
-pub fn program() -> Result<Program> {
-    Ok(AggregateProgram::build()?.1)
-}
 impl AggregateProgram {
-    pub fn new() -> Result<Self> {
-        Ok(Self::build()?.0)
-    }
-    /// Separate self-aggregation key using RS64 for Boolean constraints
-    /// and the original sixteen-instance Keccak kernel. All children must
-    /// be proved under this same key, including the direct XMSS leaves.
-    pub fn new_rs64() -> Result<Self> {
-        Ok(Self::build_with_leaves(xmss::program()?, ENTRY, BooleanBackend::Rs64)?.0)
-    }
-    pub fn with_leaf_target(
-        target: crate::dsl::typed::Target<'static, bool>,
-        entry: u32,
-    ) -> Result<Self> {
-        let leaves = xmss::program_with_target(target)?;
-        Ok(Self::build_with_leaves(leaves, entry, BooleanBackend::Rmfe16)?.0)
-    }
-    /// Emits the recursively linked witness kernels for this application key.
-    pub fn recursive_witness_source(&self) -> Result<String> {
-        use std::fmt::Write;
+    /// Append the recursive verifier to the extracted XMSS and partition
+    /// components. The entry consumes the openings of this very same key.
+    pub fn new(mut built: crate::dsl::build::BuiltProgram) -> Result<Self> {
+        let profile = Profile::default();
 
-        let kernels: Vec<_> = self.partition.0
-            .iter()
-            .chain(self.recursive_kernels.iter().map(field::linked_kernel))
-            .collect();
-        let mut source = crate::dsl::rust_recursive_witness(&kernels)?;
-        writeln!(source, "\npub const PROGRAM_ID: [u8; 32] = {:?};", self.verifier.program_id().0)
-            .expect("writing to a string cannot fail");
-        Ok(source)
-    }
-    fn build() -> Result<(Self, Program)> {
-        Self::build_with_leaves(xmss::program()?, ENTRY, BooleanBackend::Rmfe16)
-    }
-
-    fn build_with_leaves(
-        leaves: Program,
-        entry: u32,
-        boolean: BooleanBackend,
-    ) -> Result<(Self, Program)> {
-        if entry != ENTRY {
-            return Err(Error::Statement("expected the recursive partition entry"));
+        let prefix = built.layout(profile)?;
+        if prefix.components.len() != partition::ROOT || !prefix.components[partition::PERM].keccak
+        {
+            return Err(Error::Statement("unexpected affine recursion prefix"));
         }
-        let profile = Profile {
-            boolean,
-            ..Default::default()
-        };
-        let initial = crate::verifier::Program::from_rcs(&leaves, profile)?;
-        let mut shape = fold::Layout::from(&initial);
-        let mut metadata = initial.components;
-        loop {
-            let mut source = leaves.clone();
-            source.entry = entry;
-            let neutral = MatrixPair::neutral(Digest([0; 32]), shape.tensor(), shape.rows());
+        let mut shape = fold::Layout::from(&prefix);
+        let mut metadata = prefix.components;
+        // The verifier's own matrix dimensions affect its public opening size.
+        for _ in 0..12 {
+            built.components.truncate(partition::ROOT);
+            let mut source = field::Assembly::from_program(built);
+            let neutral = MatrixPair::neutral(Digest([0; 32]), shape.tensor(), shape.a);
             let partition = partition::build(
                 &mut source,
                 &public_input(neutral.tensor.program_id, 0, &neutral),
-            )?;
-            let mut source = field::Assembly::new(source);
+            );
             let fold = fold::Fold::build(&mut source, shape);
             let intake = child::Intake::build(&mut source, shape);
             let layers = keccak::Layers::build(&mut source, profile.y_max as usize);
             let sponge = sponge::Prefix::build(&mut source, profile.y_max as usize);
-            let heading = header::Heading::build(&mut source, shape, boolean.low())?;
+            // Even a two-signature child supplies all pre-Keccak rounds.
+            let heading = header::Heading::build(
+                &mut source,
+                shape,
+                gate::BEFORE_KECCAK,
+                CHILD_LOG_INV_RATE,
+            )?;
             let bounds = shape::Bounds::build(&mut source, shape, &metadata);
-            let tiles = tiling::Tiles::build(&mut source, shape, &metadata);
+            let tiles = tiling::Tiles::build(&mut source, shape);
             let merkle = merkle::Rows::build(&mut source);
             let ledger = transcript::Schedule::build(&mut source);
-            let common = common::Phases::build(&mut source, shape, boolean);
-            let gate = gate::Gate::build(&mut source, shape, boolean);
+            let common = common::Phases::build(&mut source, shape);
+            let gate = gate::Gate::build(&mut source, shape);
             let closing = closing::Closing::build(&mut source, shape);
-            let whir = whir::Opening::build(&mut source);
-            let (source, recursive_kernels) = source.finish()?;
-            let program = crate::verifier::Program::from_rcs(&source, profile)?;
+            let whir = whir::Opening::build(&mut source, CHILD_LOG_INV_RATE);
+            built = source.finish();
+            let program = built.layout(profile)?;
             let next = fold::Layout::from(&program);
             if shape == next && metadata == program.components {
-                #[cfg(not(feature = "prover"))]
-                let _ = (
-                    fold, intake, layers, sponge, heading, bounds, tiles, merkle,
-                    ledger, common, gate, closing, whir,
-                );
-                return Ok((
-                    Self {
-                        #[cfg(feature = "prover")]
-                        signature_witness: None,
-                        #[cfg(feature = "prover")]
-                        recursive_witness: None,
-                        verifier: Verifier::new(program)?,
-                        partition,
-                        recursive_kernels,
-                        #[cfg(feature = "prover")]
-                        fold,
-                        #[cfg(feature = "prover")]
-                        intake,
-                        #[cfg(feature = "prover")]
-                        layers,
-                        #[cfg(feature = "prover")]
-                        sponge,
-                        #[cfg(feature = "prover")]
-                        heading,
-                        #[cfg(feature = "prover")]
-                        bounds,
-                        #[cfg(feature = "prover")]
-                        tiles,
-                        #[cfg(feature = "prover")]
-                        merkle,
-                        #[cfg(feature = "prover")]
-                        ledger,
-                        #[cfg(feature = "prover")]
-                        common,
-                        #[cfg(feature = "prover")]
-                        gate,
-                        #[cfg(feature = "prover")]
-                        closing,
-                        #[cfg(feature = "prover")]
-                        whir,
-                    },
-                    source,
-                ));
+                return Ok(Self {
+                    #[cfg(feature = "prover")]
+                    images: crate::dsl::build::images::FrameImages::new(
+                        &built.components[partition::ROOT..],
+                    ),
+                    verifier: Verifier::vspark(&built, profile)?,
+                    partition,
+                    fold,
+                    intake,
+                    layers,
+                    sponge,
+                    heading,
+                    bounds,
+                    tiles,
+                    merkle,
+                    ledger,
+                    common,
+                    gate,
+                    closing,
+                    whir,
+                });
             }
             shape = next;
             metadata = program.components;
         }
+        Err(Error::Statement("recursive layout did not converge"))
     }
 
     /// Final receiver decision, including the two carried matrix openings.
@@ -271,8 +172,8 @@ impl AggregateProgram {
         let carried = read_output(&self.verifier, &node.statement)?;
         if !pairs
             .iter()
-            .map(Claim::words)
-            .eq(node.statement.read_once.iter().cloned())
+            .map(Claim::as_slice)
+            .eq(node.statement.left[1..].iter().map(|r| &r[2..]))
         {
             return Err(Error::Statement("aggregate signature rows"));
         }
@@ -286,9 +187,4 @@ impl AggregateProgram {
 #[cfg(feature = "prover")]
 mod prove;
 #[cfg(feature = "prover")]
-pub use field::{RecursiveHost, RecursiveKernel};
-#[cfg(feature = "prover")]
 pub use prove::{PreparedChildren, Segment};
-
-#[cfg(all(test, feature = "prover"))]
-mod tests;

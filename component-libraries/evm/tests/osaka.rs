@@ -1,0 +1,874 @@
+//! Build the real registry, including its acceptance constraints. This
+//! fixture only observes the final transfer. It never executes a DAG path.
+use evm::{
+    Context, Evm, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome,
+    bytes::copy,
+    opcodes::{self, OPCODES, arithmetic},
+};
+use rcs::dsl::build::*;
+
+use evm::EXECUTION as PREVIEW;
+use std::{cell::RefCell, sync::LazyLock};
+
+// Observation tags are outside the space used by this registry.
+const NEXT: u64 = 1 << 32;
+const FAULT: u64 = NEXT + 1;
+const STOP: u64 = NEXT + 2;
+const REVERT: u64 = NEXT + 3;
+
+#[derive(Default)]
+struct Observe<const FETCH: bool>(RefCell<Vec<usize>>);
+type Inspect = Observe<false>;
+
+impl<const FETCH: bool> Config for Observe<FETCH> {
+    type Metadata = ();
+    const COMPONENT_ID_BITS: usize = 64;
+    const WORD_BITS: usize = 64;
+    const FIELD_BITS: usize = 128;
+}
+
+impl<const FETCH: bool> CallConvention for Observe<FETCH> {
+    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[AffineUN]) -> AffineUN {
+        *b.config().0.borrow_mut() = ids.iter().collect();
+        Evm::accept(b, ids, args)
+    }
+    fn call_tuple(
+        b: &mut Builder<Self>,
+        target: AffineUN,
+        args: &[AffineUN],
+        results: &[AffineUN],
+    ) -> Vec<AffineUN> {
+        Evm::call_tuple(b, target, args, results)
+    }
+}
+
+impl OpcodeRunner for Inspect {
+    fn next_at(mut ctx: Context<Self>, pc: AffineUN) {
+        ctx.set_instruction(pc, ctx.hot().opcode());
+        let target = ctx.b.constant(64, &[NEXT]);
+        ctx.dispatch(target)
+    }
+    fn exit(ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
+        if let Some(range) = output {
+            assert_ne!(outcome, Outcome::Fault);
+            assert_eq!((range.offset().bits(), range.byte_len().bits()), (256, 256));
+        }
+        let id = match outcome {
+            Outcome::Success => STOP,
+            Outcome::Revert => REVERT,
+            Outcome::Fault => FAULT,
+        };
+        let target = ctx.b.constant(64, &[id]);
+        ctx.dispatch(target)
+    }
+}
+
+impl OpcodeRunner for Observe<true> {
+    fn exit(_: Context<Self>, _: Outcome, _: Option<MemoryRange>) {
+        unreachable!("only the successful fallthrough is previewed")
+    }
+}
+
+#[test]
+fn default_fetch_reads_seal_and_word_then_dispatches_once() {
+    let c = PREVIEW
+        .target(opcodes::jumpdest::ID)
+        .preview(&Observe::<true>::default(), &[false])
+        .unwrap();
+    for side in &c.permutation {
+        let [seal, word, call] = side.tuples.as_slice() else {
+            panic!("expected two reads and one call")
+        };
+        for t in [seal, word] {
+            assert!(
+                t.iter()
+                    .map(|x| x.expression.bits())
+                    .eq([8, 32, 32, 64, 256, 32])
+            );
+        }
+        assert_eq!(c.expression(seal[2].expression).constant, [0]);
+        assert_eq!(seal[1].expression, word[1].expression);
+        assert_eq!(
+            c.expression(call[0].expression).constant,
+            [u64::from(Evm::CALL_TAG)]
+        );
+        assert!(
+            call.iter()
+                .map(|x| x.expression.bits())
+                .eq([8, 64, 64, 64, 64, 59])
+        );
+    }
+}
+
+fn path(id: &'static str, choices: &[bool], target: u64, counts: (usize, usize)) -> BuiltComponent {
+    let fixture = Inspect::default();
+    let c = PREVIEW.target(id).preview(&fixture, choices).unwrap();
+    assert!(
+        c.decisions()
+            .iter()
+            .map(|d| d.taken)
+            .eq(choices.iter().copied())
+    );
+    let [left, right] = &c.permutation;
+    assert_eq!(
+        (left.tuples.len(), right.tuples.len()),
+        counts,
+        "{id} {choices:?}"
+    );
+    for side in [left, right] {
+        let call = side.tuples.last().unwrap();
+        assert!(
+            call.iter()
+                .map(|x| x.expression.bits())
+                .eq([8, 64].into_iter().chain(HOT_WIDTHS))
+        );
+        assert_eq!(
+            c.expression(call[0].expression).constant,
+            [u64::from(Evm::CALL_TAG)]
+        );
+    }
+    let send = left.tuples.last().unwrap();
+    assert_eq!(
+        c.expression(send[1].expression).constant,
+        [target],
+        "{id} {choices:?}"
+    );
+    c
+}
+
+fn faults(id: &'static str) {
+    path(id, &[true], FAULT, (1, 1));
+    path(id, &[false, true], FAULT, (1, 1));
+}
+
+// Reconstruct the choice sequence independently by scanning bits from high to low.
+fn choices(bytes: &[u8], op: u8) -> Vec<bool> {
+    let mut candidates = bytes.to_vec();
+    let mut path = vec![false, false];
+    for bit in (0..8).rev() {
+        let mask = 1 << bit;
+        if candidates.iter().any(|x| (x ^ op) & mask != 0) {
+            path.push(op & mask != 0);
+            candidates.retain(|x| (x ^ op) & mask == 0);
+        }
+    }
+    assert_eq!(candidates, [op]);
+    path
+}
+
+static BUILT: LazyLock<BuiltProgram> = LazyLock::new(|| {
+    PREVIEW
+        .target(opcodes::stop::ID)
+        .build(&Inspect::default())
+        .unwrap()
+});
+
+#[test]
+fn every_opcode_path_links_with_the_shared_workers() {
+    // Exercise planning and emission as well as preview. In particular,
+    // returning helpers and custom ports must coexist with aliased opcodes.
+    assert!(!BUILT.emit_wg1::<Inspect>().is_empty());
+    assert!(!BUILT.emit_wg2().is_empty());
+}
+
+#[test]
+fn registry_covers_all_osaka_bytes_and_one_shared_invalid_handler() {
+    let mut assigned = [None; 256];
+    for id in OPCODES.symbols::<{ OPCODES.len() }>() {
+        let fixture = Inspect::default();
+        let path: &[bool] = if matches!(id, opcodes::stop::ID | opcodes::invalid::ID) {
+            &[]
+        } else {
+            &[true]
+        };
+        PREVIEW.target(id).preview(&fixture, path).unwrap();
+        for byte in fixture.0.into_inner() {
+            assert!(assigned[byte].replace(id).is_none());
+        }
+    }
+    for (byte, handler) in assigned.into_iter().enumerate() {
+        let defined = matches!(
+            byte,
+            0x00..=0x0b | 0x10..=0x1e | 0x20 | 0x30..=0x4a | 0x50..=0x9f
+                | 0xa0..=0xa4 | 0xf0..=0xf5 | 0xfa | 0xfd | 0xff
+        );
+        if matches!(byte, 0x32 | 0x3a | 0x41..=0x46 | 0x48 | 0x4a) {
+            assert_eq!(handler, Some(opcodes::environment::scalar::ID));
+        }
+        if matches!(byte, 0x31 | 0x3b | 0x3f) {
+            assert_eq!(handler, Some(opcodes::external::inspect::ID));
+        }
+        assert_eq!(handler == Some(opcodes::invalid::ID), !defined, "{byte:#x}");
+        assert!(handler.is_some(), "unregistered byte {byte:#x}");
+        if byte == 0x54 {
+            assert_eq!(handler, Some(opcodes::sload::ID));
+        }
+        if byte == 0x55 {
+            assert_eq!(handler, Some(opcodes::sstore::ID));
+        }
+        if matches!(byte, 0x37 | 0x39 | 0x3e | 0x5e) {
+            assert_eq!(handler, Some(opcodes::copy::ID));
+        }
+        if (0x60..=0x7f).contains(&byte) {
+            assert_eq!(handler, Some(opcodes::push::ID));
+        }
+        if (0x80..=0x8f).contains(&byte) {
+            assert_eq!(handler, Some(opcodes::dup::ID));
+        }
+        if (0x90..=0x9f).contains(&byte) {
+            assert_eq!(handler, Some(opcodes::swap::ID));
+        }
+    }
+}
+
+// A lookahead decision by itself would leave all aliases valid.
+// Check the full-byte equality emitted at the selected leaf.
+fn assert_opcode(c: &BuiltComponent, byte: u8) {
+    assert!(
+        c.boolean
+            .rows
+            .iter()
+            .any(|[a, b, z]| a.expression == b.expression
+                && a.expression.bits() == 8
+                && c.expression(z.expression).constant == [u64::from(byte)])
+    );
+}
+
+#[test]
+fn keccak_checks_the_full_gas_path_before_calling_the_sponge() {
+    let id = opcodes::keccak256::ID;
+    faults(id);
+    path(id, &[false, false, false], FAULT, (3, 3));
+    path(id, &[false, false, true, false], FAULT, (3, 3));
+    for small in [true, false] {
+        path(
+            id,
+            &[false, false, true, true, true, small, true],
+            FAULT,
+            (3, 3),
+        );
+        path(
+            id,
+            &[false, false, true, true, true, small, false],
+            NEXT,
+            (5, 5),
+        );
+    }
+    let c = path(id, &[false, false, true, true, false], NEXT, (5, 5));
+    let reply = &c.permutation[1].tuples[2];
+    assert!(
+        reply
+            .iter()
+            .map(|x| x.expression.bits())
+            .eq([8, 64, 40, 256])
+    );
+}
+
+#[test]
+fn arithmetic_and_read_paths() {
+    for (id, bytes) in [
+        (
+            arithmetic::binary::ID,
+            &[
+                0x01, 0x03, 0x10, 0x11, 0x12, 0x13, 0x14, 0x16, 0x17, 0x18, 0x1a, 0x1b, 0x1c, 0x1d,
+            ][..],
+        ),
+        (arithmetic::unary::ID, &[0x15, 0x19]),
+        (
+            opcodes::read::ID,
+            &[0x30, 0x33, 0x34, 0x36, 0x38, 0x3d, 0x58, 0x59, 0x5a, 0x5f],
+        ),
+    ] {
+        faults(id);
+        for &byte in bytes {
+            let count = match byte {
+                0x15 | 0x19 | 0x30..=0x3d => 3,
+                0x58..=0x5f => 2,
+                _ => 4,
+            };
+            let c = path(id, &choices(bytes, byte), NEXT, (count, count));
+            assert_opcode(&c, byte);
+        }
+    }
+    for (id, count) in [(arithmetic::signextend::ID, 4), (arithmetic::clz::ID, 3)] {
+        faults(id);
+        path(id, &[false, false], NEXT, (count, count));
+    }
+}
+
+// Custom tuples carry a dense component index. Resolve it independently
+// of the ordinary dispatch IDs, which include the byte aliases.
+fn multiplication_port() -> u64 {
+    BUILT
+        .components
+        .iter()
+        .position(|c| c.custom() == Some(CustomComponent::Mul256))
+        .unwrap() as u64
+}
+
+#[test]
+fn product_and_modular_paths_use_only_the_required_full_width_ports() {
+    let port = multiplication_port();
+    let check = |id, choices: &[bool], ordinary, products| {
+        let c = path(id, choices, NEXT, (ordinary + products, ordinary));
+        let mut count = 0;
+        for tuple in &c.permutation[0].tuples {
+            if tuple[0].expression.bits() == 64 {
+                assert!(
+                    tuple
+                        .iter()
+                        .map(|x| x.expression.bits())
+                        .eq([64, 64, 512, 512])
+                );
+                assert_eq!(c.expression(tuple[0].expression).constant, [0]);
+                assert_eq!(c.expression(tuple[1].expression).constant, [port]);
+                count += 1;
+            }
+        }
+        assert_eq!(count, products);
+    };
+    let product = arithmetic::product::ID;
+    faults(product);
+    let ops = &[0x02, 0x04, 0x05, 0x06, 0x07];
+    for &op in ops {
+        let mut route = choices(ops, op);
+        if op != 0x02 {
+            route.push(true);
+            check(product, &route, 4, 0);
+            *route.last_mut().unwrap() = false;
+        }
+        check(product, &route, 4, 1);
+    }
+    let modular = arithmetic::modular::ID;
+    faults(modular);
+    check(modular, &[false, false, true], 5, 0);
+    check(modular, &[false, false, false, false], 5, 1);
+    check(modular, &[false, false, false, true, false], 5, 2);
+    check(modular, &[false, false, false, true, true], 5, 3);
+}
+
+#[test]
+fn exp_spends_one_ticket_and_forwards_it_unchanged_to_the_reply() {
+    let exp = arithmetic::exp::ID;
+    path(exp, &[true], FAULT, (1, 1));
+    path(exp, &[false, true], FAULT, (3, 3));
+    let caller = path(exp, &[false, false], NEXT, (5, 5));
+    let preview = |id| {
+        PREVIEW
+            .target(id)
+            .preview(&Inspect::default(), &[])
+            .unwrap()
+    };
+    let step = preview(arithmetic::power::ID);
+    let exit = preview(arithmetic::power_done::ID);
+    assert_eq!(step.permutation.each_ref().map(|s| s.tuples.len()), [2, 1]);
+    assert_eq!(exit.permutation.each_ref().map(|s| s.tuples.len()), [1, 1]);
+    let check = |c: &BuiltComponent, side: usize, i: usize, reply: bool| {
+        let msg = &c.permutation[side].tuples[i];
+        let tag = if reply { 2 } else { u64::from(Evm::CALL_TAG) };
+        assert_eq!(c.expression(msg[0].expression).constant, [tag]);
+        let mut widths = vec![8, 64];
+        if reply {
+            widths.extend([40, 256]);
+        } else {
+            widths.extend(arithmetic::POWER_INPUTS);
+        }
+        assert!(msg.iter().map(|x| x.expression.bits()).eq(widths));
+        msg[if reply { 1 } else { msg.len() - 1 }].expression
+    };
+    // Two stack pops precede the call and receive. The reply is independent
+    // of which target (step or immediate exit) the first call selects.
+    assert_eq!(check(&caller, 0, 2, false), check(&caller, 1, 2, true));
+    assert_eq!(check(&step, 1, 0, false), check(&step, 0, 1, false));
+    assert_eq!(check(&exit, 1, 0, false), check(&exit, 0, 0, true));
+    let mul = &step.permutation[0].tuples[0];
+    assert_eq!(
+        step.expression(mul[1].expression).constant,
+        [multiplication_port()]
+    );
+    let inputs: Vec<_> = exit.witnesses().collect();
+    let mut w = vec![0; exit.witness.stride_words];
+    assert!(exit.satisfies(&w));
+    for bit in 0..9 {
+        let pos = exit.witness.bit_offset(inputs[3].location, bit);
+        w[pos / 64] ^= 1 << (pos % 64);
+        assert!(!exit.satisfies(&w));
+        w[pos / 64] ^= 1 << (pos % 64);
+    }
+}
+
+#[test]
+fn stack_control_and_transient_storage() {
+    path(opcodes::stop::ID, &[], STOP, (1, 1));
+    path(opcodes::invalid::ID, &[], FAULT, (1, 1));
+    path(opcodes::jumpdest::ID, &[false], NEXT, (1, 1));
+    path(opcodes::jumpdest::ID, &[true], FAULT, (1, 1));
+    for (id, count) in [
+        (opcodes::pop::ID, 2),
+        (opcodes::swap::ID, 5),
+        (opcodes::tload::ID, 5),
+    ] {
+        faults(id);
+        path(id, &[false, false], NEXT, (count, count));
+    }
+    faults(opcodes::dup::ID);
+    path(opcodes::dup::ID, &[false, false, true], FAULT, (1, 1));
+    path(opcodes::dup::ID, &[false, false, false], NEXT, (3, 3));
+    faults(opcodes::tstore::ID);
+    path(opcodes::tstore::ID, &[false, false, true], FAULT, (1, 1));
+    path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
+}
+
+#[test]
+fn persistent_storage_journals_only_warmth_until_charged() {
+    let load = opcodes::sload::ID;
+    let store = opcodes::sstore::ID;
+    path(load, &[true], FAULT, (1, 1));
+    // Static, sentry and underflow faults never touch the slot.
+    faults(store);
+    path(store, &[false, false, true], FAULT, (1, 1));
+
+    for (id, pops, checks) in [(load, 1, 1), (store, 2, 3)] {
+        for out_of_gas in [true, false] {
+            let mut choices = vec![false; checks];
+            choices.push(out_of_gas);
+            let c = transfer(id, &choices, Some(if out_of_gas { FAULT } else { NEXT }));
+            let sent = &c.permutation[0].tuples;
+            let key = sent[0][4].expression; // first pop
+            let owner = sent[pops][3].expression; // executing account in Frame
+            let undo: Vec<_> = sent
+                .iter()
+                .filter(|t| c.expression(t[0].expression).constant == [11])
+                .collect();
+            let wrote = id == store && !out_of_gas;
+            // A paid SSTORE also journals the word, two cache fields and refund.
+            assert_eq!(undo.len(), if wrote { 5 } else { 1 });
+            for row in undo.iter().take(4) {
+                assert_eq!(row[4].expression, owner);
+                assert_eq!(row[5].expression, key);
+            }
+            if out_of_gas {
+                continue;
+            }
+            let mut slots = sent
+                .iter()
+                .filter(|t| c.expression(t[0].expression).constant == [8]);
+            if id == store {
+                let new = sent[1][4].expression; // second pop
+                assert!(slots.any(|t| t[2].expression == owner
+                    && t[3].expression == key
+                    && t[5].expression == new));
+            } else {
+                let read = slots.next_back().unwrap();
+                assert_eq!(read[2].expression, owner);
+                assert_eq!(read[3].expression, key);
+                assert_eq!(read[5].expression, sent[sent.len() - 2][4].expression); // push
+            }
+        }
+    }
+}
+
+#[test]
+fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
+    let id = opcodes::copy::ID;
+    faults(id);
+    // Per-word gas failure follows the three pops, before any source access.
+    path(id, &[false, false, false], FAULT, (4, 4));
+    let ops = &[0x37, 0x39, 0x3e, 0x5e];
+    for (byte, worker) in [
+        (0x37, copy::calldata_step::ID),
+        (0x39, copy::image_step::ID),
+        (0x3e, copy::returndata_step::ID),
+        (0x5e, copy::mcopy_step::ID),
+    ] {
+        let worker = PREVIEW.id(rcs::dsl::registry::ComponentId::new(worker));
+        let mut route = choices(ops, byte);
+        route.insert(2, true); // per-word gas paid
+        let memory = byte == 0x5e;
+        let n = if memory { 4 } else { 5 }; // views read their bounds
+        if byte == 0x3e {
+            // Even an empty return slice must pass the source check first.
+            route.push(false);
+            let c = path(id, &route, FAULT, (n, n));
+            assert_opcode(&c, byte);
+            *route.last_mut().unwrap() = true;
+        }
+        route.push(false); // expansion failed
+        let c = path(id, &route, FAULT, (n, n));
+        assert_opcode(&c, byte);
+        *route.last_mut().unwrap() = true;
+        for small in [true, false] {
+            let mut paid = route.clone();
+            paid.extend([true, small, true]);
+            path(id, &paid, FAULT, (n, n));
+            *paid.last_mut().unwrap() = false;
+            paid.push(memory);
+            path(id, &paid, NEXT, (n + 1, n + 1));
+        }
+        route.push(false); // already paid
+        // MCOPY branches on nonempty and distinct. Views branch on empty.
+        route.push(!memory);
+        let c = path(id, &route, NEXT, (n, n));
+        assert_opcode(&c, byte);
+        *route.last_mut().unwrap() = memory;
+        let c = path(id, &route, NEXT, (n + 1, n + 1));
+        assert_opcode(&c, byte);
+        let request = &c.permutation[0].tuples[n - 1];
+        let reply = &c.permutation[1].tuples[n - 1];
+        assert_eq!(
+            c.expression(request[0].expression).constant,
+            [u64::from(Evm::CALL_TAG)]
+        );
+        assert_eq!(
+            c.expression(request[1].expression).constant,
+            [worker as u64]
+        );
+        let source = if memory { [26, 1] } else { [32, 32] };
+        let mut layout = vec![8, 64, 64, 64, 59, 26, 26, 26, source[0], source[1]];
+        if byte == 0x39 {
+            // Pass the same image that supplied the logical length.
+            let seal = &c.permutation[0].tuples[3];
+            assert_eq!(request[10].expression, seal[1].expression);
+            assert_eq!(c.expression(seal[2].expression).constant, [0]);
+            layout.push(32);
+        }
+        layout.extend([64, 40]);
+        assert!(request.iter().map(|x| x.expression.bits()).eq(layout));
+        assert_eq!(request[6].expression, request[7].expression); // total == remaining
+        assert!(reply.iter().map(|x| x.expression.bits()).eq([8, 64, 40]));
+        assert_eq!(c.expression(reply[0].expression).constant, [2]);
+        assert_eq!(request[request.len() - 2].expression, reply[1].expression);
+    }
+}
+
+#[test]
+fn byte_accesses_include_implicit_helper_decisions() {
+    for id in [
+        opcodes::mload::ID,
+        opcodes::store::ID,
+        opcodes::calldata_load::ID,
+    ] {
+        faults(id);
+    }
+    let mload = opcodes::mload::ID;
+    let store = opcodes::store::ID;
+    let input = opcodes::calldata_load::ID;
+    // Stack and base gas succeed. The store's third decision selects MSTORE.
+    for (id, prefix, n) in [
+        (mload, &[false, false][..], 2),
+        (store, &[false, false, false], 3),
+    ] {
+        for failure in [
+            &[false][..],
+            &[true, true, true, true],
+            &[true, true, false, true],
+        ] {
+            path(id, &[prefix, failure].concat(), FAULT, (n, n));
+        }
+        for aligned in [true, false] {
+            let n = if aligned { 4 } else { 5 };
+            let size = |access: &[bool], fees| {
+                let c = path(id, &[prefix, access].concat(), NEXT, (n, n));
+                assert_eq!(
+                    c.scopes()
+                        .iter()
+                        .filter(|s| s.helper == "evm::memory::word_growth_cost")
+                        .count(),
+                    fees
+                );
+                c.boolean.layout.bits
+            };
+            let prepaid = size(&[true, false, aligned], 0);
+            let small = size(&[true, true, true, false, aligned], 1);
+            let large = size(&[true, true, false, false, aligned], 1);
+            assert!(prepaid < small && small < large);
+        }
+    }
+    path(input, &[false, false, false], NEXT, (4, 4));
+    for aligned in [true, false] {
+        let n = if aligned { 6 } else { 8 };
+        path(input, &[false, false, true, !aligned], NEXT, (n, n));
+    }
+    path(store, &[false, false, true, true, false], NEXT, (4, 4));
+    path(store, &[false, false, true, false], FAULT, (3, 3));
+    path(opcodes::finish::ID, &[true], FAULT, (1, 1));
+    for bit in [true, false] {
+        path(opcodes::finish::ID, &[false, bit, false], FAULT, (3, 3));
+        path(
+            opcodes::finish::ID,
+            &[false, bit, true, false],
+            if bit { REVERT } else { STOP },
+            (3, 3),
+        );
+    }
+}
+
+#[test]
+fn push_width_and_jump_decisions() {
+    let push = opcodes::push::ID;
+    faults(push);
+    let bytes: Vec<_> = (0x60..=0x7f).collect();
+    for &op in &bytes {
+        // Seal, one or two word slots, stack push, dispatch.
+        let n = if op == 0x60 { 4 } else { 5 };
+        let c = path(push, &choices(&bytes, op), NEXT, (n, n));
+        assert_opcode(&c, op);
+    }
+    let jump = opcodes::jump::ID;
+    let jumpi = opcodes::jumpi::ID;
+    faults(jump);
+    faults(jumpi);
+    // Untaken JUMPI only pops the operands and falls through. No lookup.
+    path(jumpi, &[false, false, true], NEXT, (3, 3));
+    for (valid, target) in [(false, FAULT), (true, NEXT)] {
+        path(jump, &[false, false, valid], target, (4, 4));
+        path(jumpi, &[false, false, false, valid], target, (5, 5));
+    }
+}
+
+fn transfer(id: &'static str, choices: &[bool], target: Option<u64>) -> BuiltComponent {
+    let c = PREVIEW
+        .target(id)
+        .preview(&Inspect::default(), choices)
+        .unwrap();
+    let call = c.permutation[0].tuples.last().unwrap();
+    assert!(
+        call.iter()
+            .map(|x| x.expression.bits())
+            .eq([8, 64, 64, 64, 64, 59])
+    );
+    assert_eq!(
+        c.expression(call[0].expression).constant,
+        [u64::from(Evm::CALL_TAG)]
+    );
+    if let Some(id) = target {
+        assert_eq!(
+            c.expression(call[1].expression).constant,
+            [id],
+            "{choices:?}"
+        );
+    } else {
+        assert!(!c.expression(call[1].expression).terms.is_empty());
+    }
+    c
+}
+
+#[test]
+fn call_expansion_prices_the_union_once() {
+    let quote = |choices: &[bool], fees| {
+        let c = PREVIEW
+            .target(opcodes::gas::call_expansion::ID)
+            .preview(&Inspect::default(), choices)
+            .unwrap();
+        assert!(c.permutation[0].tuples.is_empty());
+        assert_eq!(c.permutation[1].tuples.len(), 1);
+        assert!(
+            c.permutation[1].tuples[0]
+                .iter()
+                .map(|v| v.expression.bits())
+                .eq([8, 64, 21, 21, 21, 21, 34])
+        );
+        assert_eq!(
+            c.scopes()
+                .iter()
+                .filter(|s| s.helper == "evm::memory::word_growth_cost")
+                .count(),
+            fees
+        );
+        c.boolean.layout.bits
+    };
+    let prepaid = quote(&[false], 0);
+    let small = quote(&[true, true], 1);
+    let large = quote(&[true, false], 1);
+    assert!(prepaid < small && small < large);
+}
+
+#[test]
+fn call_previews_keep_delegation_and_direct_precompiles_distinct() {
+    use opcodes::message::*;
+    for id in [call::ID, callcode::ID, delegatecall::ID, staticcall::ID] {
+        let plain = id == call::ID;
+        let value = plain || id == callcode::ID;
+        let mut p = vec![false];
+        transfer(id, &[true], Some(FAULT));
+        if plain {
+            transfer(id, &[false, true], Some(FAULT));
+            p.push(false);
+        }
+        for success in [true, false] {
+            // Joint memory expansion, then access fee.
+            p.push(!success);
+            transfer(id, &p, Some(FAULT));
+            *p.last_mut().unwrap() = success;
+        }
+        let mut no_gas = p.clone();
+        no_gas.extend([false, false, true, true]); // second access
+        transfer(id, &no_gas, Some(FAULT));
+        for (route, target) in [
+            (&[true][..], None), // direct
+            (&[false, true], Some(STOP)),
+            (&[false, false, false], Some(NEXT)),
+            (&[false, false, true, false, true], Some(STOP)), // delegated to precompile
+            (&[false, false, true, false, false, true], Some(STOP)),
+            (&[false, false, true, false, false, false], Some(NEXT)),
+        ] {
+            let mut path = p.clone();
+            path.extend(route);
+            if value {
+                path.push(true);
+                transfer(id, &path, Some(FAULT));
+                *path.last_mut().unwrap() = false;
+            }
+            path.push(false);
+            transfer(id, &path, Some(NEXT)); // failed depth or balance
+            *path.last_mut().unwrap() = true;
+            if plain {
+                path.push(false);
+                transfer(id, &path, target); // zero or alias
+                *path.last_mut().unwrap() = true;
+            }
+            transfer(id, &path, target);
+        }
+    }
+}
+
+#[test]
+fn all_precompile_addresses_resolve_to_distinct_execution_handlers() {
+    use rcs::dsl::registry::ComponentId;
+    let mut ids = std::collections::BTreeSet::new();
+    for which in evm::Precompile::ALL {
+        let id = PREVIEW.id(ComponentId::new(which.handler()));
+        assert!(id > 255 && ids.insert(id), "{which:?} assigned {id}");
+    }
+}
+
+#[test]
+fn create_previews_isolate_attempt_and_child_writes() {
+    use opcodes::creation::{create, create2};
+    for id in [create::ID, create2::ID] {
+        let mut p = Vec::new();
+        // Stack, write permission, base gas, init size, word charge, expansion.
+        for good in [false, false, false, false, true, true] {
+            p.push(!good);
+            transfer(id, &p, Some(FAULT));
+            *p.last_mut().unwrap() = good;
+        }
+        p.push(false); // already paid
+        for (attempt, effects) in [
+            (&[false][..], &[][..]),     // insufficient balance, depth or nonce
+            (&[true, false], &[11, 11]), // collision after warmth + increment
+            (&[true, true], &[11, 11, 3, 11, 11, 11, 11, 11, 11]), // checkpoint then child writes
+        ] {
+            let c = transfer(id, &[&p[..], attempt].concat(), Some(NEXT));
+            let sent: Vec<_> = c.permutation[0]
+                .tuples
+                .iter()
+                .filter_map(|t| {
+                    let tag = c.expression(t[0].expression).constant[0];
+                    matches!(tag, 3 | 11).then_some(tag)
+                })
+                .collect();
+            assert_eq!(sent, effects);
+        }
+    }
+}
+
+#[test]
+fn external_queries_share_guards_and_only_load_code_for_size() {
+    use opcodes::external::*;
+    for id in [inspect::ID, selfbalance::ID, extcodecopy::ID] {
+        transfer(id, &[true], Some(FAULT)); // stack
+        transfer(id, &[false, true], Some(FAULT)); // access or fixed fee
+    }
+    let sends = |c: &BuiltComponent, tag| {
+        c.permutation[0]
+            .tuples
+            .iter()
+            .filter(|t| c.expression(t[0].expression).constant == [tag])
+            .count()
+    };
+    let own = transfer(selfbalance::ID, &[false, false], Some(NEXT));
+    assert_eq!(sends(&own, 8), 1); // balance only, no warmth mutation
+    let ops = [0x31, 0x3b, 0x3f];
+    for (op, extra, fields, load) in [
+        (0x31, &[][..], 1, 0),
+        (0x3b, &[true], 2, 0),
+        (0x3b, &[false], 2, 1),
+        (0x3f, &[], 4, 0),
+    ] {
+        let mut path = choices(&ops, op);
+        path.extend_from_slice(extra);
+        let c = transfer(inspect::ID, &path, Some(NEXT));
+        assert_opcode(&c, op);
+        assert_eq!(sends(&c, 8), 1 + fields); // warmth plus accessed account fields
+        assert_eq!(sends(&c, 1), 1 + load);
+    }
+    for (rest, target, calls) in [
+        (&[false][..], FAULT, 0),                      // per-word charge
+        (&[true, false], FAULT, 0),                    // expansion
+        (&[true, true, false, true], NEXT, 0),         // no bytes
+        (&[true, true, false, false, true], NEXT, 1),  // zero-fill only
+        (&[true, true, false, false, false], NEXT, 2), // authenticate image and copy
+    ] {
+        let c = transfer(
+            extcodecopy::ID,
+            &[&[false, false][..], rest].concat(),
+            Some(target),
+        );
+        assert_eq!(sends(&c, 1), 1 + calls);
+        assert_eq!(sends(&c, 8), if calls == 0 { 1 } else { 3 });
+    }
+}
+
+#[test]
+fn environment_reads_only_index_in_bounds() {
+    use opcodes::environment::{blobhash, blockhash, scalar};
+    faults(scalar::ID);
+    path(scalar::ID, &[false, false], NEXT, (3, 3));
+    for id in [blockhash::ID, blobhash::ID] {
+        faults(id);
+        path(id, &[false, false, false], NEXT, (4, 4));
+        path(id, &[false, false, true], NEXT, (5, 5));
+    }
+}
+
+#[test]
+fn logs_share_static_stack_and_expansion_guards() {
+    let id = opcodes::log::ID;
+    transfer(id, &[true], Some(FAULT));
+    transfer(id, &[false, true], Some(FAULT));
+    transfer(id, &[false, false, false], Some(FAULT));
+    let ops = [0xa0, 0xa1, 0xa2, 0xa3, 0xa4];
+    for op in ops {
+        let mut path = choices(&ops, op);
+        path.splice(2..2, [true, false]); // valid, prepaid
+        // Empty and nonempty payloads share the opcode path. The log
+        // worker decides how many data words to read.
+        for (tail, target) in [(&[true][..], FAULT), (&[false][..], NEXT)] {
+            let c = transfer(id, &[&path[..], tail].concat(), Some(target));
+            assert_opcode(&c, op);
+        }
+    }
+}
+
+#[test]
+fn destruction_halts_on_every_path() {
+    let id = opcodes::external::selfdestruct::ID;
+    transfer(id, &[true], Some(FAULT));
+    transfer(id, &[false, true], Some(FAULT));
+    transfer(id, &[false, false, true], Some(FAULT));
+    for transfer_value in [false, true] {
+        transfer(
+            id,
+            &[false, false, false, transfer_value, false],
+            Some(STOP),
+        );
+        for alias in [false, true] {
+            transfer(
+                id,
+                &[false, false, false, transfer_value, true, alias],
+                Some(STOP),
+            );
+        }
+    }
+}
