@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod fixtures;
 use rcs::dsl::build::*;
 
 #[component(wtns_inputs = [1, 64, 64], unconstr_inputs = [1])]
@@ -135,7 +137,7 @@ fn incompatible_paths_are_rejected() {
 
 #[test]
 fn sequential_tasklets_choose_one_writer() {
-    use std::{fs, path::Path, process::Command};
+    use std::{fs, path::Path};
     let p = Target::build();
     assert_eq!(p.paths(0), [0, 2, 3]);
     assert_eq!(p.paths(1), [1]);
@@ -146,20 +148,6 @@ fn sequential_tasklets_choose_one_writer() {
     let dir = root.join("target/dag-witness");
     let src = dir.join("src");
     fs::create_dir_all(&src).unwrap();
-    fs::write(
-        dir.join("Cargo.toml"),
-        r#"[package]
-name="dag-witness"
-version="0.0.0"
-edition="2024"
-[features]
-prover=["rcs/prover"]
-[dependencies]
-rcs={path="../..", default-features=false}
-zoltraak-witness-runtime={path="../../witness-runtime"}
-"#,
-    )
-    .unwrap();
     fs::write(src.join("wg1.rs"), code).unwrap();
     fs::write(src.join("wg2.rs"), p.emit_wg2()).unwrap();
     fs::write(
@@ -215,16 +203,10 @@ fn main() {
 "#,
     )
     .unwrap();
-    let run = Command::new(env!("CARGO"))
-        .current_dir(dir)
-        .env("CARGO_TARGET_DIR", root.join("target"))
-        .args(["run", "--offline", "--quiet"])
-        .args(cfg!(feature = "prover").then_some("--features=prover"))
-        .output()
-        .unwrap();
-    assert!(
-        run.status.success(),
-        "{}",
-        String::from_utf8_lossy(&run.stderr)
-    );
+    let features = if cfg!(feature = "prover") {
+        "prover"
+    } else {
+        "rcs"
+    };
+    fixtures::run(&dir, "dag-witness", features);
 }

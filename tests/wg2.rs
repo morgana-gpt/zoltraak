@@ -1,6 +1,7 @@
 //! Compile a writer for deliberately inconsistent advice without changing the example.
+mod fixtures;
 use rcs::dsl::build::{Advice, Builder, Image, component, component_registry, scoped};
-use std::{fs, path::Path, process::Command};
+use std::{fs, path::Path};
 
 #[component(unconstr_inputs = [128])]
 fn check(b: &mut Builder) {
@@ -82,18 +83,6 @@ fn advised_c_is_preserved_even_when_wrong() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let fixture = root.join("target/wg2-advised");
     fs::create_dir_all(fixture.join("src")).unwrap();
-    fs::write(
-        fixture.join("Cargo.toml"),
-        r#"
-[package]
-name = "wg2-advised"
-version = "0.0.0"
-edition = "2024"
-[dependencies]
-zoltraak-witness-runtime = { path = "../../witness-runtime" }
-"#,
-    )
-    .unwrap();
     let c = &program.components[3];
     // The four 4-bit slots form a 16-bit bag ahead of the two 8-bit leaves.
     let offsets: Vec<_> = c
@@ -238,14 +227,5 @@ fn main() {
         program.emit_wg2() + &main.replace("// CHECK_MIXED", &checks),
     )
     .unwrap();
-    let output = Command::new(env!("CARGO"))
-        .current_dir(&fixture)
-        .args(["run", "--offline", "--quiet"])
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
+    fixtures::run(&fixture, "wg2-advised", "");
 }

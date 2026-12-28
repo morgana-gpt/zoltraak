@@ -1,4 +1,6 @@
 // A shared implementation selected by an opcode in the authenticated arguments.
+#[cfg(test)]
+mod fixtures;
 use rcs::dsl::build::*;
 
 pub struct Opcodes;
@@ -148,23 +150,11 @@ pub fn schedule(b: &mut Builder<Opcodes>) {
 
 #[test]
 fn generated_dispatch_uses_ids_and_records_dense_indices() {
-    use std::{fs, path::Path, process::Command};
+    use std::{fs, path::Path};
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dir = repo.join("target/alias-witness");
     let src = dir.join("src");
     fs::create_dir_all(&src).unwrap();
-    fs::write(
-        dir.join("Cargo.toml"),
-        r#"[package]
-name="alias-witness"
-version="0.0.0"
-edition="2024"
-[dependencies]
-rcs={path="../..",default-features=false}
-zoltraak-witness-runtime={path="../../witness-runtime"}
-"#,
-    )
-    .unwrap();
     fs::write(
         src.join("main.rs"),
         r#"
@@ -214,16 +204,6 @@ fn main() {
             .unwrap();
         fs::write(src.join("wg1.rs"), p.emit_wg1::<Opcodes>()).unwrap();
         fs::write(src.join("wg2.rs"), p.emit_wg2()).unwrap();
-        let result = Command::new(env!("CARGO"))
-            .current_dir(&dir)
-            .env("CARGO_TARGET_DIR", repo.join("target"))
-            .args(["run", "--offline", "--quiet"])
-            .output()
-            .unwrap();
-        assert!(
-            result.status.success(),
-            "{}",
-            String::from_utf8_lossy(&result.stderr)
-        );
+        fixtures::run(&dir, "alias-witness", "rcs");
     }
 }
