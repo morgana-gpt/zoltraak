@@ -38,9 +38,12 @@ while IFS=, read -r file rest; do
     required=${rest##*,}
     [[ $required =~ ^[1-9][0-9]*$ ]] || { echo "Missing RAM estimate for $file" >&2; exit 1; }
     if [[ -n $ram ]] && (( required > ram )); then continue; fi
-    curl --fail --location --retry 3 --output "$work/$file.part" \
+    part=$(mktemp -- "$work/.download.XXXXXXXX")
+    trap 'rm -f -- "$part"' EXIT
+    curl --fail --location --retry 3 --output "$part" \
         "$base/bin/guests/stateless-validator-reth/inputs/$file"
-    mv "$work/$file.part" "$work/$file"
+    mv -- "$part" "$work/$file"
+    trap - EXIT
 done < docs/benchmarks/evm/inputs.csv
 
 export GLIBC_TUNABLES=glibc.malloc.hugetlb=1:glibc.malloc.mmap_threshold=524288:glibc.malloc.trim_threshold=4194304
