@@ -143,6 +143,13 @@ pub fn cases() -> Vec<(String, Sample)> {
         copy(op, 128, 0, 0, 972);
         copy(op, 128, 2, 1, 972);
     }
+    // Change only the trip count to distinguish the cost of an aligned
+    // word from a jump in the size of the packed proof domain.
+    for rounds in [288, 576, 1554] {
+        for op in ["cc", "rt", "mc"] {
+            copy(op, 32, 0, 0, rounds);
+        }
+    }
     cases
 }
 

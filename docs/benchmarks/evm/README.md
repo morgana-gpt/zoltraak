@@ -191,6 +191,8 @@ is timed separately.
   to source byte 352. The remaining digits give the destination byte.
   The ranges are disjoint. `00` aligns both ends.
   Length zero measures the loop and opcode setup without moving any bytes.
+  The aligned 32-byte cases also run for 288 and 576 iterations to check
+  how crossing a power-of-two boundary in the packed proof affects timing.
 * The longer runs use the same code at about 12 MGas per block. The final
   suffix gives the iteration count, `-2906` for loads, `-1554` for 32-byte
   copies and `-972` for 128-byte copies.
