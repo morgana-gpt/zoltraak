@@ -87,8 +87,10 @@ fn mcopy_touches_only_intersecting_words() {
         (&[true, false, false], 5, 4),
         (&[true, true, true], 1, 1),
         (&[true, true, false], 2, 1),
-        (&[false, false], 1, 1),
-        (&[false, true], 2, 1),
+        (&[false, false, false], 1, 1),
+        (&[false, false, true], 2, 1),
+        (&[false, true, false], 1, 2),
+        (&[false, true, true], 2, 2),
     ] {
         // Only a whole chunk with an aligned source needs no shift.
         let whole_aligned = matches!(choices, [true, _, true]);
@@ -116,10 +118,15 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
     ] {
         // The default adapter reads a frame and a scratch word. A resolved
         // frame or ROM needs only the word. Pure padding needs neither.
-        for (start, words) in [(&[false][..], 1), (&[true, true], 1), (&[true, false], 4)] {
+        for (start, words, writes) in [
+            ([false, false], 1, 1),
+            ([false, true], 1, 2),
+            ([true, true], 1, 1),
+            ([true, false], 4, 4),
+        ] {
             if start[0] {
                 for aligned in [true, false] {
-                    let choices = [start, &[true, false, aligned]].concat();
+                    let choices = [&start[..], &[true, false, aligned]].concat();
                     let reads = words + usize::from(!aligned);
                     let access = if aligned { path } else { shifted };
                     access(id, &choices, words + cost * reads);
@@ -134,7 +141,7 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
                 if reads <= words {
                     choices.push(false);
                 }
-                let count = words + cost * reads;
+                let count = writes + cost * reads;
                 if reads == 0 {
                     path(id, &choices, count);
                     continue;

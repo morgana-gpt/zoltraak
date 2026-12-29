@@ -47,7 +47,7 @@ pub fn mstore8(mut ctx: Context) -> Handoff {
 | Task | Use |
 | --- | --- |
 | Read registers or account details | [`ctx.hot()`](src/hot.rs#L177), [`ctx.frame_info()`](src/frames.rs#L39) |
-| Check operands and gas | [`ctx.stack_underflow(n)`, `ctx.try_charge(fee)`](src/opcode.rs#L66) |
+| Check operands and gas | [`ctx.stack_underflow(n)`, `ctx.try_charge(fee)`](src/opcode.rs#L98) |
 | Access the [stack](src/memory.rs#L4) | `pop`, `push`, `peek`, `replace` |
 | Access [memory by byte offset](OPCODES.md#byte-memory) | `try_mload`, `try_mstore`, `try_mstore8`, `try_mload_words`, `try_mstore_words`, `try_memory_range`. These charge expansion. |
 | [Copy a runtime byte range](OPCODES.md#copying-a-runtime-byte-range) | Charge `ctx.try_charge_words(len, 3)` and use `ctx.try_mcopy(dst, src, len)` or `view.try_copy_to_memory(dst, src, len)`. |

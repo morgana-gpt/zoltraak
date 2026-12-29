@@ -40,7 +40,7 @@ and records its component index for WG2.
 An opcode consumes one [`Context`](src/hot.rs#L171). The [macro](../../dsl-macros/src/lib.rs#L161)
 receives the authenticated registers, binds the opcode to the accepted ID,
 runs your body and closes the incoming call with an empty result list.
-A [`Handoff`](src/opcode.rs#L48) is the Rust token returned after consuming the cursor.
+A [`Handoff`](src/opcode.rs#L80) is the Rust token returned after consuming the cursor.
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -207,9 +207,9 @@ The instruction owns base gas and other dynamic charges.
 | [`try_memory_range(offset, len)`](src/bytes.rs#L106) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
 | [`try_mload(offset)`](src/bytes/read.rs#L252) | `Some(word)` in stack byte order | `None` |
 | [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L257) | `Some([Wire; N])` in stack byte order | `None` |
-| [`try_mstore(offset, value)`](src/bytes/write.rs#L36) | Writes 32 bytes, returns `true` | `false` |
-| [`try_mstore_words(offset, words)`](src/bytes/write.rs#L43) | Writes an array of stack words in order, returns `true` | `false` |
-| [`try_mstore8(offset, value)`](src/bytes/write.rs#L85) | Writes the low byte, returns `true` | `false` |
+| [`try_mstore(offset, value)`](src/bytes/write.rs#L32) | Writes 32 bytes, returns `true` | `false` |
+| [`try_mstore_words(offset, words)`](src/bytes/write.rs#L39) | Writes an array of stack words in order, returns `true` | `false` |
+| [`try_mstore8(offset, value)`](src/bytes/write.rs#L82) | Writes the low byte, returns `true` | `false` |
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -370,8 +370,13 @@ For other sources replace the second call with one of the following.
 
 MCOPY expands through the larger endpoint and copies backwards when the
 destination starts higher. Both directions read the entire chunk before
-writing. Each step handles four aligned destination words, one word, or a
-fragment within a single word. A zero-length copy issues no worker call.
+writing. A zero-length copy issues no worker call. For an aligned destination
+the worker stores four whole words or one whole word when possible. For an
+unaligned destination it copies up to the next word boundary. When at most
+32 bytes remain, one step can finish both destination words. It gathers up
+to two source words, aligns the bytes once and masks each write separately.
+Calldata padding still begins at the end of the authenticated slice, even
+if the next byte in its backing word is nonzero.
 
 Register the workers separately from the opcode bytes. CODECOPY reads
 the sealed image with `image_step`. The raw catalogue uses `rom_step`.
@@ -409,7 +414,7 @@ pub fn revert(mut ctx: Context) -> Handoff {
 }
 ```
 
-[`ctx.return_bytes` and `ctx.revert`](src/opcode.rs#L102) pay for expansion
+[`ctx.return_bytes` and `ctx.revert`](src/opcode.rs#L138) pay for expansion
 and pass the exact checked range to the runner. Unaffordable output becomes a
 fault. Revert preserves unspent gas and the selected bytes while undoing writes.
 See [EIP-140](https://eips.ethereum.org/EIPS/eip-140).
@@ -472,7 +477,7 @@ Even a zero-length destination keeps the complete CALL result per
 Use `ctx.next()` for single-byte fallthrough. For PUSH, pass the PC after the
 immediate to `ctx.next_at(pc)`. For a taken jump, prove that the destination
 fits in 32 bits and names a valid JUMPDEST. The runner fetches at the exact
-PC you supply. See [control transfers](src/opcode.rs#L85). Use the
+PC you supply. See [control transfers](src/opcode.rs#L121). Use the
 [code reader hooks](HELPERS.md#code-and-environment) for PUSH data and
 destination checks.
 

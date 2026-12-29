@@ -38,7 +38,7 @@ The [opcode handlers](src/opcodes/mod.rs) test the high bit of the bounded
 stack height before growing the stack. Check `ctx.hot().read_only()`
 before a storage write, even when the value stays unchanged.
 
-[`ctx.try_charge_words(len, rate)`](src/opcode.rs#L141)
+[`ctx.try_charge_words(len, rate)`](src/opcode.rs#L163)
 charges `ceil(len / 32) * rate` with a constant `u32` rate. Unaffordable
 lengths return `false` and preserve the gas register.
 
@@ -70,7 +70,7 @@ fetches at the supplied PC, updates the instruction and dispatches once.
   missing bytes with zero, and returns a stack word. Advance by 1 + n.
 - `ctx.try_jumpdest(dst) -> Option<Wire>` checks the full destination, then
   returns the verified 32-bit PC. Reject a JUMPDEST byte inside PUSH data.
-  Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L105)
+  Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L127)
   expects an already validated PC.
 
 **Runner inputs.**

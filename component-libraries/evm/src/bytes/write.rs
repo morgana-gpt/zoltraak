@@ -94,30 +94,41 @@ impl<C: Config> Context<'_, '_, C> {
     }
 }
 
-// The caller has aligned the data and padded missing bytes in the selected
-// span. Bytes outside the span can be arbitrary and must leave RAM unchanged.
+pub(super) fn from_lane(b: &mut Builder<impl Config>, lane: Wire) -> Wire {
+    let from = b.apply(not, lane);
+    let start = through(b, from);
+    b.apply(swap_bytes, start)
+}
+
+pub(super) fn blend(b: &mut Builder<impl Config>, old: Wire, raw: Wire, mask: Wire) -> Wire {
+    let diff = b.apply(xor, (old, raw));
+    let patch = b.and(mask, diff);
+    b.apply(xor, (old, patch))
+}
+
+// The caller has gathered the complete payload in destination lane order.
+// Only the selected bytes belong to this copy. Preserve all other bytes.
 pub(super) fn fragment(
     ctx: &mut Context<impl Config>,
     index: Wire,
     lane: Wire,
-    n: Wire,
+    last: Wire,
+    paired: bool,
     raw: Wire,
 ) {
     let b = &mut *ctx.b;
-    let one = b.constant(26, &[1]);
-    let last = checked_sub(b, n, one);
-    let last = low(b, last, 5);
-    let last = checked_add(b, lane, last);
-    let end = through(b, last);
-    let from = b.apply(not, lane);
-    let start = through(b, from);
-    let start = b.apply(swap_bytes, start);
-    // The prefix before lane is contained in the prefix through last.
-    let before = b.apply(not, start);
-    let mask = b.apply(xor, (before, end));
-    ctx.update_word(index, |b, old| {
-        let diff = b.apply(xor, (old, raw));
-        let patch = b.and(mask, diff);
-        b.apply(xor, (old, patch))
-    });
+    let start = from_lane(b, lane);
+    if paired {
+        let last = wrapping_add(b, lane, last);
+        let end = through(b, last);
+        ctx.update_word(index, |b, old| blend(b, old, raw, start));
+        let next = bump(ctx.b, index);
+        ctx.update_word(next, |b, old| blend(b, old, raw, end));
+    } else {
+        let last = checked_add(b, lane, last);
+        let end = through(b, last);
+        let before = b.apply(not, start);
+        let mask = b.apply(xor, (before, end));
+        ctx.update_word(index, |b, old| blend(b, old, raw, mask));
+    }
 }

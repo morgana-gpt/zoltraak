@@ -4,7 +4,7 @@ This guide covers program integration and the resource protocols. For opcode
 bodies, use the [opcode API](README.md#opcode-api) and [worked examples](OPCODES.md).
 See [shared helpers](HELPERS.md) for opcode-specific review points.
 
-The DSL [call convention](src/lib.rs#L55) authenticates component dispatch.
+The DSL [call convention](src/lib.rs#L98) authenticates component dispatch.
 The [EVM call protocol](src/calls.rs) suspends and restores an EVM frame,
 including its gas, stack, byte views and continuation. One EVM frame can
 span many component dispatches.
@@ -97,7 +97,7 @@ then limits the returned gas to `gas_limit - calldata_floor`.
 
 [Code deposit](src/opcodes/creation.rs) charges 200 gas per
 byte, checks the size and prefix, and journals the sealed digest while the child
-is live. Failure faults the creation. See the [exit path tests](tests/opcode.rs#L164).
+is live. Failure faults the creation. See the [exit path tests](tests/opcode.rs#L205).
 
 Seed the authenticated sender, destination, access list and other warm
 addresses, including active precompiles, through `ctx.touch_account` before
@@ -227,11 +227,11 @@ cargo test --locked --release --manifest-path examples/evm_precompiles/Cargo.tom
 | --- | --- |
 | [`Hot`](src/hot.rs#L57) | `ctx.hot()` exposes transaction 24, step 40, PC 32, image 32, gas 32, height 11, paid words 21, frame birth 40, depth 10, opcode 8 and read-only flag 1. Widths are bits. The [four lanes](src/hot.rs#L9) total 251 bits. |
 | [`Frames`](src/frames.rs#L35) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
-| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L75) for fallible instructions. |
+| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L109) for fallible instructions. |
 | [`Kv`](src/storage.rs#L86) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
 | [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
 | [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Load advised bytes against an expected hash or read a paid RAM range. Close every sealed image at the block boundary. See [code loading](#code-loading-and-dispatch). |
-| [`Coordinator`](src/backend.rs#L132) and [workers](src/workers.rs#L18) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L129), rollback and history closure one row at a time. |
+| [`Coordinator`](src/backend.rs#L132) and [workers](src/workers.rs#L18) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L199), rollback and history closure one row at a time. |
 | [`Program`](../../src/dsl/build/program.rs#L185) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
 
 - [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L150) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L203) must stay on its selected path.

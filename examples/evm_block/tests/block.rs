@@ -356,6 +356,15 @@ fn data_windows(state: &mut Prestate, data: &[u8]) -> Vec<(Address, u64, bool)> 
     memory[20..25].copy_from_slice(&data[160..]);
     memory[25..37].fill(0);
     child_gas += check_ram(&mut child, &memory);
+    // The live prefix crosses the destination boundary. Then a fully
+    // padded copy must clear both sides without changing either neighbor.
+    child_gas += copy(&mut child, 0x37, 29, 160, 17);
+    memory[29..34].copy_from_slice(&data[160..]);
+    memory[34..46].fill(0);
+    child_gas += check_ram(&mut child, &memory);
+    child_gas += copy(&mut child, 0x37, 31, 165, 32);
+    memory[31..63].fill(0);
+    child_gas += check_ram(&mut child, &memory);
     // The parent view starts at byte five. Source 59 aligns to byte 64.
     // Only 106 bytes remain, with unrelated bytes after them in RAM.
     child_gas += copy(&mut child, 0x37, 0, 59, 128);

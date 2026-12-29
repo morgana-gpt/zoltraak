@@ -232,15 +232,29 @@ fn view_step<C: CallConvention>(b: &mut Builder<C>, source: impl WordSource<C>, 
         }
         let address = checked_add(b, base, offset);
         let last = b.apply(not, diff);
-        if let Some(n) = chunk.fragment_end(b) {
+        if let Chunk::Fragment { last: n, paired } = chunk {
             let n = b.apply(zero_ext_high, (n, 32));
             let last = min(b, last, n);
             let last = low(b, last, 5);
-            let data = fragment(ctx, &source, address, dst_lane, last);
-            // Padding inside the destination span must overwrite RAM with zero.
-            let end = checked_add(ctx.b, dst_lane, last);
-            let mask = through(ctx.b, end);
-            ctx.b.and(data, mask)
+            let data = fragment(ctx, &source, address, dst_lane, last, paired);
+            // A short source can stop on either side of the word boundary.
+            // Zero its missing bytes even when the requested span wraps.
+            let b = &mut *ctx.b;
+            let mask = if paired {
+                let (end, wraps) = overflowing_add(b, dst_lane, last);
+                let prefix = through(b, end);
+                let suffix = write::from_lane(b, dst_lane);
+                // On a wrap these ranges are disjoint. Otherwise their
+                // union covers all lanes and we want their intersection.
+                let diff = b.apply(xor, (prefix, suffix));
+                let same_word = b.apply(not, wraps);
+                let invert = b.apply(broadcast, (same_word, 0, 256));
+                b.apply(xor, (diff, invert))
+            } else {
+                let end = checked_add(b, dst_lane, last);
+                through(b, end)
+            };
+            b.and(data, mask)
         } else {
             read::window(ctx, &source, address, chunk.bytes(), last)
         }
@@ -257,9 +271,8 @@ pub fn mcopy_step(b: &mut Builder) {
         backward,
         |ctx, offset, chunk, dst_lane| {
             let address = checked_add(ctx.b, src, offset);
-            if let Some(last) = chunk.fragment_end(ctx.b) {
-                let last = low(ctx.b, last, 5);
-                fragment(ctx, &read::Current, address, dst_lane, last)
+            if let Chunk::Fragment { last, paired } = chunk {
+                fragment(ctx, &read::Current, address, dst_lane, last, paired)
             } else {
                 read::read(ctx, &read::Current, address, chunk.bytes(), None)
             }
@@ -267,37 +280,42 @@ pub fn mcopy_step(b: &mut Builder) {
     );
 }
 
-// Align directly into the destination word. The caller uses only the bytes
-// from dst_lane through dst_lane + last. One source word can be rotated
-// modulo 32 bytes even for a negative difference. With two, src_lane + last
-// exceeds 31 while dst_lane + last does not, so the difference is positive.
+// A fragment is at most 32 bytes. Place it in destination lanes modulo
+// 32 so both ends of a short crossing copy can share the same rotation.
 fn fragment<C: Config>(
     ctx: &mut Context<C>,
     source: &impl WordSource<C>,
     address: Wire,
     dst_lane: Wire,
     last: Wire,
+    paired: bool,
 ) -> Wire {
     let (src_lane, index) = ctx.b.apply(split, (address, 5));
     let (_, crosses) = overflowing_add(ctx.b, src_lane, last);
     let two = ctx.b.branch(crosses);
-    let first = width(source.read_word(ctx, index), 256);
+    let mut word = width(source.read_word(ctx, index), 256);
     let shift = wrapping_sub(ctx.b, src_lane, dst_lane);
-    if !two {
-        let b = &mut *ctx.b;
-        let mut word = first;
-        for i in 0..5 {
-            let (lo, hi) = b.apply(split, (word, 8 << i));
-            let rotated = b.apply(join, (hi, lo));
-            let flag = b.apply(broadcast, (shift, i, 1));
-            word = read::shift_step(b, flag, rotated, word, i == 4);
+    if two {
+        let next = bump(ctx.b, index);
+        let second = width(source.read_word(ctx, next), 256);
+        if !paired {
+            // Only the source crosses, so src_lane > dst_lane.
+            let data = ctx.b.apply(join, (word, second));
+            return read::align_bytes(ctx.b, data, shift, 32, true);
         }
-        return word;
+        // Lanes below src_lane come from the second word. The two live
+        // ranges are disjoint because they contain at most 32 bytes in all.
+        let first = write::from_lane(ctx.b, src_lane);
+        word = write::blend(ctx.b, second, word, first);
     }
-    let next = bump(ctx.b, index);
-    let second = width(source.read_word(ctx, next), 256);
-    let data = ctx.b.apply(join, (first, second));
-    read::align_bytes(ctx.b, data, shift, 32, true)
+    let b = &mut *ctx.b;
+    for i in 0..5 {
+        let (lo, hi) = b.apply(split, (word, 8 << i));
+        let rotated = b.apply(join, (hi, lo));
+        let flag = b.apply(broadcast, (shift, i, 1));
+        word = read::shift_step(b, flag, rotated, word, i == 4);
+    }
+    word
 }
 
 #[component(wtns_inputs = [64, 40])]
@@ -305,22 +323,19 @@ pub fn copy_done(b: &mut Builder) {
     Clocked::receive(b).reply([]);
 }
 
-// A fragment uses a single word buffer and updates only the selected bytes.
-struct Chunk {
-    len: Wire,
-    words: Option<usize>,
+#[derive(Clone, Copy)]
+enum Chunk {
+    Words(usize),
+    // Inclusive last byte relative to the start, 0 through 31.
+    Fragment { last: Wire, paired: bool },
 }
 
 impl Chunk {
-    fn fragment_end(&self, b: &mut Builder<impl Config>) -> Option<Wire> {
-        self.words.is_none().then(|| {
-            let one = b.constant(26, &[1]);
-            checked_sub(b, self.len, one)
-        })
-    }
-
-    fn bytes(&self) -> usize {
-        self.words.unwrap_or(1) * 32
+    fn bytes(self) -> usize {
+        match self {
+            Self::Words(n) => n * 32,
+            Self::Fragment { .. } => 32,
+        }
     }
 }
 
@@ -328,7 +343,7 @@ fn step<C: CallConvention>(
     b: &mut Builder<C>,
     source: &[Wire],
     backward: Wire,
-    gather: impl FnOnce(&mut Context<C>, Wire, &Chunk, Wire) -> Wire,
+    gather: impl FnOnce(&mut Context<C>, Wire, Chunk, Wire) -> Wire,
 ) {
     let prefix = std::array::from_fn(|i| b.wtns_input(i));
     let [dst, len, left] = [3, 4, 5].map(|i| b.wtns_input(i));
@@ -337,8 +352,8 @@ fn step<C: CallConvention>(
     let edge = select(b, backward, left, done);
     let edge = checked_add(b, dst, edge);
     let lane = low(b, edge, 5);
-    let chunk = chunk(b, lane, left, backward);
-    let left = checked_sub(b, left, chunk.len);
+    let (size, chunk) = chunk(b, lane, left, backward);
+    let left = checked_sub(b, left, size);
     let offset = select(b, backward, left, done);
     let address = checked_add(b, dst, offset);
     let (lane, mut index) = b.apply(split, (address, 5));
@@ -358,17 +373,20 @@ fn step<C: CallConvention>(
     };
     let mut call = Clocked::receive(b);
     call.with_memory(hot, |ctx| {
-        let mut raw = gather(ctx, offset, &chunk, lane);
-        if let Some(words) = chunk.words {
-            for _ in 1..words {
-                let (word, rest) = ctx.b.apply(split, (raw, 256));
-                ctx.store(index, word);
-                index = bump(ctx.b, index);
-                raw = rest;
+        let mut raw = gather(ctx, offset, chunk, lane);
+        match chunk {
+            Chunk::Fragment { last, paired } => {
+                write::fragment(ctx, index, lane, last, paired, raw)
             }
-            ctx.store(index, raw);
-        } else {
-            write::fragment(ctx, index, lane, chunk.len, raw);
+            Chunk::Words(words) => {
+                for _ in 1..words {
+                    let (word, rest) = ctx.b.apply(split, (raw, 256));
+                    ctx.store(index, word);
+                    index = bump(ctx.b, index);
+                    raw = rest;
+                }
+                ctx.store(index, raw);
+            }
         }
     });
 
@@ -383,9 +401,9 @@ fn step<C: CallConvention>(
     );
 }
 
-// Whole aligned destination words use direct stores. At either end copy
-// only as far as the next destination word boundary in the chosen direction.
-fn chunk(b: &mut Builder<impl Config>, lane: Wire, left: Wire, backward: Wire) -> Chunk {
+// Use direct stores for whole words. When at most 32 bytes remain, gather
+// them all before writing either destination word, including on overlap.
+fn chunk(b: &mut Builder<impl Config>, lane: Wire, left: Wire, backward: Wire) -> (Wire, Chunk) {
     let word = b.constant(26, &[32]);
     let (_, short) = overflowing_sub(b, left, word);
     let aligned = is_zero(b, lane);
@@ -395,15 +413,9 @@ fn chunk(b: &mut Builder<impl Config>, lane: Wire, left: Wire, backward: Wire) -
         let block = b.constant(26, &[128]);
         let (_, small) = overflowing_sub(b, left, block);
         return if b.branch(small) {
-            Chunk {
-                len: word,
-                words: Some(1),
-            }
+            (word, Chunk::Words(1))
         } else {
-            Chunk {
-                len: block,
-                words: Some(4),
-            }
+            (block, Chunk::Words(4))
         };
     }
     // Room minus one is 31 - lane going up or (lane - 1) mod 32 going down.
@@ -411,12 +423,20 @@ fn chunk(b: &mut Builder<impl Config>, lane: Wire, left: Wire, backward: Wire) -
     let down = wrapping_sub(b, lane, one);
     let up = b.apply(not, lane);
     let room = select(b, backward, down, up);
-    let room = b.apply(zero_ext_high, (room, 26));
-    let room = bump(b, room);
-    Chunk {
-        len: min(b, left, room),
-        words: None,
-    }
+    // Work with inclusive ends. The high part of left - 1 is zero
+    // exactly when the entire remainder fits in one 32-byte buffer.
+    let one = b.constant(26, &[1]);
+    let remaining = checked_sub(b, left, one);
+    let (end, high) = b.apply(split, (remaining, 5));
+    let fits = is_zero(b, high);
+    let (_, crosses) = overflowing_sub(b, room, end);
+    let pair = b.and(fits, crosses);
+    let paired = b.branch(pair);
+    let last = select(b, fits, end, room);
+    let last_wide = b.apply(zero_ext_high, (last, 6));
+    let len = bump(b, last_wide);
+    let len = b.apply(zero_ext_high, (len, 26));
+    (len, Chunk::Fragment { last, paired })
 }
 
 fn min(b: &mut Builder<impl Config>, x: Wire, y: Wire) -> Wire {
