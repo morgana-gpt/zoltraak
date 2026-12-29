@@ -524,7 +524,13 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
             [worker as u64]
         );
         let source = if memory { [26, 1] } else { [32, 32] };
-        let mut layout = vec![8, 64, 64, 64, 59, 26, 26, 26, source[0], source[1]];
+        let mut layout = vec![8, 64];
+        layout.extend(if memory || byte == 0x39 {
+            [21, 40, 10]
+        } else {
+            [64, 64, 59]
+        });
+        layout.extend([26, 26, 26, source[0], source[1]]);
         if byte == 0x39 {
             // Pass the same image that supplied the logical length.
             let seal = &c.permutation[0].tuples[3];
@@ -538,6 +544,62 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         assert!(reply.iter().map(|x| x.expression.bits()).eq([8, 64, 40]));
         assert_eq!(c.expression(reply[0].expression).constant, [2]);
         assert_eq!(request[request.len() - 2].expression, reply[1].expression);
+    }
+}
+
+#[test]
+fn block_data_access_resolves_the_backing_store_once() {
+    use evm::block::runner::{BLOCK, Osaka};
+
+    for (source, read) in [
+        (&[false][..], [8, 24, 32, 40, 256]),   // parent RAM
+        (&[true, false], [8, 32, 32, 64, 256]), // signed transaction ROM
+    ] {
+        for (window, words) in [
+            (&[false][..], 0),          // outside
+            (&[true, false, true], 1),  // full aligned
+            (&[true, false, false], 2), // full unaligned
+            (&[true, true, false], 1),  // partial
+            (&[true, true, true], 2),   // partial across two words
+        ] {
+            let path = [&[false, false][..], source, window].concat();
+            let c = BLOCK
+                .target(opcodes::calldata_load::ID)
+                .preview(&Osaka, &path)
+                .unwrap();
+            for side in &c.permutation {
+                // Pop, frame or metadata, backing words, push, dispatch.
+                assert_eq!(side.tuples.len(), 4 + words);
+                for access in &side.tuples[2..2 + words] {
+                    assert!(access.iter().map(|v| v.expression.bits()).eq(read));
+                }
+            }
+        }
+    }
+
+    let worker = BLOCK.id(rcs::dsl::registry::ComponentId::new(copy::frame_step::ID));
+    for byte in [0x37, 0x3e] {
+        let mut path = choices(&[0x37, 0x39, 0x3e, 0x5e], byte);
+        path.insert(2, true); // per-word gas paid
+        path.push(byte == 0x3e); // parent calldata or valid return slice
+        path.extend([true, false, false]); // nonempty and already paid
+        let c = BLOCK
+            .target(opcodes::copy::ID)
+            .preview(&Osaka, &path)
+            .unwrap();
+        let sent = &c.permutation[0].tuples;
+        assert_eq!(sent.len(), 6); // three pops, frame, worker, dispatch
+        let request = &sent[4];
+        assert_eq!(
+            c.expression(request[1].expression).constant,
+            [worker as u64]
+        );
+        assert!(
+            request
+                .iter()
+                .map(|v| v.expression.bits())
+                .eq([8, 64, 21, 40, 10, 26, 26, 26, 32, 32, 10, 61, 64, 40,])
+        );
     }
 }
 
@@ -587,7 +649,9 @@ fn byte_accesses_include_implicit_helper_decisions() {
     path(input, &[false, false, false], NEXT, (4, 4));
     for aligned in [true, false] {
         let n = if aligned { 6 } else { 8 };
-        path(input, &[false, false, true, !aligned], NEXT, (n, n));
+        let full = path(input, &[false, false, true, false, aligned], NEXT, (n, n));
+        let tail = path(input, &[false, false, true, true, !aligned], NEXT, (n, n));
+        assert!(full.boolean.layout.bits < tail.boolean.layout.bits);
     }
     path(store, &[false, false, true, true, false], NEXT, (4, 4));
     path(store, &[false, false, true, false], FAULT, (3, 3));

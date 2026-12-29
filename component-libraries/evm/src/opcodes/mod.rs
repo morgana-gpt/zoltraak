@@ -2,7 +2,7 @@
 //! OpcodeRunner and the controller resources. Keep non-opcode IDs above 255.
 //! Only unassigned bytes and INVALID enter the shared invalid handler.
 use crate::{
-    Context, Frames, Handoff, Kv, OpcodeRunner, Outcome, Stack, Table, Wire,
+    Context, DataKind, Frames, Handoff, Kv, OpcodeRunner, Outcome, Stack, Table, Wire,
     channels::{equal, zero},
     opcode,
 };
@@ -331,7 +331,7 @@ pub fn calldata_load(mut ctx: Context) -> Handoff {
     let Some([offset]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
     };
-    let word = ctx.calldata().load_padded(offset);
+    let word = ctx.load_calldata(offset);
     ctx.push(word);
     ctx.next()
 }
@@ -347,11 +347,11 @@ pub fn copy(mut ctx: Context) -> Handoff {
         return ctx.exit(Outcome::Fault);
     }
     let ok = match instruction(&mut ctx, &[0x37, 0x39, 0x3e, 0x5e]) {
-        0x37 => ctx.calldata().try_copy_to_memory(dst, src, len),
+        0x37 => ctx.copy_data(DataKind::Calldata, dst, src, len),
         0x39 => ctx
             .code_view(ctx.hot().code_id())
             .try_copy_to_memory(dst, src, len),
-        0x3e => ctx.returndata().try_copy_to_memory(dst, src, len),
+        0x3e => ctx.copy_data(DataKind::Returndata, dst, src, len),
         0x5e => ctx.try_mcopy(dst, src, len),
         _ => unreachable!(),
     };

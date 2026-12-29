@@ -110,6 +110,9 @@ fn bounded_reads_stop_at_the_last_intersecting_word() {
             if words < limit {
                 path.push(false);
             }
+            if id == rom::ID && words > 0 {
+                path.insert(1, true); // fewer than four full words available
+            }
             let c = preview(id, &path);
             // The fixture supplies constant bounds. Each calldata word reads
             // the parent frame and scratch, each ROM word reads one code cell.
@@ -117,5 +120,11 @@ fn bounded_reads_stop_at_the_last_intersecting_word() {
             assert_eq!(c.permutation[0].tuples.len(), 1 + accesses);
             assert_eq!(c.permutation[1].tuples.len(), 2 + accesses);
         }
+    }
+    for aligned in [true, false] {
+        let full = preview(rom::ID, &[true, false, aligned]);
+        let words = 4 + usize::from(!aligned);
+        assert_eq!(full.permutation[0].tuples.len(), 1 + words);
+        assert_eq!(full.permutation[1].tuples.len(), 2 + words);
     }
 }

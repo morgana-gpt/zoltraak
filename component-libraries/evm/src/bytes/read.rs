@@ -23,6 +23,46 @@ impl<C: OpcodeRunner> WordSource<C> for DataKind {
     }
 }
 
+// The copy ticket carries the same depth, frame birth and paid extent
+// for every step. Only derive the depth when there is an actual read.
+#[derive(Clone, Copy)]
+pub(super) struct FrameWords {
+    pub depth: Wire,
+    pub memory: Wire,
+}
+
+impl FrameWords {
+    pub fn new(ctx: &mut Context<impl Config>, kind: DataKind, memory: Wire) -> Self {
+        let depth = match kind {
+            DataKind::Calldata => {
+                let one = ctx.b.constant(10, &[1]);
+                checked_sub(ctx.b, ctx.hot.depth, one)
+            }
+            DataKind::Returndata => bump(ctx.b, ctx.hot.depth),
+        };
+        Self { depth, memory }
+    }
+}
+
+impl<C: Config> WordSource<C> for FrameWords {
+    fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
+        let index = crate::account::narrow(ctx.b, index, 21);
+        ctx.read_view(self.depth, self.memory, index)
+    }
+}
+
+impl<C: OpcodeRunner> WordSource<C> for DataSource {
+    fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
+        match self.0 {
+            Backing::Runner(kind) => kind.read_word(ctx, index),
+            Backing::Frame(kind, memory) => {
+                FrameWords::new(ctx, kind, memory).read_word(ctx, index)
+            }
+            Backing::Rom(image) => RomWords(image).read_word(ctx, index),
+        }
+    }
+}
+
 /// Immutable words in a single published ROM image.
 pub struct RomWords(pub(super) Wire);
 
@@ -65,30 +105,49 @@ pub(crate) fn align(b: &mut Builder, mut data: Wire, lane: Wire, bytes: usize) -
     data
 }
 
-// Unbounded requests cover a paid, whole number of RAM words. For bounded
-// requests 'available' is the positive number of bytes left in the view.
+// The caller proved offset < length. Hence !(offset - length) is exactly
+// length - offset - 1. For a complete word window use the MLOAD path, with
+// no tail mask and no shift on an aligned address.
+pub(super) fn window<C: Config>(
+    ctx: &mut Context<C>,
+    source: &impl WordSource<C>,
+    address: Wire,
+    bytes: usize,
+    last: Wire,
+) -> Wire {
+    let b = &mut *ctx.b;
+    let end = b.constant(32, &[(bytes - 1) as u64]);
+    let (_, short) = overflowing_sub(b, last, end);
+    let tail = if bytes.is_multiple_of(32) {
+        b.branch(short).then_some(last)
+    } else {
+        Some(select(b, short, last, end))
+    };
+    read(ctx, source, address, bytes, tail)
+}
+
+// None denotes a fully covered, whole number of words. Otherwise the
+// inclusive last byte is relative to address and strictly below bytes.
 pub(super) fn read<C: Config>(
     ctx: &mut Context<C>,
     source: &impl WordSource<C>,
     address: Wire,
     bytes: usize,
-    available: Option<Wire>,
+    tail: Option<Wire>,
 ) -> Wire {
     let b = &mut *ctx.b;
     let (lane, mut index) = b.apply(split, (address, 5));
-    let (words, last) = if let Some(available) = available {
-        let size = b.constant(32, &[bytes as u64]);
-        let (_, short) = overflowing_sub(b, available, size);
-        let count = select(b, short, available, size);
-        let offset = b.apply(zero_ext_high, (lane, 32));
-        let end = checked_add(b, offset, count);
-        let one = b.constant(32, &[1]);
-        let last = checked_sub(b, end, one);
+    let (words, last) = if let Some(last) = tail {
+        // A byte lane plus the inclusive end is at most 31 + bytes - 1.
+        let bits = ((bytes + 30).ilog2() as usize + 1).max(6);
+        let offset = b.apply(zero_ext_high, (lane, bits));
+        let last = low(b, last, bits);
+        let last = checked_add(b, offset, last);
         let (last, limit) = b.apply(split, (last, 5));
         // Stop at the first missing word. Only one path per possible count.
         let mut n = 1;
         while n < (bytes + 31).div_ceil(32) {
-            let word = b.constant(27, &[n as u64]);
+            let word = b.constant(limit.bits(), &[n as u64]);
             let (_, past) = overflowing_sub(b, limit, word);
             let more = b.apply(not, past);
             if !b.branch(more) {
@@ -177,14 +236,15 @@ impl<C: Config, S: WordSource<C>> ByteView<'_, '_, '_, C, S> {
         assert!((1..=MAX_BYTES).contains(&bytes));
         let limit = self.byte_len();
         let b = &mut *self.ctx.b;
-        let (_, inside) = overflowing_sub(b, width(offset, 256), limit);
+        let (diff, inside) = overflowing_sub(b, width(offset, 256), limit);
         if !b.branch(inside) {
             return zero(b, bytes * 8);
         }
         let start = low(b, offset, 32);
         let address = checked_add(b, self.base, start);
-        let available = checked_sub(b, self.length, start);
-        read(self.ctx, &self.source, address, bytes, Some(available))
+        let diff = low(b, diff, 32);
+        let last = b.apply(not, diff);
+        window(self.ctx, &self.source, address, bytes, last)
     }
 
     /// Read 1 to 255 consecutive stack words. Zero-fill on the right.

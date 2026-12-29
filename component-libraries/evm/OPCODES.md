@@ -204,9 +204,9 @@ The instruction owns base gas and other dynamic charges.
 
 | Method | Success | Failure |
 | --- | --- | --- |
-| [`try_memory_range(offset, len)`](src/bytes.rs#L93) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
-| [`try_mload(offset)`](src/bytes/read.rs#L136) | `Some(word)` in stack byte order | `None` |
-| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L141) | `Some([Wire; N])` in stack byte order | `None` |
+| [`try_memory_range(offset, len)`](src/bytes.rs#L106) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
+| [`try_mload(offset)`](src/bytes/read.rs#L207) | `Some(word)` in stack byte order | `None` |
+| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L212) | `Some([Wire; N])` in stack byte order | `None` |
 | [`try_mstore(offset, value)`](src/bytes/write.rs#L36) | Writes 32 bytes, returns `true` | `false` |
 | [`try_mstore_words(offset, words)`](src/bytes/write.rs#L43) | Writes an array of stack words in order, returns `true` | `false` |
 | [`try_mstore8(offset, value)`](src/bytes/write.rs#L85) | Writes the low byte, returns `true` | `false` |
@@ -272,17 +272,17 @@ See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpape
 
 ## Calldata and returndata
 
-The [views](src/bytes.rs#L145) borrow the cursor so it cannot change frames
+The [views](src/bytes.rs#L215) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L175) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L288) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L179) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L190) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L294) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L321) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L215) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L346) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
@@ -315,10 +315,15 @@ fn copy_128(ctx: &mut Context<impl OpcodeRunner>, dst: Wire, src: Wire) -> bool 
 }
 ```
 
-[`load_words_padded`](src/bytes/read.rs#L181) returns stack words in increasing
-address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L166) returns a
+[`load_words_padded`](src/bytes/read.rs#L251) returns stack words in increasing
+address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L235) returns a
 136-bit wire with the first byte low. Both pad missing bytes on the right and
 work on calldata or a checked return slice. Use the raw form for 1–8160 bytes.
+
+Alignment is relative to the backing store. A complete aligned word needs a
+single read. A complete unaligned word uses two reads and a shift. A short
+window also masks the last word, since parent RAM or the transaction envelope
+may contain unrelated bytes immediately after the slice.
 
 ### Copying a runtime byte range
 
@@ -363,14 +368,18 @@ fragment within a single word. A zero-length copy issues no worker call.
 
 Register the workers separately from the opcode bytes. CODECOPY reads
 the sealed image with `image_step`. The raw catalogue uses `rom_step`.
-Assign six free IDs above 255 when registering both sources.
+The transaction engine uses `frame_step` for parent calldata and child
+returndata. Its call carries the source depth and memory handle alongside
+the byte interval. Assign seven free IDs above 255 for the complete set.
 
 ```rust
-use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, rom_step, copy_done, image_step};
+use evm::bytes::copy::{
+    mcopy_step, calldata_step, returndata_step, rom_step, copy_done, image_step, frame_step,
+};
 use rcs::dsl::build::component_registry;
 component_registry!(COPY_WORKERS: [
     mcopy_step = 270, calldata_step = 271, returndata_step = 272,
-    rom_step = 273, copy_done = 274, image_step = 275,
+    rom_step = 273, copy_done = 274, image_step = 275, frame_step = 276,
 ]);
 ```
 

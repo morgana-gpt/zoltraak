@@ -154,6 +154,53 @@ pub enum DataKind {
     Returndata,
 }
 
+/// A runner can resolve a byte interval and its backing store together.
+/// Only the borrowed view exposes reads. Return data must first be sliced.
+pub struct DataWindow {
+    source: DataSource,
+    base: Wire,
+    length: Wire,
+}
+
+#[derive(Clone, Copy)]
+pub struct DataSource(Backing);
+
+#[derive(Clone, Copy)]
+enum Backing {
+    Runner(DataKind),
+    Frame(DataKind, Wire),
+    Rom(Wire),
+}
+
+impl DataWindow {
+    /// Use the runner's data_word hook for a window with authenticated bounds.
+    pub fn runner(kind: DataKind, base: Wire, length: Wire) -> Self {
+        Self {
+            source: DataSource(Backing::Runner(kind)),
+            base,
+            length,
+        }
+    }
+
+    /// A slice of a published raw ROM image, in absolute byte coordinates.
+    pub fn rom(image: Wire, base: Wire, length: Wire) -> Self {
+        Self {
+            source: DataSource(Backing::Rom(width(image, 32))),
+            base,
+            length,
+        }
+    }
+
+    pub(crate) fn frame(ctx: &mut Context<impl Config>, kind: DataKind) -> Self {
+        let (memory, base, length) = ctx.frame_view(kind);
+        Self {
+            source: DataSource(Backing::Frame(kind, memory)),
+            base,
+            length,
+        }
+    }
+}
+
 /// A read-only window. Borrowing the cursor prevents a frame switch while
 /// the view is live. The runner supplies the authenticated 32-bit bounds.
 ///
@@ -165,7 +212,7 @@ pub enum DataKind {
 ///     let _ = input.byte_len();
 /// }
 /// ```
-pub struct ByteView<'v, 'a, 'cfg, C: Config, S = DataKind> {
+pub struct ByteView<'v, 'a, 'cfg, C: Config, S = DataSource> {
     ctx: &'v mut Context<'a, 'cfg, C>,
     source: S,
     base: Wire,
@@ -221,23 +268,47 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         )
     }
 
-    fn view(&mut self, kind: DataKind) -> ByteView<'_, 'a, 'cfg, C> {
-        let (base, length) = C::data_bounds(self, kind);
+    fn view(&mut self, window: DataWindow) -> ByteView<'_, 'a, 'cfg, C> {
+        let DataWindow {
+            source,
+            base,
+            length,
+        } = window;
         checked_add(self.b, width(base, 32), width(length, 32));
         ByteView {
             ctx: self,
-            source: kind,
+            source,
             base,
             length,
         }
     }
 
+    // Keep the shared reader for precompiles and size queries. Inlining the
+    // backing-store decisions there would duplicate the rest of each handler.
     pub fn calldata(&mut self) -> ByteView<'_, 'a, 'cfg, C> {
-        self.view(DataKind::Calldata)
+        let kind = DataKind::Calldata;
+        let (base, len) = C::data_bounds(self, kind);
+        self.view(DataWindow::runner(kind, base, len))
     }
 
     pub fn returndata(&mut self) -> ReturnData<'_, 'a, 'cfg, C> {
-        ReturnData(self.view(DataKind::Returndata))
+        let kind = DataKind::Returndata;
+        let (base, len) = C::data_bounds(self, kind);
+        ReturnData(self.view(DataWindow::runner(kind, base, len)))
+    }
+
+    pub(crate) fn load_calldata(&mut self, offset: Wire) -> Wire {
+        let window = C::data_window(self, DataKind::Calldata);
+        self.view(window).load_padded(offset)
+    }
+
+    pub(crate) fn copy_data(&mut self, kind: DataKind, dst: Wire, src: Wire, len: Wire) -> bool {
+        let window = C::data_window(self, kind);
+        let view = self.view(window);
+        match kind {
+            DataKind::Calldata => view.try_copy_to_memory(dst, src, len),
+            DataKind::Returndata => ReturnData(view).try_copy_to_memory(dst, src, len),
+        }
     }
 }
 

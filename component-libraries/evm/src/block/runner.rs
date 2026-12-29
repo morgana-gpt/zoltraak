@@ -5,7 +5,7 @@ use super::*;
 use crate::{
     Context, Coordinator, Evm, FrameInfo, Frames, MemoryRange, OpcodeRunner, Outcome, Rom,
     TxEnvironment,
-    bytes::swap_bytes,
+    bytes::{DataWindow, swap_bytes},
     environment::publish_aux,
     opcodes::message::Execution,
     transaction::{self, Available, Executed, TransactionRunner, engine, receipt},
@@ -411,6 +411,14 @@ fn system(b: &mut Builder<Osaka>, id: u64, address: [u64; 3]) {
 
 impl TransactionRunner for Osaka {
     type Receipt = [Wire; 6];
+    fn root_window(ctx: &mut Context<Self>, image: Wire, base: Wire, len: Wire) -> DataWindow {
+        let system = is_zero(ctx.b, image);
+        if ctx.b.branch(system) {
+            DataWindow::runner(crate::DataKind::Calldata, base, len)
+        } else {
+            DataWindow::rom(image, base, len)
+        }
+    }
     fn root_word(ctx: &mut Context<Self>, image: Wire, index: Wire) -> Wire {
         let system = is_zero(ctx.b, image);
         if ctx.b.branch(system) {

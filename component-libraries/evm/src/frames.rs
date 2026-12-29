@@ -145,14 +145,21 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
 
     /// The authenticated (base, length) in bytes. Root input defaults to empty.
     pub fn frame_bounds(&mut self, kind: DataKind) -> (Wire, Wire) {
+        let (_, base, len) = self.frame_view(kind);
+        (base, len)
+    }
+
+    // The backing memory and the byte interval belong to one frame read.
+    pub(crate) fn frame_view(&mut self, kind: DataKind) -> (Wire, Wire, Wire) {
         let frame = self.access_frame(FrameAccess::Read);
         let view = match kind {
             DataKind::Calldata => frame.parent,
             DataKind::Returndata => frame.child,
         };
-        let (_, range) = self.b.apply(split, (view, 61));
+        let (memory, range) = self.b.apply(split, (view, 61));
         let (base, len) = self.b.apply(split, (range, 26));
         (
+            memory,
             self.b.apply(zero_ext_high, (base, 32)),
             self.b.apply(zero_ext_high, (len, 32)),
         )

@@ -94,8 +94,8 @@ impl<C: Config> Context<'_, '_, C> {
     }
 }
 
-// Write 1..=32 bytes within one destination word. The caller bounds the
-// fragment by the space left in the word and supplies a zero-padded payload.
+// The caller has aligned the data and padded missing bytes in the selected
+// span. Bytes outside the span can be arbitrary and must leave RAM unchanged.
 pub(super) fn fragment(
     ctx: &mut Context<impl Config>,
     index: Wire,
@@ -112,8 +112,12 @@ pub(super) fn fragment(
     let from = b.apply(not, lane);
     let start = through(b, from);
     let start = b.apply(swap_bytes, start);
-    let mask = b.and(start, end);
-    let data = place(b, raw, lane);
-    let data = low(b, data, 256);
-    ctx.patch(index, mask, data);
+    // The prefix before lane is contained in the prefix through last.
+    let before = b.apply(not, start);
+    let mask = b.apply(xor, (before, end));
+    ctx.update_word(index, |b, old| {
+        let diff = b.apply(xor, (old, raw));
+        let patch = b.and(mask, diff);
+        b.apply(xor, (old, patch))
+    });
 }

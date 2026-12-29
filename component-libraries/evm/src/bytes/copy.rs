@@ -4,7 +4,14 @@ use super::*;
 use crate::{Clock, Clocked};
 use rcs::dsl::build::{CallConvention, component, component_registry, id};
 
-component_registry!(pub COPIES: [mcopy_step, calldata_step, returndata_step, rom_step, image_step, copy_done]);
+component_registry!(pub COPIES: [mcopy_step, calldata_step, returndata_step, rom_step, image_step, copy_done, frame_step]);
+
+// A custom data_word hook can inspect the whole cursor. Built-in workers
+// only use the destination RAM extent, birth and depth, plus the live clock.
+enum Worker {
+    Runner(Wire),
+    Memory(Wire),
+}
 
 impl<C: CallConvention> Context<'_, '_, C> {
     /// Expand both ranges once and preserve the original source on overlap.
@@ -26,7 +33,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let copy = b.and(different, nonempty);
         if b.branch(copy) {
             let src = low(self.b, src, 26);
-            self.start_copy(id!(mcopy_step), dst, len, &[src, backward]);
+            self.start_copy(Worker::Memory(id!(mcopy_step)), dst, len, &[src, backward]);
         }
         true
     }
@@ -51,15 +58,21 @@ impl<C: CallConvention> Context<'_, '_, C> {
             length,
         };
         view.skip(src);
-        view.start(dst, len, id!(image_step), &[id]);
+        view.start(dst, len, Worker::Memory(id!(image_step)), &[id]);
     }
 
-    fn start_copy(&mut self, target: Wire, dst: Wire, len: Wire, source: &[Wire]) {
-        let [_, location, counters, identity] = self.hot.pack(self.b);
+    fn start_copy(&mut self, worker: Worker, dst: Wire, len: Wire, source: &[Wire]) {
+        let (target, prefix) = match worker {
+            Worker::Runner(id) => {
+                let [_, a, c, d] = self.hot.pack(self.b);
+                (id, [a, c, d])
+            }
+            Worker::Memory(id) => (id, [self.hot.words, self.hot.born, self.hot.depth]),
+        };
         let dst = low(self.b, dst, 26);
         let len = low(self.b, len, 26);
-        let args = [location, counters, identity, dst, len, len];
-        self.call_clocked(target, &[&args[..], source].concat(), []);
+        let args = [dst, len, len];
+        self.call_clocked(target, &[&prefix[..], &args, source].concat(), []);
     }
 }
 
@@ -72,11 +85,28 @@ impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
         equal(self.ctx.b, len, size);
         let empty = is_zero(self.ctx.b, len);
         if !self.ctx.b.branch(empty) {
-            let worker = match self.source {
-                DataKind::Calldata => id!(calldata_step),
-                DataKind::Returndata => id!(returndata_step),
-            };
-            self.start(dst.offset(), len, worker, &[]);
+            self.start_data(dst.offset(), len);
+        }
+    }
+
+    fn start_data(self, dst: Wire, len: Wire) {
+        match self.source.0 {
+            Backing::Runner(DataKind::Calldata) => {
+                self.start(dst, len, Worker::Runner(id!(calldata_step)), &[])
+            }
+            Backing::Runner(DataKind::Returndata) => {
+                self.start(dst, len, Worker::Runner(id!(returndata_step)), &[])
+            }
+            Backing::Rom(image) => self.start(dst, len, Worker::Memory(id!(rom_step)), &[image]),
+            Backing::Frame(kind, memory) => {
+                let words = read::FrameWords::new(self.ctx, kind, memory);
+                self.start(
+                    dst,
+                    len,
+                    Worker::Memory(id!(frame_step)),
+                    &[words.depth, words.memory],
+                );
+            }
         }
     }
 
@@ -84,11 +114,7 @@ impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
     #[must_use]
     pub fn try_copy_to_memory(mut self, dst: Wire, src: Wire, len: Wire) -> bool {
         self.skip(src);
-        let target = match self.source {
-            DataKind::Calldata => id!(calldata_step),
-            DataKind::Returndata => id!(returndata_step),
-        };
-        self.copy(dst, len, target, &[])
+        self.copy(dst, len, Self::start_data)
     }
 }
 
@@ -97,7 +123,7 @@ impl<C: OpcodeRunner> ReturnData<'_, '_, '_, C> {
     #[must_use]
     pub fn try_copy_to_memory(self, dst: Wire, src: Wire, len: Wire) -> bool {
         self.try_slice(src, len)
-            .is_some_and(|view| view.copy(dst, len, id!(returndata_step), &[]))
+            .is_some_and(|view| view.copy(dst, len, ByteView::start_data))
     }
 }
 
@@ -107,7 +133,9 @@ impl<C: CallConvention> ByteView<'_, '_, '_, C, RomWords> {
     pub fn try_copy_to_memory(mut self, dst: Wire, src: Wire, len: Wire) -> bool {
         self.skip(src);
         let image = self.source.0;
-        self.copy(dst, len, id!(rom_step), &[image])
+        self.copy(dst, len, |view, dst, len| {
+            view.start(dst, len, Worker::Memory(id!(rom_step)), &[image])
+        })
     }
 }
 
@@ -116,11 +144,13 @@ impl<C: CallConvention> ByteView<'_, '_, '_, C, crate::code::ImageWords> {
     pub fn try_copy_to_memory(mut self, dst: Wire, src: Wire, len: Wire) -> bool {
         self.skip(src);
         let image = self.source.0;
-        self.copy(dst, len, id!(image_step), &[image])
+        self.copy(dst, len, |view, dst, len| {
+            view.start(dst, len, Worker::Memory(id!(image_step)), &[image])
+        })
     }
 }
 
-#[component(wtns_inputs = [64, 64, 59, 26, 26, 26, 32, 32, 32, 64, 40])]
+#[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 32, 32, 32, 64, 40])]
 pub fn image_step(b: &mut Builder) {
     let image = b.wtns_input(8);
     view_step(b, crate::code::ImageWords(image), &[image]);
@@ -138,26 +168,26 @@ impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {
         self.length = checked_sub(b, self.length, skip);
     }
 
-    fn copy(self, dst: Wire, len: Wire, target: Wire, extra: &[Wire]) -> bool {
+    fn copy(self, dst: Wire, len: Wire, start: impl FnOnce(Self, Wire, Wire)) -> bool {
         if self.ctx.try_memory_range(dst, len).is_none() {
             return false;
         }
         let empty = is_zero(self.ctx.b, len);
         if !self.ctx.b.branch(empty) {
-            self.start(dst, len, target, extra);
+            start(self, dst, len);
         }
         true
     }
 
-    fn start(self, dst: Wire, len: Wire, target: Wire, extra: &[Wire]) {
+    fn start(self, dst: Wire, len: Wire, worker: Worker, extra: &[Wire]) {
         let src = [self.base, self.length];
         self.ctx
-            .start_copy(target, dst, len, &[&src[..], extra].concat());
+            .start_copy(worker, dst, len, &[&src[..], extra].concat());
     }
 }
 
-// The common prefix is the three non-clock hot lanes, destination, total
-// length and bytes left. Source arguments precede the ticket and live step.
+// Each prefix is followed by destination, total length and bytes left.
+// Source arguments precede the ticket and live step.
 #[component(wtns_inputs = [64, 64, 59, 26, 26, 26, 32, 32, 64, 40])]
 pub fn calldata_step<C>(b: &mut Builder<C>)
 where
@@ -174,7 +204,16 @@ where
     view_step(b, DataKind::Returndata, &[]);
 }
 
-#[component(wtns_inputs = [64, 64, 59, 26, 26, 26, 32, 32, 32, 64, 40])]
+// Depth and paid memory come from the same frame as base and len. Carry
+// them unchanged in the clocked call rather than reopening the frame per word.
+#[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 32, 32, 10, 61, 64, 40])]
+pub fn frame_step(b: &mut Builder) {
+    let depth = b.wtns_input(8);
+    let memory = b.wtns_input(9);
+    view_step(b, read::FrameWords { depth, memory }, &[depth, memory]);
+}
+
+#[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 32, 32, 32, 64, 40])]
 pub fn rom_step(b: &mut Builder) {
     let image = b.wtns_input(8);
     view_step(b, RomWords(image), &[image]);
@@ -184,36 +223,81 @@ fn view_step<C: CallConvention>(b: &mut Builder<C>, source: impl WordSource<C>, 
     let [base, len] = [6, 7].map(|i| b.wtns_input(i));
     let args = [&[base, len][..], extra].concat();
     let forward = zero(b, 1);
-    step(b, &args, forward, |ctx, offset, chunk| {
+    step(b, &args, forward, |ctx, offset, chunk, dst_lane| {
         let b = &mut *ctx.b;
         let offset = b.apply(zero_ext_high, (offset, 32));
-        let (_, inside) = overflowing_sub(b, offset, len);
+        let (diff, inside) = overflowing_sub(b, offset, len);
         if !b.branch(inside) {
             return zero(b, chunk.bytes() * 8);
         }
         let address = checked_add(b, base, offset);
-        let mut available = checked_sub(b, len, offset);
-        if chunk.words.is_none() {
-            let n = b.apply(zero_ext_high, (chunk.len, 32));
-            available = min(b, available, n);
+        let last = b.apply(not, diff);
+        if let Some(n) = chunk.fragment_end(b) {
+            let n = b.apply(zero_ext_high, (n, 32));
+            let last = min(b, last, n);
+            let last = low(b, last, 5);
+            let data = fragment(ctx, &source, address, dst_lane, last);
+            // Padding inside the destination span must overwrite RAM with zero.
+            let end = checked_add(ctx.b, dst_lane, last);
+            let mask = through(ctx.b, end);
+            ctx.b.and(data, mask)
+        } else {
+            read::window(ctx, &source, address, chunk.bytes(), last)
         }
-        read::read(ctx, &source, address, chunk.bytes(), Some(available))
     });
 }
 
-#[component(wtns_inputs = [64, 64, 59, 26, 26, 26, 26, 1, 64, 40])]
+#[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 26, 1, 64, 40])]
 pub fn mcopy_step(b: &mut Builder) {
     let src = b.wtns_input(6);
     let backward = b.wtns_input(7);
-    step(b, &[src, backward], backward, |ctx, offset, chunk| {
-        let address = checked_add(ctx.b, src, offset);
-        // Only partial words need a bound. A full block is already paid.
-        let available = chunk
-            .words
-            .is_none()
-            .then(|| ctx.b.apply(zero_ext_high, (chunk.len, 32)));
-        read::read(ctx, &read::Current, address, chunk.bytes(), available)
-    });
+    step(
+        b,
+        &[src, backward],
+        backward,
+        |ctx, offset, chunk, dst_lane| {
+            let address = checked_add(ctx.b, src, offset);
+            if let Some(last) = chunk.fragment_end(ctx.b) {
+                let last = low(ctx.b, last, 5);
+                fragment(ctx, &read::Current, address, dst_lane, last)
+            } else {
+                read::read(ctx, &read::Current, address, chunk.bytes(), None)
+            }
+        },
+    );
+}
+
+// Align directly into the destination word. The caller uses only the bytes
+// from dst_lane through dst_lane + last. One source word can be rotated
+// modulo 32 bytes even for a negative difference. With two, src_lane + last
+// exceeds 31 while dst_lane + last does not, so the difference is positive.
+fn fragment<C: Config>(
+    ctx: &mut Context<C>,
+    source: &impl WordSource<C>,
+    address: Wire,
+    dst_lane: Wire,
+    last: Wire,
+) -> Wire {
+    let (src_lane, index) = ctx.b.apply(split, (address, 5));
+    let (_, crosses) = overflowing_add(ctx.b, src_lane, last);
+    let two = ctx.b.branch(crosses);
+    let first = width(source.read_word(ctx, index), 256);
+    let shift = wrapping_sub(ctx.b, src_lane, dst_lane);
+    if !two {
+        let b = &mut *ctx.b;
+        let mut word = first;
+        for i in 0..5 {
+            let (lo, hi) = b.apply(split, (word, 8 << i));
+            let rotated = b.apply(join, (hi, lo));
+            let flag = b.apply(broadcast, (shift, i, 1));
+            word = select(b, flag, rotated, word);
+        }
+        return word;
+    }
+    let next = bump(ctx.b, index);
+    let second = width(source.read_word(ctx, next), 256);
+    let data = ctx.b.apply(join, (first, second));
+    read::align(ctx.b, data, shift, 32)
 }
 
 #[component(wtns_inputs = [64, 40])]
@@ -228,6 +312,13 @@ struct Chunk {
 }
 
 impl Chunk {
+    fn fragment_end(&self, b: &mut Builder<impl Config>) -> Option<Wire> {
+        self.words.is_none().then(|| {
+            let one = b.constant(26, &[1]);
+            checked_sub(b, self.len, one)
+        })
+    }
+
     fn bytes(&self) -> usize {
         self.words.unwrap_or(1) * 32
     }
@@ -237,9 +328,10 @@ fn step<C: CallConvention>(
     b: &mut Builder<C>,
     source: &[Wire],
     backward: Wire,
-    gather: impl FnOnce(&mut Context<C>, Wire, &Chunk) -> Wire,
+    gather: impl FnOnce(&mut Context<C>, Wire, &Chunk, Wire) -> Wire,
 ) {
-    let [location, counters, identity, dst, len, left] = std::array::from_fn(|i| b.wtns_input(i));
+    let prefix = std::array::from_fn(|i| b.wtns_input(i));
+    let [dst, len, left] = [3, 4, 5].map(|i| b.wtns_input(i));
     let done = checked_sub(b, len, left);
     // The leading edge is exclusive when walking backwards.
     let edge = select(b, backward, left, done);
@@ -251,9 +343,22 @@ fn step<C: CallConvention>(
     let address = checked_add(b, dst, offset);
     let (lane, mut index) = b.apply(split, (address, 5));
 
+    // The component signature fixes the layout at circuit construction.
+    // Restore only the fields used by RAM access in a built-in worker.
+    let hot = match prefix.map(|x| x.bits()) {
+        [64, 64, 59] => prefix,
+        [21, 40, 10] => {
+            let [words, born, depth] = prefix;
+            let counters = b.apply(zero_ext_low, (words, 64));
+            let identity = b.apply(join, (born, depth));
+            let identity = b.apply(zero_ext_high, (identity, 59));
+            [zero(b, 64), counters, identity]
+        }
+        _ => unreachable!("unknown copy prefix"),
+    };
     let mut call = Clocked::receive(b);
-    call.with_memory([location, counters, identity], |ctx| {
-        let mut raw = gather(ctx, offset, &chunk);
+    call.with_memory(hot, |ctx| {
+        let mut raw = gather(ctx, offset, &chunk, lane);
         if let Some(words) = chunk.words {
             for _ in 1..words {
                 let (word, rest) = ctx.b.apply(split, (raw, 256));
@@ -269,10 +374,10 @@ fn step<C: CallConvention>(
 
     let empty = is_zero(call.b, left);
     let again = call.b.apply(not, empty);
-    let args = [location, counters, identity, dst, len, left];
+    let args = [dst, len, left];
     call.finish_loop(
         again,
-        &[&args[..], source].concat(),
+        &[&prefix[..], &args, source].concat(),
         (id!(copy_done), &[]),
         [],
     );

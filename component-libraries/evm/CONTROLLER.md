@@ -70,8 +70,16 @@ arguments and results in that order. See the runner hooks in
 | `execute_push(ctx)` | Handle a direct dispatch of PUSH1 through PUSH32. The default reads the immediate from code. The transaction engine reuses its instruction fetch at the same PC. |
 | `taken_jump(ctx, dst)` | Validate the full destination and execute JUMPDEST, or fault. An untaken JUMPI skips this hook. |
 | `exit(ctx, outcome, output)` | Delegate to `ctx.finish_frame` with root settlement and code deposit handlers. Resume the parent at its saved PC. |
-| `data_bounds(ctx, kind)` | Authenticate the byte base and length, both 32 bits. Root calldata defaults to empty. Override both data hooks together for transaction input. |
+| `data_bounds(ctx, kind)` | Authenticate the byte base and length, both 32 bits. Root calldata defaults to empty. Override this and `data_word` together for transaction input. |
 | `data_word(ctx, kind, index)` | Read the same source at an absolute 32-bit word index. The default reads parent or child RAM. |
+| `data_window(ctx, kind)` | Optionally resolve the source and bounds together for CALLDATALOAD, CALLDATACOPY and RETURNDATACOPY. The default delegates to `data_bounds` and `data_word`. |
+
+The transaction engine takes the RAM handle and byte range from one frame
+read. For signed root input, Osaka uses `TransactionRunner::root_window`
+to select the raw ROM image containing the transaction. A custom runner
+can keep its `root_word` hook unchanged. Only return `DataWindow::rom` if
+the image and interval are authenticated and its words agree with that hook.
+Precompiles and size queries continue to use the ordinary byte views.
 
 `ctx.next()` adds one before calling the runner. A successful PUSH advances
 by one plus its declared immediate width. `ctx.handoff(id!(name))` transfers
@@ -79,7 +87,7 @@ to a named continuation. `ctx.exit(outcome)` sends no bytes.
 See [component-libraries/evm/src/opcode.rs:112-128](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcode.rs#L112-L128).
 
 `settle_root(ctx, outcome, output)` binds the result. For transaction pricing,
-call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L226).
+call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L247).
 The runner authenticates both 32-bit inputs, the original gas limit including
 intrinsic gas and the minimum total charge under [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623).
 The controller rolls back a failed root before reading the counter, caps

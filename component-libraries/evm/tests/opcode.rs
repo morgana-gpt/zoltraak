@@ -168,8 +168,10 @@ fn byte_paths() {
     for (path, count) in [
         (&[false, false][..], 2),
         (&[false, true, false], 2),
-        (&[true, false, true, true, false], 6),
-        (&[true, true, true, true, true], 10),
+        (&[true, true, false, true, true, true, false], 6),
+        (&[true, true, true, true, true, true, true], 10),
+        (&[true, false, true, true, true, false, true], 6),
+        (&[true, false, false, true, true, false, false], 10),
     ] {
         assert_eq!(preview(views::ID, path).permutation[0].tuples.len(), count);
     }

@@ -49,6 +49,13 @@ pub trait OpcodeRunner: CallConvention {
         ctx.frame_bounds(kind)
     }
 
+    /// Resolve bounds and the source of a read or copy together. The default
+    /// retains the runner's data_bounds and data_word conventions.
+    fn data_window(ctx: &mut Context<Self>, kind: DataKind) -> crate::bytes::DataWindow {
+        let (base, len) = Self::data_bounds(ctx, kind);
+        crate::bytes::DataWindow::runner(kind, base, len)
+    }
+
     /// Raw backing word at a 32-bit absolute word index, lowest address first.
     /// Override for transaction input and any buffers backed by other resources.
     fn data_word(ctx: &mut Context<Self>, kind: DataKind, index: Wire) -> Wire {

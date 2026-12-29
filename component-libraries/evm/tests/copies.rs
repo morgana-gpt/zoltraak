@@ -99,14 +99,25 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
     for (id, cost) in [
         (copy::calldata_step::ID, 2),
         (copy::returndata_step::ID, 2),
+        (copy::frame_step::ID, 1),
         (copy::rom_step::ID, 1),
         (copy::image_step::ID, 1),
     ] {
-        // The default data adapter reads a frame and a scratch word. ROM
-        // uses a single lookup. No source access is needed for pure padding.
+        // The default adapter reads a frame and a scratch word. A resolved
+        // frame or ROM needs only the word. Pure padding needs neither.
         for (start, words) in [(&[false][..], 1), (&[true, true], 1), (&[true, false], 4)] {
+            if start[0] {
+                for aligned in [true, false] {
+                    let choices = [start, &[true, false, aligned]].concat();
+                    let reads = words + usize::from(!aligned);
+                    path(id, &choices, words + cost * reads);
+                }
+            }
             for reads in 0..=words + 1 {
                 let mut choices = start.to_vec();
+                if start[0] && reads != 0 {
+                    choices.push(true); // short whole-word window
+                }
                 choices.extend(std::iter::repeat_n(true, reads));
                 if reads <= words {
                     choices.push(false);
