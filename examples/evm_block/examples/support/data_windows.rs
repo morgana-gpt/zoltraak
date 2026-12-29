@@ -97,7 +97,11 @@ pub fn cases() -> Vec<(String, Sample)> {
         };
         assert!(dst + len <= src && (src + len <= SIZE || op == "pad"));
         let access = Access::Copy { len, src, dst };
-        let mut name = format!("{op}-{len}-{a}{dst}");
+        let mut name = if a < 10 {
+            format!("{op}-{len}-{a}{dst}")
+        } else {
+            format!("{op}-{len}-{a}x{dst}")
+        };
         if rounds != ROUNDS {
             name.push_str(&format!("-{rounds}"));
         }
@@ -149,6 +153,13 @@ pub fn cases() -> Vec<(String, Sample)> {
         for op in ["cc", "rt", "mc"] {
             copy(op, 32, 0, 0, rounds);
         }
+    }
+    // Exercise two crossing bytes, a whole word between two fragments,
+    // and a longer run of the latter geometry at the same per-copy gas.
+    for op in ["cc", "rt", "mc"] {
+        copy(op, 2, 31, 31, ROUNDS);
+        copy(op, 35, 31, 30, ROUNDS);
+        copy(op, 64, 2, 1, 1295);
     }
     cases
 }

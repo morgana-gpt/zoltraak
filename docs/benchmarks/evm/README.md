@@ -189,13 +189,15 @@ is timed separately.
   Each case calls the identity precompile once to populate returndata.
   In `cc-128-21`, 128 is the byte count. The first digit of 21 is added
   to source byte 352. The remaining digits give the destination byte.
+  For two-digit source lanes the separator is `x`. For example,
+  `cc-35-31x30` copies 35 bytes from byte 383 to byte 30.
   The ranges are disjoint. `00` aligns both ends.
   Length zero measures the loop and opcode setup without moving any bytes.
   The aligned 32-byte cases also run for 288 and 576 iterations to check
   how crossing a power-of-two boundary in the packed proof affects timing.
 * The longer runs use the same code at about 12 MGas per block. The final
   suffix gives the iteration count, `-2906` for loads, `-1554` for 32-byte
-  copies and `-972` for 128-byte copies.
+  copies, `-1295` for 64-byte copies and `-972` for 128-byte copies.
 * `root-` reads a signed transaction directly. Its physical alignment also
   depends on the transaction envelope. `tail-` exposes only 661 of the
   parent's 672 bytes. `tail-cc` starts one byte too late for a full copy
