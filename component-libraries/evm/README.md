@@ -80,3 +80,29 @@ witness passes for the fixture registry. The [controller example](CONTROLLER.md#
 runs through witness generation and proving.
 
 For runner and resource maintainers, see the [controller guide](CONTROLLER.md).
+
+## Check circuit area without building a block witness
+
+Run from the repository root. The first command builds the block circuit
+and writes one row per path. The second checks byte windows, copy workers
+and instruction handlers. Neither command needs generated block witnesses.
+
+```sh
+cargo run --locked --manifest-path component-libraries/evm/Cargo.toml \
+    --example area > area.csv
+cargo test --locked --manifest-path component-libraries/evm/Cargo.toml \
+    --test bytes --test copies --test opcode --test osaka
+```
+
+Match rows by component and decision sequence (`T` or `F`) while the
+decisions have the same meaning. Dense IDs can move when a path is added.
+The Boolean, field and witness widths include slot padding.
+Tuple widths count both sides of the permutation. Each tuple is rounded
+separately for `tuple_words`.
+`frame_words` counts 64-bit words emitted by the second witness pass.
+Backend gadgets have their own internal costs. In particular, the packer
+adds a private Keccak midpoint after the frame is written.
+
+For a block estimate, weight each path by its invocation count and check
+whether the packed length crosses a power of two. Regenerate the block
+witnesses before measuring a changed program or using it for proofs.

@@ -228,6 +228,11 @@ impl BuiltProgram {
         &self.paths[entry]
     }
 
+    /// Canonical Rust name of a dense component, shared by all its paths.
+    pub fn component_symbol(&self, index: usize) -> &'static str {
+        self.symbols[index]
+    }
+
     /// All dispatch IDs associated with one dense entry index.
     pub fn component_ids(&self, index: usize) -> ComponentIds<'_> {
         ComponentIds(&self.dispatch[index])
