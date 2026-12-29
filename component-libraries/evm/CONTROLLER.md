@@ -4,7 +4,7 @@ This guide covers program integration and the resource protocols. For opcode
 bodies, use the [opcode API](README.md#opcode-api) and [worked examples](OPCODES.md).
 See [shared helpers](HELPERS.md) for opcode-specific review points.
 
-The DSL [call convention](src/lib.rs#L98) authenticates component dispatch.
+The DSL [call convention](src/lib.rs#L99) authenticates component dispatch.
 The [EVM call protocol](src/calls.rs) suspends and restores an EVM frame,
 including its gas, stack, byte views and continuation. One EVM frame can
 span many component dispatches.

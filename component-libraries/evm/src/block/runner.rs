@@ -8,7 +8,7 @@ use crate::{
     bytes::{DataWindow, swap_bytes},
     environment::publish_aux,
     opcodes::message::Execution,
-    transaction::{self, Available, Executed, TransactionRunner, engine, receipt},
+    transaction::{Available, Executed, TransactionRunner, engine, receipt},
     trie::{
         self,
         ordered::{self, List},
@@ -20,7 +20,8 @@ use requests::{Deposits, Request};
 component_registry!(pub BLOCK:[
     run,beacon,history,next,signed,record,withdrawals,withdrawal_requests,
     consolidation_requests,system_return,finish,
-    ...transaction::ENGINE,...trie::TRIE,...ordered::ORDERED,...receipt::RECEIPTS,
+    ...crate::EXECUTION_CORE,...crate::bytes::copy::FRAME_COPIES,...engine::TRANSACTION_STEPS,
+    ...trie::TRIE,...ordered::ORDERED,...receipt::RECEIPTS,
     ...header::HEADERS,...body::BODY,...requests::REQUESTS
 ]);
 

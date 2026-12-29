@@ -9,12 +9,13 @@ use crate::{
     opcodes::message::Execution,
 };
 
-component_registry!(pub ENGINE: [
-    ...crate::EXECUTION, ...super::TRANSACTIONS, crate::code::init_step,
+component_registry!(pub(crate) TRANSACTION_STEPS: [
+    ...super::TRANSACTIONS, crate::code::init_step,
     launch_call, launch_create, fetch, input_bounds, input_word,
     success, revert, fault, accepted, reverted, failed, payments,
     crate::code::instruction::close_short, crate::code::instruction::close_push,
 ]);
+component_registry!(pub ENGINE: [...crate::EXECUTION, ...TRANSACTION_STEPS]);
 
 /// Settle the instruction and raw image histories once, after the last
 /// transaction using this engine and before publishing the block result.

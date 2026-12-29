@@ -4,7 +4,12 @@ use super::*;
 use crate::{Clock, Clocked};
 use rcs::dsl::build::{CallConvention, component, component_registry, id};
 
-component_registry!(pub COPIES: [mcopy_step, calldata_step, returndata_step, rom_step, image_step, copy_done, frame_step]);
+// The block runner always reads returndata from the child frame. Only
+// generic runners use the return worker that calls data_word.
+component_registry!(pub(crate) FRAME_COPIES: [
+    mcopy_step, calldata_step, rom_step, image_step, copy_done, frame_step,
+]);
+component_registry!(pub COPIES: [...FRAME_COPIES, returndata_step]);
 
 // A custom data_word hook can inspect the whole cursor. Built-in workers
 // only use the destination RAM extent, birth and depth, plus the live clock.
