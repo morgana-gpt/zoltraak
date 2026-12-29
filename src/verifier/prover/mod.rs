@@ -194,7 +194,7 @@ impl Verifier {
         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
-            .in_scope(|| layer::prove(&mut ps, &s, &mut parts, prefix, maps));
+            .in_scope(|| layer::prove(&mut ps, &s, &mut parts, prefix, maps, &stack[..live]));
         let r = tracing::info_span!("Tiled universal contraction")
             .in_scope(|| open::universal(&mut ps, &s, &parts, &stack[..live], &ops, &y, &z));
         drop(parts);

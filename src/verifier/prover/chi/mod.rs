@@ -4,11 +4,16 @@
 //! batches the base layer with the ordinary component reductions.
 #![allow(clippy::needless_range_loop)] // Keep the donor's lane and SIMD indexing.
 mod cache;
+#[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+mod metal;
 mod open;
 pub(super) use open::at_packs;
 
 use crate::{
-    kernels::packed::groups::{Groups, PART, PART_WORDS, Part, ternary},
+    kernels::packed::{
+        groups::{Groups, PART, PART_WORDS, Part, ternary},
+        words,
+    },
     verifier::keccak::LayerAxis,
     verifier::keccak::RoundClaim,
     verifier::prover::ProverState,
@@ -32,9 +37,6 @@ const MIXED: usize = 65;
 const PAYLOAD_BITS: usize = 48 * PACKS;
 const ROW: usize = 2 * BITS;
 type Claim = RoundClaim<F128>;
-fn words(block: &[u64], j: usize) -> &[u64; 8] {
-    block[j * 8..][..8].try_into().unwrap()
-}
 
 #[cfg(all(
     target_arch = "x86_64",
@@ -111,10 +113,17 @@ mod portable {
 )))]
 use portable::SkipBlock;
 struct Layer<'a> {
-    cache: &'a Cache,
-    round: usize,
+    planes: &'a [cache::Plane],
 }
 impl Layer<'_> {
+    fn written(&self) -> usize {
+        self.planes.len() / BITS
+    }
+
+    fn state(&self, g: usize) -> &[u64] {
+        self.planes[g * BITS..][..BITS].as_flattened()
+    }
+
     /// Per pack `q` of a block, the coefficients of
     /// `sum over blocks and positions of eq(point[5..], block) * weights[j] * product(q, j)`,
     /// where the product is `ones * u[j] + (ones + u[j + 1]) * u[j + 2]` on embeddings, the
@@ -127,10 +136,12 @@ impl Layer<'_> {
     /// the block's weight, as field elements.
     fn pack_products(&self, claim: &Claim) -> Vec<[F128; PRODUCT_BITS]> {
         cfg_select! {
-            all(target_arch = "x86_64", target_feature = "avx2", target_feature = "gfni") => {
-                self.pack_products_gfni(claim)
-            }
-            _ => { self.pack_products_buckets(claim) }
+            all(
+                target_arch = "x86_64",
+                target_feature = "avx2",
+                target_feature = "gfni"
+            ) => self.pack_products_gfni(claim),
+            _ => self.pack_products_buckets(claim),
         }
     }
 
@@ -145,11 +156,11 @@ impl Layer<'_> {
         let weights = eq_table(&claim.point[SKIP + 1..]);
         let kernel = ProductSums::new(&claim.weights);
         let sums = parallel::map_reduce_with_state(
-            self.cache.written(),
+            self.written(),
             || kernel.scratch(),
             || vec![F128Unreduced::ZERO; PAYLOAD_BITS],
             |scratch, sums, task| {
-                let block = self.cache.state(self.round + 1, task);
+                let block = self.state(task);
                 kernel.block_sums(scratch, block);
                 for (sum, v) in sums.iter_mut().zip(scratch.out.iter()) {
                     *sum ^= weights[task].mul_unreduced(F128::from_limbs(*v));
@@ -180,7 +191,7 @@ impl Layer<'_> {
         let weights = eq_table(&claim.point[SKIP + 1..]);
         let groups = Groups::new(&claim.weights);
         let sums = parallel::map_reduce_with_state(
-            self.cache.written(),
+            self.written(),
             || {
                 (
                     vec![[Part::ZERO; BITS]; PACKS / PART],
@@ -189,7 +200,7 @@ impl Layer<'_> {
             },
             || vec![F128Unreduced::ZERO; PAYLOAD_BITS],
             |(payloads, rows), sums, task| {
-                let block = self.cache.state(self.round + 1, task);
+                let block = self.state(task);
                 for r in 0..5 {
                     for z in 0..64 {
                         let js = row_positions(r, z);
@@ -234,7 +245,9 @@ impl Layer<'_> {
             .map(|q| std::array::from_fn(|c| sums[48 * q + c].reduce()))
             .collect()
     }
+}
 
+impl Cache {
     /// The layer's summand at `s`, extended over the packs of a group and summed over the groups:
     /// for every point `p` of `{0, 1, infinity}^SKIP`,
     /// `sum over groups of eq(point[SKIP..], group) * Q(p, group)`.
@@ -243,7 +256,7 @@ impl Layer<'_> {
     /// here. A binary one is a pack, whose sum `binary` already holds. The packs of the padding
     /// block are all equal, so their extension vanishes there.
     fn skip_sums(
-        &self,
+        &mut self,
         claim: &Claim,
         weights: &[Element],
         field: &PowerField,
@@ -254,14 +267,29 @@ impl Layer<'_> {
             .iter()
             .map(|&e| field.to_poly(e))
             .collect();
-        let written = self.cache.written();
-        let mixed = parallel::map_reduce_with_state(
+        let mixed = self.skip_mixed(weights, &groups);
+        let eval = PolyEval::new(s, 40);
+        let mut sums = vec![F128::ZERO; TERNARY];
+        for (slot, p) in mixed_points().into_iter().enumerate() {
+            sums[p] = eval.eval(&mixed[slot]);
+        }
+        for (q, &value) in binary.iter().enumerate() {
+            sums[ternary(q)] = value;
+        }
+        sums
+    }
+}
+
+impl Layer<'_> {
+    fn skip_cpu(&self, weights: &[Element], groups: &[Element]) -> Vec<[u64; 5]> {
+        let written = self.written();
+        parallel::map_reduce_with_state(
             written,
             || SkipBlock::new(weights),
             || vec![[0u64; 5]; MIXED],
             |skip, total, task| {
                 let row = task;
-                let block = self.cache.state(self.round + 1, task);
+                let block = self.state(task);
                 skip.run(block);
                 for half in 0..2 {
                     for (i, total) in total.iter_mut().enumerate() {
@@ -277,16 +305,7 @@ impl Layer<'_> {
                 }
                 a
             },
-        );
-        let eval = PolyEval::new(s, 40);
-        let mut sums = vec![F128::ZERO; TERNARY];
-        for (slot, p) in mixed_points().into_iter().enumerate() {
-            sums[p] = eval.eval(&mixed[slot]);
-        }
-        for (q, &value) in binary.iter().enumerate() {
-            sums[ternary(q)] = value;
-        }
-        sums
+        )
     }
 
     /// The table the remaining rounds fold, a row per group: `T[j]`, the value at `s` of position
@@ -326,14 +345,22 @@ impl Layer<'_> {
                     // Both groups' unreduced sums, three words each and laid out by word, then reduced.
                     for j in 0..BITS {
                         let sums = donor::kernels::fold_groups(&embed(words(block, j)), &fold);
-                        for (wide, sum) in wide.as_chunks_mut::<{ 3 * BITS }>().0[..halves].iter_mut().zip(&sums) {
+                        for (wide, sum) in wide.as_chunks_mut::<{ 3 * BITS }>().0[..halves]
+                            .iter_mut()
+                            .zip(&sums)
+                        {
                             let sum: [u64; 3] = donor::__generic::carry(sum);
                             for (k, &word) in sum.iter().enumerate() {
                                 wide[k * BITS + j] = word;
                             }
                         }
                     }
-                    for (t, wide) in rows.as_chunks_mut::<ROW>().0.iter_mut().zip(wide.as_chunks::<{ 3 * BITS }>().0) {
+                    for (t, wide) in rows
+                        .as_chunks_mut::<ROW>()
+                        .0
+                        .iter_mut()
+                        .zip(wide.as_chunks::<{ 3 * BITS }>().0)
+                    {
                         field.reduce_row(t, wide, BITS);
                     }
                 }
@@ -341,7 +368,7 @@ impl Layer<'_> {
         };
         round.pass(layout, table, pads, point, scratch, |wide, rows, _, r| {
             for (g, rows) in rows.as_chunks_mut::<{ 2 * ROW }>().0.iter_mut().enumerate() {
-                build(wide, self.cache.state(self.round + 1, r / 2 + g), rows);
+                build(wide, self.state(r / 2 + g), rows);
             }
         })
     }
@@ -618,23 +645,26 @@ impl Scratch {
 /// layers below the outputs becomes one on the states a layer further down.
 pub(super) fn prove_layer(
     ps: &mut ProverState,
-    cache: &Cache,
+    cache: &mut Cache,
     scratch: &mut Scratch,
     depth: usize,
     input: &Claim,
     mut draw: impl FnMut(&mut ProverState, LayerAxis, &[F128], bool) -> F128,
 ) -> Claim {
-    let layer = Layer {
-        cache,
-        round: depth,
-    };
+    tracing::info_span!("Keccak replay").in_scope(|| cache.previous(depth));
     let real = input.point.len();
     // The first pass always reads 32 packs. Missing physical coordinates
     // are zero and spend no transcript rounds.
     let mut physical = input.clone();
     physical.point.resize(real.max(SKIP + 1), F128::ZERO);
     let claim = &physical;
-    let per_pack = tracing::info_span!("Product").in_scope(|| layer.pack_products(claim));
+    let per_pack = tracing::info_span!("Product").in_scope(|| {
+        #[cfg(all(feature = "metal", target_os = "macos", target_arch = "aarch64"))]
+        if let Some(products) = cache.metal_products(claim) {
+            return products;
+        }
+        cache.layer().pack_products(claim)
+    });
     let pack_weights = eq_table(&claim.point[..SKIP + 1]);
     let product: [F128; PRODUCT_BITS] =
         std::array::from_fn(|c| (0..PACKS).map(|q| pack_weights[q] * per_pack[q][c]).sum());
@@ -658,7 +688,8 @@ pub(super) fn prove_layer(
     // The claim's weights in the power basis, which Skip and the later rounds share.
     let polys: Vec<Element> = claim.weights.iter().map(|&w| field.to_poly(w)).collect();
     let mut sums =
-        tracing::info_span!("Skip").in_scope(|| layer.skip_sums(claim, &polys, &field, s, &binary));
+        tracing::info_span!("Skip").in_scope(|| cache.skip_sums(claim, &polys, &field, s, &binary));
+    let layer = cache.layer();
     let mut point = Vec::with_capacity(claim.point.len());
     let skip = real.min(SKIP);
     sums.truncate(3usize.pow(skip as u32));

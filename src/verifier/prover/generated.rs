@@ -205,10 +205,10 @@ impl<'a> Wg2<'a, Buffers<'a>> {
 // can describe other tilings too, so require complete disjoint coverage
 // of real words before relinquishing the original witness.
 #[derive(Clone)]
-struct Columns(Vec<Vec<usize>>);
+pub(super) struct Columns(Vec<Vec<usize>>);
 
 impl Columns {
-    fn new(tiles: &[&Tile], n: usize, width: usize, live: usize) -> Option<Self> {
+    pub(super) fn new(tiles: &[&Tile], n: usize, width: usize, live: usize) -> Option<Self> {
         if n == 0 || width == 0 {
             return tiles.is_empty().then(|| Self(vec![]));
         }
@@ -252,6 +252,49 @@ impl Columns {
         let bits = (n ^ row).ilog2() as usize;
         self.0[bits][word] + (row & ((1usize << bits) - 1))
     }
+
+    pub(super) fn projections(
+        &self,
+        n: usize,
+        width: usize,
+        map: &tables::InstanceProjection,
+        stack: &[F64],
+    ) -> Vec<F128> {
+        map.frame_blocks(n, width, |base, word| {
+            // Every full aligned 256-row chunk lies inside one instance
+            // block. Only the final short chunk can cross boundaries.
+            let first = (n - base >= 256).then(|| self.index(n, base, word));
+            move |i| {
+                let j = match first {
+                    Some(start) => start + (i - base),
+                    None => self.index(n, i, word),
+                };
+                stack[j].0
+            }
+        })
+    }
+
+    // The sole Mul256 receive tuple is [0, component, 16 committed words].
+    // Keep these lanes intact instead of scattering and reversing 1024 bit planes.
+    pub(super) fn mul256_fingerprints(
+        &self,
+        stack: &[F64],
+        n: usize,
+        component: usize,
+        gamma: &[F128],
+        beta: F128,
+        first: usize,
+        dst: &mut [F128],
+    ) {
+        let constant = beta + gamma[1].mul_base(F64(component as u64));
+        for (i, out) in dst.iter_mut().enumerate() {
+            let mut sum = primitives::field::F128Unreduced::ZERO;
+            for (lane, g) in gamma[2..18].iter().enumerate() {
+                sum ^= g.mul_base_unreduced(stack[self.index(n, first + i, lane)]);
+            }
+            *out = constant + sum.reduce();
+        }
+    }
 }
 
 impl Generated<'_> {
@@ -270,18 +313,7 @@ impl Generated<'_> {
         let n = self.range.count;
         let width = self.range.stride.witness;
         if let Some(cols) = &self.columns {
-            return map.frame_blocks(n, width, |base, word| {
-                // Every full aligned 256-row chunk lies inside one instance
-                // block. Only the final short chunk can cross boundaries.
-                let first = (n - base >= 256).then(|| cols.index(n, base, word));
-                move |i| {
-                    let j = match first {
-                        Some(start) => start + (i - base),
-                        None => cols.index(n, i, word),
-                    };
-                    stack[j].0
-                }
-            });
+            return cols.projections(n, width, map, stack);
         }
         let start = self.range.base.witness;
         let frames = &self.images.witness[start..start + n * width];
@@ -563,6 +595,46 @@ fn committed_tiles_replace_owned_frames_even_across_short_instance_blocks() {
         }
         assert_eq!(weak.strong_count(), 0);
         assert_eq!(indexed.projections(&map, &stack), want, "n={n}");
+    }
+}
+
+#[test]
+fn mul256_port_reads_whole_words_across_disjoint_blocks() {
+    let gamma = std::array::from_fn::<_, 20, _>(|i| F128::new(i as u64 + 29, i as u64 * 7));
+    let beta = F128::new(17, 55);
+    let word = |i: usize, j: usize| F64(((i * 16 + j) as u64).wrapping_mul(0x9e3779b97f4a7c15));
+    let n = 1024 + 256 + 8 + 1;
+    let mut tiles = Vec::new();
+    let mut stack = Vec::new();
+    for (bits, start) in shape::blocks(n as u64) {
+        stack.push(F64(97));
+        tiles.push(Tile {
+            component: 7,
+            instance_bits: bits as u8,
+            local: Interval {
+                offset: 0,
+                free_bits: 10,
+            },
+            source_offset: stack.len() as u64 * 64,
+        });
+        for j in 0..16 {
+            stack.extend((0..1 << bits).map(|i| word(start as usize + i, j)));
+        }
+    }
+    let tiles = tiles.iter().rev().collect::<Vec<_>>();
+    let columns = Columns::new(&tiles, n, 16, stack.len()).unwrap();
+    let mut actual = vec![F128::ZERO; n];
+    for (i, dst) in actual.chunks_mut(1024).enumerate() {
+        columns.mul256_fingerprints(&stack, n, 7, &gamma, beta, i * 1024, dst);
+    }
+    for (i, value) in actual.into_iter().enumerate() {
+        let expected = gamma[2..18]
+            .iter()
+            .enumerate()
+            .fold(beta + gamma[1].mul_base(F64(7)), |sum, (lane, g)| {
+                sum + g.mul_base(word(i, lane))
+            });
+        assert_eq!(value, expected, "row {i}");
     }
 }
 

@@ -14,6 +14,7 @@ bitz = ["dep:zoltraak-bitz"]
 # Runtime detection keeps the portable kernel available on every machine.
 rs64-gfni = ["prover"]
 prover = ["dep:primitives", "dep:pcs", "dep:parallel", "dep:donor", "dep:tracing"]
+metal = ["prover", "dep:cc"]
 profile-prover = ["prover"]
 profile-verifier = ["dep:tracing", "zoltraak-bitz?/profile-verifier"]
 recursion = []
@@ -32,6 +33,9 @@ donor = { package = "experimental_keccak_gkr", git = "https://github.com/morgana
 tracing = { version = "0.1", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[build-dependencies]
+cc = { version = "1", optional = true }
 
 [dev-dependencies]
 fiat_shamir = { package = "fiat_shamir_prover", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
