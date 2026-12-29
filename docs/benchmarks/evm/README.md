@@ -159,6 +159,10 @@ the same `timings` feature.
 
 ### Matched data loads and copies
 
+The [12-core comparison](data-windows.md) covers 168 signed cases,
+12 controls and 15 mainnet blocks. The [area estimates](data-window-area.csv)
+cover the subsequent circuit changes separately from the timed builds.
+
 Generate these signed blocks in a separate directory. The following example
 runs a 128-byte copy at source lane 2 and destination lane 1 with each opcode.
 
