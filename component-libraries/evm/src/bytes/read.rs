@@ -118,15 +118,24 @@ pub(super) fn align_bytes(
     // A masked prefix can already fit in the requested width. Keep that
     // width and shift in zeros instead of selecting from 31 extra bytes.
     let short = word_access && data.bits() == bytes * 8;
-    if !short {
+    let shifts = if short {
+        // For a start in the upper half, discard 16 bytes before the
+        // remaining shifts. The caller pads the result to the full width.
+        let upper = b.apply(broadcast, (lane, 4, 1));
+        if b.branch(upper) {
+            data = b.apply(split, (data, 128)).1;
+        }
+        4
+    } else {
         let bits = (bytes + 31) * 8;
         data = if data.bits() > bits {
             low(b, data, bits)
         } else {
             b.apply(zero_ext_high, (data, bits))
         };
-    }
-    for i in (0..5).rev() {
+        5
+    };
+    for i in (0..shifts).rev() {
         let step = 8 << i;
         let (left, right) = if short {
             (data, b.apply(shift_down, (data, step)))
@@ -228,7 +237,7 @@ pub(super) fn read<C: Config>(
     // Shift only the words we actually read. Extend a short prefix afterwards.
     let live = bytes.min(words * 32);
     let raw = align_bytes(b, data, lane, live, live.is_multiple_of(32));
-    if live < bytes {
+    if raw.bits() < bytes * 8 {
         b.apply(zero_ext_high, (raw, bytes * 8))
     } else {
         raw

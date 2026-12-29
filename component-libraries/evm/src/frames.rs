@@ -163,7 +163,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     pub(crate) fn frame_view(&mut self, kind: DataKind) -> (Wire, Wire, Wire) {
         let view = self.view_record(kind);
         let (memory, range) = self.b.apply(split, (view, 61));
-        let (base, len) = self.b.apply(split, (range, 26));
+        let (base, len) = self.b.apply(split, (width(range, 52), 26));
         (
             memory,
             self.b.apply(zero_ext_high, (base, 32)),

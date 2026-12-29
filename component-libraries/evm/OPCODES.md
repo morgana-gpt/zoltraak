@@ -205,8 +205,8 @@ The instruction owns base gas and other dynamic charges.
 | Method | Success | Failure |
 | --- | --- | --- |
 | [`try_memory_range(offset, len)`](src/bytes.rs#L143) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
-| [`try_mload(offset)`](src/bytes/read.rs#L252) | `Some(word)` in stack byte order | `None` |
-| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L257) | `Some([Wire; N])` in stack byte order | `None` |
+| [`try_mload(offset)`](src/bytes/read.rs#L261) | `Some(word)` in stack byte order | `None` |
+| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L266) | `Some([Wire; N])` in stack byte order | `None` |
 | [`try_mstore(offset, value)`](src/bytes/write.rs#L32) | Writes 32 bytes, returns `true` | `false` |
 | [`try_mstore_words(offset, words)`](src/bytes/write.rs#L39) | Writes an array of stack words in order, returns `true` | `false` |
 | [`try_mstore8(offset, value)`](src/bytes/write.rs#L82) | Writes the low byte, returns `true` | `false` |
@@ -276,13 +276,13 @@ The [views](src/bytes.rs#L248) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L321) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L325) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L327) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L354) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L331) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L358) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L381) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L385) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
@@ -315,8 +315,8 @@ fn copy_128(ctx: &mut Context<impl OpcodeRunner>, dst: Wire, src: Wire) -> bool 
 }
 ```
 
-[`load_words_padded`](src/bytes/read.rs#L292) returns stack words in increasing
-address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L280) returns a
+[`load_words_padded`](src/bytes/read.rs#L301) returns stack words in increasing
+address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L289) returns a
 136-bit wire with the first byte low. Both pad missing bytes on the right and
 work on calldata or a checked return slice. Use the raw form for 1–8160 bytes.
 

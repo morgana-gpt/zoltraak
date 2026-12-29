@@ -307,7 +307,11 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
             base,
             length,
         } = window;
-        checked_add(self.b, width(base, 32), width(length, 32));
+        // A frame record supplies two zero-extended 26-bit fields, so
+        // their sum fits in 27 bits. Other sources may use all 32 bits.
+        if !matches!(source.0, Backing::Frame(..)) {
+            checked_add(self.b, width(base, 32), width(length, 32));
+        }
         ByteView {
             ctx: self,
             source,

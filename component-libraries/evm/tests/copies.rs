@@ -32,8 +32,8 @@ fn path(id: &'static str, choices: &[bool], accesses: usize) -> BuiltComponent {
     c
 }
 
-// The high bit selects a half of the shift range. Both halves must
-// touch the same cells and have identical Boolean cost.
+// When both halves use the entire shift width, their access counts
+// and Boolean costs must agree.
 fn shifted(id: &'static str, prefix: &[bool], accesses: usize) -> BuiltComponent {
     let [lo, hi] = [false, true].map(|half| path(id, &[prefix, &[half]].concat(), accesses));
     assert_eq!(lo.boolean.layout.bits, hi.boolean.layout.bits);
@@ -157,8 +157,13 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
                 if reads <= words {
                     path(id, &[&choices[..], &[true]].concat(), count);
                     choices.push(false);
+                    let [lo, hi] = [false, true]
+                        .map(|half| path(id, &[&choices[..], &[half]].concat(), count));
+                    // Four shifts of a prefix that is 16 bytes shorter.
+                    assert_eq!(lo.boolean.layout.bits - hi.boolean.layout.bits, 4 * 128);
+                } else {
+                    shifted(id, &choices, count);
                 }
-                shifted(id, &choices, count);
             }
         }
     }
