@@ -204,7 +204,7 @@ The instruction owns base gas and other dynamic charges.
 
 | Method | Success | Failure |
 | --- | --- | --- |
-| [`try_memory_range(offset, len)`](src/bytes.rs#L143) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
+| [`try_memory_range(offset, len)`](src/bytes.rs#L149) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
 | [`try_mload(offset)`](src/bytes/read.rs#L261) | `Some(word)` in stack byte order | `None` |
 | [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L266) | `Some([Wire; N])` in stack byte order | `None` |
 | [`try_mstore(offset, value)`](src/bytes/write.rs#L32) | Writes 32 bytes, returns `true` | `false` |
@@ -280,17 +280,17 @@ See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpape
 
 ## Calldata and returndata
 
-The [views](src/bytes.rs#L249) borrow the cursor so it cannot change frames
+The [views](src/bytes.rs#L265) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L324) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L340) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L330) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L357) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L346) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L373) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L384) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L400) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
@@ -380,9 +380,17 @@ For other sources replace the second call with one of the following.
 
 MCOPY expands through the larger endpoint and copies backwards when the
 destination starts higher. Both directions read the entire chunk before
-writing. A zero-length copy issues no worker call. For an aligned destination
-the worker stores four whole words or one whole word when possible. For an
-unaligned destination it copies up to the next word boundary. When at most
+writing. Equal addresses still pay for expansion, then skip the transfer.
+For a nonempty range the larger address must fit in 26 bits. This also
+bounds the smaller address, so comparing their low 26 bits suffices.
+
+A zero-length copy issues no worker call. An empty range needs zero words,
+so either expansion path proves a nonzero length. Copies into prepaid
+memory reuse the length check from the range calculation.
+
+For an aligned destination the worker stores four whole words or one
+whole word when possible. For an unaligned destination
+it copies up to the next word boundary. When at most
 32 bytes remain, one step can finish both destination words. It gathers up
 to two source words, aligns the bytes once and masks each write separately.
 When all requested bytes are present, the write masks suffice. If a fragment

@@ -136,8 +136,8 @@ pub(crate) fn word_charge(
 pub(crate) struct MemoryRequest {
     pub offset: Wire,
     pub needed: Wire,
+    pub nonempty: Wire,
     high: Wire,
-    nonempty: Wire,
     errors: Wire,
 }
 
@@ -222,8 +222,8 @@ pub(crate) fn memory_request(
     MemoryRequest {
         offset,
         needed,
-        high,
         nonempty,
+        high,
         errors,
     }
 }

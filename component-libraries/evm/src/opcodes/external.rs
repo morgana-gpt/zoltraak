@@ -1,7 +1,7 @@
 //! Account inspection reads the stored code, including a delegation
 //! indicator verbatim. Only message entry follows that indicator.
 use super::*;
-use crate::{bytes::is_zero, code::SealedImage};
+use crate::code::SealedImage;
 use rcs::dsl::build::helpers::select;
 
 component_registry!(pub ACCOUNTS: [
@@ -75,12 +75,11 @@ pub fn extcodecopy(mut ctx: Context) -> Handoff {
     if !ctx.charge_access(address) || !ctx.try_charge_words(len, 3) {
         return ctx.exit(Outcome::Fault);
     }
-    let Some(range) = ctx.try_memory_range(dst, len) else {
+    let Some((range, copy)) = ctx.try_copy_range(dst, len) else {
         return ctx.exit(Outcome::Fault);
     };
     // A zero-length copy still warms the account, but needs no code advice.
-    let empty = is_zero(ctx.b, len);
-    if !ctx.b.branch(empty) {
+    if copy {
         let image = code(&mut ctx, address);
         ctx.copy_external_code(range, src, image);
     }

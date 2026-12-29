@@ -69,7 +69,10 @@ fn guard_paths_do_no_copy_work() {
             assert_eq!(c.permutation[1].tuples.len(), 1);
         }
         for fee in [&[false][..], &[true, true, false], &[true, false, false]] {
-            let choices = [&[true, true][..], fee, &[copy]].concat();
+            let mut choices = [&[true, true][..], fee].concat();
+            if copy || !fee[0] {
+                choices.push(copy); // same-range test or prepaid length test
+            }
             let c = ACCESS.target(id).preview(&Fixture, &choices).unwrap();
             assert_eq!(c.permutation[0].tuples.len(), 1);
             assert_eq!(c.permutation[1].tuples.len(), 2);

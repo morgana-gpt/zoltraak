@@ -19,6 +19,15 @@ enum Worker {
 }
 
 impl<C: CallConvention> Context<'_, '_, C> {
+    // Expansion proves a nonempty destination. Otherwise use the length
+    // bit already checked by the reservation, including for an empty range.
+    pub(crate) fn try_copy_range(&mut self, dst: Wire, len: Wire) -> Option<(MemoryRange, bool)> {
+        let dst = self.reserve_memory(dst, len)?;
+        let empty = self.b.apply(not, dst.nonempty);
+        let copy = dst.grew || !self.b.branch(empty);
+        Some((dst.range, copy))
+    }
+
     /// Expand both ranges once and preserve the original source on overlap.
     /// The opcode charges base and per-word gas separately.
     #[must_use]
@@ -26,16 +35,17 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let b = &mut *self.b;
         let (diff, backward) = overflowing_sub(b, width(src, 256), width(dst, 256));
         let last = select(b, backward, dst, src);
-        if self.try_memory_range(last, len).is_none() {
+        let Some(reservation) = self.reserve_memory(last, len) else {
             return false;
-        }
-        // Equal addresses still require expansion, even though no data moves.
+        };
+        // For nonempty ranges the larger offset fits in 26 bits, so both
+        // fit. Equality modulo 2^26 is exact. Ignore it for an empty range.
+        // Equal addresses still pay for expansion before skipping the copy.
         let b = &mut *self.b;
-        let empty = is_zero(b, len);
+        let diff = low(b, diff, 26);
         let same = is_zero(b, diff);
         let different = b.apply(not, same);
-        let nonempty = b.apply(not, empty);
-        let copy = b.and(different, nonempty);
+        let copy = b.and(different, reservation.nonempty);
         if b.branch(copy) {
             let src = low(self.b, src, 26);
             self.start_copy(Worker::Memory(id!(mcopy_step)), dst, len, &[src, backward]);
@@ -174,11 +184,10 @@ impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {
     }
 
     fn copy(self, dst: Wire, len: Wire, start: impl FnOnce(Self, Wire, Wire)) -> bool {
-        if self.ctx.try_memory_range(dst, len).is_none() {
+        let Some((_, copy)) = self.ctx.try_copy_range(dst, len) else {
             return false;
-        }
-        let empty = is_zero(self.ctx.b, len);
-        if !self.ctx.b.branch(empty) {
+        };
+        if copy {
             start(self, dst, len);
         }
         true

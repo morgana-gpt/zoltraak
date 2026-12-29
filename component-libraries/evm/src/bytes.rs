@@ -11,6 +11,12 @@ pub struct MemoryRange {
     frame: Wire,
 }
 
+struct Reservation {
+    range: MemoryRange,
+    nonempty: Wire,
+    grew: bool,
+}
+
 impl MemoryRange {
     pub fn offset(&self) -> Wire {
         self.offset
@@ -141,17 +147,24 @@ impl<C: Config> Context<'_, '_, C> {
     /// Check non-wrapping offset + length and charge expansion only. Failure
     /// leaves both registers untouched, including on insufficient gas.
     pub fn try_memory_range(&mut self, offset: Wire, length: Wire) -> Option<MemoryRange> {
+        self.reserve_memory(offset, length).map(|r| r.range)
+    }
+
+    fn reserve_memory(&mut self, offset: Wire, length: Wire) -> Option<Reservation> {
         let request = gas::memory_request(self.b, offset, length);
         if !gas::MemoryRequest::accept(self.b, &[request], None) {
             return None;
         }
-        self.try_expand(request.needed)?;
-        let offset = request.offset;
-        let length = self.b.apply(zero_ext_high, (length, 256));
-        Some(MemoryRange {
-            offset,
-            length,
+        let grew = self.try_expand(request.needed)?;
+        let range = MemoryRange {
+            offset: request.offset,
+            length: self.b.apply(zero_ext_high, (length, 256)),
             frame: self.frame_id(),
+        };
+        Some(Reservation {
+            range,
+            nonempty: request.nonempty,
+            grew,
         })
     }
 
@@ -169,7 +182,9 @@ impl<C: Config> Context<'_, '_, C> {
         Some(address)
     }
 
-    fn try_expand(&mut self, needed: Wire) -> Option<()> {
+    // Report whether the successful reservation grew memory. An empty
+    // range always needs zero words and cannot take either growth path.
+    fn try_expand(&mut self, needed: Wire) -> Option<bool> {
         if let Some(fee) = crate::memory::growth_fee(self.b, self.hot.words, needed) {
             let (remaining, short) = gas::expansion_balance(self.b, self.hot.gas, fee);
             if self.b.branch(short) {
@@ -177,8 +192,9 @@ impl<C: Config> Context<'_, '_, C> {
             }
             self.hot.words = needed;
             self.hot.gas = remaining;
+            return Some(true);
         }
-        Some(())
+        Some(false)
     }
 }
 

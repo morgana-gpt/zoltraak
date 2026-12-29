@@ -502,7 +502,14 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
             paid.extend([true, small, true]);
             path(id, &paid, FAULT, (n, n));
             *paid.last_mut().unwrap() = false;
-            paid.push(memory);
+            // Only MCOPY can still skip the transfer after expansion,
+            // by reading and writing the same range.
+            if memory {
+                let mut same = paid.clone();
+                same.push(false);
+                path(id, &same, NEXT, (n, n));
+                paid.push(true);
+            }
             path(id, &paid, NEXT, (n + 1, n + 1));
         }
         route.push(false); // already paid
@@ -933,11 +940,13 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
         assert_eq!(sends(&c, 1), 1 + load);
     }
     for (rest, target, calls) in [
-        (&[false][..], FAULT, 0),                      // per-word charge
-        (&[true, false], FAULT, 0),                    // expansion
-        (&[true, true, false, true], NEXT, 0),         // no bytes
-        (&[true, true, false, false, true], NEXT, 1),  // zero-fill only
-        (&[true, true, false, false, false], NEXT, 2), // authenticate image and copy
+        (&[false][..], FAULT, 0),                           // per-word charge
+        (&[true, false], FAULT, 0),                         // expansion
+        (&[true, true, false, true], NEXT, 0),              // no bytes
+        (&[true, true, false, false, true], NEXT, 1),       // zero-fill only
+        (&[true, true, false, false, false], NEXT, 2),      // authenticate image and copy
+        (&[true, true, true, true, false, false], NEXT, 2), // small growth
+        (&[true, true, true, false, false, true], NEXT, 1), // large growth, empty image
     ] {
         let c = transfer(
             extcodecopy::ID,
