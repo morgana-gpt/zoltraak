@@ -35,6 +35,43 @@ pub(crate) fn is_zero(b: &mut Builder<impl Config>, x: Wire) -> Wire {
     overflowing_sub(b, x, unit).1
 }
 
+// On a successful check, constrain all error bits directly. Only the
+// failing path needs intermediate witnesses to show a nonzero value.
+pub(crate) fn branch_zero(b: &mut Builder<impl Config>, errors: Wire) -> bool {
+    let one = b.constant(32, &[1]);
+    let [clear] = crate::opcodes::below::apply(b, [errors, one]);
+    if b.decide(clear) {
+        let expected = zero(b, errors.bits());
+        equal(b, errors, expected);
+        true
+    } else {
+        let clear = is_zero(b, errors);
+        let no = zero(b, 1);
+        equal(b, clear, no);
+        false
+    }
+}
+
+// Compare a full stack offset with a short exclusive limit. The hint only
+// chooses the path. Both outcomes constrain the complete 256-bit operand.
+// On success return the offset and offset - limit modulo the limit's width.
+fn offset_delta(b: &mut Builder<impl Config>, offset: Wire, limit: Wire) -> Option<(Wire, Wire)> {
+    let offset = width(offset, 256);
+    let bound = b.apply(zero_ext_high, (limit, 32));
+    let [inside] = crate::opcodes::below::apply(b, [offset, bound]);
+    if !b.decide(inside) {
+        let bound = b.apply(zero_ext_high, (bound, 256));
+        checked_sub(b, offset, bound);
+        return None;
+    }
+    // Directly constrain the discarded bits. Only the low limb needs
+    // borrow witnesses, and a final borrow proves strict inequality.
+    let start = crate::account::narrow(b, offset, limit.bits());
+    let (diff, borrow) = overflowing_sub(b, start, limit);
+    require(b, borrow);
+    Some((start, diff))
+}
+
 fn low(b: &mut Builder<impl Config>, x: Wire, bits: usize) -> Wire {
     b.apply(split, (x, bits)).0
 }
@@ -122,15 +159,10 @@ impl<C: Config> Context<'_, '_, C> {
     fn try_fixed_address(&mut self, offset: Wire, bytes: usize) -> Option<Wire> {
         assert!((1..=MAX_BYTES).contains(&bytes));
         let b = &mut *self.b;
-        let (address, high) = b.apply(split, (width(offset, 256), 26));
-        let bias = b.constant(26, &[(bytes + 31) as u64]);
-        let (rounded, carry) = overflowing_add(b, address, bias);
-        let excess = b.apply(join, (high, carry));
-        let fits = is_zero(b, excess);
-        if !b.branch(fits) {
-            return None;
-        }
-
+        // Subtracting 2^26 - bias modulo 2^26 adds the rounding bias.
+        // The strict bound proves that this sum fits.
+        let limit = b.constant(26, &[(1 << 26) - (bytes + 31) as u64]);
+        let (address, rounded) = offset_delta(b, offset, limit)?;
         let (_, needed) = b.apply(split, (rounded, 5));
         self.try_expand(needed)?;
         Some(address)
@@ -329,8 +361,7 @@ impl<'v, 'a, 'cfg, C: OpcodeRunner> ReturnData<'v, 'a, 'cfg, C> {
         let (left, past) = overflowing_sub(b, self.0.length, start);
         let (_, short) = overflowing_sub(b, left, size);
         let errors = join_words(b, &[high, excess, past, short]);
-        let valid = is_zero(b, errors);
-        if !b.branch(valid) {
+        if !branch_zero(b, errors) {
             return None;
         }
         self.0.base = checked_add(b, self.0.base, start);

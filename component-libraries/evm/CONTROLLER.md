@@ -44,7 +44,7 @@ in place of the manual slot openings and closures in the example below.
 
 The saved policy is constrained. Mixing entry and return protocols fails
 the relation. [The example](../../examples/evm/program/src/lib.rs#L138) uses
-[`paid_range`](src/bytes.rs#L89) for ranges within an already paid extent.
+[`paid_range`](src/bytes.rs#L126) for ranges within an already paid extent.
 
 A manual component transfers control with `ctx.dispatch(id!(next))` for a fixed
 destination or `ctx.dispatch_opcode()` for the current instruction byte. Declare

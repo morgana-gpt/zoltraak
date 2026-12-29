@@ -165,8 +165,8 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
             width(len, 256);
             return true;
         }
-        let (remaining, ok) = crate::opcodes::gas::words(self.b, self.hot.gas, len, rate);
-        if !self.b.branch(ok) {
+        let (remaining, errors) = crate::opcodes::gas::word_charge(self.b, self.hot.gas, len, rate);
+        if !crate::bytes::branch_zero(self.b, errors) {
             return false;
         }
         self.hot.gas = remaining;

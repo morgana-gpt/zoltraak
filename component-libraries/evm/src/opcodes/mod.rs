@@ -68,7 +68,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
 
 #[doc(hidden)]
 #[advice(pure)]
-pub fn below<const N: usize>(x: U<N>, bound: U<2>) -> U<1> {
+pub fn below<const N: usize>(x: U<N>, bound: U<32>) -> U<1> {
     let limbs = x.words();
     let words = limbs.as_ref();
     let short = words[0] < bound.words()[0] && words[1..].iter().all(|&w| w == 0);
@@ -79,7 +79,7 @@ pub fn below<const N: usize>(x: U<N>, bound: U<2>) -> U<1> {
 // operands the low two bits must also differ from 11. The other path must
 // establish its own preconditions.
 fn below_hint(b: &mut Builder<impl Config>, x: Wire, bound: usize) -> bool {
-    let limit = b.constant(2, &[bound as u64]);
+    let limit = b.constant(32, &[bound as u64]);
     let [short] = below::apply(b, [x, limit]);
     if !b.decide(short) {
         return false;
@@ -545,7 +545,7 @@ mod tests {
                 }
                 let bound = i as u64 + 1;
                 let short = h < bound;
-                let hint = below(U::<11>::from_words([h]), U::<2>::from_words([bound]));
+                let hint = below(U::<11>::from_words([h]), U::<32>::from_words([bound]));
                 assert_eq!(hint.bit(0), short);
                 assert_eq!(c.satisfies(&w), short, "height {h}, operand {}", i + 1);
             }

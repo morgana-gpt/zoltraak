@@ -95,6 +95,20 @@ pub fn words(b: &mut Builder<impl Config>, gas: Wire, len: Wire, rate: u32) -> (
     if rate == 0 {
         return (gas, b.constant(1, &[1]));
     }
+    let (remaining, errors) = word_charge(b, gas, len, rate);
+    (remaining, is_zero(b, errors))
+}
+
+// Keep the error bits separate so the charging path can require each
+// to be zero directly. A straight-line quote still returns a validity bit.
+pub(crate) fn word_charge(
+    b: &mut Builder<impl Config>,
+    gas: Wire,
+    len: Wire,
+    rate: u32,
+) -> (Wire, Wire) {
+    assert_ne!(rate, 0);
+    let len = width(len, 256);
     // A positive rate cannot buy 2^32 words. Keep both the high bits
     // and the carry from rounding, including for a maximal stack value.
     let (bytes, high) = b.apply(split, (len, PAID_LENGTH_BITS));
@@ -113,8 +127,7 @@ pub fn words(b: &mut Builder<impl Config>, gas: Wire, len: Wire, rate: u32) -> (
     let gas = b.apply(zero_ext_high, (width(gas, 32), 64));
     let (remaining, short) = overflowing_sub(b, gas, fee);
     let errors = join_words(b, &[high, carry, short]);
-    let ok = is_zero(b, errors);
-    (b.apply(split, (remaining, 32)).0, ok)
+    (b.apply(split, (remaining, 32)).0, errors)
 }
 
 // Return the normalized offset, rounded end in words and a validity bit.

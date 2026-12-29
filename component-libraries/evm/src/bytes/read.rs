@@ -279,15 +279,11 @@ impl<C: Config, S: WordSource<C>> ByteView<'_, '_, '_, C, S> {
     /// Missing bytes are zero. The relative offset is a full stack word.
     pub fn read_bytes(&mut self, offset: Wire, bytes: usize) -> Wire {
         assert!((1..=MAX_BYTES).contains(&bytes));
-        let limit = self.byte_len();
         let b = &mut *self.ctx.b;
-        let (diff, inside) = overflowing_sub(b, width(offset, 256), limit);
-        if !b.branch(inside) {
+        let Some((start, diff)) = offset_delta(b, offset, self.length) else {
             return zero(b, bytes * 8);
-        }
-        let start = low(b, offset, 32);
+        };
         let address = checked_add(b, self.base, start);
-        let diff = low(b, diff, 32);
         let last = b.apply(not, diff);
         window(self.ctx, &self.source, address, bytes, last)
     }
