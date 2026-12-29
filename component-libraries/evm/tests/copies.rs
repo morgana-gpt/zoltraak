@@ -134,8 +134,8 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
             }
             for reads in 0..=words + 1 {
                 let mut choices = start.to_vec();
-                if start[0] && reads != 0 {
-                    choices.push(true); // short whole-word window
+                if reads != 0 {
+                    choices.push(true); // short source
                 }
                 choices.extend(std::iter::repeat_n(true, reads));
                 if reads <= words {
@@ -146,7 +146,15 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
                     path(id, &choices, count);
                     continue;
                 }
-                if start[0] && reads <= words {
+                if !start[0] {
+                    let full = [&start[..], &[true, false, reads == 2]].concat();
+                    let full = shifted(id, &full, count);
+                    let padded = shifted(id, &choices, count);
+                    assert!(full.boolean.layout.bits < padded.boolean.layout.bits);
+                    assert!(full.witness.stride_words < padded.witness.stride_words);
+                    continue;
+                }
+                if reads <= words {
                     path(id, &[&choices[..], &[true]].concat(), count);
                     choices.push(false);
                 }

@@ -233,8 +233,13 @@ fn view_step<C: CallConvention>(b: &mut Builder<C>, source: impl WordSource<C>, 
         let address = checked_add(b, base, offset);
         let last = b.apply(not, diff);
         if let Chunk::Fragment { last: n, paired } = chunk {
-            let n = b.apply(zero_ext_high, (n, 32));
-            let last = min(b, last, n);
+            // The store already masks off bytes outside the requested
+            // fragment. Only a short source needs a second mask for padding.
+            let end = b.apply(zero_ext_high, (n, 32));
+            let (_, short) = overflowing_sub(b, last, end);
+            if !b.branch(short) {
+                return fragment(ctx, &source, address, dst_lane, n, paired);
+            }
             let last = low(b, last, 5);
             let data = fragment(ctx, &source, address, dst_lane, last, paired);
             // A short source can stop on either side of the word boundary.
@@ -349,13 +354,19 @@ fn step<C: CallConvention>(
     let [dst, len, left] = [3, 4, 5].map(|i| b.wtns_input(i));
     let done = checked_sub(b, len, left);
     // The leading edge is exclusive when walking backwards.
-    let edge = select(b, backward, left, done);
-    let edge = checked_add(b, dst, edge);
+    let cursor = select(b, backward, left, done);
+    let edge = checked_add(b, dst, cursor);
     let lane = low(b, edge, 5);
     let (size, chunk) = chunk(b, lane, left, backward);
     let left = checked_sub(b, left, size);
     let offset = select(b, backward, left, done);
-    let address = checked_add(b, dst, offset);
+    // The forward-only workers have the very same wire for both.
+    // A dynamic MCOPY direction still needs a second address.
+    let address = if offset == cursor {
+        edge
+    } else {
+        checked_add(b, dst, offset)
+    };
     let (lane, mut index) = b.apply(split, (address, 5));
 
     // The component signature fixes the layout at circuit construction.
@@ -437,9 +448,4 @@ fn chunk(b: &mut Builder<impl Config>, lane: Wire, left: Wire, backward: Wire) -
     let len = bump(b, last_wide);
     let len = b.apply(zero_ext_high, (len, 26));
     (len, Chunk::Fragment { last, paired })
-}
-
-fn min(b: &mut Builder<impl Config>, x: Wire, y: Wire) -> Wire {
-    let (_, less) = overflowing_sub(b, x, y);
-    select(b, less, x, y)
 }
