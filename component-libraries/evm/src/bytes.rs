@@ -109,6 +109,7 @@ impl<C: Config> Context<'_, '_, C> {
             return None;
         }
         self.try_expand(needed)?;
+        let length = self.b.apply(zero_ext_high, (length, 256));
         Some(MemoryRange {
             offset,
             length,
@@ -319,18 +320,21 @@ impl<'v, 'a, 'cfg, C: OpcodeRunner> ReturnData<'v, 'a, 'cfg, C> {
 
     /// Even an empty slice must start at or before the end of the buffer.
     pub fn try_slice(mut self, offset: Wire, length: Wire) -> Option<ByteView<'v, 'a, 'cfg, C>> {
-        let limit = self.byte_len();
+        // Reject nonzero high bits before using either low limb. The
+        // checked differences cover offset == end and avoid a wrapped sum.
+        assert!(matches!(length.bits(), gas::PAID_LENGTH_BITS | 256));
         let b = &mut *self.0.ctx.b;
-        let (end, carry) = overflowing_add(b, width(offset, 256), width(length, 256));
-        let (_, past) = overflowing_sub(b, limit, end);
-        let errors = b.apply(join, (carry, past));
+        let (start, high) = b.apply(split, (width(offset, 256), 32));
+        let (size, excess) = b.apply(split, (length, 32));
+        let (left, past) = overflowing_sub(b, self.0.length, start);
+        let (_, short) = overflowing_sub(b, left, size);
+        let errors = join_words(b, &[high, excess, past, short]);
         let valid = is_zero(b, errors);
         if !b.branch(valid) {
             return None;
         }
-        let start = low(b, offset, 32);
         self.0.base = checked_add(b, self.0.base, start);
-        self.0.length = low(b, length, 32);
+        self.0.length = size;
         Some(self.0)
     }
 }

@@ -84,6 +84,10 @@ pub fn sstore(
     )
 }
 
+// A 32-bit gas balance at a positive rate buys fewer than 2^32 words.
+// On success the byte length is therefore strictly below 2^37.
+pub(crate) const PAID_LENGTH_BITS: usize = 32 + 5;
+
 /// Candidate balance and success bit for rate * ceil(len / 32).
 /// Only use the balance on success.
 pub fn words(b: &mut Builder<impl Config>, gas: Wire, len: Wire, rate: u32) -> (Wire, Wire) {
@@ -93,8 +97,8 @@ pub fn words(b: &mut Builder<impl Config>, gas: Wire, len: Wire, rate: u32) -> (
     }
     // A positive rate cannot buy 2^32 words. Keep both the high bits
     // and the carry from rounding, including for a maximal stack value.
-    let (bytes, high) = b.apply(split, (len, 37));
-    let bias = b.constant(37, &[31]);
+    let (bytes, high) = b.apply(split, (len, PAID_LENGTH_BITS));
+    let bias = b.constant(PAID_LENGTH_BITS, &[31]);
     let (rounded, carry) = overflowing_add(b, bytes, bias);
     let (_, words) = b.apply(split, (rounded, 5));
     // Both factors fit in 32 bits. Rates 3 and 6 need one addition.
@@ -121,7 +125,8 @@ pub(crate) fn memory_request(
     length: Wire,
 ) -> (Wire, Wire, Wire) {
     let (base, high) = b.apply(split, (width(offset, 256), 26));
-    let (len, excess) = b.apply(split, (width(length, 256), 26));
+    assert!(matches!(length.bits(), PAID_LENGTH_BITS | 256));
+    let (len, excess) = b.apply(split, (length, 26));
     // Excess length bits always fail. A zero length ignores the entire offset.
     let empty = is_zero(b, len);
     let fits = is_zero(b, high);

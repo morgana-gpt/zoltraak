@@ -263,6 +263,16 @@ fn range_gas(state: &mut Prestate) -> Vec<(Address, u64, bool)> {
     }
     check(0x3e, &[max, z, z], 3, Some(22)); // RETURNDATACOPY
     check(0x3e, &[z, n(1), z], 3, None); // invalid even with zero length
+    check(0x3e, &[z, n(1) << 32, z], 3, None); // low offset alone would fit
+    check(0x3e, &[z, max, n(1)], 6, None); // wrapping the end would give zero
+    // Neither the word charge nor the memory limit may silently drop a
+    // high length bit. Each transaction has gas for the truncated case.
+    for op in [0x37, 0x39, 0x3e, 0x5e] {
+        check(op, &[z, z, n(1) << 37], 3, None);
+    }
+    // Here the full word charge succeeds. The remaining bit at position
+    // 26 still exceeds the memory limit and must reach the range check.
+    check(0x37, &[z, z, n(1) << 26], 3 + 3 * (1 << 21), None);
     check(0x20, &[n(800), n(32)], 36, Some(26)); // KECCAK256
     check(0xf3, &[max, z], 0, Some(22)); // RETURN
     check(0xf3, &[n(801), n(32)], 0, Some(27));
@@ -498,6 +508,10 @@ fn fixture(case: Case, alter: Alter) -> Input {
             state.install(REVERTER, &[0x5f, 0x5f, 0xa0, 0x5f, 0x5f, 0xfd]);
         }
         state.fund(sender);
+        if case == Case::RangeGas {
+            // Cover the maximum fee reservation for the 2^26 byte copy.
+            state.world.get_mut(&sender).unwrap().balance = U256::from(200_000_000u64);
+        }
     }
     let Prestate {
         world: mut before,

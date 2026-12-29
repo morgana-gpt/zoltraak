@@ -24,7 +24,7 @@ binds the execution to parent and child headers.
 | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Publish authenticated transaction and block inputs](#code-and-environment). |
 | BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
-| [SLOAD and SSTORE](src/opcodes/mod.rs#L408) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
+| [SLOAD and SSTORE](src/opcodes/mod.rs#L429) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
 | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). |
 | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
@@ -153,7 +153,7 @@ at transaction validation. Starting at that cap, a [warm call](https://eips.ethe
 with no other costs leaves `g = gas - 100` before forwarding. Repeatedly
 forwarding the [maximum](https://eips.ethereum.org/EIPS/eip-150)
 `g - floor(g / 64)` allows 501 nested calls. The native
-[frame limit](src/hints.rs#L194) alone cannot model a failed call.
+[frame limit](src/hints.rs#L272) alone cannot model a failed call.
 
 ## Hashing and logs
 

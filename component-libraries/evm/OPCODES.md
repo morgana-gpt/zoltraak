@@ -272,17 +272,17 @@ See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpape
 
 ## Calldata and returndata
 
-The [views](src/bytes.rs#L215) borrow the cursor so it cannot change frames
+The [views](src/bytes.rs#L216) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L288) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L289) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L294) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L321) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L295) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L322) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L346) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L350) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
@@ -331,11 +331,15 @@ remaining four bits in the circuit.
 ### Copying a runtime byte range
 
 The [shared copy handler](src/opcodes/mod.rs) accepts CALLDATACOPY (0x37),
-RETURNDATACOPY (0x3e) and MCOPY (0x5e). It checks the stack and pays three
-gas, then pops destination, source and length in that order. After charging
-three gas per started word, it binds the selected instruction byte. The
-[copy helper](src/bytes/copy.rs) checks the source and pays for expansion
-once. Any failure faults. Here is the MCOPY path in isolation.
+CODECOPY (0x39), RETURNDATACOPY (0x3e) and MCOPY (0x5e). It charges three gas
+and pops destination, source and length in that order. Charging three gas per
+started word checks all 256 bits of the length. A 32-bit balance buys fewer
+than 2³² words, so a paid length fits in 37 bits. The handler carries those
+bits into the [copy helper](src/bytes/copy.rs), which still checks the
+26-bit memory limit and charges for expansion once. Source offsets keep
+their full width. Any failure faults.
+
+The standalone MCOPY path can also pass the original length.
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -488,9 +492,9 @@ restrictions and charge gas first. The controller journals writes.
 Use `ctx.frame_info().account` as the storage owner even under DELEGATECALL.
 Both handlers check stack depth before touching a slot. Pricing uses [the gas helpers](src/opcodes/gas.rs).
 
-- [**SLOAD**](src/opcodes/mod.rs#L373) gets `warm = ctx.touch_slot(owner, index)`, charges
+- [**SLOAD**](src/opcodes/mod.rs#L429) gets `warm = ctx.touch_slot(owner, index)`, charges
   `gas::sload(ctx.b, warm)` via `ctx.try_charge`, then reads and pushes the word.
-- [**SSTORE**](src/opcodes/mod.rs#L389) faults in a static frame or when `gas::below_sstore_sentry`
+- [**SSTORE**](src/opcodes/mod.rs#L445) faults in a static frame or when `gas::below_sstore_sentry`
   reports at most 2,300 gas, even for an unchanged value. Check both before
   touching the slot. Then price the write as follows.
 

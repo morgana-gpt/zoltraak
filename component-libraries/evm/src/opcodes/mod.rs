@@ -346,6 +346,9 @@ pub fn copy(mut ctx: Context) -> Handoff {
     if !ctx.try_charge_words(len, 3) {
         return ctx.exit(Outcome::Fault);
     }
+    // The positive per-word charge proved all higher bits zero. Keep
+    // the remaining excess bits for the independent 26-bit memory limit.
+    let (len, _) = ctx.b.apply(split, (len, gas::PAID_LENGTH_BITS));
     let ok = match instruction(&mut ctx, &[0x37, 0x39, 0x3e, 0x5e]) {
         0x37 => ctx.copy_data(DataKind::Calldata, dst, src, len),
         0x39 => ctx
