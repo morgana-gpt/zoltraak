@@ -80,16 +80,23 @@ impl<'a> Boolean<'a> {
                 // The instance axis has at least one bit, so the last
                 // odd pack still has a weight for its zero sibling.
                 let weights = &self.inner.weights[0];
-                let mut sum = [F128Unreduced::ZERO; 3];
-                for p in (start..end).step_by(2) {
-                    add_pair(
-                        &mut sum,
-                        fold.at(row, p),
-                        fold.at(row, p + 1),
-                        weights[p],
-                        weights[p + 1],
-                    );
+                // A * B + C is zero throughout this block if C and
+                // either factor are absent. Retain every live column in
+                // the bind, since the next axis may mix different rows.
+                if row.words[2].len() <= start
+                    && (row.words[0].len() <= start || row.words[1].len() <= start)
+                {
+                    return;
                 }
+                let mut sum = [F128Unreduced::ZERO; 3];
+                row.project_pairs(
+                    start,
+                    end,
+                    |a, b| [fold.lookup(a), fold.lookup(b)],
+                    |p, [[a, x], [b, y], [c, z]]| {
+                        add_pair(&mut sum, [a, b, c], [x, y, z], weights[p], weights[p + 1]);
+                    },
+                );
                 for j in 0..3 {
                     out[j] += scale * sum[j].reduce();
                 }
@@ -157,6 +164,19 @@ mod tests {
             component,
             words: [&data[..n], &data[..n / 2], &data[1..n]],
         });
+        // Every nonempty subset of columns remains live at pack 2048.
+        // At pack 8192, only those same columns have a lone final word.
+        let mut rows = Vec::from(rows);
+        for mask in 1..8 {
+            rows.push(rs64::Operands {
+                row: 2,
+                component: mask,
+                words: std::array::from_fn(|j| {
+                    let n = if mask & (1 << j) != 0 { 8193 } else { 2048 - j };
+                    &data[j..j + n]
+                }),
+            });
+        }
         let mut actual = Boolean::new(widths, &rows, weights.clone(), &mu);
         assert!(actual.packed.is_some());
         let mut full = Boolean::new(widths, &rows, weights, &mu);

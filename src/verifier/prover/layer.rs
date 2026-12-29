@@ -356,7 +356,13 @@ impl Bus {
         }
     }
 }
-fn bus(ps: &mut ProverState, s: &Shape, parts: &mut [Part], maps: &PreparedMaps) -> Bus {
+fn bus(
+    ps: &mut ProverState,
+    s: &Shape,
+    parts: &mut [Part],
+    maps: &PreparedMaps,
+    stack: &[F64],
+) -> Bus {
     ps.grind(grinding_bits(quadratic::fingerprint_degree(s)));
     let gamma = ps.sample_vec(s.program.tuple_words as usize);
     let beta = ps.sample();
@@ -407,6 +413,10 @@ fn bus(ps: &mut ProverState, s: &Shape, parts: &mut [Part], maps: &PreparedMaps)
         let fingerprints = |slot: usize, dst: &mut [F128]| match &parts[*c].packed {
             Some(tables::Packed::Generated(images)) => {
                 images.fingerprints(*side, slot, &gamma, beta, *first, dst)
+            }
+            Some(tables::Packed::Mul256(cols)) => {
+                debug_assert_eq!((*side, slot), (1, 0));
+                cols.mul256_fingerprints(stack, parts[*c].n, *c, &gamma, beta, *first, dst)
             }
             Some(tables::Packed::Words(w)) => {
                 w.fingerprints(*side, slot << width, &gamma, beta, *first, dst)
@@ -555,6 +565,7 @@ pub(super) fn prove(
     parts: &mut [Part],
     k: Option<prefix::Prefix>,
     maps: &PreparedMaps,
+    stack: &[F64],
 ) -> (
     tensor::Operands,
     Vec<F128>,
@@ -578,7 +589,8 @@ pub(super) fn prove(
     drop(prepare);
     let (bit, mu) = tracing::info_span!("Common component RS64 projection")
         .in_scope(|| packed_component_rs64(ps, s, &operands, &q));
-    let bus = tracing::info_span!("Tiled product preparation").in_scope(|| bus(ps, s, parts, maps));
+    let bus = tracing::info_span!("Tiled product preparation")
+        .in_scope(|| bus(ps, s, parts, maps, stack));
     let mut common = Common {
         schedule: quadratic::Schedule::new(s),
         axis: 0,
@@ -592,7 +604,7 @@ pub(super) fn prove(
             common.round(ps, None);
         }
         tracing::info_span!("Tiled packed Keccak base with R1CS").in_scope(|| {
-            k.base(ps, s, |ps, axis, coeff, normalized| {
+            k.base(ps, s, parts, |ps, axis, coeff, normalized| {
                 common.with_keccak(ps, axis, coeff, normalized)
             })
         })

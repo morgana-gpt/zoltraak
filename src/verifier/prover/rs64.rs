@@ -170,6 +170,42 @@ impl Operands<'_> {
     fn word(&self, j: usize, pack: usize) -> u64 {
         self.words[j].get(pack).copied().unwrap_or(0)
     }
+
+    /// Specialize the pair loop once per block. Each operand is a prefix,
+    /// so a column absent at `start` stays zero throughout. A shorter live
+    /// column and an odd final pair still use the usual zero extension.
+    pub(super) fn project_pairs<const N: usize>(
+        &self,
+        start: usize,
+        end: usize,
+        project: impl Fn(u64, u64) -> [F128; N],
+        mut emit: impl FnMut(usize, [[F128; N]; 3]),
+    ) {
+        macro_rules! run {
+            ($a:literal, $b:literal, $c:literal) => {{
+                for p in (start..end).step_by(2) {
+                    let pair = std::array::from_fn(|j| {
+                        if [$a, $b, $c][j] {
+                            project(self.word(j, p), self.word(j, p + 1))
+                        } else {
+                            [F128::ZERO; N]
+                        }
+                    });
+                    emit(p, pair);
+                }
+            }};
+        }
+        match self.words.map(|w| w.len() > start) {
+            [true, true, true] => run!(true, true, true),
+            [true, true, false] => run!(true, true, false),
+            [true, false, true] => run!(true, false, true),
+            [false, true, true] => run!(false, true, true),
+            [true, false, false] => run!(true, false, false),
+            [false, true, false] => run!(false, true, false),
+            [false, false, true] => run!(false, false, true),
+            [false, false, false] => unreachable!(),
+        }
+    }
 }
 
 /// The pack weights: fixed on the low `INNER` pack coordinates, `eq` above.
@@ -418,7 +454,7 @@ impl Fold {
     }
 
     #[inline]
-    fn lookup(&self, word: u64) -> F128 {
+    pub(super) fn lookup(&self, word: u64) -> F128 {
         (0..8).fold(F128::ZERO, |v, k| {
             v + self.table[k].values[(word >> (8 * k)) as usize & 255]
         })
@@ -444,21 +480,11 @@ impl Fold {
         // Projection is linear in the source bits. A table weighted by r
         // projects the XOR of adjacent words directly to r * (a + b).
         let delta = bind.map(|r| self.scaled(r));
-        let get = |row: &Operands, p| {
-            if let Some(delta) = &delta {
-                std::array::from_fn(|j| {
-                    let a = row.word(j, 2 * p);
-                    let b = row.word(j, 2 * p + 1);
-                    self.lookup(a) + delta.lookup(a ^ b)
-                })
-            } else {
-                self.at(row, p)
-            }
-        };
-        if parallel::num_threads() == 1 || rows.iter().all(|r| size(r) <= BLOCK) {
+        if bind.is_none() && (parallel::num_threads() == 1 || rows.iter().all(|r| size(r) <= BLOCK))
+        {
             return parallel::map_collect(rows.len(), |i| {
                 let row = &rows[i];
-                (0..size(row)).map(|p| get(row, p)).collect()
+                (0..size(row)).map(|p| self.at(row, p)).collect()
             });
         }
         // Let the workers first-touch the large output rows as they fill them.
@@ -481,8 +507,25 @@ impl Fold {
         jobs.sort_unstable_by_key(|(_, _, chunk)| chunk.len());
         parallel::chunks_mut(&mut jobs, 1, |_, job| {
             let (row, start, chunk) = &mut job[0];
-            for (i, v) in chunk.iter_mut().enumerate() {
-                v.write(get(row, *start + i));
+            if let Some(delta) = &delta {
+                for (i, block) in chunk.chunks_mut(1024).enumerate() {
+                    let first = 2 * (*start + 1024 * i);
+                    let end = row.packs().min(first + 2 * block.len());
+                    let mut dst = block.iter_mut();
+                    row.project_pairs(
+                        first,
+                        end,
+                        |a, b| [self.lookup(a) + delta.lookup(a ^ b)],
+                        |_, [[a], [b], [c]]| {
+                            dst.next().unwrap().write([a, b, c]);
+                        },
+                    );
+                    assert_eq!(dst.len(), 0);
+                }
+            } else {
+                for (i, v) in chunk.iter_mut().enumerate() {
+                    v.write(self.at(row, *start + i));
+                }
             }
         });
         // SAFETY: every output row was split into disjoint chunks, each filled

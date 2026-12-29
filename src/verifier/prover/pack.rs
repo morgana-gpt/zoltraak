@@ -1,3 +1,4 @@
+mod cpu;
 use super::*;
 use shape::{blocks, log, offset};
 /// Pack ordinary per-instance frames into aligned dyadic tiles. Source offsets
@@ -88,6 +89,11 @@ trait Rows: Sync {
     fn count(&self) -> usize;
     fn row(&self, index: usize) -> &[u64];
     fn uniform(&self, width: usize) -> bool;
+
+    // The fast path consumes complete, consecutive WG2 records.
+    fn use_keccak_planes(&self) -> bool {
+        false
+    }
 }
 
 impl<T: std::ops::Deref<Target = [u64]> + Sync> Rows for Vec<T> {
@@ -128,6 +134,10 @@ impl Rows for StridedRows<'_> {
 
     fn uniform(&self, width: usize) -> bool {
         self.stride == width
+    }
+
+    fn use_keccak_planes(&self) -> bool {
+        cfg!(all(target_os = "macos", target_arch = "aarch64")) && self.count >= cpu::MIN_ROWS
     }
 }
 
@@ -170,6 +180,17 @@ fn wg2_rows<'a>(
     Ok(frames)
 }
 
+// The three states need not be consecutive in the sorted commitment.
+fn keccak_lane(t: &Tile) -> Option<usize> {
+    let x = usize::try_from(t.local.offset).ok()?;
+    let group = keccak::STATES
+        .iter()
+        .position(|&s| (s..s + keccak::BITS).contains(&x))?;
+    let lane = (x - keccak::STATES[group]) / 64;
+    let width = 1usize.checked_shl(u32::from(t.local.free_bits.checked_sub(6)?))?;
+    (x.is_multiple_of(64) && width <= 25 - lane).then_some(group * 25 + lane)
+}
+
 fn pack(
     program: &Program,
     frames: &[impl Rows],
@@ -210,7 +231,7 @@ fn pack(
     }
     let mut tiles = Vec::new();
     let mut ymax = 0;
-    let mut checkpoints = Vec::new();
+    let mut keccak_id = None;
     for (id, (c, rows)) in program.components.iter().zip(frames).enumerate() {
         let n = rows.count();
         if n == 0 {
@@ -226,17 +247,10 @@ fn pack(
         )?;
         ymax = ymax.max(log(n as u64));
         let ranges = if c.keccak {
-            // The caller supplies the normal output/input frame. The private
-            // checkpoint comes from the donor's no-cache twelve-round pass.
-            shape::ensure(checkpoints.is_empty(), "multiple Keccak components")?;
-            const BLOCK: usize = donor::witness::BLOCK;
-            checkpoints = parallel::map_collect(n.div_ceil(BLOCK), |g| {
-                let inputs = (g * BLOCK..((g + 1) * BLOCK).min(n))
-                    .map(|i| rows.row(i)[25..50].try_into().unwrap())
-                    .collect::<Vec<[u64; 25]>>();
-                donor::witness::block_lanes(crate::programs::keccak::HALF_ROUNDS, &inputs)
-                    .split_off(25 * BLOCK)
-            });
+            shape::ensure(
+                keccak_id.replace(id).is_none(),
+                "multiple Keccak components",
+            )?;
             keccak::STATES
                 .map(|start| (start / 64, keccak::BITS / 64))
                 .to_vec()
@@ -296,12 +310,43 @@ fn pack(
     let word_bits = log(total as u64);
     let mut words = vec![0u64; stack_words(total, word_bits.max(leanvm_verifier::MIN_STACKED_LOG))];
     words.truncate(total);
+    let mut cpu_id = None;
+    let mut checkpoints = Vec::new();
+    if let Some(id) = keccak_id {
+        let rows = &frames[id];
+        let complete = tile_price == 0 && keccak_input.is_none();
+        if complete && rows.use_keccak_planes() && rows.count() * 75 >= words.len().div_ceil(2) {
+            // Allocate backing pages in contiguous chunks before the first
+            // strided stores. Only do this when Keccak owns most of the stack.
+            parallel::chunks_mut(&mut words, 1 << 17, |_, part| {
+                for word in part.iter_mut().step_by(512) {
+                    *word = 0;
+                }
+            });
+            cpu_id = Some(id);
+        } else {
+            let n = rows.count();
+            const BLOCK: usize = donor::witness::BLOCK;
+            checkpoints = parallel::map_collect(n.div_ceil(BLOCK), |g| {
+                let inputs = (g * BLOCK..((g + 1) * BLOCK).min(n))
+                    .map(|i| rows.row(i)[25..50].try_into().unwrap())
+                    .collect::<Vec<[u64; 25]>>();
+                donor::witness::block_lanes(crate::programs::keccak::HALF_ROUNDS, &inputs)
+                    .split_off(25 * BLOCK)
+            });
+        }
+    }
+    let mut planes = cpu::Planes::default();
     let mut rest = words.as_mut_slice();
     let mut jobs = Vec::new();
     let workers = parallel::num_threads();
     for t in &tiles {
         let (dst, tail) = rest.split_at_mut(1 << word_log(t));
         rest = tail;
+        if cpu_id == Some(t.component as usize) {
+            planes.push(t, dst);
+            continue;
+        }
         let n = 1usize << t.instance_bits;
         // Both the chunk length and the column height are powers of two.
         // A word job owns whole columns or a slice of a single tall column.
@@ -314,6 +359,9 @@ fn pack(
             n.max(8192)
         };
         queue_chunks(dst, n, chunk, |start, part| jobs.push((t, start, part)));
+    }
+    if let Some(id) = cpu_id {
+        planes.write(&frames[id]);
     }
     // Tiles are largest first, but pool claims are widest at the start.
     // Dispatch small tiles first so the long copies reach more workers.
@@ -441,8 +489,53 @@ fn pack_full<const GROUPS: usize>(dst: &mut [u64], n: usize, read: impl Fn(usize
 }
 
 #[cfg(test)]
+fn partial_keccak_fixture(count: usize) -> (Program, Vec<u64>, Header, Vec<u64>) {
+    let program = Program {
+        profile: Profile::default(),
+        input_bits: 13,
+        output_bits: 0,
+        tuple_words: 2,
+        components: vec![Component {
+            keccak: true,
+            mul256: false,
+            slots: [0, 0],
+        }],
+        tensor: vec![],
+    };
+    let input: Vec<_> = (0..count * 50)
+        .map(|i| (1 + i as u64).wrapping_mul(0xc36b778c792abd23))
+        .collect();
+    let rows = input.chunks_exact(50).map(|row| row.to_vec()).collect();
+    let (header, words) = pack_frames(&program, &[rows]).unwrap();
+    (program, input, header, words)
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cpu_planes_match_checkpoint_packing_on_short_and_tall_tiles() {
+        for count in [1, 63, 64, 65, 127, 513, 4095, 4096, 4097, 8831] {
+            let (_, input, header, expected) = partial_keccak_fixture(count);
+            let rows = StridedRows {
+                words: &input,
+                count,
+                stride: 50,
+            };
+            let mut actual = vec![u64::MAX; expected.len()];
+            let mut planes = cpu::Planes::default();
+            let mut rest = actual.as_mut_slice();
+            for t in &header.tiles {
+                let (dst, tail) = rest.split_at_mut(1 << (t.local.free_bits + t.instance_bits - 6));
+                planes.push(t, dst);
+                rest = tail;
+            }
+            assert!(rest.is_empty());
+            planes.write(&rows);
+            assert!(actual == expected, "Keccak rows {count}");
+        }
+    }
 
     #[test]
     fn coalescing_preserves_packed_frames_and_stays_in_the_compact_domain() {

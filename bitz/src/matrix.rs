@@ -60,6 +60,18 @@ impl<'a> BitMatrix<'a> {
         BitMatrix::new(bit_transpose(&self.packed, dim1, dim2), log_dim1)
     }
 
+    /// Transpose only the first `rows` rows. The packed output may have a
+    /// non-power-of-two stride, so it cannot be represented by `BitMatrix`.
+    pub(crate) fn transpose_prefix(&self, rows: usize) -> Vec<Word> {
+        assert!(rows > 0 && rows <= self.dim1());
+        if rows == self.dim1() {
+            return self.transpose().packed.into_owned();
+        }
+        let bits = rows * self.dim2();
+        assert!(bits.is_multiple_of(BITS));
+        bit_transpose(&self.packed[..bits / BITS], rows, self.dim2())
+    }
+
     /// The outer, strided axis.
     pub fn dim1(&self) -> usize {
         (self.packed.len() * BITS) >> self.log_dim2

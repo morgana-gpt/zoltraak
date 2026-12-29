@@ -41,10 +41,14 @@ pub fn gpgkr_prove(
     assert_eq!(row_images.len(), bits.dim2());
     let mut lut_layers = LutLayers::new(bits, row_images, live);
     let mut point = point.to_owned();
-    // For N live leaves, layer 4 and above occupy less than N/8 fields.
-    // Generate layer 3 directly from the nibbles after proving them.
-    // Each lookup sumcheck binds down to at most N/8 before expanding.
+    // For N live leaves, layer 4 and above fit in N/8 fields. At
+    // 256 MiB, delay expansion one more round in each lookup layer.
+    // Long rows also amortize byte products for layer 3. Then we can
+    // start at layer 5 and regenerate layer 4, halving peak scratch.
     let size = live * row_images.len() / 8;
+    let extra_round = size * size_of::<Field>() >= 256 << 20;
+    let compact = extra_round && lut_layers.piece() >= BYTE_BUCKET_MIN;
+    let size = size >> usize::from(compact);
     let init = tracing::info_span!("BitZ scratch", elements = size).entered();
     if scratch.len() < size {
         // The old contents have no readers. Drop them before allocating
@@ -65,7 +69,11 @@ pub fn gpgkr_prove(
     drop(init);
     let bound_children = &mut scratch[..size];
     let mut width = size / 2;
-    product_layer::<LAYER2>(&lut_layers, &mut bound_children[..width]);
+    if compact {
+        product_layer::<LAYER3>(&lut_layers, &mut bound_children[..width]);
+    } else {
+        product_layer::<LAYER2>(&lut_layers, &mut bound_children[..width]);
+    }
     let mut offset = 0;
     while width > 2 * live {
         let (src, tail) = bound_children[offset..].split_at_mut(width);
@@ -92,8 +100,13 @@ pub fn gpgkr_prove(
         width *= 2;
         offset -= width;
     }
-    // The upper layers are no longer needed. Reuse their space for layer 3.
-    product_layer::<LAYER1>(&lut_layers, bound_children);
+    // The upper layers are spent. Reuse their space for the last
+    // dense layer, then use lookup rounds until each new layer fits.
+    if compact {
+        product_layer::<LAYER2>(&lut_layers, bound_children);
+    } else {
+        product_layer::<LAYER1>(&lut_layers, bound_children);
+    }
     let (point, _) = prove_layer(
         ps,
         &mut eq_memory,
@@ -102,10 +115,20 @@ pub fn gpgkr_prove(
         &lut_layers,
         security,
     );
-    // Delay expansion by one more round when the three lookup layers
-    // would each write at least 256 MiB. At smaller sizes the additional
-    // table reads can cost more than the saved memory traffic.
-    let extra_round = size_of_val(bound_children) >= 256 << 20;
+    let point = if compact {
+        prove_lut_layer::<LAYER3>(
+            ps,
+            &mut eq_memory,
+            &point,
+            &mut lut_layers,
+            bound_children,
+            true,
+            security,
+        )
+        .0
+    } else {
+        point
+    };
     let (point, _) = prove_lut_layer::<LAYER2>(
         ps,
         &mut eq_memory,
@@ -465,18 +488,26 @@ fn bind(r: Field, left0: &mut [Field], left1: &[Field], right0: &mut [Field], ri
 const LEAVES: usize = 0;
 const LAYER1: usize = 1;
 const LAYER2: usize = 2;
+const LAYER3: usize = 3;
 // After binding one variable in the leaves, each nibble holds two
 // interpolated values. Their addresses match layer 1, but their masks differ.
-const BOUND_LEAVES: usize = 3;
+const BOUND_LEAVES: usize = 4;
 
 /// Where a LUT round reads its operands `l0, l1, r0, r1`.
 /// Operand `o` at position `k` in layout `LAYER` is nibble
 /// `k + STREAM[LAYER][o] · stride`, masked by `MASK[LAYER][o]`, in its lookup
 /// table. [`LutLayers::pairs`] says why.
-const STREAM: [[usize; 4]; 4] = [[0, 0, 0, 0], [0, 1, 0, 1], [0, 1, 2, 3], [0, 1, 0, 1]];
-const MASK: [[usize; 4]; 4] = [
+const STREAM: [[usize; 4]; 5] = [
+    [0, 0, 0, 0],
+    [0, 1, 0, 1],
+    [0, 1, 2, 3],
+    [0, 1, 2, 3],
+    [0, 1, 0, 1],
+];
+const MASK: [[usize; 4]; 5] = [
     [0b0001, 0b0010, 0b0100, 0b1000],
     [0b0101, 0b0101, 0b1010, 0b1010],
+    [0b1111; 4],
     [0b1111; 4],
     [0b0011, 0b0011, 0b1100, 0b1100],
 ];
@@ -488,7 +519,9 @@ struct LutLayers {
     /// Prefix of physically stored trees in each scratch row.
     live: usize,
     /// The nibbles of the layer-2 nodes; see [`LutLayers::new`].
-    matrix: BitMatrix<'static>,
+    matrix: Vec<u128>,
+    /// Stored nibbles per lookup table. The logical width stays 2^log_trees.
+    row_stride: usize,
     luts: Vec<[Field; LUT_ENTRIES]>,
     /// `s`: a lookup table's run of nibbles holds one per tree.
     log_trees: usize,
@@ -510,18 +543,24 @@ impl LutLayers {
         // being a quarter of the images: the four leaves under layer-2 node
         // `(g << s) | c`.
         let log_dim2 = matrix.log_dim2() - 2;
-        let matrix = matrix.reshape(log_dim2).transpose();
-
-        let log_trees = (matrix.dim2() / NIBBLE_BITS).ilog2() as usize;
+        let matrix = matrix.reshape(log_dim2);
+        let trees = matrix.dim1() / NIBBLE_BITS;
+        let log_trees = trees.ilog2() as usize;
         // `pairs` reads whole words of one lookup table's run.
         assert!(
             1 << log_trees >= NIBBLES_IN_WORD,
             "each lookup table needs at least a word of nibbles"
         );
-        assert!(live > 0 && live <= 1 << log_trees && live.is_multiple_of(NIBBLES_IN_WORD));
+        assert!(live > 0 && live <= trees && live.is_multiple_of(NIBBLES_IN_WORD));
+        // Each tree occupies four adjacent rows before transposition. Round
+        // to 128 bits to retain the wide kernel even for odd counts of u64s.
+        let row_stride = live
+            .next_multiple_of(u128::BITS as usize / NIBBLE_BITS)
+            .min(trees);
         Self {
             live,
-            matrix,
+            matrix: matrix.transpose_prefix(row_stride * NIBBLE_BITS),
+            row_stride,
             luts: lower_luts(images),
             log_trees,
         }
@@ -551,18 +590,20 @@ impl LutLayers {
         bytemuck::cast_slice(&self.matrix[..])
     }
 
-    /// The nodes of layer `LAYER`: one per nibble in layer 2, twice as many
-    /// in each layer below it.
+    /// Layer 2 has one node per nibble. Each subsequent layer halves it.
     fn nodes<const LAYER: usize>(&self) -> usize {
-        let per_nibble = const {
+        let per_word = const {
             match LAYER {
-                LEAVES => 4,
-                LAYER1 | BOUND_LEAVES => 2,
-                LAYER2 => 1,
+                LEAVES => NIBBLES_IN_WORD * 4,
+                LAYER1 | BOUND_LEAVES => NIBBLES_IN_WORD * 2,
+                LAYER2 => NIBBLES_IN_WORD,
+                LAYER3 => NIBBLES_IN_WORD / 2,
                 _ => panic!("unknown lookup layout"),
             }
         };
-        self.words().len() * NIBBLES_IN_WORD * per_nibble
+        // Stream offsets and equality weights still span the padded domain.
+        let logical_words = (self.luts.len() << self.log_trees) / NIBBLES_IN_WORD;
+        logical_words * per_word
     }
 
     /// Positions handled as one piece in a LUT round. A piece never
@@ -605,6 +646,8 @@ impl LutLayers {
     /// Each round binds the highest remaining index bit. A node pairs
     /// with its partner `stride` nodes later, where `stride` is the number of
     /// positions in this round:
+    /// - Layer 3: two reads, half a nibble array apart, give the two
+    ///   layer-2 factors of each node at k, k + stride, …, k + 3·stride.
     /// - Layer 2: a nibble is one node. The left pair is nibbles `k` and
     ///   `k + stride`, and the right pair the two half the layer on,
     ///   `k + 2·stride` and `k + 3·stride`.
@@ -643,7 +686,19 @@ impl LutLayers {
         let (words, len) = (self.words(), positions.len() / NIBBLES_IN_WORD);
         let at = STREAM[LAYER].map(|q| positions.start + q * stride);
         let luts = at.map(|k| &self.luts[k >> self.log_trees]);
-        let [l0, l1, r0, r1] = at.map(|k| &words[k / NIBBLES_IN_WORD..][..len]);
+        // Each piece stays within one lookup row. Rebase its start once,
+        // leaving all logical positions and lookup indices unchanged.
+        let width = 1 << self.log_trees;
+        let [l0, l1, r0, r1] = at.map(|k| {
+            let start = if self.row_stride == width {
+                k
+            } else {
+                let column = k & (width - 1);
+                assert!(column + positions.len() <= self.live);
+                (k >> self.log_trees) * self.row_stride + column
+            };
+            &words[start / NIBBLES_IN_WORD..][..len]
+        });
         let words = l0
             .iter()
             .zip(l1)
@@ -693,9 +748,10 @@ fn lut_round<const LAYER: usize>(
     challenge(ps.verifier_message())
 }
 
-/// Start all three dense sumchecks with the same number of children.
+/// Start the dense sumchecks with the same number of children.
 /// Four nibbles per lookup require one bind in layer 2, two in layer 1
-/// and three in the leaves. Eight nibbles bind one more variable.
+/// and three in the leaves. Eight nibbles bind one more variable and
+/// allow layer 3 to use one lookup round too.
 fn prove_lut_layer<const LAYER: usize>(
     ps: &mut ProverState,
     eq_memory: &mut EqMemory,
@@ -734,7 +790,11 @@ fn prove_lut_layer<const LAYER: usize>(
     let weights = [Field::ONE + challenges[0], challenges[0]];
     let expand = |left: &mut [Field], right: &mut [Field], positions: Range<usize>| {
         let bound = &challenges[1..];
-        if extra_round {
+        if LAYER == LAYER3 {
+            let (words, lookup) = layer3_words(lut_layers, positions, Some(weights));
+            let pairs = words.map(|w| (0..NIBBLES_IN_WORD).map(move |i| (w, i)));
+            bind_piece(left, right, pairs, |(w, i)| lookup(w, i));
+        } else if extra_round {
             if positions.len() >= BYTE_BUCKET_MIN {
                 let (words, lookup) = byte_eighths::<LAYER>(lut_layers, positions, bound, weights);
                 let pairs = words.map(|w| (0..NIBBLES_IN_WORD).map(move |i| (w, i)));
@@ -820,6 +880,10 @@ fn lut_sums<const LAYER: usize, const AT_ONE: bool>(
     bound: &[Field],
 ) -> (Wide256, Wide256) {
     match (LAYER, bound) {
+        (LAYER3, []) => piece_sums(lut_layers, eq, |layers, positions, inner| {
+            let (words, lookup) = layer3_words(layers, positions, None);
+            sum_words::<AT_ONE, _>(words, inner, |w, i| lookup(*w, i))
+        }),
         (LEAVES, []) => piece_sums(lut_layers, eq, leaf_buckets::<AT_ONE>),
         (LEAVES, [_]) => piece_sums(lut_layers, eq, pair_buckets::<BOUND_LEAVES, AT_ONE>),
         (LAYER1, []) => piece_sums(lut_layers, eq, pair_buckets::<LAYER1, AT_ONE>),
@@ -1590,9 +1654,39 @@ fn product_table(
     })
 }
 
-/// Multiply two or four equally spaced lookup entries per tree.
-/// The layer-1 layout pairs nibbles half a layer apart (layer 3), and
-/// the layer-2 layout reads four quarters (layer 4).
+/// Layer 3 multiplies nibbles from opposite halves of layer 2.
+/// Distribute the bind weights into just one factor before building
+/// each 256-entry product table. Both the initial layer-5 construction
+/// and the first sumcheck message read the unscaled products.
+fn layer3_words<'a>(
+    layers: &'a LutLayers,
+    positions: Range<usize>,
+    weights: Option<[Field; 2]>,
+) -> (
+    impl Iterator<Item = ([u64; 4], [u64; 4])> + 'a,
+    impl Fn(([u64; 4], [u64; 4]), usize) -> [Field; 4] + 'a,
+) {
+    let half = layers.nodes::<LAYER3>();
+    let (first, low) = layers.pair_words::<LAYER3>(positions.clone());
+    let (last, high) = layers.pair_words::<LAYER3>(positions.start + half..positions.end + half);
+    let tables: [_; 4] = std::array::from_fn(|j| {
+        let mut a = *first[j];
+        if let Some(weights) = weights {
+            for x in &mut a {
+                *x *= weights[j % 2];
+            }
+        }
+        product_table(&a, last[j])
+    });
+    (low.zip(high), move |(a, b), i| {
+        std::array::from_fn(|j| {
+            let nibble = |word: u64| ((word >> (4 * i)) & 15) as usize;
+            tables[j][nibble(b[j])][nibble(a[j])]
+        })
+    })
+}
+
+/// Multiply four equally spaced nodes of the given layer per tree.
 fn product_layer<const LAYER: usize>(lut_layers: &LutLayers, output: &mut [Field]) {
     let half = output.len();
 
@@ -1600,6 +1694,21 @@ fn product_layer<const LAYER: usize>(lut_layers: &LutLayers, output: &mut [Field
         .par_chunks_mut(lut_layers.piece())
         .zip(lut_layers.pieces(half))
         .for_each(|(nodes, positions)| {
+            if LAYER == LAYER3 {
+                let (words, lookup) = layer3_words(lut_layers, positions, None);
+                for (chunk, word) in nodes
+                    .as_chunks_mut::<NIBBLES_IN_WORD>()
+                    .0
+                    .iter_mut()
+                    .zip(words)
+                {
+                    for (i, dst) in chunk.iter_mut().enumerate() {
+                        let [a, b, c, d] = lookup(word, i);
+                        *dst = (a * b) * (c * d);
+                    }
+                }
+                return;
+            }
             let ([lut0, lut1, lut2, lut3], pairs) = lut_layers.pairs::<LAYER>(positions);
             // In a long run each pair of nibbles indexes one of 256
             // products. Compute the table once for all trees in this piece.
@@ -1689,6 +1798,10 @@ fn lookup_rounds_match_expanded_layers() {
         }
         let matrix = BitMatrix::new(&bits[..], rows.ilog2() as usize);
         let mut lut = LutLayers::new(matrix.clone(), &images, live);
+        assert_eq!(
+            lut.matrix.len() * 128,
+            rows * live.next_multiple_of(32).min(columns)
+        );
         let mut memory = EqMemory::new(rows * columns / 2, lut.eq_split());
         let prover = || transcript::build_prover(b"leaf-test", &[42u8; 32]);
         let mut compact = prover();
@@ -1721,9 +1834,8 @@ fn lookup_rounds_match_expanded_layers() {
             }
             leaves.truncate(half);
         }
-        // The first two product layers use the same cutoff. Check the
-        // compact result against direct products of four expanded nodes.
-        if LAYER != LEAVES && zero.is_none() && !extra_round {
+        // Compare to direct products of four expanded nodes.
+        if LAYER != LEAVES && zero.is_none() && (LAYER == LAYER3 || !extra_round) {
             let quarter = leaves.len() / 4;
             let mut products = vec![Field::ZERO; quarter / columns * live];
             product_layer::<LAYER>(&lut, &mut products);
@@ -1751,6 +1863,9 @@ fn lookup_rounds_match_expanded_layers() {
 
     // Exercise the paired lookup expansion and a subsequent fused bind
     // on a compact row, including both choices of the evaluation point.
+    compare::<LAYER3>(1024, 2048, 1600, None, true);
+    compare::<LAYER3>(64, 8192, 8192, None, true);
+    compare::<LAYER3>(128, 1024, 1024, Some(0), true);
     compare::<LEAVES>(1024, 2048, 1600, Some(4), true);
     compare::<LAYER1>(1024, 2048, 1600, Some(3), false);
 
@@ -1877,7 +1992,8 @@ fn all_quarter_patterns_match_direct_lookup() {
     }
     let mut layers = LutLayers {
         live: N,
-        matrix: BitMatrix::new(bits, 18),
+        matrix: bits,
+        row_stride: N,
         luts: lower_luts(&(0..32).map(field).collect::<Vec<_>>()),
         log_trees: 16,
     };

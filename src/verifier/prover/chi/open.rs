@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Open the paired Keccak traces at their common pack point.
-use super::Cache;
+use super::{super::Part, cache};
 use primitives::{
     bit_fold::{BLOCK as ROWS, BitFold},
     field::{F128, F128Unreduced, mul_unreduced4},
@@ -35,7 +35,7 @@ impl PackFold {
             chunks: weights.len() / 8,
         }
     }
-    fn position(&self, input: &Cache, runs: &[F128], j: usize) -> [F128; ROWS] {
+    fn position(&self, input: &Part, runs: &[F128], j: usize) -> [F128; ROWS] {
         match self.chunks {
             8 => fold_position::<8>(input, self, runs, j),
             16 => fold_position::<16>(input, self, runs, j),
@@ -46,12 +46,12 @@ impl PackFold {
 }
 
 fn fold_position<const CHUNKS: usize>(
-    witness: &Cache,
+    witness: &Part,
     common: &PackFold,
     runs: &[F128],
     j: usize,
 ) -> [F128; ROWS] {
-    let written = witness.written();
+    let written = witness.n.div_ceil(256);
     let PackFold { run_vars, fold, .. } = common;
     let run_vars = *run_vars;
     // A task per four positions `j ..` of a lane, row `16 * dz + i` being instance `i` of a pack
@@ -61,8 +61,7 @@ fn fold_position<const CHUNKS: usize>(
         let mut cols = [[0u8; ROWS]; CHUNKS];
         for block in 0..(1 << run_vars).min(written - (run << run_vars)) {
             for dz in 0..4 {
-                let input = witness.state(0, (run << run_vars) + block);
-                let words = *crate::kernels::packed::words(input, j + dz);
+                let words = cache::initial(witness, (run << run_vars) + block, j + dz);
                 // Byte `16 * p + i` gathers instance `i` of pack `p + 4 * w` at bit `w`.
                 let mut gathered = [0u8; 64];
                 primitives::bits::bit_transpose_64bytes(&le_bytes(&words), &mut gathered);
@@ -101,13 +100,15 @@ fn le_bytes(words: &[u64; BLOCK_WORDS]) -> [u8; 64] {
     bytes
 }
 /// Fold the high pack point, retaining the sixteen low values of each wire.
-pub(crate) fn at_packs(input: &Cache, point: &[F128]) -> Vec<[F128; 16]> {
+pub(crate) fn at_packs(input: &Part, point: &[F128]) -> Vec<[F128; 16]> {
     let mut physical = point.to_vec();
     physical.resize(point.len().max(5), F128::ZERO);
-    let vars = crate::verifier::shape::log(input.written() as u64).min(3);
+    let vars = crate::verifier::shape::log(input.n.div_ceil(256) as u64).min(3);
     let fold = PackFold::new(&physical, vars);
-    let runs =
-        crate::kernels::packed::eq_prefix(&fold.high_point, input.written().div_ceil(1 << vars));
+    let runs = crate::kernels::packed::eq_prefix(
+        &fold.high_point,
+        input.n.div_ceil(256).div_ceil(1 << vars),
+    );
     let mut rows = vec![[F128::ZERO; 16]; leanvm_verifier::keccak::BITS];
     parallel::chunks_mut(&mut rows, 4, |i, dst| {
         let values = fold.position(input, &runs, 4 * i);

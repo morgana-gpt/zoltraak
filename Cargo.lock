@@ -897,6 +897,7 @@ dependencies = [
 name = "rcs"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "experimental_keccak_gkr",
  "experimental_parallel",
  "experimental_pcs",

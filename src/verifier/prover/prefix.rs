@@ -27,7 +27,7 @@ impl Prefix {
     ) {
         self.claim = chi::prove_layer(
             ps,
-            &self.circuit,
+            &mut self.circuit,
             &mut self.scratch,
             depth,
             &self.claim,
@@ -38,13 +38,16 @@ impl Prefix {
         mut self,
         ps: &mut ProverState,
         s: &Shape,
+        parts: &[Part],
         challenge: impl FnMut(&mut ProverState, LayerAxis, &[F128], bool) -> F128,
     ) -> [keccak::Opening; 2] {
-        let (_, n) = s.keccak.unwrap();
+        let (k, n) = s.keccak.unwrap();
         self.round(ps, 0, challenge);
         let low = shape::log(n as u64).min(4);
         let lanes = 1 << low;
-        let rows = chi::at_packs(&self.circuit, &self.claim.point);
+        drop(self.circuit);
+        drop(self.scratch);
+        let rows = chi::at_packs(&parts[k], &self.claim.point);
         let mut state = vec![F128::ZERO; (1 << 11) * lanes];
         let mut weights = vec![F128::ZERO; state.len()];
         for ((dst, ws), (row, &weight)) in state
@@ -114,6 +117,5 @@ pub(super) fn prove(ps: &mut ProverState, s: &Shape, parts: &[Part]) -> Option<P
     for depth in (1..HALF_ROUNDS).rev() {
         prefix.round(ps, depth, challenge);
     }
-    prefix.circuit.retain_base();
     Some(prefix)
 }

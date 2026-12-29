@@ -36,6 +36,7 @@ impl Values {
 }
 pub(super) enum Packed<'a> {
     Generated(generated::Generated<'a>),
+    Mul256(generated::Columns),
     Words(words::Words<'a>),
 }
 
@@ -43,12 +44,14 @@ impl Packed<'_> {
     pub fn groups(&self) -> usize {
         match self {
             Self::Generated(g) => g.groups(),
+            Self::Mul256(_) => 0,
             Self::Words(w) => w.groups(),
         }
     }
     pub fn boolean(&self, row: usize, channel: usize, first: usize, out: &mut [u64]) {
         match self {
             Self::Generated(g) => g.boolean(row, channel, first, out),
+            Self::Mul256(_) => unreachable!("no Boolean gates on the fixed Mul256 port"),
             Self::Words(w) => w.boolean(row, channel, first, out),
         }
     }
@@ -345,6 +348,8 @@ pub(super) fn scatter<'a>(
                 Some(Packed::Generated(
                     w[i].clone().index_witness(&tiles[i], source.len()),
                 ))
+            } else if c.mul256 {
+                generated::Columns::new(&tiles[i], n, 16, source.len()).map(Packed::Mul256)
             } else if let Some(plan) = &maps.plans[i]
                 && tiles[i].iter().all(|t| s.program.whole_word(t))
             {
@@ -657,6 +662,7 @@ impl Part<'_> {
         if let Some(input) = &self.packed {
             return match input {
                 Packed::Generated(g) => g.projections(map, stack),
+                Packed::Mul256(cols) => cols.projections(self.n, 16, map, stack),
                 Packed::Words(w) => map.frames(self.n, w.columns.len(), |i, j| w.columns[j][i]),
             };
         }
