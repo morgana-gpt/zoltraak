@@ -24,7 +24,7 @@ binds the execution to parent and child headers.
 | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Publish authenticated transaction and block inputs](#code-and-environment). |
 | BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
-| [SLOAD and SSTORE](src/opcodes/mod.rs#L429) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
+| [SLOAD and SSTORE](src/opcodes/mod.rs#L425) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
 | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). |
 | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
@@ -38,7 +38,7 @@ The [opcode handlers](src/opcodes/mod.rs) test the high bit of the bounded
 stack height before growing the stack. Check `ctx.hot().read_only()`
 before a storage write, even when the value stays unchanged.
 
-[`ctx.try_charge_words(len, rate)`](src/opcode.rs#L163)
+[`ctx.try_charge_words(len, rate)`](src/opcode.rs#L165)
 charges `ceil(len / 32) * rate` with a constant `u32` rate. Unaffordable
 lengths return `false` and preserve the gas register.
 
@@ -70,7 +70,7 @@ fetches at the supplied PC, updates the instruction and dispatches once.
   missing bytes with zero, and returns a stack word. Advance by 1 + n.
 - `ctx.try_jumpdest(dst) -> Option<Wire>` checks the full destination, then
   returns the verified 32-bit PC. Reject a JUMPDEST byte inside PUSH data.
-  Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L127)
+  Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L129)
   expects an already validated PC.
 
 **Runner inputs.**

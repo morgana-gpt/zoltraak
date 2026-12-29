@@ -547,6 +547,27 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
     }
 }
 
+// On both load opcodes the operand and result share a stack slot.
+// An expansion fault must close the original read without replacing it.
+fn check_load_slot(c: &BuiltComponent, success: bool) {
+    let [sent, received] = &c.permutation;
+    let old = &received.tuples[0];
+    let new = &sent.tuples[sent.tuples.len() - 2];
+    for access in [old, new] {
+        assert!(
+            access
+                .iter()
+                .map(|v| v.expression.bits())
+                .eq([8, 24, 32, 40, 256])
+        );
+        assert_eq!(c.expression(access[0].expression).constant, [5]); // Scratch
+    }
+    assert_eq!(old[1].expression, new[1].expression); // transaction
+    assert_eq!(old[2].expression, new[2].expression); // address
+    assert_ne!(old[3].expression, new[3].expression); // step
+    assert_eq!(old[4].expression != new[4].expression, success);
+}
+
 #[test]
 fn block_data_access_resolves_the_backing_store_once() {
     use evm::block::runner::{BLOCK, Osaka};
@@ -571,10 +592,12 @@ fn block_data_access_resolves_the_backing_store_once() {
                 .target(opcodes::calldata_load::ID)
                 .preview(&Osaka, &path)
                 .unwrap();
-            for side in &c.permutation {
-                // Pop, frame or metadata, backing words, push, dispatch.
-                assert_eq!(side.tuples.len(), 4 + words);
-                for access in &side.tuples[2..2 + words] {
+            check_load_slot(&c, true);
+            // One stack update, one frame or metadata access, backing words
+            // and dispatch. The stack write follows the backing reads.
+            for (side, first) in [(&c.permutation[0], 1), (&c.permutation[1], 2)] {
+                assert_eq!(side.tuples.len(), 3 + words);
+                for access in &side.tuples[first..first + words] {
                     assert!(access.iter().map(|v| v.expression.bits()).eq(read));
                 }
             }
@@ -648,16 +671,22 @@ fn byte_accesses_include_implicit_helper_decisions() {
             &[true, true, true, true],
             &[true, true, false, true],
         ] {
-            path(id, &[prefix, failure].concat(), FAULT, (n, n));
+            let c = path(id, &[prefix, failure].concat(), FAULT, (n, n));
+            if id == mload {
+                check_load_slot(&c, false);
+            }
         }
         for aligned in [true, false] {
-            let n = if aligned { 4 } else { 5 };
+            let n = n + if aligned { 1 } else { 2 };
             let size = |access: &[bool], fees| {
                 let mut choices = [prefix, access].concat();
                 if id == mload && !aligned {
                     choices.push(false);
                 }
                 let c = path(id, &choices, NEXT, (n, n));
+                if id == mload {
+                    check_load_slot(&c, true);
+                }
                 assert_eq!(
                     c.scopes()
                         .iter()
@@ -673,11 +702,11 @@ fn byte_accesses_include_implicit_helper_decisions() {
             assert!(prepaid < small && small < large);
         }
     }
-    path(input, &[false, false, false], NEXT, (4, 4));
+    path(input, &[false, false, false], NEXT, (3, 3));
     for (full, tail, n) in [
-        (&[false, true][..], &[true, false, true][..], 6),
-        (&[false, false, false], &[true, true, false], 8),
-        (&[false, false, true], &[true, true, true], 8),
+        (&[false, true][..], &[true, false, true][..], 5),
+        (&[false, false, false], &[true, true, false], 7),
+        (&[false, false, true], &[true, true, true], 7),
     ] {
         let check = |suffix: &[bool]| {
             path(

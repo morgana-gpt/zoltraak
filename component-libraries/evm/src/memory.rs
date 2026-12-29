@@ -80,11 +80,50 @@ pub(crate) fn ram_value(b: &mut Builder<impl Config>, prev: Wire, born: Wire, ra
 }
 
 impl<C: Config> Context<'_, '_, C> {
-    fn stack_index(&mut self, distance: Wire) -> Wire {
+    fn top_index(&mut self) -> Wire {
         let one = self.b.constant(11, &[1]);
-        let top = checked_sub(self.b, self.hot.height, one);
+        checked_sub(self.b, self.hot.height, one)
+    }
+
+    fn stack_index(&mut self, distance: Wire) -> Wire {
+        let top = self.top_index();
         let offset = self.b.apply(zero_ext_high, (width(distance, 10), 11));
         checked_sub(self.b, top, offset)
+    }
+
+    fn check_push(&mut self, index: Wire) {
+        let (_, overflow) = self.b.apply(split, (index, 10));
+        let clear = zero(self.b, 1);
+        equal(self.b, overflow, clear);
+    }
+
+    // Pop the operand and write the result back in the same scratch access.
+    // The callback may read other cells but must leave this slot untouched.
+    // On a fault, keep the pop and close the read with the original value.
+    pub(crate) fn update_top(
+        &mut self,
+        update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
+    ) -> bool {
+        let height = self.hot.height;
+        let index = self.top_index();
+        self.hot.height = index;
+        let mut success = false;
+        self.access_cell(
+            Bank::Stack,
+            self.hot.depth,
+            self.hot.born,
+            index,
+            |ctx, old| {
+                let new = update(ctx, old);
+                assert_eq!(ctx.hot.height, index, "load changed stack height");
+                let new = new?;
+                ctx.check_push(index);
+                ctx.hot.height = height;
+                success = true;
+                Some(new)
+            },
+        );
+        success
     }
 
     fn write_cell(&mut self, bank: Bank, index: Wire, value: Wire) {
@@ -104,7 +143,7 @@ impl<C: Config> Context<'_, '_, C> {
         depth: Wire,
         born: Wire,
         index: Wire,
-        update: impl FnOnce(&mut Builder<C>, Wire) -> Option<Wire>,
+        update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> Wire {
         let time = self.tick();
         let b = &mut *self.b;
@@ -123,13 +162,13 @@ impl<C: Config> Context<'_, '_, C> {
             Bank::Stack => raw,
             Bank::Ram => ram_value(b, prev, birth, raw),
         };
-        let new = if let Some(new) = update(b, value) {
-            hints::patch_scratch::apply(b, [addr, time.step, width(new, 256)]);
+        let new = if let Some(new) = update(self, value) {
+            hints::patch_scratch::apply(self.b, [addr, time.step, width(new, 256)]);
             new
         } else {
             value
         };
-        Channel::Scratch.send(b, &[time.tx, addr, time.step, new]);
+        Channel::Scratch.send(self.b, &[time.tx, addr, time.step, new]);
         value
     }
 
@@ -147,16 +186,13 @@ impl<C: Config> Context<'_, '_, C> {
 impl<C: Config> Stack for Context<'_, '_, C> {
     fn push(&mut self, value: Wire) {
         let index = self.hot.height;
-        let (_, overflow) = self.b.apply(split, (index, 10));
-        let clear = zero(self.b, 1);
-        equal(self.b, overflow, clear);
+        self.check_push(index);
         self.hot.height = bump(self.b, index);
         self.write_cell(Bank::Stack, index, value);
     }
 
     fn pop(&mut self) -> Wire {
-        let one = self.b.constant(11, &[1]);
-        self.hot.height = checked_sub(self.b, self.hot.height, one);
+        self.hot.height = self.top_index();
         self.read_cell(Bank::Stack, self.hot.height)
     }
 
@@ -277,8 +313,8 @@ impl<C: Config> Ram<C> for Context<'_, '_, C> {
     }
     fn update_word(&mut self, index: Wire, f: impl FnOnce(&mut Builder<C>, Wire) -> Wire) -> Wire {
         before(self.b, width(index, 21), self.hot.words);
-        self.access_cell(Bank::Ram, self.hot.depth, self.hot.born, index, |b, w| {
-            Some(f(b, w))
+        self.access_cell(Bank::Ram, self.hot.depth, self.hot.born, index, |ctx, w| {
+            Some(f(ctx.b, w))
         })
     }
 }

@@ -51,6 +51,8 @@ pub trait OpcodeRunner: CallConvention {
 
     /// Resolve bounds and the source of a read or copy together. The default
     /// retains the runner's data_bounds and data_word conventions.
+    /// Keep these hooks stack-neutral. CALLDATALOAD reuses its popped
+    /// operand slot for the result, so it cannot serve as temporary storage.
     fn data_window(ctx: &mut Context<Self>, kind: DataKind) -> crate::bytes::DataWindow {
         let (base, len) = Self::data_bounds(ctx, kind);
         crate::bytes::DataWindow::runner(kind, base, len)

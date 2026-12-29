@@ -74,6 +74,10 @@ arguments and results in that order. See the runner hooks in
 | `data_word(ctx, kind, index)` | Read the same source at an absolute 32-bit word index. The default reads parent or child RAM. |
 | `data_window(ctx, kind)` | Optionally resolve the source and bounds together for CALLDATALOAD, CALLDATACOPY and RETURNDATACOPY. The default delegates to `data_bounds` and `data_word`. |
 
+Keep all three data hooks stack-neutral. CALLDATALOAD writes its result
+into the offset slot after reading the buffer, so that slot is reserved
+throughout the read. Use local wires for temporary values.
+
 The transaction engine takes the RAM handle and byte range from one frame
 read. For signed root input, Osaka uses `TransactionRunner::root_window`
 to select the raw ROM image containing the transaction. A custom runner
@@ -227,7 +231,7 @@ cargo test --locked --release --manifest-path examples/evm_precompiles/Cargo.tom
 | --- | --- |
 | [`Hot`](src/hot.rs#L57) | `ctx.hot()` exposes transaction 24, step 40, PC 32, image 32, gas 32, height 11, paid words 21, frame birth 40, depth 10, opcode 8 and read-only flag 1. Widths are bits. The [four lanes](src/hot.rs#L9) total 251 bits. |
 | [`Frames`](src/frames.rs#L35) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
-| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L109) for fallible instructions. |
+| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L111) for fallible instructions. |
 | [`Kv`](src/storage.rs#L86) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
 | [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
 | [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Load advised bytes against an expected hash or read a paid RAM range. Close every sealed image at the block boundary. See [code loading](#code-loading-and-dispatch). |

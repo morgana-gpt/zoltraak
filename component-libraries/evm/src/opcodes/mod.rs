@@ -101,17 +101,14 @@ fn below_hint(b: &mut Builder<impl Config>, x: Wire, bound: usize) -> bool {
     true
 }
 
-// Keep the checked pops here. Each proves its own decrement, so a false
-// underflow hint cannot authorize a successful instruction. A gas fault
-// suffices independently, even if both checks would fail.
+// The actual pops still prove the decrements. A gas fault suffices
+// independently, even if both checks would fail.
+fn prepare(ctx: &mut Context<impl OpcodeRunner>, count: usize, gas: u32) -> bool {
+    !below_hint(ctx.b, ctx.hot().height(), count) && (gas == 0 || charge(ctx, gas))
+}
+
 fn operands<const N: usize>(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> Option<[Wire; N]> {
-    if below_hint(ctx.b, ctx.hot().height(), N) {
-        return None;
-    }
-    if gas != 0 && !charge(ctx, gas) {
-        return None;
-    }
-    Some(std::array::from_fn(|_| ctx.pop()))
+    prepare(ctx, N, gas).then(|| std::array::from_fn(|_| ctx.pop()))
 }
 
 fn full(ctx: &mut Context<impl Config>) -> Wire {
@@ -326,14 +323,20 @@ pub fn keccak256(mut ctx: Context) -> Handoff {
     ctx.next()
 }
 
+fn load<C: OpcodeRunner>(
+    mut ctx: Context<C>,
+    read: impl FnOnce(&mut Context<C>, Wire) -> Option<Wire>,
+) -> Handoff {
+    if prepare(&mut ctx, 1, 3) && ctx.update_top(read) {
+        ctx.next()
+    } else {
+        ctx.exit(Outcome::Fault)
+    }
+}
+
 #[opcode]
-pub fn calldata_load(mut ctx: Context) -> Handoff {
-    let Some([offset]) = operands(&mut ctx, 3) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let word = ctx.load_calldata(offset);
-    ctx.push(word);
-    ctx.next()
+pub fn calldata_load(ctx: Context) -> Handoff {
+    load(ctx, |ctx, offset| Some(ctx.load_calldata(offset)))
 }
 
 #[opcode]
@@ -365,15 +368,8 @@ pub fn copy(mut ctx: Context) -> Handoff {
 }
 
 #[opcode]
-pub fn mload(mut ctx: Context) -> Handoff {
-    let Some([offset]) = operands(&mut ctx, 3) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let Some(word) = ctx.try_mload(offset) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    ctx.push(word);
-    ctx.next()
+pub fn mload(ctx: Context) -> Handoff {
+    load(ctx, |ctx, offset| ctx.try_mload(offset))
 }
 
 #[opcode]
