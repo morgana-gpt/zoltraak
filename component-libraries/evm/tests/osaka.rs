@@ -582,6 +582,7 @@ fn block_data_access_resolves_the_backing_store_once() {
     }
 
     let worker = BLOCK.id(rcs::dsl::registry::ComponentId::new(copy::frame_step::ID));
+    let mut tags = Vec::new();
     for byte in [0x37, 0x3e] {
         let mut path = choices(&[0x37, 0x39, 0x3e, 0x5e], byte);
         path.insert(2, true); // per-word gas paid
@@ -593,6 +594,23 @@ fn block_data_access_resolves_the_backing_store_once() {
             .unwrap();
         let sent = &c.permutation[0].tuples;
         assert_eq!(sent.len(), 6); // three pops, frame, worker, dispatch
+        // A read advances only this view's clock. The backing handle and
+        // byte interval stay together and the frame key must be unchanged.
+        let previous = &c.permutation[1].tuples[3];
+        let current = &sent[3];
+        for view in [previous, current] {
+            assert!(
+                view.iter()
+                    .map(|v| v.expression.bits())
+                    .eq([8, 64, 40, 113])
+            );
+        }
+        let tag = &c.expression(current[0].expression).constant;
+        assert_eq!(tag, &c.expression(previous[0].expression).constant);
+        tags.push(tag[0]);
+        assert_eq!(current[1].expression, previous[1].expression);
+        assert_ne!(current[2].expression, previous[2].expression);
+        assert_eq!(current[3].expression, previous[3].expression);
         let request = &sent[4];
         assert_eq!(
             c.expression(request[1].expression).constant,
@@ -605,6 +623,7 @@ fn block_data_access_resolves_the_backing_store_once() {
                 .eq([8, 64, 21, 40, 10, 26, 26, 26, 32, 32, 10, 61, 64, 40,])
         );
     }
+    assert_ne!(tags[0], tags[1]); // calldata and returndata have separate histories
 }
 
 #[test]

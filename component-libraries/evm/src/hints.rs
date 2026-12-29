@@ -276,6 +276,8 @@ pub fn open_frame<S: EvmState>(
     state.frames.push(Frame {
         born,
         accessed: born & LOCAL_MASK,
+        parent_accessed: born & LOCAL_MASK,
+        child_accessed: born & LOCAL_MASK,
         account,
         caller,
         value: value.words(),
@@ -290,7 +292,7 @@ pub fn frame_info<S: EvmState>(
     born: u64,
     step: U<40>,
     retire: bool,
-) -> (U<40>, Address, Address, U<256>, U<113>, U<113>) {
+) -> (U<40>, Address, Address, U<256>) {
     let frames = &mut s.evm().frames;
     let frame = if retire {
         frames.pop().unwrap()
@@ -306,9 +308,25 @@ pub fn frame_info<S: EvmState>(
         frame.account,
         frame.caller,
         U::from_words(frame.value),
-        frame.parent_memory,
-        frame.child_memory,
     )
+}
+
+#[advice(ordered)]
+pub fn frame_memory<S: EvmState>(
+    s: &mut S,
+    born: u64,
+    step: U<40>,
+    output: bool,
+) -> (U<40>, U<113>) {
+    let frame = s.evm().frames.last_mut().unwrap();
+    assert_eq!(born, frame.born);
+    let (accessed, view) = if output {
+        (&mut frame.child_accessed, frame.child_memory)
+    } else {
+        (&mut frame.parent_accessed, frame.parent_memory)
+    };
+    let previous = std::mem::replace(accessed, step.words()[0]);
+    (U::from_words([previous]), view)
 }
 
 #[advice(ordered)]

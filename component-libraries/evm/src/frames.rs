@@ -26,16 +26,10 @@ pub enum Outcome {
 
 // Both views pack the backing frame birth (40), paid words (21), byte
 // offset (26) and length (26). Depth follows from the relationship.
-struct Cold {
-    info: FrameInfo,
-    parent: Wire,
-    child: Wire,
-}
-
-enum FrameAccess {
+enum ViewAccess {
     Read,
     Retire,
-    Resume { child: Wire },
+    Resume(Wire),
 }
 
 pub trait Frames {
@@ -83,16 +77,10 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         let empty = zero(self.b, 113);
         Channel::Frame.send(
             self.b,
-            &[
-                born,
-                self.hot.born,
-                info.account,
-                info.caller,
-                info.value,
-                parent,
-                empty,
-            ],
+            &[born, self.hot.born, info.account, info.caller, info.value],
         );
+        Channel::InputView.send(self.b, &[born, self.hot.born, parent]);
+        Channel::OutputView.send(self.b, &[born, self.hot.born, empty]);
     }
 
     /// Admission runs at depth zero and pays intrinsic gas before this
@@ -109,38 +97,60 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         self.open_frame(info, parent);
     }
 
-    fn access_frame(&mut self, access: FrameAccess) -> Cold {
-        let retire = matches!(access, FrameAccess::Retire);
+    // Each frame owns three independent histories keyed by the same birth.
+    // On retirement consume all three at one step before WG1 pops the frame.
+    fn access_frame(&mut self, retire: bool) -> FrameInfo {
         let current = self.tick();
+        if retire {
+            self.access_view(DataKind::Calldata, current.step, ViewAccess::Retire);
+            self.access_view(DataKind::Returndata, current.step, ViewAccess::Retire);
+        }
         let b = &mut *self.b;
         let born = self.hot.frame_id(b);
         let done = b.constant(1, &[retire as u64]);
-        let [previous, account, caller, value, parent, child] =
+        let [previous, account, caller, value] =
             hints::frame_info::apply(b, [born, current.step, done]).map(|v| b.to_wtns(v));
         before(b, previous, current.step);
-        Channel::Frame.receive(b, &[born, previous, account, caller, value, parent, child]);
+        Channel::Frame.receive(b, &[born, previous, account, caller, value]);
         if !retire {
-            let latest = if let FrameAccess::Resume { child: returned } = access {
-                hints::returned::apply(b, [returned]);
-                returned
-            } else {
+            Channel::Frame.send(b, &[born, current.step, account, caller, value]);
+        }
+        FrameInfo {
+            account,
+            caller,
+            value,
+            read_only: self.hot.read_only,
+        }
+    }
+
+    fn access_view(&mut self, kind: DataKind, step: Wire, access: ViewAccess) -> Wire {
+        let b = &mut *self.b;
+        let born = self.hot.frame_id(b);
+        let channel = match kind {
+            DataKind::Calldata => Channel::InputView,
+            DataKind::Returndata => Channel::OutputView,
+        };
+        let output = b.constant(1, &[(kind == DataKind::Returndata) as u64]);
+        let [previous, view] =
+            hints::frame_memory::apply(b, [born, step, output]).map(|v| b.to_wtns(v));
+        before(b, previous, step);
+        channel.receive(b, &[born, previous, view]);
+        let latest = match access {
+            ViewAccess::Retire => return view,
+            ViewAccess::Read => view,
+            ViewAccess::Resume(child) => {
+                assert_eq!(kind, DataKind::Returndata);
+                hints::returned::apply(b, [child]);
                 child
-            };
-            Channel::Frame.send(
-                b,
-                &[born, current.step, account, caller, value, parent, latest],
-            );
-        }
-        Cold {
-            info: FrameInfo {
-                account,
-                caller,
-                value,
-                read_only: self.hot.read_only,
-            },
-            parent,
-            child,
-        }
+            }
+        };
+        channel.send(b, &[born, step, latest]);
+        view
+    }
+
+    fn view_record(&mut self, kind: DataKind) -> Wire {
+        let step = self.tick().step;
+        self.access_view(kind, step, ViewAccess::Read)
     }
 
     /// The authenticated (base, length) in bytes. Root input defaults to empty.
@@ -151,11 +161,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
 
     // The backing memory and the byte interval belong to one frame read.
     pub(crate) fn frame_view(&mut self, kind: DataKind) -> (Wire, Wire, Wire) {
-        let frame = self.access_frame(FrameAccess::Read);
-        let view = match kind {
-            DataKind::Calldata => frame.parent,
-            DataKind::Returndata => frame.child,
-        };
+        let view = self.view_record(kind);
         let (memory, range) = self.b.apply(split, (view, 61));
         let (base, len) = self.b.apply(split, (range, 26));
         (
@@ -167,11 +173,12 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
 
     pub(crate) fn set_return(&mut self, child: Wire, returndata: Wire) {
         let child = self.b.apply(join, (child, returndata));
-        self.access_frame(FrameAccess::Resume { child });
+        let step = self.tick().step;
+        self.access_view(DataKind::Returndata, step, ViewAccess::Resume(child));
     }
 
     pub(crate) fn retire(&mut self, outcome: Outcome) -> (Wire, Wire) {
-        let account = self.access_frame(FrameAccess::Retire).info.account;
+        let account = self.access_frame(true).account;
         if outcome != Outcome::Success {
             self.rewind();
         }
@@ -210,11 +217,11 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
 
 impl<C: Config> Frames for Context<'_, '_, C> {
     fn frame_info(&mut self) -> FrameInfo {
-        self.access_frame(FrameAccess::Read).info
+        self.access_frame(false)
     }
 
     fn load_parent_word(&mut self, index: Wire) -> Wire {
-        let view = self.access_frame(FrameAccess::Read).parent;
+        let view = self.view_record(DataKind::Calldata);
         let one = self.b.constant(10, &[1]);
         let depth = checked_sub(self.b, self.hot.depth, one);
         let (memory, _) = self.b.apply(split, (view, 61));
@@ -222,7 +229,7 @@ impl<C: Config> Frames for Context<'_, '_, C> {
     }
 
     fn load_child_word(&mut self, index: Wire) -> Wire {
-        let view = self.access_frame(FrameAccess::Read).child;
+        let view = self.view_record(DataKind::Returndata);
         let depth = bump(self.b, self.hot.depth);
         let (memory, _) = self.b.apply(split, (view, 61));
         self.read_view(depth, memory, index)

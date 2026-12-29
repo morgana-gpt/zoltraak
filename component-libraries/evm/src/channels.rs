@@ -9,7 +9,7 @@ pub(crate) enum Channel {
     Call = 1,          // dispatch ID, arguments including hot transfers, results
     Reply = 2,         // ticket, final step, payload
     Parent = 3,        // child birth, remaining hot lanes, output window and kind
-    Frame,             // birth, last access, call parameters, RAM views and byte ranges
+    Frame,             // birth, last access, account, caller, call value
     Scratch,           // transaction, dense address, last access, word
     ScratchBoundary,   // transaction, final clock, ordered address cursor
     Code,              // image, index, last access, immutable word
@@ -25,6 +25,8 @@ pub(crate) enum Channel {
     Block,             // header commitments consumed by the completed execution
     Instruction,       // image, byte PC, time, non-PUSH opcode
     Immediate,         // image, byte PC, time, PUSH1..32 opcode, stack value
+    InputView,         // frame birth, last access, parent RAM handle and byte range
+    OutputView,        // frame birth, last access, returned RAM handle and byte range
 }
 
 impl Channel {

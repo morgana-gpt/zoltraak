@@ -105,6 +105,8 @@ pub(crate) struct Level {
 pub(crate) struct Frame {
     pub born: u64,
     pub accessed: u64,
+    pub parent_accessed: u64,
+    pub child_accessed: u64,
     pub account: Address,
     pub caller: Address,
     pub value: Word,

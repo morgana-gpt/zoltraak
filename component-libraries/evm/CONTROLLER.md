@@ -44,7 +44,7 @@ in place of the manual slot openings and closures in the example below.
 
 The saved policy is constrained. Mixing entry and return protocols fails
 the relation. [The example](../../examples/evm/program/src/lib.rs#L138) uses
-[`paid_range`](src/bytes.rs#L76) for ranges within an already paid extent.
+[`paid_range`](src/bytes.rs#L89) for ranges within an already paid extent.
 
 A manual component transfers control with `ctx.dispatch(id!(next))` for a fixed
 destination or `ctx.dispatch_opcode()` for the current instruction byte. Declare
@@ -87,7 +87,7 @@ to a named continuation. `ctx.exit(outcome)` sends no bytes.
 See [component-libraries/evm/src/opcode.rs:112-128](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcode.rs#L112-L128).
 
 `settle_root(ctx, outcome, output)` binds the result. For transaction pricing,
-call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L247).
+call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L254).
 The runner authenticates both 32-bit inputs, the original gas limit including
 intrinsic gas and the minimum total charge under [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623).
 The controller rolls back a failed root before reading the counter, caps
@@ -226,12 +226,12 @@ cargo test --locked --release --manifest-path examples/evm_precompiles/Cargo.tom
 | Interface | Responsibility and reduction |
 | --- | --- |
 | [`Hot`](src/hot.rs#L57) | `ctx.hot()` exposes transaction 24, step 40, PC 32, image 32, gas 32, height 11, paid words 21, frame birth 40, depth 10, opcode 8 and read-only flag 1. Widths are bits. The [four lanes](src/hot.rs#L9) total 251 bits. |
-| [`Frames`](src/frames.rs#L41) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
+| [`Frames`](src/frames.rs#L35) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
 | [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L75) for fallible instructions. |
 | [`Kv`](src/storage.rs#L86) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
 | [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
 | [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Load advised bytes against an expected hash or read a paid RAM range. Close every sealed image at the block boundary. See [code loading](#code-loading-and-dispatch). |
-| [`Coordinator`](src/backend.rs#L118) and [workers](src/workers.rs#L18) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L129), rollback and history closure one row at a time. |
+| [`Coordinator`](src/backend.rs#L132) and [workers](src/workers.rs#L18) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L129), rollback and history closure one row at a time. |
 | [`Program`](../../src/dsl/build/program.rs#L185) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
 
 - [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L150) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L203) must stay on its selected path.
@@ -241,7 +241,7 @@ cargo test --locked --release --manifest-path examples/evm_precompiles/Cargo.tom
 
 [`ctx.frame_id()`](src/hot.rs#L183) joins the transaction from hot word 0
 with the birth tick from word 3. Its value is `(tx << 40) | born`. This key
-identifies both the current [Frame](src/frames.rs#L79) and the [Parent](src/calls.rs#L70)
+identifies both the current [Frame](src/frames.rs#L73) and the [Parent](src/calls.rs#L70)
 saved when entering it. The root has birth zero and no suspended parent.
 
 Suppose A enters B at tick 7. A's clock at suspension is B's birth, so the
@@ -250,11 +250,17 @@ up both records using `(tx, 7)`. On return A recovers its own birth from
 the saved fourth word and keeps the advancing clock. A sibling can reuse
 B's depth and RAM bank. Its later birth distinguishes the two frames.
 
-WG1 keeps frames and saved parents on stacks. In the relation, each frame
-access consumes the previous timestamped tuple. A read or update emits its
-successor and retirement consumes the last one. Each RAM view packs the
-backing frame's birth, paid word count, byte offset and byte length. The
-saved parent also carries the output destination and return policy.
+WG1 keeps frames and saved parents on stacks. Each frame opens three
+histories under the same frame ID. Channel 4 holds the account, caller and
+value. Channel 20 holds the input view and channel 21 holds the latest
+return view. Each view packs the backing frame's birth, paid word count,
+byte offset and byte length in 113 bits. The saved parent also carries
+the output destination and return policy.
+
+A read consumes the selected history's tuple, checks its previous step
+and emits the same payload at the current step. A return replaces only
+the output view. Retirement consumes the last tuple of each history at
+one final step before WG1 pops the frame.
 
 ## Single-use messages
 

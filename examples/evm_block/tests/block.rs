@@ -386,11 +386,23 @@ fn data_windows(state: &mut Prestate, data: &[u8]) -> Vec<(Address, u64, bool)> 
         memory[dst..dst + len].copy_from_slice(&data[src..src + len]);
         gas += check_ram(&mut root, &memory);
     }
+    // At the same depth, a successful identity call replaces the longer
+    // reverted view. Its input straddles a word in the parent's RAM.
+    root.extend([
+        0x5f, 0x5f, 0x60, 17, 0x60, 158, 0x60, 4, 0x5a, 0xfa, 0x15, 0x5f, 0x57,
+    ]);
+    gas += 15 + 100 + 18 + 15;
+    root.extend([0x3d, 0x60, 17, 0x18, 0x5f, 0x57]); // RETURNDATASIZE == 17
+    gas += 2 + 3 + 3 + 2 + 10;
+    gas += copy(&mut root, 0x3e, 31, 0, 17);
+    memory.copy_within(158..175, 31);
+    gas += check_ram(&mut root, &memory);
+    gas += check(&mut root, 0x35, data, 13); // original input still live
     state.install(STORE, &root);
     gas += 16 * data.len() as u64;
-    // Moving one byte from the same end offset must now fault. Leave gas
-    // to spare so treating a short return as zero padding would succeed.
-    copy(&mut root, 0x3e, 0, 165, 1);
+    // One byte at the new end would have fit the previous buffer. Leave
+    // enough gas that reusing it or zero-padding the copy would succeed.
+    copy(&mut root, 0x3e, 0, 17, 1);
     state.install(REVERTER, &root);
     vec![(STORE, gas, true), (REVERTER, gas + 100, false)]
 }
