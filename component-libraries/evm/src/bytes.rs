@@ -141,11 +141,12 @@ impl<C: Config> Context<'_, '_, C> {
     /// Check non-wrapping offset + length and charge expansion only. Failure
     /// leaves both registers untouched, including on insufficient gas.
     pub fn try_memory_range(&mut self, offset: Wire, length: Wire) -> Option<MemoryRange> {
-        let (offset, needed, valid) = gas::memory_request(self.b, offset, length);
-        if !self.b.branch(valid) {
+        let request = gas::memory_request(self.b, offset, length);
+        if !gas::MemoryRequest::accept(self.b, &[request], None) {
             return None;
         }
-        self.try_expand(needed)?;
+        self.try_expand(request.needed)?;
+        let offset = request.offset;
         let length = self.b.apply(zero_ext_high, (length, 256));
         Some(MemoryRange {
             offset,
@@ -275,25 +276,23 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
     ) -> Option<[MemoryRange; 2]> {
         use rcs::dsl::build::id;
         let b = &mut *self.b;
-        let (start, input, valid_in) = gas::memory_request(b, start, size);
-        let (dst, output, valid_out) = gas::memory_request(b, dst, len);
-        let valid = b.and(valid_in, valid_out);
+        let input = gas::memory_request(b, start, size);
+        let output = gas::memory_request(b, dst, len);
         let [words, fee] = b.call_sync(
             id!(gas::call_expansion),
-            &[self.hot.words, input, output],
+            &[self.hot.words, input.needed, output.needed],
             [21, 34],
         );
         let (remaining, short) = gas::expansion_balance(b, self.hot.gas, fee);
         let paid = b.apply(not, short);
-        let ok = b.and(valid, paid);
-        if !b.branch(ok) {
+        if !gas::MemoryRequest::accept(b, &[input, output], Some(paid)) {
             return None;
         }
         self.hot.words = words;
         self.hot.gas = remaining;
         let frame = self.hot.frame_id(b);
         Some(
-            [(start, size), (dst, len)].map(|(offset, length)| MemoryRange {
+            [(input.offset, size), (output.offset, len)].map(|(offset, length)| MemoryRange {
                 offset,
                 length,
                 frame,

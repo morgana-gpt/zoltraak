@@ -272,17 +272,17 @@ See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpape
 
 ## Calldata and returndata
 
-The [views](src/bytes.rs#L248) borrow the cursor so it cannot change frames
+The [views](src/bytes.rs#L249) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L325) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L324) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L331) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L358) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L330) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L357) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L385) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L384) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
