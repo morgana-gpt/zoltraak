@@ -156,3 +156,46 @@ block/witness pairs. `verify_cost` takes a trial count and parent/child/proof
 triples. The `memory_growth` and `memory_fees` examples report word-access
 patterns and fee accounting for verified inputs. Build these examples with
 the same `timings` feature.
+
+### Matched data loads and copies
+
+Generate these signed blocks in a separate directory. The following example
+runs a 128-byte copy at source lane 2 and destination lane 1 with each opcode.
+
+```bash
+windows=$(mktemp -d)
+"$CARGO_TARGET_DIR/release/examples/opcode_cases" "$windows" --data-windows
+args=()
+for op in cc rt mc; do
+    read -r stem parent child reference < <(grep "^$op-128-21 " "$windows/cases")
+    args+=("$parent" "$child" "$windows/$stem.rlp" "$windows/$stem.json" "$reference")
+done
+RAYON_NUM_THREADS=12 taskset -c 0-11 "$bench" 2 fresh --witness-workers 12 \
+    "${args[@]}" > "$windows/trials.csv"
+```
+
+Each block runs one signed transaction. The default loop executes 196,608
+events. Use the exact `events` and `gas` in `blocks.csv` for each row. Discard
+trial zero. Divide `Block to proof` in milliseconds by events and multiply
+by 1,000 for µs per loop event, or divide by gas and multiply by 1,000,000
+for ns/gas. Both include setup, operand pushes and loop control. Verification
+is timed separately.
+
+* `cd-352` and `ml-352` compare CALLDATALOAD and MLOAD at byte 352. Both
+  run in a child with prepaid memory. `vary` cycles through in-bounds offsets.
+  Suffixes `-288` and `-576` change the number of 512-event iterations.
+  The `not-` controls replace the load with NOT at the same gas charge.
+* `cc`, `rt` and `mc` compare CALLDATACOPY, RETURNDATACOPY and MCOPY.
+  Each case calls the identity precompile once to populate returndata.
+  In `cc-128-21`, 128 is the byte count. The first digit of 21 is added
+  to source byte 352. The remaining digits give the destination byte.
+  The ranges are disjoint. `00` aligns both ends.
+  Length zero measures the loop and opcode setup without moving any bytes.
+* The longer runs use the same code at about 12 MGas per block. The final
+  suffix gives the iteration count, `-2906` for loads, `-1554` for 32-byte
+  copies and `-972` for 128-byte copies.
+* `root-` reads a signed transaction directly. Its physical alignment also
+  depends on the transaction envelope. `tail-` exposes only 661 of the
+  parent's 672 bytes. `tail-cc` starts one byte too late for a full copy
+  and `pad` starts at the end of the input. Both use destination zero.
+  `max` loads at offset 2²⁵⁶ − 1.

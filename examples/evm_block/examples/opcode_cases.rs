@@ -29,6 +29,12 @@
 //! Use --memory-steps for four- and five-word increments. These cases
 //! alternate aligned and crossing addresses, with the same gas per block
 //! to within 0.05%. Event counts differ because larger steps cost more.
+//!
+//! Use --data-windows for smaller matched load and copy blocks. A single
+//! transaction runs a fixed number of events, usually 384 × 512. Nested
+//! cases include both the caller and the callee in the code byte count.
+#[path = "support/data_windows.rs"]
+mod data_windows;
 #[path = "../fixtures.rs"]
 mod fixtures;
 
@@ -868,7 +874,13 @@ fn recipient_index(name: &str, i: usize, accounts: usize) -> usize {
     }
 }
 
-fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Result<()> {
+fn emit(
+    dir: &Path,
+    name: &str,
+    window: Option<&data_windows::Sample>,
+    cases: &mut File,
+    details: &mut File,
+) -> io::Result<()> {
     let (key, sender) = fixture_sender();
     let mut state = Prestate::new();
     state.fund(sender);
@@ -876,13 +888,23 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
     let mut txs = Vec::new();
     let mut receipts = Vec::new();
     let mut rows = Vec::new();
-    let (accounts, transactions) = population(name);
+    let (accounts, transactions) = window.map_or_else(|| population(name), |_| (1, 1));
+    let child = usize::from(window.is_some_and(data_windows::Sample::nested));
+    let payload = window.map(|_| data_windows::payload());
+    let data = payload
+        .as_ref()
+        .map_or_else(|| calldata(name), |p| p.as_slice());
+    // Leave space for the EIP-150 cap when forwarding a fixed gas amount.
+    let reserve = if child == 1 { 220_000 } else { GAS_RESERVE };
     let kind = if name == "transfer-legacy" { 0 } else { 2 };
     let mut extra_nodes = Vec::new();
     let recipient = |i| Address::repeat_byte(0x20 + u8::try_from(i).unwrap());
     for i in 0..accounts {
         let to = recipient(i);
-        let (item, slots) = workload(name, i);
+        let (item, slots) = match window {
+            Some(sample) => (sample.install(&mut state, recipient(1)), Slots::default()),
+            None => workload(name, i),
+        };
         if item.code.is_empty() {
             state.fund(to);
         } else {
@@ -909,9 +931,9 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
     } = state;
     assert_eq!(
         codes.len(),
-        2 + rows.iter().filter(|(_, w, _)| !w.code.is_empty()).count()
+        2 + child + rows.iter().filter(|(_, w, _)| !w.code.is_empty()).count()
     );
-    assert_eq!(before.len(), accounts + 3);
+    assert_eq!(before.len(), accounts + child + 3);
     let mut after = before.clone();
     let (mut used, mut events, mut selected, mut bytes, mut loops) =
         (0u64, 0usize, 0usize, 0usize, 0usize);
@@ -926,9 +948,9 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
             &key,
             from.nonce,
             Some(to),
-            calldata(name),
+            data,
             kind,
-            item.used + GAS_RESERVE,
+            item.used + reserve,
         ));
         from.nonce += 1;
         from.balance -= U256::from(item.used * 5 + 7);
@@ -949,12 +971,17 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
             ],
         ));
     }
-    let target = match name {
-        "add-dense" => 9_000_000,
-        "pop-dense" => 7_500_000,
-        _ => 12_000_000,
-    };
-    assert!(used.abs_diff(target) <= 100_000, "{name} used {used} gas");
+    if window.is_none() {
+        let target = match name {
+            "add-dense" => 9_000_000,
+            "pop-dense" => 7_500_000,
+            _ => 12_000_000,
+        };
+        assert!(used.abs_diff(target) <= 100_000, "{name} used {used} gas");
+    } else if child == 1 {
+        let hash = before[&recipient(1)].code_hash;
+        bytes += codes[&fixtures::number(hash.as_slice())].len();
+    }
     let parent = Header::parent(&before);
     let child = parent.child(&after, &txs, &receipts, used);
     let header = parent.encode();
@@ -989,6 +1016,7 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
 fn main() -> io::Result<()> {
     let mut args = env::args_os().skip(1);
     let dir = args.next().expect("expected an empty output directory");
+    let mut windows = Vec::new();
     let workloads = match (args.next(), args.next()) {
         (None, None) => NAMES,
         (Some(flag), None) if flag == "--shift-sweep" => SHIFT_SWEEP,
@@ -997,9 +1025,13 @@ fn main() -> io::Result<()> {
         (Some(flag), None) if flag == "--dense-mul" => DENSE_MUL,
         (Some(flag), None) if flag == "--memory-growth" => MEMORY_GROWTH,
         (Some(flag), None) if flag == "--memory-steps" => MEMORY_STEPS,
+        (Some(flag), None) if flag == "--data-windows" => {
+            windows = data_windows::cases();
+            &[]
+        }
         _ => {
             return Err(io::Error::other(
-                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul|--memory-growth|--memory-steps]",
+                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul|--memory-growth|--memory-steps|--data-windows]",
             ));
         }
     };
@@ -1015,7 +1047,10 @@ fn main() -> io::Result<()> {
         "case,transactions,gas,code_bytes,iterations,events,selected"
     )?;
     for name in workloads {
-        emit(dir, name, &mut cases, &mut table)?;
+        emit(dir, name, None, &mut cases, &mut table)?;
+    }
+    for (name, sample) in windows {
+        emit(dir, &name, Some(&sample), &mut cases, &mut table)?;
     }
     Ok(())
 }
