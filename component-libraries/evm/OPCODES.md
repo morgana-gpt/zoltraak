@@ -205,8 +205,8 @@ The instruction owns base gas and other dynamic charges.
 | Method | Success | Failure |
 | --- | --- | --- |
 | [`try_memory_range(offset, len)`](src/bytes.rs#L106) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
-| [`try_mload(offset)`](src/bytes/read.rs#L207) | `Some(word)` in stack byte order | `None` |
-| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L212) | `Some([Wire; N])` in stack byte order | `None` |
+| [`try_mload(offset)`](src/bytes/read.rs#L252) | `Some(word)` in stack byte order | `None` |
+| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L257) | `Some([Wire; N])` in stack byte order | `None` |
 | [`try_mstore(offset, value)`](src/bytes/write.rs#L36) | Writes 32 bytes, returns `true` | `false` |
 | [`try_mstore_words(offset, words)`](src/bytes/write.rs#L43) | Writes an array of stack words in order, returns `true` | `false` |
 | [`try_mstore8(offset, value)`](src/bytes/write.rs#L85) | Writes the low byte, returns `true` | `false` |
@@ -315,15 +315,18 @@ fn copy_128(ctx: &mut Context<impl OpcodeRunner>, dst: Wire, src: Wire) -> bool 
 }
 ```
 
-[`load_words_padded`](src/bytes/read.rs#L251) returns stack words in increasing
-address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L235) returns a
+[`load_words_padded`](src/bytes/read.rs#L296) returns stack words in increasing
+address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L280) returns a
 136-bit wire with the first byte low. Both pad missing bytes on the right and
 work on calldata or a checked return slice. Use the raw form for 1–8160 bytes.
 
 Alignment is relative to the backing store. A complete aligned word needs a
 single read. A complete unaligned word uses two reads and a shift. A short
 window also masks the last word, since parent RAM or the transaction envelope
-may contain unrelated bytes immediately after the slice.
+may contain unrelated bytes immediately after the slice. Aligned prefixes
+skip the shift after masking. When a word access needs a shift, its top
+lane bit selects between offsets 0–15 and 16–31. Both paths select the
+remaining four bits in the circuit.
 
 ### Copying a runtime byte range
 

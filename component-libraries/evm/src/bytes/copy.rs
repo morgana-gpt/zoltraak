@@ -290,14 +290,14 @@ fn fragment<C: Config>(
             let (lo, hi) = b.apply(split, (word, 8 << i));
             let rotated = b.apply(join, (hi, lo));
             let flag = b.apply(broadcast, (shift, i, 1));
-            word = select(b, flag, rotated, word);
+            word = read::shift_step(b, flag, rotated, word, i == 4);
         }
         return word;
     }
     let next = bump(ctx.b, index);
     let second = width(source.read_word(ctx, next), 256);
     let data = ctx.b.apply(join, (first, second));
-    read::align(ctx.b, data, shift, 32)
+    read::align_bytes(ctx.b, data, shift, 32, true)
 }
 
 #[component(wtns_inputs = [64, 40])]

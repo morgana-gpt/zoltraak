@@ -87,20 +87,57 @@ pub(crate) fn lane_at(b: &mut Builder<impl Config>, index: Wire, mut lanes: Wire
 
 // Keep only the bits needed by the remaining smaller shifts. A 1-byte
 // window takes 31 byte selections. Each additional byte costs five more.
-#[scoped]
-pub(crate) fn align(b: &mut Builder, mut data: Wire, lane: Wire, bytes: usize) -> Wire {
-    let bits = (bytes + 31) * 8;
-    data = if data.bits() > bits {
-        low(b, data, bits)
+pub(crate) fn align(b: &mut Builder<impl Config>, data: Wire, lane: Wire, bytes: usize) -> Wire {
+    align_bytes(b, data, lane, bytes, false)
+}
+
+// For word accesses split all 32 shifts uniformly into two halves. The top
+// bit chooses a circuit path. The other four bits select inside that path.
+pub(super) fn shift_step(
+    b: &mut Builder<impl Config>,
+    flag: Wire,
+    shifted: Wire,
+    current: Wire,
+    split_half: bool,
+) -> Wire {
+    if split_half {
+        if b.branch(flag) { shifted } else { current }
     } else {
-        b.apply(zero_ext_high, (data, bits))
-    };
+        select(b, flag, shifted, current)
+    }
+}
+
+#[scoped]
+pub(super) fn align_bytes(
+    b: &mut Builder,
+    mut data: Wire,
+    lane: Wire,
+    bytes: usize,
+    word_access: bool,
+) -> Wire {
+    // A masked prefix can already fit in the requested width. Keep that
+    // width and shift in zeros instead of selecting from 31 extra bytes.
+    let short = word_access && data.bits() == bytes * 8;
+    if !short {
+        let bits = (bytes + 31) * 8;
+        data = if data.bits() > bits {
+            low(b, data, bits)
+        } else {
+            b.apply(zero_ext_high, (data, bits))
+        };
+    }
     for i in (0..5).rev() {
         let step = 8 << i;
-        let left = low(b, data, data.bits() - step);
-        let right = b.apply(split, (data, step)).1;
+        let (left, right) = if short {
+            (data, b.apply(shift_down, (data, step)))
+        } else {
+            (
+                low(b, data, data.bits() - step),
+                b.apply(split, (data, step)).1,
+            )
+        };
         let flag = b.apply(broadcast, (lane, i, 1));
-        data = select(b, flag, right, left);
+        data = shift_step(b, flag, right, left, word_access && i == 4);
     }
     data
 }
@@ -177,12 +214,20 @@ pub(super) fn read<C: Config>(
         data[words - 1] = b.and(data[words - 1], mask);
     }
     let data = join_words(b, &data);
-    if last.is_none() && data.bits() == bytes * 8 {
-        return data;
+    if data.bits() <= bytes * 8 {
+        if last.is_none() {
+            return data;
+        }
+        // For an aligned prefix the final mask already zeroed the tail.
+        // No shift is needed even when the slice ends inside a word.
+        let aligned = is_zero(b, lane);
+        if b.branch(aligned) {
+            return b.apply(zero_ext_high, (data, bytes * 8));
+        }
     }
     // Shift only the words we actually read. Extend a short prefix afterwards.
     let live = bytes.min(words * 32);
-    let raw = align(b, data, lane, live);
+    let raw = align_bytes(b, data, lane, live, live.is_multiple_of(32));
     if live < bytes {
         b.apply(zero_ext_high, (raw, bytes * 8))
     } else {

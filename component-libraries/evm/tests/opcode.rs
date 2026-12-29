@@ -124,20 +124,29 @@ fn byte_paths() {
             assert_eq!(c.permutation[0].tuples.len(), count);
             assert_eq!(c.permutation[1].tuples.len(), count);
         };
+        let check_unaligned = |path: &[bool]| {
+            if id == mload::ID {
+                for high in [false, true] {
+                    check(&[path, &[high]].concat(), 5);
+                }
+            } else {
+                check(path, 5);
+            }
+        };
         for (path, count) in [
             (&[true][..], 1),
             (&[false, true], 1),
             (&[false, false, false], 1 + popped), // address out of range
             (&[false, false, true, false, true], 4),
-            (&[false, false, true, false, false], 5),
         ] {
             check(path, count);
         }
+        check_unaligned(&[false, false, true, false, false]);
         for small in [true, false] {
             // Insufficient expansion gas faults before touching scratch memory.
             check(&[false, false, true, true, small, true], 1 + popped);
             check(&[false, false, true, true, small, false, true], 4);
-            check(&[false, false, true, true, small, false, false], 5);
+            check_unaligned(&[false, false, true, true, small, false, false]);
         }
     }
     for (path, target) in [
@@ -165,15 +174,30 @@ fn byte_paths() {
         assert_eq!(c.permutation[0].tuples.len(), 3 + usize::from(ok));
     }
     // Each backing read touches a frame and a scratch cell.
-    for (path, count) in [
-        (&[false, false][..], 2),
-        (&[false, true, false], 2),
-        (&[true, true, false, true, true, true, false], 6),
-        (&[true, true, true, true, true, true, true], 10),
-        (&[true, false, true, true, true, false, true], 6),
-        (&[true, false, false, true, true, false, false], 10),
-    ] {
-        assert_eq!(preview(views::ID, path).permutation[0].tuples.len(), count);
+    let windows = [
+        (&[false][..], 0),
+        (&[true, false, true], 1),
+        (&[true, false, false, false], 2),
+        (&[true, false, false, true], 2),
+        (&[true, true, false, true], 1),
+        (&[true, true, false, false, false], 1),
+        (&[true, true, false, false, true], 1),
+        (&[true, true, true, false], 2),
+        (&[true, true, true, true], 2),
+    ];
+    for (input, a) in windows {
+        let failed = [input, &[false]].concat();
+        assert_eq!(
+            preview(views::ID, &failed).permutation[0].tuples.len(),
+            2 + 2 * a
+        );
+        for (output, b) in windows {
+            let path = [input, &[true], output].concat();
+            assert_eq!(
+                preview(views::ID, &path).permutation[0].tuples.len(),
+                2 + 2 * (a + b)
+            );
+        }
     }
 }
 

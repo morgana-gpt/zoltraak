@@ -556,11 +556,15 @@ fn block_data_access_resolves_the_backing_store_once() {
         (&[true, false], [8, 32, 32, 64, 256]), // signed transaction ROM
     ] {
         for (window, words) in [
-            (&[false][..], 0),          // outside
-            (&[true, false, true], 1),  // full aligned
-            (&[true, false, false], 2), // full unaligned
-            (&[true, true, false], 1),  // partial
-            (&[true, true, true], 2),   // partial across two words
+            (&[false][..], 0),                 // outside
+            (&[true, false, true], 1),         // full aligned
+            (&[true, false, false, false], 2), // full unaligned
+            (&[true, false, false, true], 2),
+            (&[true, true, false, true], 1), // partial aligned
+            (&[true, true, false, false, false], 1), // partial unaligned
+            (&[true, true, false, false, true], 1),
+            (&[true, true, true, false], 2), // partial across two words
+            (&[true, true, true, true], 2),
         ] {
             let path = [&[false, false][..], source, window].concat();
             let c = BLOCK
@@ -630,7 +634,11 @@ fn byte_accesses_include_implicit_helper_decisions() {
         for aligned in [true, false] {
             let n = if aligned { 4 } else { 5 };
             let size = |access: &[bool], fees| {
-                let c = path(id, &[prefix, access].concat(), NEXT, (n, n));
+                let mut choices = [prefix, access].concat();
+                if id == mload && !aligned {
+                    choices.push(false);
+                }
+                let c = path(id, &choices, NEXT, (n, n));
                 assert_eq!(
                     c.scopes()
                         .iter()
@@ -647,11 +655,20 @@ fn byte_accesses_include_implicit_helper_decisions() {
         }
     }
     path(input, &[false, false, false], NEXT, (4, 4));
-    for aligned in [true, false] {
-        let n = if aligned { 6 } else { 8 };
-        let full = path(input, &[false, false, true, false, aligned], NEXT, (n, n));
-        let tail = path(input, &[false, false, true, true, !aligned], NEXT, (n, n));
-        assert!(full.boolean.layout.bits < tail.boolean.layout.bits);
+    for (full, tail, n) in [
+        (&[false, true][..], &[true, false, true][..], 6),
+        (&[false, false, false], &[true, true, false], 8),
+        (&[false, false, true], &[true, true, true], 8),
+    ] {
+        let check = |suffix: &[bool]| {
+            path(
+                input,
+                &[&[false, false, true][..], suffix].concat(),
+                NEXT,
+                (n, n),
+            )
+        };
+        assert!(check(full).boolean.layout.bits < check(tail).boolean.layout.bits);
     }
     path(store, &[false, false, true, true, false], NEXT, (4, 4));
     path(store, &[false, false, true, false], FAULT, (3, 3));

@@ -346,6 +346,12 @@ fn data_windows(state: &mut Prestate, data: &[u8]) -> Vec<(Address, u64, bool)> 
     memory[20..25].copy_from_slice(&data[160..]);
     memory[25..37].fill(0);
     child_gas += check_ram(&mut child, &memory);
+    // The parent view starts at byte five. Source 59 aligns to byte 64.
+    // Only 106 bytes remain, with unrelated bytes after them in RAM.
+    child_gas += copy(&mut child, 0x37, 0, 59, 128);
+    memory[..106].copy_from_slice(&data[59..]);
+    memory[106..128].fill(0);
+    child_gas += check_ram(&mut child, &memory);
     // Overlap in both directions, including a two-word source fragment.
     for (dst, src, len) in [(1, 0, 127), (0, 1, 127), (30, 31, 3), (31, 30, 3)] {
         child_gas += copy(&mut child, 0x5e, dst, src, len);

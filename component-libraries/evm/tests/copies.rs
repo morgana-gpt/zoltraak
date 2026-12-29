@@ -32,6 +32,14 @@ fn path(id: &'static str, choices: &[bool], accesses: usize) -> BuiltComponent {
     c
 }
 
+// The high bit selects a half of the shift range. Both halves must
+// touch the same cells and have identical Boolean cost.
+fn shifted(id: &'static str, prefix: &[bool], accesses: usize) -> BuiltComponent {
+    let [lo, hi] = [false, true].map(|half| path(id, &[prefix, &[half]].concat(), accesses));
+    assert_eq!(lo.boolean.layout.bits, hi.boolean.layout.bits);
+    lo
+}
+
 #[test]
 fn guard_paths_do_no_copy_work() {
     for (id, paths) in [
@@ -82,7 +90,10 @@ fn mcopy_touches_only_intersecting_words() {
         (&[false, false], 1, 1),
         (&[false, true], 2, 1),
     ] {
-        let c = path(copy::mcopy_step::ID, choices, reads + writes);
+        // Only a whole chunk with an aligned source needs no shift.
+        let whole_aligned = matches!(choices, [true, _, true]);
+        let access = if whole_aligned { path } else { shifted };
+        let c = access(copy::mcopy_step::ID, choices, reads + writes);
         for access in &c.permutation[0].tuples[..reads + writes] {
             assert!(
                 access
@@ -110,7 +121,8 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
                 for aligned in [true, false] {
                     let choices = [start, &[true, false, aligned]].concat();
                     let reads = words + usize::from(!aligned);
-                    path(id, &choices, words + cost * reads);
+                    let access = if aligned { path } else { shifted };
+                    access(id, &choices, words + cost * reads);
                 }
             }
             for reads in 0..=words + 1 {
@@ -122,7 +134,16 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
                 if reads <= words {
                     choices.push(false);
                 }
-                path(id, &choices, words + cost * reads);
+                let count = words + cost * reads;
+                if reads == 0 {
+                    path(id, &choices, count);
+                    continue;
+                }
+                if start[0] && reads <= words {
+                    path(id, &[&choices[..], &[true]].concat(), count);
+                    choices.push(false);
+                }
+                shifted(id, &choices, count);
             }
         }
     }
@@ -132,8 +153,9 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
 fn four_word_step_saves_witness_space_for_both_source_alignments() {
     for aligned in [true, false] {
         let extra = usize::from(!aligned);
-        let one = path(copy::mcopy_step::ID, &[true, true, aligned], 2 + extra);
-        let four = path(copy::mcopy_step::ID, &[true, false, aligned], 8 + extra);
+        let access = if aligned { path } else { shifted };
+        let one = access(copy::mcopy_step::ID, &[true, true, aligned], 2 + extra);
+        let four = access(copy::mcopy_step::ID, &[true, false, aligned], 8 + extra);
         assert!(four.frame_words() < 4 * one.frame_words());
         assert!(four.boolean.layout.bits < 4 * one.boolean.layout.bits);
     }
