@@ -1,0 +1,14 @@
+{
+  "worktrees": 217,
+  "original_local_branches": 299,
+  "original_remote_tracking_refs": 280,
+  "original_refs": 579,
+  "snapshot_refs": 217,
+  "index_refs": 1,
+  "captured_local_files": 1014,
+  "modified_tracked_overlays": 11,
+  "dirty_worktrees": 2,
+  "reflog_commit_ids": 2292,
+  "merge_parents": 232,
+  "published_refs_including_summary": 798
+}

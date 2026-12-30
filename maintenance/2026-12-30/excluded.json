@@ -1,0 +1,2788 @@
+[
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/nested-revert-finalization-witness.json",
+    "type": "file",
+    "bytes": 86401,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/nested-success-combined-witness.json",
+    "type": "file",
+    "bytes": 138486,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/nested-revert-hash-layout-witness.json",
+    "type": "file",
+    "bytes": 86422,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/combined-source-manifest.json",
+    "type": "file",
+    "bytes": 558,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/nested-revert-combined-witness.json",
+    "type": "file",
+    "bytes": 86551,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/nested-success-packed-witness.json",
+    "type": "file",
+    "bytes": 140970,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/nested-revert-packed-witness.json",
+    "type": "file",
+    "bytes": 89060,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/nested-success-finalization-witness.json",
+    "type": "file",
+    "bytes": 138336,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/nested-success-hash-layout-witness.json",
+    "type": "file",
+    "bytes": 138357,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".telegram-outbox/reply/78f06c2d53034356882c226ba16d09a1.txt",
+    "type": "file",
+    "bytes": 367,
+    "reason": "session or cache data"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/vspark-native/product-keccak/frames.json",
+    "type": "file",
+    "bytes": 2245,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/vspark-native/product-keccak/program.json",
+    "type": "file",
+    "bytes": 4406,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/vspark-native/omitted-second-reduction/program.json",
+    "type": "file",
+    "bytes": 2032,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/vspark-native/product-3/frames.json",
+    "type": "file",
+    "bytes": 1117,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/vspark-native/product-3/program.json",
+    "type": "file",
+    "bytes": 2032,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/vspark-native/changed-public-result/program.json",
+    "type": "file",
+    "bytes": 2032,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/integrated-boolean-fixed-xor/source-snapshot.json",
+    "type": "file",
+    "bytes": 1094,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/memory-current.json",
+    "type": "file",
+    "bytes": 1417150,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/funnel-candidates.json",
+    "type": "file",
+    "bytes": 2447869,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/funnel-current.json",
+    "type": "file",
+    "bytes": 1244577,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/memory-candidates.json",
+    "type": "file",
+    "bytes": 6028862,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/scratch.json",
+    "type": "file",
+    "bytes": 3957183,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/sparse-support-cache",
+    "path": ".local/sparse-support-cache/success-witness.json",
+    "type": "file",
+    "bytes": 154415,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine/head-native-source.json",
+    "type": "file",
+    "bytes": 140841,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine/source.json",
+    "type": "file",
+    "bytes": 4364373,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine/closure-source.json",
+    "type": "file",
+    "bytes": 6915514,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine-native-head/source.json",
+    "type": "file",
+    "bytes": 3030721,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine-native-head/head-source.json",
+    "type": "file",
+    "bytes": 140841,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-product/source.json",
+    "type": "file",
+    "bytes": 2069437,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp/frames.json",
+    "type": "file",
+    "bytes": 156196,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/malformed-public-result/program.json",
+    "type": "file",
+    "bytes": 4406,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/malformed-version-marker/program.json",
+    "type": "file",
+    "bytes": 4406,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/proof-keccak/frames.json",
+    "type": "file",
+    "bytes": 2245,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/proof-keccak/program.json",
+    "type": "file",
+    "bytes": 4406,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/proof-17/frames.json",
+    "type": "file",
+    "bytes": 10245,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/proof-17/program.json",
+    "type": "file",
+    "bytes": 9545,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/proof-3/frames.json",
+    "type": "file",
+    "bytes": 1117,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/proof-3/program.json",
+    "type": "file",
+    "bytes": 2032,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/two-proof-3/frames.json",
+    "type": "file",
+    "bytes": 2245,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/two-proof-3/program.json",
+    "type": "file",
+    "bytes": 4406,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/malformed-second-terminal/program.json",
+    "type": "file",
+    "bytes": 4406,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/two-proof-17/frames.json",
+    "type": "file",
+    "bytes": 10245,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/two-proof-17/program.json",
+    "type": "file",
+    "bytes": 9545,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/malformed-corrupt-byte/program.json",
+    "type": "file",
+    "bytes": 4406,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/proof-1/frames.json",
+    "type": "file",
+    "bytes": 529,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/proof-1/program.json",
+    "type": "file",
+    "bytes": 1008,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/validation/malformed-drop-second-reduction/program.json",
+    "type": "file",
+    "bytes": 4406,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/arithmetic/two-proof/frames.json",
+    "type": "file",
+    "bytes": 2204,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/arithmetic/two-proof/program.json",
+    "type": "file",
+    "bytes": 246607,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/arithmetic/proof/frames.json",
+    "type": "file",
+    "bytes": 2204,
+    "reason": "generated witness dump"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/arithmetic/proof/program.json",
+    "type": "file",
+    "bytes": 246607,
+    "reason": "generated linked program"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine-status/source.json",
+    "type": "file",
+    "bytes": 3030721,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine-status/status-source.json",
+    "type": "file",
+    "bytes": 196757,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-rect-product/linked.json",
+    "type": "file",
+    "bytes": 4477137,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-rect-product/source.json",
+    "type": "file",
+    "bytes": 878190,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-rect-product/remainder-source.json",
+    "type": "file",
+    "bytes": 1529515,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-remainder/linked.json",
+    "type": "file",
+    "bytes": 3545901,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-remainder/source.json",
+    "type": "file",
+    "bytes": 1476467,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/account-reads-next-fault-sources.json",
+    "type": "file",
+    "bytes": 1827845,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/immutable-input-layouts.json",
+    "type": "file",
+    "bytes": 103198,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/external-code-copy-layouts.json",
+    "type": "file",
+    "bytes": 1120186,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/arithmetic-sources.json",
+    "type": "file",
+    "bytes": 368390,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/account-profile-sources.json",
+    "type": "file",
+    "bytes": 447125,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/account-profile-layouts.json",
+    "type": "file",
+    "bytes": 808654,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/prefix-bounded-source.json",
+    "type": "file",
+    "bytes": 5547,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/journal-declaration-layouts.json",
+    "type": "file",
+    "bytes": 147091,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/prefix-source.json",
+    "type": "file",
+    "bytes": 4338,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/external-code-copy-client-sources.json",
+    "type": "file",
+    "bytes": 213915,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/kv-program-sources.json",
+    "type": "file",
+    "bytes": 660664,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/account-reads-next-fault-client-sources.json",
+    "type": "file",
+    "bytes": 250615,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/journal-split-layouts.json",
+    "type": "file",
+    "bytes": 147091,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/external-code-copy-program-sources.json",
+    "type": "file",
+    "bytes": 5176820,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/kv-fresh-zero-sources.json",
+    "type": "file",
+    "bytes": 467027,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/kv-sources-before-fresh-zero.json",
+    "type": "file",
+    "bytes": 390346,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/root-message-layouts.json",
+    "type": "file",
+    "bytes": 504,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/root-message-sources.json",
+    "type": "file",
+    "bytes": 17142,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/kv-layouts.json",
+    "type": "file",
+    "bytes": 766189,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/scalar-sources.json",
+    "type": "file",
+    "bytes": 5457,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/memory-copy-sources.json",
+    "type": "file",
+    "bytes": 535911,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/copy-program-sources.json",
+    "type": "file",
+    "bytes": 1757825,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/kv-fresh-zero-layouts.json",
+    "type": "file",
+    "bytes": 2581,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/memory-resource-layouts.json",
+    "type": "file",
+    "bytes": 3922488,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/journal-declaration-sources.json",
+    "type": "file",
+    "bytes": 84979,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/account-reads-provider-sources.json",
+    "type": "file",
+    "bytes": 1594209,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/memory-resource-sources.json",
+    "type": "file",
+    "bytes": 2072294,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/root-message-program-sources.json",
+    "type": "file",
+    "bytes": 46803,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/immutable-input-sources.json",
+    "type": "file",
+    "bytes": 55323,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/copy-opcode-layouts.json",
+    "type": "file",
+    "bytes": 3337102,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/window-sources.json",
+    "type": "file",
+    "bytes": 11358,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/kv-fresh-zero-program-sources.json",
+    "type": "file",
+    "bytes": 490332,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-arithmetic-migration",
+    "path": ".local/kv-sources.json",
+    "type": "file",
+    "bytes": 390346,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-algebra",
+    "path": ".local/narrow21-circuit-build-command.json",
+    "type": "file",
+    "bytes": 1370,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-arithmetic.json",
+    "type": "file",
+    "bytes": 22527,
+    "reason": "generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/WorldProof.ilean",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Lifetime.trace",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/AccessProof.olean",
+    "type": "symlink",
+    "bytes": 78,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Core.ilean",
+    "type": "symlink",
+    "bytes": 71,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MemoryBus.ilean",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ContextProof.ilean",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/AccessProof.trace",
+    "type": "symlink",
+    "bytes": 78,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Core.trace",
+    "type": "symlink",
+    "bytes": 71,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Spine.ilean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/StackRam.olean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Pipeline.ilean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceLowering.olean",
+    "type": "symlink",
+    "bytes": 83,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Dispatch.trace",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ReadAgreement.trace",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Tagged.olean",
+    "type": "symlink",
+    "bytes": 73,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/WorldProof.ilean.hash",
+    "type": "symlink",
+    "bytes": 82,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Pipeline.olean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Components.trace",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MemoryBus.trace",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ContextProof.olean",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Pipeline.olean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Dispatch.olean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceChannels.olean",
+    "type": "symlink",
+    "bytes": 83,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Context.olean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ReadAgreement.ilean",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Bus.ilean.hash",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Cost.ilean.hash",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Store.ilean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Components.ilean.hash",
+    "type": "symlink",
+    "bytes": 82,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Spine.ilean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Tagged.olean.hash",
+    "type": "symlink",
+    "bytes": 78,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceChannels.trace",
+    "type": "symlink",
+    "bytes": 83,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Cost.olean.hash",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Registry.ilean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Calls.ilean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Store.olean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ContextProof.olean.hash",
+    "type": "symlink",
+    "bytes": 84,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceLowering.ilean",
+    "type": "symlink",
+    "bytes": 83,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/History.ilean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Dispatch.olean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Core.olean.hash",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Journal.trace",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Core.ilean.hash",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Store.olean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Journal.ilean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Dispatch.ilean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Registry.ilean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceChannels.olean.hash",
+    "type": "symlink",
+    "bytes": 88,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Registry.olean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Offline.ilean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Route.olean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MemoryBus.olean.hash",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Registry.olean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/JournalProof.ilean.hash",
+    "type": "symlink",
+    "bytes": 84,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Context.olean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Core.olean",
+    "type": "symlink",
+    "bytes": 71,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Journal.olean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Context.trace",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Deterministic.olean",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Components.olean",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceCost.ilean.hash",
+    "type": "symlink",
+    "bytes": 84,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Offline.olean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Fetch.ilean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Deterministic.trace",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceCost.olean",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Cost.olean",
+    "type": "symlink",
+    "bytes": 71,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Replace.trace",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Reference.olean.hash",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/EVM.olean.hash",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/WorldProof.trace",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MachineOffline.ilean.hash",
+    "type": "symlink",
+    "bytes": 86,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Machine.olean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Segments.olean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceLowering.ilean.hash",
+    "type": "symlink",
+    "bytes": 88,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Machine.olean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MemoryBus.olean",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Journal.olean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/JournalProof.ilean",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Pipeline.trace",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceLowering.trace",
+    "type": "symlink",
+    "bytes": 83,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/FrameLocal.ilean",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/EVM.olean",
+    "type": "symlink",
+    "bytes": 70,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Calls.trace",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Deterministic.olean.hash",
+    "type": "symlink",
+    "bytes": 85,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Bus.ilean",
+    "type": "symlink",
+    "bytes": 70,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Offline.ilean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceCost.trace",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/OpcodeId.trace",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/FrameLocal.trace",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Deterministic.ilean.hash",
+    "type": "symlink",
+    "bytes": 85,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceCost.olean.hash",
+    "type": "symlink",
+    "bytes": 84,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/History.ilean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Spine.olean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Spine.olean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Components.olean.hash",
+    "type": "symlink",
+    "bytes": 82,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Reference.ilean",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceCost.ilean",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Lifetime.olean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/StackRam.ilean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Machine.trace",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/AccessProof.olean.hash",
+    "type": "symlink",
+    "bytes": 83,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Replace.ilean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/StackRam.ilean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/OpcodeId.ilean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Tagged.trace",
+    "type": "symlink",
+    "bytes": 73,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/AccessProof.ilean",
+    "type": "symlink",
+    "bytes": 78,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Route.trace",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Calls.ilean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Calls.olean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/OpcodeId.olean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Resources.ilean.hash",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ReadAgreement.olean",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MachineOffline.trace",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Fetch.olean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MachineOffline.olean.hash",
+    "type": "symlink",
+    "bytes": 86,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Machine.ilean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Route.olean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Resources.olean",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/OpcodeId.olean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/AccessProof.ilean.hash",
+    "type": "symlink",
+    "bytes": 83,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Components.ilean",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceChannels.ilean.hash",
+    "type": "symlink",
+    "bytes": 88,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Segments.ilean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Fetch.olean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/History.olean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Bus.trace",
+    "type": "symlink",
+    "bytes": 70,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Resources.olean.hash",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/FrameLocal.olean.hash",
+    "type": "symlink",
+    "bytes": 82,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ContextProof.ilean.hash",
+    "type": "symlink",
+    "bytes": 84,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Fetch.trace",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MachineOffline.olean",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Segments.trace",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Cost.trace",
+    "type": "symlink",
+    "bytes": 71,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Context.ilean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MachineOffline.ilean",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/EVM.trace",
+    "type": "symlink",
+    "bytes": 70,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/StackRam.olean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Registry.trace",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Resources.ilean",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Bus.olean.hash",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Offline.olean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/OpcodeId.ilean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/WorldProof.olean",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/MemoryBus.ilean.hash",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/StackRam.trace",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Offline.trace",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Route.ilean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/EVM.ilean",
+    "type": "symlink",
+    "bytes": 70,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ReadAgreement.olean.hash",
+    "type": "symlink",
+    "bytes": 85,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Replace.olean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceLowering.olean.hash",
+    "type": "symlink",
+    "bytes": 88,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Replace.ilean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/FrameLocal.olean",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ResourceChannels.ilean",
+    "type": "symlink",
+    "bytes": 83,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Replace.olean.hash",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Reference.trace",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Store.trace",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Route.ilean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/EVM.ilean.hash",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Segments.ilean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Lifetime.ilean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ReadAgreement.ilean.hash",
+    "type": "symlink",
+    "bytes": 85,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Store.ilean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Tagged.ilean",
+    "type": "symlink",
+    "bytes": 73,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Machine.ilean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/JournalProof.trace",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Deterministic.ilean",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/ContextProof.trace",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Lifetime.ilean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Reference.ilean.hash",
+    "type": "symlink",
+    "bytes": 81,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/JournalProof.olean.hash",
+    "type": "symlink",
+    "bytes": 84,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/History.olean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/History.trace",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Cost.ilean",
+    "type": "symlink",
+    "bytes": 71,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/FrameLocal.ilean.hash",
+    "type": "symlink",
+    "bytes": 82,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Lifetime.olean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/WorldProof.olean.hash",
+    "type": "symlink",
+    "bytes": 82,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Reference.olean",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/JournalProof.olean",
+    "type": "symlink",
+    "bytes": 79,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Fetch.ilean.hash",
+    "type": "symlink",
+    "bytes": 77,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Segments.olean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Context.ilean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Pipeline.ilean.hash",
+    "type": "symlink",
+    "bytes": 80,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Tagged.ilean.hash",
+    "type": "symlink",
+    "bytes": 78,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Journal.ilean",
+    "type": "symlink",
+    "bytes": 74,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Bus.olean",
+    "type": "symlink",
+    "bytes": 70,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Spine.trace",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Dispatch.ilean",
+    "type": "symlink",
+    "bytes": 75,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Calls.olean",
+    "type": "symlink",
+    "bytes": 72,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplet-dsl",
+    "path": ".local/word-lean/ZkEvm/Resources.trace",
+    "type": "symlink",
+    "bytes": 76,
+    "reason": "compiled Lean output"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-netlist-importer",
+    "path": ".local/word-dsl-v2-source-faults.json",
+    "type": "file",
+    "bytes": 53667,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-netlist-importer",
+    "path": ".local/source-fault-proof-report.json",
+    "type": "file",
+    "bytes": 4356,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-netlist-importer",
+    "path": ".local/calldata-source-fault-proof-report.json",
+    "type": "file",
+    "bytes": 361,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-netlist-importer",
+    "path": ".local/word-dsl-transform-sources.json",
+    "type": "file",
+    "bytes": 2356,
+    "reason": "generated circuit or layout export"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/integrated-final-prover-native/CACHEDIR.TAG",
+    "type": "file",
+    "bytes": 177,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/integrated-boolean-fixed-xor-native/CACHEDIR.TAG",
+    "type": "file",
+    "bytes": 177,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": ".local/integrated-lazy-prover-native/CACHEDIR.TAG",
+    "type": "file",
+    "bytes": 177,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor",
+    "path": ".local/fixed-xor-runtime/baseline-product_round.asm",
+    "type": "file",
+    "bytes": 28682,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor",
+    "path": ".local/fixed-xor-runtime/baseline-fold_adjacent.asm",
+    "type": "file",
+    "bytes": 16893,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor",
+    "path": ".local/fixed-xor-runtime/candidate-fold_adjacent.asm",
+    "type": "file",
+    "bytes": 17053,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/adjacent-dot-fixed-xor",
+    "path": ".local/fixed-xor-runtime/candidate-product_round.asm",
+    "type": "file",
+    "bytes": 25548,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/axis-rmfe-subprotocols",
+    "path": ".local/rebase-build.jsonl",
+    "type": "file",
+    "bytes": 120737,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/axis-rmfe-subprotocols",
+    "path": ".local/build.jsonl",
+    "type": "file",
+    "bytes": 104388,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/axis-rmfe-subprotocols",
+    "path": ".local/build-v2.jsonl",
+    "type": "file",
+    "bytes": 104388,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/axis-rmfe-subprotocols",
+    "path": ".local/build-final.jsonl",
+    "type": "file",
+    "bytes": 104388,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/closed-workload-scaling",
+    "path": ".local/closed-workload-scaling/native-build.jsonl",
+    "type": "file",
+    "bytes": 104736,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/closed-workload-scaling",
+    "path": ".local/closed-workload-scaling/extended-native-build.jsonl",
+    "type": "file",
+    "bytes": 104624,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/combined-prover-runtime",
+    "path": ".local/combined-prover-runtime/native-build.jsonl",
+    "type": "file",
+    "bytes": 104736,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/common-layer-profiling",
+    "path": ".local/profile-build.jsonl",
+    "type": "file",
+    "bytes": 104409,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/dense-boolean-benchmark",
+    "path": ".local/dense-build.jsonl",
+    "type": "file",
+    "bytes": 104632,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/dense-boolean-benchmark",
+    "path": ".local/dense-build-final.jsonl",
+    "type": "file",
+    "bytes": 104627,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fast-prover-dag-scalar",
+    "path": ".local/fast-prover-scalar/native-build.jsonl",
+    "type": "file",
+    "bytes": 106514,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fast-prover-dag-scalar",
+    "path": ".local/fast-prover-scalar/native-build-final.jsonl",
+    "type": "file",
+    "bytes": 104388,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/candidate-universal.normalized.asm",
+    "type": "file",
+    "bytes": 68471,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/baseline-product_round.asm",
+    "type": "file",
+    "bytes": 28682,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/candidate-universal.asm",
+    "type": "file",
+    "bytes": 105212,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/candidate-fold_adjacent.normalized.asm",
+    "type": "file",
+    "bytes": 11878,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/baseline-fold_adjacent.normalized.asm",
+    "type": "file",
+    "bytes": 11878,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/candidate-product_round.normalized.asm",
+    "type": "file",
+    "bytes": 21504,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/baseline-universal.normalized.asm",
+    "type": "file",
+    "bytes": 77153,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/baseline-product_round.normalized.asm",
+    "type": "file",
+    "bytes": 20639,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/baseline-universal.asm",
+    "type": "file",
+    "bytes": 118241,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/baseline-fold_adjacent.asm",
+    "type": "file",
+    "bytes": 16893,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/candidate-fold_adjacent.asm",
+    "type": "file",
+    "bytes": 16896,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/fixed-root-evaluation-plan",
+    "path": ".local/fixed-root-runtime/assembly/candidate-product_round.asm",
+    "type": "file",
+    "bytes": 29583,
+    "reason": "generated assembly or cache marker"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/packed-boolean-folds",
+    "path": ".local/packed-boolean-folds/native-build.jsonl",
+    "type": "file",
+    "bytes": 104025,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/packed-boolean-folds",
+    "path": ".local/packed-boolean-folds/native-build-final.jsonl",
+    "type": "file",
+    "bytes": 103914,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/repeated-block-adjoint",
+    "path": ".local/repeated-adjoint-build.jsonl",
+    "type": "file",
+    "bytes": 108952,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/repeated-block-transport",
+    "path": ".local/repeated-build.jsonl",
+    "type": "file",
+    "bytes": 109008,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/repeated-block-transport",
+    "path": ".local/repeated-fast-build.jsonl",
+    "type": "file",
+    "bytes": 109004,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/rs64-benchmark-audit",
+    "path": ".local/jemalloc-build.jsonl",
+    "type": "file",
+    "bytes": 110737,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/rs64-benchmark-audit",
+    "path": ".local/system-final-build.jsonl",
+    "type": "file",
+    "bytes": 105629,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/rs64-benchmark-audit",
+    "path": ".local/system-build.jsonl",
+    "type": "file",
+    "bytes": 105742,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/rs64-benchmark-audit",
+    "path": ".local/jemalloc-final-build.jsonl",
+    "type": "file",
+    "bytes": 110620,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/rs64-cherry-pick",
+    "path": ".local/build-fresh.jsonl",
+    "type": "file",
+    "bytes": 104431,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/rs64-cherry-pick",
+    "path": ".local/rs64-benchmark-build.jsonl",
+    "type": "file",
+    "bytes": 104434,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/rs64-cherry-pick",
+    "path": ".local/build.jsonl",
+    "type": "file",
+    "bytes": 105151,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/sparse-support-cache",
+    "path": ".local/sparse-support-cache/cli-build.jsonl",
+    "type": "file",
+    "bytes": 105867,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/static-memory-port-cancellation",
+    "path": ".local/static-memory-port-cancellation/build.jsonl",
+    "type": "file",
+    "bytes": 26749,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-adjoint-column-groups",
+    "path": ".local/column-groups-build.jsonl",
+    "type": "file",
+    "bytes": 109064,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-scalar-combined-build.jsonl",
+    "type": "file",
+    "bytes": 104146,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-four-forms-build.jsonl",
+    "type": "file",
+    "bytes": 101961,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-fast-weights-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-canonical-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-transform-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-exact-capacity-build.jsonl",
+    "type": "file",
+    "bytes": 104146,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-single-profile-build.jsonl",
+    "type": "file",
+    "bytes": 104146,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-mixed-build.jsonl",
+    "type": "file",
+    "bytes": 101959,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-dsl-linked-build.jsonl",
+    "type": "file",
+    "bytes": 104146,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-single-add-build.jsonl",
+    "type": "file",
+    "bytes": 104145,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-and-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-canonical-set-build.jsonl",
+    "type": "file",
+    "bytes": 101961,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-permutation-build.jsonl",
+    "type": "file",
+    "bytes": 104146,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-arithmetic-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-full-build.jsonl",
+    "type": "file",
+    "bytes": 101959,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-add-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-field-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-dyadic-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-session-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-chiplets",
+    "path": ".local/word-first-field-build.jsonl",
+    "type": "file",
+    "bytes": 101960,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-factored-cubic",
+    "path": ".local/factored-cubic-build.jsonl",
+    "type": "file",
+    "bytes": 108874,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-factored-cubic",
+    "path": ".local/fold-grain-build.jsonl",
+    "type": "file",
+    "bytes": 108870,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-factored-distribution",
+    "path": ".local/distribution-build.jsonl",
+    "type": "file",
+    "bytes": 107049,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-factored-opening",
+    "path": ".local/factored-build.jsonl",
+    "type": "file",
+    "bytes": 106935,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-fold-blocks",
+    "path": ".local/fold-blocks-build.jsonl",
+    "type": "file",
+    "bytes": 111826,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-frontier-profile",
+    "path": ".local/frontier-kernel-build.jsonl",
+    "type": "file",
+    "bytes": 108926,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-frontier-profile",
+    "path": ".local/frontier-profile-build.jsonl",
+    "type": "file",
+    "bytes": 108930,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-fused-coefficients",
+    "path": ".local/fused-build.jsonl",
+    "type": "file",
+    "bytes": 106982,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-fused-global-blocks-be",
+    "path": ".local/global-be-build.jsonl",
+    "type": "file",
+    "bytes": 109092,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-fused-prefix",
+    "path": ".local/fused-prefix-build.jsonl",
+    "type": "file",
+    "bytes": 108818,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-fused-profile",
+    "path": ".local/fused-coefficient-build.jsonl",
+    "type": "file",
+    "bytes": 108846,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-fused-t2",
+    "path": ".local/fused-mode-build.jsonl",
+    "type": "file",
+    "bytes": 108706,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-identity",
+    "path": ".local/identity-build.jsonl",
+    "type": "file",
+    "bytes": 106765,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-implicit-tiles",
+    "path": ".local/implicit-t2-build.jsonl",
+    "type": "file",
+    "bytes": 108870,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-implicit-tiles",
+    "path": ".local/implicit-t1-build.jsonl",
+    "type": "file",
+    "bytes": 108874,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-keccak-adapter",
+    "path": ".local/keccak-adapter-build.jsonl",
+    "type": "file",
+    "bytes": 108874,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-native-bypass",
+    "path": ".local/native-bypass-build.jsonl",
+    "type": "file",
+    "bytes": 108842,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-native-bypass",
+    "path": ".local/native-bypass-build-preflight.jsonl",
+    "type": "file",
+    "bytes": 111420,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-packed-frontier",
+    "path": ".local/packed-frontier-build.jsonl",
+    "type": "file",
+    "bytes": 108902,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-quadratic-compare",
+    "path": ".local/quadratic-native-build.jsonl",
+    "type": "file",
+    "bytes": 108857,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-quadratic-compare",
+    "path": ".local/quadratic-build.jsonl",
+    "type": "file",
+    "bytes": 108769,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-quadratic-compare",
+    "path": ".local/quadratic-final-build.jsonl",
+    "type": "file",
+    "bytes": 108658,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-shared-basis",
+    "path": ".local/shared-basis-build.jsonl",
+    "type": "file",
+    "bytes": 106853,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-single-tiling-bridge",
+    "path": ".local/single-bridge-build.jsonl",
+    "type": "file",
+    "bytes": 109036,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-stage-profile",
+    "path": ".local/stage-profile-build.jsonl",
+    "type": "file",
+    "bytes": 106875,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/word-staged-transport",
+    "path": ".local/staged-build.jsonl",
+    "type": "file",
+    "bytes": 108930,
+    "reason": "compiler diagnostics"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/evm-circuits.json",
+    "bytes": 470226656,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/combined-circuits.json",
+    "bytes": 469616101,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/modexp-families.json",
+    "bytes": 29304220,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/finalization-circuits.json",
+    "bytes": 437709518,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean",
+    "path": "ZoltraakEVM/.lake/optimization-pass/current-circuits.json",
+    "bytes": 436109356,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/funnel-callers-current.json",
+    "bytes": 28313730,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/memory-fault.json",
+    "bytes": 13478515,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/copy-current.json",
+    "bytes": 19170562,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/memory-opcode-candidates.json",
+    "bytes": 52289961,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/resource-optimization",
+    "path": "ZoltraakEVM/.lake/resource-audit/memory-opcodes-current.json",
+    "bytes": 22680170,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine/linked.json",
+    "bytes": 56416589,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine/closed-linked.json",
+    "bytes": 63332101,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine-native-head/linked.json",
+    "bytes": 55082937,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine-native-head/closed-linked.json",
+    "bytes": 61998449,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-product/linked.json",
+    "bytes": 27926684,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp/source.json",
+    "bytes": 21717835,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/arithmetic/source.json",
+    "bytes": 42560783,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine-status/linked.json",
+    "bytes": 55082937,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/modexp-engine-status/closed-linked.json",
+    "bytes": 61998449,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-rect-product/closed-linked.json",
+    "bytes": 30334385,
+    "reason": "large generated circuit export"
+  },
+  {
+    "worktree": "/home/codex/work/lean-agents/storage-opcodes",
+    "path": ".local/bitz/wide-remainder/closed-linked.json",
+    "bytes": 29403149,
+    "reason": "large generated circuit export"
+  }
+]
