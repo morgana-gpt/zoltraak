@@ -1,7 +1,8 @@
 # Ethereum Osaka benchmark
 
 [Two-page PDF](zkEVM-Osaka.pdf) · [Throughput and phases](throughput.csv) ·
-[Per block](blocks.csv) · [Raw trials](trials.csv) · [Input manifest](inputs.csv)
+[Per block](blocks.csv) · [Raw trials](trials.csv) · [Input manifest](inputs.csv) ·
+[Before and after the opcode changes](opcode-results.md)
 
 One AMD EPYC 7443P processed 15 mainnet blocks containing 4,532 transactions
 and 445,399,117 execution gas. Each selected physical core ran one hardware
@@ -10,17 +11,17 @@ proofs and 120 warm-ups verified.
 
 | Physical cores | Witness workers | Sustained MGas/s | Mean | Median | Worst | Best |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 4 | 4 | 2.127 | 2.127 | 2.080 | 1.705 | 2.681 |
-| 12 | 12 | 4.702 | 4.647 | 4.633 | 3.615 | 5.998 |
-| 24 | 24 | 6.252 | 6.135 | 6.024 | 4.692 | 8.010 |
-| 24 | 12 | 6.301 | 6.167 | 6.033 | 4.694 | 8.098 |
+| 4 | 4 | 2.180 | 2.166 | 2.096 | 1.697 | 3.202 |
+| 12 | 12 | 4.807 | 4.718 | 4.643 | 3.587 | 6.982 |
+| 24 | 24 | 6.389 | 6.220 | 6.275 | 4.546 | 9.214 |
+| 24 | 12 | 6.446 | 6.285 | 6.291 | 4.559 | 9.318 |
 
 The timer starts with witness generation and includes statement setup, packing
 and proving. It excludes key construction, input decoding, I/O, serialization
 and verification. Use the `Block to proof` column in milliseconds.
 `pipeline_ms` also includes verification. Only execution gas counts.
 
-Each process builds one key. With fresh buffers for each block it runs one
+Each process loads one prepared key. With fresh buffers for each block it runs one
 warm-up pass (trial 0) and two timed passes. A second process repeats this in
 reverse block order. The per-block rate divides gas used by the mean of four
 elapsed times. Mean, median, worst and best describe those 15 rates in MGas/s.
@@ -41,13 +42,20 @@ python3 scripts/summarize_proofs.py --phases docs/benchmarks/evm/trials.csv
 
 ## Run the benchmark
 
-Run the [root build instructions](../../../README.md#prove-and-verify-a-mainnet-block)
-through witness code generation. Skip the standalone CLI build. The instrumented
-example handles every CPU count and witness worker count.
+The measured Linux build uses the pinned toolchain, native CPU instructions,
+ThinLTO and a prepared key. From the repository root, build the proof benchmark
+and signed workload generator. Repeat the generation step when changing the
+program. This example uses one compiler job to limit memory demand. The
+benchmark host used eight. Compiler concurrency is independent of the number
+of proof workers.
 
 ```bash
-manifest=examples/evm_block/Cargo.toml
-cargo build --release --locked --manifest-path "$manifest" --features timings --example prove_cost
+export RUSTFLAGS="-C target-cpu=native"
+export CARGO_BUILD_JOBS=1
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 \
+    cargo xtask inc-build evm_block --regenerate -- --features timings,generated-vspark \
+    --example prove_cost --example opcode_cases
 bench="$CARGO_TARGET_DIR/release/examples/prove_cost"
 work=$(mktemp -d)
 ```
@@ -93,7 +101,7 @@ their block counts and gas totals.
 ### Full benchmark
 
 For the published workload, omit the budget. Its largest process used
-33.3 GiB of resident memory. Run on an idle machine.
+32.1 GiB of resident memory. Run on an idle machine.
 
 ```bash
 bash scripts/bench_evm.sh "$work"
@@ -107,7 +115,11 @@ after the directory to run just those configurations.
 
 ## Gas-normalized costs
 
-[Operation costs](costs.csv) · [Transaction initialization](transactions.csv)
+[Earlier operation costs](costs.csv) · [Earlier transaction initialization](transactions.csv)
+
+These two datasets describe the December 28 build. The [current comparison](opcode-results.md)
+measures the combined opcode changes. The earlier attribution model has
+not been refitted to the new program.
 
 All rates here use 12 cores and 12 witness workers. Lower ns/gas means less
 wall time for a unit of gas. Two columns separate proving alone from witness
@@ -137,7 +149,6 @@ the word-growth cases.
 
 ```bash
 export GLIBC_TUNABLES=glibc.malloc.hugetlb=1:glibc.malloc.mmap_threshold=524288:glibc.malloc.trim_threshold=4194304
-cargo build --release --locked --manifest-path "$manifest" --features timings --example opcode_cases
 cases=$(mktemp -d)
 "$CARGO_TARGET_DIR/release/examples/opcode_cases" "$cases"
 read -r stem parent child reference < <(grep '^mload ' "$cases/cases")
@@ -155,11 +166,11 @@ Two more examples isolate stages. `witness_cost` takes a trial count and
 block/witness pairs. `verify_cost` takes a trial count and parent/child/proof
 triples. The `memory_growth` and `memory_fees` examples report word-access
 patterns and fee accounting for verified inputs. Build these examples with
-the same `timings` feature.
+the same `timings,generated-vspark` features.
 
 ### Matched data loads and copies
 
-The [12-core comparison](data-windows.md) covers 168 signed cases,
+The [earlier 12-core comparison](data-windows.md) covers 168 signed cases,
 12 controls and 15 mainnet blocks. The [area estimates](data-window-area.csv)
 cover the subsequent circuit changes separately from the timed builds.
 
@@ -212,7 +223,7 @@ is timed separately.
 
 [Opcode area](opcode-area.csv) compares this revision with
 `98100de1d90e6466cb11e81374ba63644a050a40`. These are allocated sizes.
-The timings above belong to their original benchmark builds.
+The [paired mainnet runs](opcode-results.md) measure the changes together.
 
 Run the following in each checkout to reproduce the underlying path layouts.
 
@@ -416,8 +427,8 @@ visits cover 117 opcode values. Each SLOAD, TLOAD and SELFBALANCE visit
 counts once and includes both savings. Across the 1,491 registered paths,
 434 use fewer Boolean bits and the rest are unchanged. Dividing the
 estimated Boolean savings by the sample's 445,399,117 gas gives 6.83
-fewer Boolean bits per gas. No block timings were rerun for these
-component measurements.
+fewer Boolean bits per gas. The [paired benchmark](opcode-results.md) reports the
+combined runtime effect of all the changes.
 
 ### Combined stack layouts
 

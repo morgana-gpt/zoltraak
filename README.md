@@ -6,7 +6,7 @@ block under Osaka rules. It takes the block and a pre-state witness, so a local
 Ethereum database is unnecessary. The verifier supplies a trusted parent hash
 and the expected child hash. Consensus and data availability are outside this proof.
 
-**6.30 MGas/s sustained for witness generation and proving** on one AMD EPYC
+**6.45 MGas/s sustained for witness generation and proving** on one AMD EPYC
 7443P with 24 physical cores and 12 witness workers. The sample covers 15
 mainnet blocks, 4,532 transactions and 445,399,117 execution gas. All 240
 timed proofs verified. Key construction, input decoding, I/O, proof

@@ -10,6 +10,7 @@
 !/docs/benchmarks/recursion-components.md
 !/docs/benchmarks/evm/README.md
 !/docs/benchmarks/evm/data-windows.md
+!/docs/benchmarks/evm/opcode-results.md
 !/bitz/README.md
 !/docs/review/*.md
 /leanVM/
