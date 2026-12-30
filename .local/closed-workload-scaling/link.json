@@ -1,0 +1,20 @@
+[
+  "rustc",
+  "--edition=2024",
+  "-O",
+  "examples/evm_workload_scaling.rs",
+  "-o",
+  ".local/closed-workload-scaling/evm-workload-scaling",
+  "-L",
+  "dependency=/home/codex/work/lean/tools/evm-message-proof/target/release/deps",
+  "--extern",
+  "rcs=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/librcs-ee676d69d9ae1bf1.rlib",
+  "--extern",
+  "serde_json=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/libserde_json-7d2af6097c9dd39a.rlib",
+  "--extern",
+  "tracing=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/libtracing-cd24e208858706a6.rlib",
+  "--extern",
+  "parallel=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/libexperimental_parallel-4d90b6f4583e6e20.rlib",
+  "--extern",
+  "leanvm_verifier=/home/codex/work/lean/tools/evm-message-proof/target/release/deps/libverifier-c27c2b5b66f7950f.rlib"
+]
