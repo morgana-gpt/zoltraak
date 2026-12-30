@@ -1,0 +1,20 @@
+[
+  "rustc",
+  "--edition",
+  "2024",
+  "-C",
+  "opt-level=2",
+  "-C",
+  "target-cpu=native",
+  "/home/codex/work/lean-agents/word-old-new-add/.local/old-add-preflight/preflight.rs",
+  "--extern",
+  "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-native-weights-v1/runtime/librcs-263a2de857d38033.rlib",
+  "--extern",
+  "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-native-weights-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+  "--extern",
+  "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-native-weights-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+  "-L",
+  "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/load-tiling-native-weights-v1/runtime",
+  "-o",
+  "/home/codex/work/lean-agents/word-old-new-add/.local/old-add-preflight/preflight"
+]
