@@ -28,7 +28,7 @@ impl MemoryRange {
     pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Wire {
         let frame = ctx.frame_id();
         equal(ctx.b, self.frame, frame);
-        // Both constructors prove that the exclusive end fits in 26 bits.
+        // Every reservation proves that the exclusive end fits in 26 bits.
         let base = low(ctx.b, self.offset, 26);
         let len = low(ctx.b, self.length, 26);
         ctx.b.apply(join, (base, len))
@@ -126,7 +126,48 @@ pub(crate) fn through(b: &mut Builder, last: Wire) -> Wire {
     b.apply(expand_mask, (mask, 8 * mask.bits()))
 }
 
+// The price and the size of a precompile result use the same rounded
+// length. A full u32 input needs 33 bits for len + 31 before the gas check.
+struct OutputSize {
+    bytes: Wire,
+    words: Wire,
+}
+
+impl OutputSize {
+    fn new(b: &mut Builder<impl Config>, bytes: Wire) -> Self {
+        assert!(matches!(bytes.bits(), 26 | 32));
+        let len = b.apply(zero_ext_high, (bytes, 33));
+        let bias = b.constant(33, &[31]);
+        let rounded = checked_add(b, len, bias);
+        let words = b.apply(split, (rounded, 5)).1;
+        Self { bytes, words }
+    }
+
+    fn reserve(self, ctx: &mut Context<impl Config>) -> MemoryRange {
+        let b = &mut *ctx.b;
+        let blank = zero(b, 32);
+        equal(b, ctx.hot.code, blank);
+        let empty = zero(b, 21);
+        equal(b, ctx.hot.words, empty);
+        // ceil(bytes / 32) fitting in 21 bits proves both that the output
+        // fits in 26 bits and that its exclusive end is paid.
+        ctx.hot.words = crate::account::narrow(b, self.words, 21);
+        MemoryRange {
+            offset: zero(b, 256),
+            length: b.apply(zero_ext_high, (self.bytes, 256)),
+            frame: ctx.hot.frame_id(b),
+        }
+    }
+}
+
 impl<C: Config> Context<'_, '_, C> {
+    /// Reserve the complete result in the fresh no-fetch child. The handler
+    /// pays its own gas, writes raw words with Ram::store and exits with this
+    /// range. Only the parent's requested prefix is copied by the continuation.
+    pub fn precompile_output(&mut self, length: Wire) -> MemoryRange {
+        OutputSize::new(self.b, width(length, 26)).reserve(self)
+    }
+
     /// For straight-line components with an already paid extent. Both arguments
     /// are 26-bit byte counts. Use try_memory_range for fallible stack operands.
     pub fn paid_range(&mut self, offset: Wire, length: Wire) -> MemoryRange {
@@ -241,7 +282,9 @@ impl DataWindow {
         }
     }
 
-    pub(crate) fn frame(ctx: &mut Context<impl Config>, kind: DataKind) -> Self {
+    /// Use the authenticated parent or returned child RAM record. Runners
+    /// with a separate root input must resolve that case before calling this.
+    pub fn frame(ctx: &mut Context<impl Config>, kind: DataKind) -> Self {
         let (memory, base, length) = ctx.frame_view(kind);
         Self {
             source: DataSource(Backing::Frame(kind, memory)),

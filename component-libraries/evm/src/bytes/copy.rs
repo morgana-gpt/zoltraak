@@ -91,19 +91,35 @@ impl<C: CallConvention> Context<'_, '_, C> {
     }
 }
 
-impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
-    /// Copy this entire view into an already reserved output window.
-    pub(crate) fn copy_whole(self, dst: &MemoryRange) {
-        dst.pack(self.ctx);
-        let len = dst.byte_len();
-        let size = self.ctx.b.apply(zero_ext_high, (self.length, 256));
-        equal(self.ctx.b, len, size);
-        let empty = is_zero(self.ctx.b, len);
-        if !self.ctx.b.branch(empty) {
-            self.start_data(dst.offset(), len);
+impl<C: OpcodeRunner> Context<'_, '_, C> {
+    // IDENTITY returns exactly its input in a fresh child. Keep one
+    // authenticated view for the gas quote, reservation and copy.
+    pub(crate) fn try_identity(&mut self) -> Option<MemoryRange> {
+        let base = self.b.constant(32, &[15]);
+        if !self.try_charge(base) {
+            return None;
         }
+        let window = C::data_window(self, DataKind::Calldata);
+        let view = self.view(window);
+        let b = &mut *view.ctx.b;
+        let size = OutputSize::new(b, view.length);
+        // At most 2^27 words even for the largest u32 input.
+        let words = b.apply(zero_ext_high, (size.words, 32));
+        let twice = b.apply(shift_up, (words, 1));
+        let fee = checked_add(b, words, twice);
+        if !view.ctx.try_charge(fee) {
+            return None;
+        }
+        let output = size.reserve(view.ctx);
+        let empty = is_zero(view.ctx.b, view.ctx.hot.words);
+        if !view.ctx.b.branch(empty) {
+            view.start_data(output.offset(), output.byte_len());
+        }
+        Some(output)
     }
+}
 
+impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
     fn start_data(self, dst: Wire, len: Wire) {
         match self.source.0 {
             Backing::Runner(DataKind::Calldata) => {
@@ -327,7 +343,12 @@ fn fragment<C: Config>(
         let first = write::from_lane(ctx.b, src_lane);
         word = write::blend(ctx.b, second, word, first);
     }
-    let b = &mut *ctx.b;
+    rotate(ctx.b, word, shift)
+}
+
+// Place source bytes in destination lanes modulo 32. A caller that needs
+// fewer than 32 bytes supplies the destination mask after this rotation.
+pub(crate) fn rotate(b: &mut Builder<impl Config>, mut word: Wire, shift: Wire) -> Wire {
     for i in 0..5 {
         let (lo, hi) = b.apply(split, (word, 8 << i));
         let rotated = b.apply(join, (hi, lo));

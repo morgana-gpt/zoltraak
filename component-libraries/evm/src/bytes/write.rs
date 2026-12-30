@@ -100,7 +100,7 @@ pub(super) fn from_lane(b: &mut Builder<impl Config>, lane: Wire) -> Wire {
     b.apply(swap_bytes, start)
 }
 
-pub(super) fn blend(b: &mut Builder<impl Config>, old: Wire, raw: Wire, mask: Wire) -> Wire {
+pub(crate) fn blend(b: &mut Builder<impl Config>, old: Wire, raw: Wire, mask: Wire) -> Wire {
     let diff = b.apply(xor, (old, raw));
     let patch = b.and(mask, diff);
     b.apply(xor, (old, patch))
@@ -117,18 +117,25 @@ pub(super) fn fragment(
     raw: Wire,
 ) {
     let b = &mut *ctx.b;
-    let start = from_lane(b, lane);
     if paired {
+        let start = from_lane(b, lane);
         let last = wrapping_add(b, lane, last);
         let end = through(b, last);
         ctx.update_word(index, |b, old| blend(b, old, raw, start));
         let next = bump(ctx.b, index);
         ctx.update_word(next, |b, old| blend(b, old, raw, end));
     } else {
-        let last = checked_add(b, lane, last);
-        let end = through(b, last);
-        let before = b.apply(not, start);
-        let mask = b.apply(xor, (before, end));
+        let mask = span(b, lane, last);
         ctx.update_word(index, |b, old| blend(b, old, raw, mask));
     }
+}
+
+// A nonempty span wholly inside one word. The prefix before the start
+// is contained in the prefix through the end, so XOR removes it exactly.
+pub(crate) fn span(b: &mut Builder<impl Config>, lane: Wire, last: Wire) -> Wire {
+    let start = from_lane(b, lane);
+    let last = checked_add(b, lane, last);
+    let end = through(b, last);
+    let before = b.apply(not, start);
+    b.apply(xor, (before, end))
 }

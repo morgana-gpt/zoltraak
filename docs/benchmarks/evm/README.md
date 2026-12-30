@@ -207,3 +207,29 @@ is timed separately.
   parent's 672 bytes. `tail-cc` starts one byte too late for a full copy
   and `pad` starts at the end of the input. Both use destination zero.
   `max` loads at offset 2²⁵⁶ − 1.
+
+### Circuit sizes for individual operations
+
+[Opcode area](opcode-area.csv) compares this revision with
+`98100de1d90e6466cb11e81374ba63644a050a40`. These are allocated sizes.
+The timings above belong to their original benchmark builds.
+
+Run the following in each checkout to reproduce the underlying path layouts.
+
+```bash
+cargo run --locked --manifest-path component-libraries/evm/Cargo.toml --example area > paths.csv
+```
+
+Each term in the path columns names a component by its unique suffix and
+gives its decisions in order after a slash. F means false and T means true.
+A plus sign adds rows and a leading multiplier counts repeated calls.
+Witness words round each row up to 64 bits. Tuple counts and widths sum both
+permutation sides. The registry total counts each path exactly once to show
+the fixed size tradeoff. It does not estimate a block's execution mix.
+
+IDENTITY setup includes the input bounds calls. Input rows count the worker
+and any backing word calls. The example combines setup, one input step,
+loop completion and one chunk returned to the parent. It excludes dispatch,
+frame settlement and all other unchanged caller work. Each return chunk
+stops at the first word boundary or the requested length, whichever comes
+first. Offset differences use source minus destination modulo 32.

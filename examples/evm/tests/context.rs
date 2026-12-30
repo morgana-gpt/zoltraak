@@ -39,9 +39,13 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
         coordinator.storage(U::from_words([12, 3, 1]), [0; 4]),
         Some([17, 0, 0, 0])
     );
+    let built = build();
     let count = |id: usize| {
-        let index = component_index(id);
-        records.iter().filter(|r| r.component == index).count()
+        let paths = built.paths(component_index(id));
+        records
+            .iter()
+            .filter(|r| paths.contains(&r.component))
+            .count()
     };
     assert_eq!(count(witness::id!(program::echo)), 2);
     assert_eq!(count(witness::id!(keccak)), 1);
@@ -53,7 +57,7 @@ fn nested_revert_sibling_reuse_and_transaction_boundary() {
     assert_eq!(count(witness::id!(workers::close_transient)), 6);
     let result = write(&records, 1);
     assert_eq!(result.images, write(&records, 4).images);
-    assert!(valid(&build(), &result, program::PUBLIC_INPUTS));
+    assert!(valid(&built, &result, program::PUBLIC_INPUTS));
 }
 
 #[test]
@@ -192,9 +196,10 @@ fn a_false_undo_or_a_missing_boundary_cannot_balance() {
         (witness::id!(keccak), 0),                   // backend input
         (witness::id!(program::resume), 1),          // parent code location
     ] {
+        let paths = built.paths(component_index(id));
         let n = records
             .iter()
-            .position(|r| r.component == component_index(id))
+            .position(|r| paths.contains(&r.component))
             .unwrap();
         records[n].inputs_mut()[index] ^= 1;
         assert!(

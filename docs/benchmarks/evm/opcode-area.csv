@@ -1,0 +1,29 @@
+operation,case,baseline_paths,candidate_paths,baseline_rows,candidate_rows,baseline_boolean_bits,candidate_boolean_bits,baseline_field_bits,candidate_field_bits,baseline_witness_bits,candidate_witness_bits,baseline_frame_words,candidate_frame_words,baseline_tuples,candidate_tuples,baseline_tuple_bits,candidate_tuple_bits,baseline_tuple_words,candidate_tuple_words
+CALL return chunk,whole word,copy_chunk,copy_chunk/T,1,1,9715,835,0,0,10656,1776,167,28,6,6,1920,1920,32,32
+CALL return chunk,partial same lane,copy_chunk,copy_chunk/FT,1,1,9715,1498,0,0,10656,2434,167,39,6,6,1920,1920,32,32
+CALL return chunk,partial offset delta 1 to 15,copy_chunk,copy_chunk/FFF,1,1,9715,2523,0,0,10656,3458,167,55,6,6,1920,1920,32,32
+CALL return chunk,partial offset delta 16 to 31,copy_chunk,copy_chunk/FFT,1,1,9715,2523,0,0,10656,3458,167,55,6,6,1920,1920,32,32
+IDENTITY setup,base fee fails,identity/T,identity/T,1,1,33,33,0,0,288,288,5,5,2,2,698,698,12,12
+IDENTITY setup,nested word fee fails,identity/FF+1*input_bounds/F,identity/FFT,2,1,689,308,0,0,1566,705,26,12,8,4,2226,1148,38,20
+IDENTITY setup,nested empty,identity/FTT+2*input_bounds/F,identity/FFFT,3,1,1993,477,0,0,2594,737,43,12,14,4,3754,1148,64,20
+IDENTITY setup,nested nonempty,identity/FTF+2*input_bounds/F,identity/FFFF,3,1,2057,557,0,0,2722,881,45,14,16,6,4371,1720,74,30
+IDENTITY setup,root ROM word fee fails,identity/FF+1*input_bounds/T,identity/FTFT,2,1,817,501,0,0,1805,1008,29,16,8,4,3318,2240,56,38
+IDENTITY setup,root ROM empty,identity/FTT+2*input_bounds/T,identity/FTFFT,3,1,2249,670,0,0,3072,1040,49,17,14,4,5938,2240,100,38
+IDENTITY setup,root ROM nonempty,identity/FTF+2*input_bounds/T,identity/FTFFF,3,1,2313,734,0,0,3200,1168,51,19,16,6,6555,2773,110,47
+IDENTITY setup,root system word fee fails,identity/FF+1*input_bounds/T,identity/FTTT,2,1,817,501,0,0,1805,1008,29,16,8,4,3318,2240,56,38
+IDENTITY setup,root system empty,identity/FTT+2*input_bounds/T,identity/FTTFT,3,1,2249,670,0,0,3072,1040,49,17,14,4,5938,2240,100,38
+IDENTITY setup,root system nonempty,identity/FTF+2*input_bounds/T,identity/FTTFF,3,1,2313,734,0,0,3200,1168,51,19,16,6,6555,2857,110,48
+IDENTITY input,nested 32 bytes lane 0,calldata_step/TTTFT+1*input_word/F,frame_step/TTTFT,2,1,1708,1446,0,0,3650,2549,58,40,12,6,4426,2360,74,40
+IDENTITY input,root ROM 32 bytes lane 0,calldata_step/TTTFT+1*input_word/TF,rom_step/TTTFT,2,1,1388,1037,0,0,3457,2101,55,33,12,6,5582,2346,94,40
+IDENTITY input,nested 32 bytes lane 1,calldata_step/TTTFFF+2*input_word/F,frame_step/TTTFFF,3,1,3577,3081,0,0,6667,4493,106,71,20,8,7122,3080,120,52
+IDENTITY input,root ROM 32 bytes lane 1,calldata_step/TTTFFF+2*input_word/TF,rom_step/TTTFFF,3,1,2937,2311,0,0,6281,3693,100,58,20,8,9434,3130,160,54
+IDENTITY input,nested 32 bytes lane 31,calldata_step/TTTFFT+2*input_word/F,frame_step/TTTFFT,3,1,3577,3081,0,0,6667,4493,106,71,20,8,7122,3080,120,52
+IDENTITY input,root ROM 32 bytes lane 31,calldata_step/TTTFFT+2*input_word/TF,rom_step/TTTFFT,3,1,2937,2311,0,0,6281,3693,100,58,20,8,9434,3130,160,54
+IDENTITY input,nested 128 bytes lane 0,calldata_step/TFTFT+4*input_word/F,frame_step/TFTFT,5,1,4558,3594,0,0,10901,6581,174,103,42,18,14674,6680,248,112
+IDENTITY input,root ROM 128 bytes lane 0,calldata_step/TFTFT+4*input_word/TF,rom_step/TFTFT,5,1,3278,2102,0,0,10129,5077,162,80,42,18,19298,6858,328,118
+IDENTITY input,nested 128 bytes lane 1,calldata_step/TFTFFF+5*input_word/F,frame_step/TFTFFF,6,1,9499,8301,0,0,16990,11597,270,182,50,20,17370,7400,294,124
+IDENTITY input,root ROM 128 bytes lane 1,calldata_step/TFTFFF+5*input_word/TF,rom_step/TFTFFF,6,1,7899,6448,0,0,16025,9741,255,153,50,20,23150,7642,394,132
+IDENTITY input,nested 128 bytes lane 31,calldata_step/TFTFFT+5*input_word/F,frame_step/TFTFFT,6,1,9499,8301,0,0,16990,11597,270,182,50,20,17370,7400,294,124
+IDENTITY input,root ROM 128 bytes lane 31,calldata_step/TFTFFT+5*input_word/TF,rom_step/TFTFFT,6,1,7899,6448,0,0,16025,9741,255,153,50,20,23150,7642,394,132
+IDENTITY example,nested 32 bytes aligned in and out,identity/FTF+2*input_bounds/F+calldata_step/TTTFT+input_word/F+copy_done+copy_chunk,identity/FFFF+frame_step/TTTFT+copy_done+copy_chunk/T,7,4,13480,2838,0,0,17156,5334,272,84,36,20,11005,6288,185,107
+Block registry,one of every path,all,all,1384,1393,5599903,5597702,0,0,11740803,11744623,184184,184249,19375,19417,17627190,17646150,286783,287105
