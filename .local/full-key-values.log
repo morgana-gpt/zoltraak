@@ -1,0 +1,9 @@
+    Finished `release` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (.local/native-target/release/deps/rcs-43472e4b3548536c)
+
+running 1 test
+{"probes":[{"elapsed_ms":76.121161,"exact":true,"mode":"SerialLevels","probe":0},{"elapsed_ms":38.033576,"exact":true,"mode":"ParallelLevels","probe":0},{"elapsed_ms":92.356207,"exact":true,"mode":"SerialLevels","probe":1},{"elapsed_ms":38.654747,"exact":true,"mode":"ParallelLevels","probe":1}],"program_id":"Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])","scope":"Value oracle only; not a proof timing.","setup_ms":107.712659,"statistics":{"capacity_bytes":14600176,"closure_nodes":646960,"factor_descriptors":715,"factor_occurrences":354154,"levels":29,"roots":2665,"widest_level":57093}}
+test verifier::matrices::tests::boolean_levels_full_key_match_original_and_portable_off_cube ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 30.23s
+

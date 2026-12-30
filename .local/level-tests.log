@@ -1,0 +1,102 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling autocfg v1.5.1
+   Compiling libc v0.2.191
+   Compiling cpufeatures v0.3.2
+   Compiling zerocopy v0.8.66
+   Compiling crossbeam-utils v0.8.23
+   Compiling rustversion v1.0.23
+   Compiling const-oid v0.10.3
+   Compiling crossbeam-epoch v0.9.21
+   Compiling rand_core v0.10.1
+   Compiling thiserror v2.0.21
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling version_check v0.9.5
+   Compiling crossbeam-deque v0.8.8
+   Compiling pastey v0.2.3
+   Compiling rayon-core v1.13.0
+   Compiling once_cell v1.21.4
+   Compiling keccak256 v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling verifier v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling pin-project-lite v0.2.17
+   Compiling arrayvec v0.7.9
+   Compiling either v1.19.0
+   Compiling experimental_parallel v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling cmov v0.5.4
+   Compiling cpubits v0.1.1
+   Compiling serde_core v1.0.229
+   Compiling cpufeatures v0.2.17
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.18
+   Compiling rand v0.10.5
+   Compiling cc v1.11.1
+   Compiling tracing-core v0.1.36
+   Compiling generic-array v0.14.7
+   Compiling num-traits v0.2.19
+   Compiling ctutils v0.4.9
+   Compiling keccak v0.2.3
+   Compiling lean_xmss v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling constant_time_eq v0.6.2
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling hybrid-array v0.4.16
+   Compiling fiat_shamir_prover v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling experimental_primitives v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling num-integer v0.1.47
+   Compiling crypto-bigint v0.7.12
+   Compiling blake3 v1.8.9
+   Compiling getrandom v0.2.17
+   Compiling num-bigint v0.4.8
+   Compiling block-buffer v0.12.2
+   Compiling crypto-common v0.2.2
+   Compiling rand_core v0.6.4
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling rayon v1.12.0
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling digest v0.11.3
+   Compiling sha3 v0.11.0
+   Compiling thiserror-impl v2.0.21
+   Compiling bytemuck_derive v1.12.1
+   Compiling serde_derive v1.0.229
+   Compiling bytemuck v1.25.2
+   Compiling ppv-lite86 v0.2.21
+   Compiling zeroize_derive v1.5.0
+   Compiling crypto-primitives-proc-macros v0.1.0 (https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#b744c74a)
+   Compiling tracing-attributes v0.1.31
+   Compiling crypto-primitives-proc-macros v0.1.0 (https://github.com/NethermindEth/crypto-primitives.git?rev=3c4232b#3c4232bf)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/dsl-macros)
+   Compiling rand_chacha v0.3.1
+   Compiling crypto-primitives v0.1.0 (https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#b744c74a)
+   Compiling rand v0.8.8
+   Compiling zeroize v1.9.2
+   Compiling tracing v0.1.44
+   Compiling experimental_pcs v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/witness-runtime)
+   Compiling spongefish v0.7.4
+   Compiling zoltraak-witness v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/.local/witness)
+   Compiling field v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling transcript v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling poly v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling common v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling circuit v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels/bitz)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/boolean-matrix-levels)
+    Finished `release` profile [optimized] target(s) in 3m 15s
+     Running unittests src/lib.rs (.local/native-target/release/deps/rcs-43472e4b3548536c)
+
+running 1 test
+test recursive_tensor::tests::native_level_plan_matches_closure_values_and_reloaded_graph ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 63 filtered out; finished in 0.00s
+
