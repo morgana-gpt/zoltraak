@@ -131,17 +131,21 @@ pub fn uses_prepared_package(root: &Path, name: &str) -> io::Result<bool> {
     )
 }
 
+pub fn lock_family(name: &str) -> &'static str {
+    match name {
+        "evm" => "evm_block",
+        n if n.starts_with("evm_") => "evm_block",
+        "recursion" => "recursion",
+        _ => "ram",
+    }
+}
+
 pub fn lock_template(root: &Path, name: &str, kind: &str) -> io::Result<String> {
     if matches!(kind, "matrices" | "vspark") {
         return Ok(fs::read_to_string(root.join("xtask/locks/data.lock"))?
             .replace("zoltraak-data", &format!("zoltraak-{kind}")));
     }
-    let template = match name {
-        "evm" => "evm_block",
-        n if n.starts_with("evm_") => "evm_block",
-        "recursion" => "recursion",
-        _ => "ram",
-    };
+    let template = lock_family(name);
     let source = root
         .join("xtask/locks")
         .join(template)

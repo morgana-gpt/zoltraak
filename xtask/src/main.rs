@@ -160,6 +160,12 @@ fn run(root: &Path, name: &str, prepared: bool) -> io::Result<()> {
     let mut runner = snapshot::stage(root, name, "wgc");
     runner.write("Cargo.lock", snapshot::lock_template(root, name, "wgc")?)?;
     let manifest = runner.dir.join("Cargo.toml");
+    let mut key_features = vec!["rcs/generated-vspark", "rcs/prover"];
+    // EVM key preparation validates the Mul256 component. Keep BitZ out
+    // of ordinary generation and of the other program families.
+    if snapshot::lock_family(name) == "evm_block" {
+        key_features.push("rcs/bitz");
+    }
     let contents = format!(
         r#"[package]
 name = "zoltraak-wgc-{name}"
@@ -172,7 +178,7 @@ name = "zoltraak-wgc-{name}"
 path = "../../xtask/src/codegen.rs"
 
 [features]
-generated-vspark = ["rcs/generated-vspark", "rcs/prover"]
+generated-vspark = {key_features:?}
 
 [dependencies]
 rcs = {{ path = "../..", default-features = false }}
