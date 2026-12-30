@@ -1,0 +1,22 @@
+[
+  "rustc",
+  "--edition=2024",
+  "-O",
+  "-C",
+  "target-cpu=native",
+  ".local/combined-prover-runtime/workload_scaling_extended.rs",
+  "-o",
+  ".local/combined-prover-runtime/evm-workload-scaling-extended",
+  "-L",
+  "dependency=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps",
+  "--extern",
+  "rcs=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/librcs-e473b1661473059b.rlib",
+  "--extern",
+  "serde_json=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+  "--extern",
+  "tracing=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+  "--extern",
+  "parallel=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+  "--extern",
+  "leanvm_verifier=/home/codex/work/lean-agents/combined-prover-runtime/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+]
