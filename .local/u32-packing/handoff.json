@@ -1,0 +1,59 @@
+{
+  "branch": "evm-packed-u32-prototype",
+  "base": "896f305c1633e459a9c174470b9fb3fb47a2d6a2",
+  "proofs_generated": false,
+  "published_by_child": false,
+  "rows_terms_ports_ids_visits_unchanged": true,
+  "sha256": {
+    "before": {
+      "boolean_rows": 23296,
+      "boolean_terms": 258696,
+      "component_visits": 12,
+      "internal_port_words_both_directions": 396,
+      "port_words_including_public_callee_receipt": 414,
+      "witness_words": 852
+    },
+    "after": {
+      "boolean_rows": 23296,
+      "boolean_terms": 258696,
+      "component_visits": 12,
+      "internal_port_words_both_directions": 396,
+      "port_words_including_public_callee_receipt": 414,
+      "witness_words": 552
+    }
+  },
+  "ripemd160": {
+    "before": {
+      "boolean_rows": 23904,
+      "boolean_terms": 226282,
+      "component_visits": 6,
+      "internal_port_words_both_directions": 196,
+      "port_words_including_public_callee_receipt": 212,
+      "witness_words": 781
+    },
+    "after": {
+      "boolean_rows": 23904,
+      "boolean_terms": 226282,
+      "component_visits": 6,
+      "internal_port_words_both_directions": 196,
+      "port_words_including_public_callee_receipt": 212,
+      "witness_words": 472
+    }
+  },
+  "aot": {
+    "cached_aot_boundary_cases": 4,
+    "outputs_and_frames_identical": true,
+    "recursive_aot_cases": 6
+  },
+  "focused_checks": 3,
+  "whole_library": {
+    "components": 897,
+    "maximum_frame_words": 246,
+    "input_max_span": 15744,
+    "input_bits": 14,
+    "output_max_span": 8616,
+    "output_bits": 14,
+    "tuple_words": 52
+  },
+  "validation": "actual matrix equations and full call receipts; staged/native/box/odd boundary values; recursive and cached AOT frame equality; no proof or speed claim"
+}
