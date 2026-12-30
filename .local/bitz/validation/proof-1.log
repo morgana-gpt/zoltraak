@@ -1,0 +1,10 @@
+{
+  "accepted": true,
+  "native_relation": "a*b=c+2^256*d; four u64 low-limb-first words per integer",
+  "packed_words": 32,
+  "products": 1,
+  "proof_bytes": 60801,
+  "prove_ms": 114.564341,
+  "source_components": 2,
+  "verify_ms": 5.970713
+}

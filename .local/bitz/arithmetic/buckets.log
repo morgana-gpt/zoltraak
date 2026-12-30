@@ -1,0 +1,166 @@
+{"components":83,"ready":true}
+pass u64-4-0 5
+pass u64-4-1 5
+pass u64-4-2 5
+pass u64-4-3 5
+pass u64-4-4 5
+pass u64-4-5 5
+pass u64-4-6 5
+pass wide-unsigned 4
+pass wide-zero-4 2
+pass u64-6-0 5
+pass u64-6-1 5
+pass u64-6-2 5
+pass u64-6-3 5
+pass u64-6-4 5
+pass u64-6-5 5
+pass u64-6-6 5
+pass wide-modulo 4
+pass wide-zero-6 2
+pass s64-5-0 5
+pass s64-5-1 5
+pass s64-5-2 5
+pass signed64-min-over-minus1 5
+pass s64-5-4 5
+pass s64-5-5 5
+pass s64-5-6 5
+pass s64-5-7 5
+pass s256-5-0 4
+pass s256-5-1 4
+pass s256-5-2 4
+pass signed256-min-over-minus1 4
+pass s256-5-4 4
+pass s256-5-5 4
+pass s256-5-6 2
+pass s256-5-7 2
+pass s256-5-8 4
+pass s64-7-0 5
+pass s64-7-1 5
+pass s64-7-2 5
+pass s64-7-3 5
+pass s64-7-4 5
+pass s64-7-5 5
+pass s64-7-6 5
+pass s64-7-7 5
+pass s256-7-0 4
+pass s256-7-1 4
+pass s256-7-2 4
+pass s256-7-3 4
+pass s256-7-4 4
+pass s256-7-5 4
+pass s256-7-6 2
+pass s256-7-7 2
+pass s256-7-8 4
+pass cheap-source-fault-4 2
+pass source-fault-4-1 2
+pass source-fault-4-2 2
+pass pooled-next-fault-4 4
+pass cheap-source-fault-5 2
+pass source-fault-5-1 2
+pass source-fault-5-2 2
+pass pooled-next-fault-5 4
+pass cheap-source-fault-6 2
+pass source-fault-6-1 2
+pass source-fault-6-2 2
+pass pooled-next-fault-6 4
+pass cheap-source-fault-7 2
+pass source-fault-7-1 2
+pass source-fault-7-2 2
+pass pooled-next-fault-7 4
+pass EOF-inactive-code 5
+pass height1024-exact-gas 5
+reject-local bad-gas
+reject-local bad-underflow
+reject-local bad-height
+reject-local bad-stale-top
+reject-local bad-stale-lower
+reject-local bad-stale-code
+reject-local not-a-source-failure
+reject-local defined-next-not-fault
+reject-boundary wrong-private-quotient
+reject-boundary wrong-unused-quotient
+reject-boundary wrong-general-remainder
+reject-local mod64-overflow-advice
+reject-local mod256-overflow-advice
+reject-local remainder-bound-advice
+reject-local zero-divisor-false-advice
+reject-boundary u64-upper-limb
+reject-boundary s64-positive-operand-outside-domain
+reject-boundary s64-wrong-sign-padding
+pass pruned-private-high-and-selector 5
+reject-boundary wrong-source-family
+reject-boundary undefined-needs-pessimistic
+PROGRAM push32-udiv64 9 1085102592571150095
+PROGRAM push32-umod64 9 0
+PROGRAM push32-sdiv64-min-minus1 9 9223372036854775808
+PROGRAM push32-smod64-min-minus1 9 0
+PROGRAM push32-udiv256 8 170141183460469231731687303715884105719
+PROGRAM push32-sdiv256-min-minus1 8 57896044618658097711785492504343953926634992332820282019728792003956564819968
+PROGRAM push32-source-fault-no-helper 6 5
+PROGRAM push32-completed-next-fault 8 115792089237316195423570985008687907853269984665640564039457584007913129639933
+pass zero-divisor-4 2
+PROGRAM push32-zero-divisor-4 6 0
+pass zero-divisor-5 2
+PROGRAM push32-zero-divisor-5 6 0
+pass zero-divisor-6 2
+PROGRAM push32-zero-divisor-6 6 0
+pass zero-divisor-7 2
+PROGRAM push32-zero-divisor-7 6 0
+pass zero-divisor-EOF 2
+pass zero-divisor-next-fault-general 4
+reject-local zero-fast-defined-successor
+reject-local zero-fast-gas-failure
+reject-local zero-fast-underflow
+reject-local zero-fast-stale-divisor
+reject-boundary zero-fast-actual-nonzero-divisor
+reject-local normal-clock-zero
+reject-local normal-clock-wrap
+reject-local normal-PC-wrap
+reject-local abort-clock-zero
+reject-local abort-clock-wrap
+reject-local zero-clock-wrap
+reject-local zero-PC-wrap
+pass bucket1-opcode4 4
+pass bucket1-opcode5 4
+pass bucket1-opcode6 4
+pass bucket1-opcode7 4
+PROGRAM push32-bucket1-opcode4 8 57896044618658097711785492504343953926634992332820282019728792003956564819949
+PROGRAM push32-bucket1-opcode5 8 57896044618658097711785492504343953926634992332820282019728792003956564819968
+pass bucket2-opcode4 4
+pass bucket2-opcode5 4
+pass bucket2-opcode6 4
+pass bucket2-opcode7 4
+PROGRAM push32-bucket2-opcode4 8 3138550867693340381917894711603833208051177722232017256447
+PROGRAM push32-bucket2-opcode5 8 3138550867693340381917894711603833208051177722232017256448
+pass bucket3-opcode4 4
+pass bucket3-opcode5 4
+pass bucket3-opcode6 4
+pass bucket3-opcode7 4
+PROGRAM push32-bucket3-opcode4 8 170141183460469231731687303715884105727
+PROGRAM push32-bucket3-opcode5 8 170141183460469231731687303715884105728
+pass bucket4-opcode4 4
+pass bucket4-opcode5 4
+pass bucket4-opcode6 4
+pass bucket4-opcode7 4
+PROGRAM push32-bucket4-opcode4 8 9223372036854775807
+PROGRAM push32-bucket4-opcode5 8 9223372036854775808
+pass positive-bounded-quotient-bucket2 4
+pass positive-bounded-quotient-bucket3 4
+pass positive-bounded-quotient-bucket4 4
+reject-local wrong-bucket2-d5
+reject-local wrong-bucket4-d5
+reject-local wrong-bucket1-d18446744073709551621
+reject-local wrong-bucket2-d340282366920938463463374607431768211465
+reject-local wrong-bucket3-d6277101735386680763835789423207666416102355444464034512907
+reject-local signed-raw-high-is-not-magnitude-bucket
+reject-boundary padded-remainder-word
+reject-boundary padded-quotient-word
+reject-local bucket1-overflow320
+reject-local bucket1-remainder-equals-divisor
+reject-local bucket2-overflow320
+reject-local bucket2-remainder-equals-divisor
+reject-local bucket3-overflow320
+reject-local bucket3-remainder-equals-divisor
+reject-local bucket4-overflow320
+reject-local bucket4-remainder-equals-divisor
+SUMMARY 116 accepted 48 rejected

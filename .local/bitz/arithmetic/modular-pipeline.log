@@ -1,0 +1,14 @@
+83
+CLOSED pipeline_8_narrow 10
+CLOSED pipeline_8_wide 9
+CLOSED pipeline_8_fast0 7
+CLOSED pipeline_8_fast1 7
+CLOSED pipeline_8_nextfault 9
+CLOSED pipeline_8_abort 7
+CLOSED pipeline_9_narrow 14
+CLOSED pipeline_9_wide 11
+CLOSED pipeline_9_fast0 7
+CLOSED pipeline_9_fast1 7
+CLOSED pipeline_9_nextfault 11
+CLOSED pipeline_9_abort 7
+SUMMARY 12 106

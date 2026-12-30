@@ -1,0 +1,4348 @@
+{
+  "cases": [
+    {
+      "n": 2,
+      "history": [
+        {
+          "kind": "copy",
+          "job": {
+            "run": 8001,
+            "token": 6,
+            "clock": 7,
+            "source_namespace": 2,
+            "source_owner": 8201,
+            "source_address": 0,
+            "target_owner": 8101,
+            "target_address": 0,
+            "byte_count": 128,
+            "valid_bytes": 128,
+            "memory": [
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 0,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 1,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 2,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 3,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 4,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 5,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 6,
+                "timestamp": 0,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 7,
+                "timestamp": 0,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 8,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 9,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          "report": {
+            "backward": false,
+            "completion": [
+              6,
+              8001,
+              6,
+              11
+            ],
+            "final_memory": [
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_cursor": [
+              17,
+              8001,
+              6,
+              7,
+              2,
+              8201,
+              0,
+              8101,
+              0,
+              128,
+              128,
+              0
+            ],
+            "initial_memory": [
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "visits": {
+              "copy_done": 1,
+              "copy_full_0": 4,
+              "copy_slice_bulk_forward": 1,
+              "copy_slice_done": 1,
+              "copy_slice_next": 1
+            }
+          }
+        },
+        {
+          "kind": "copy",
+          "job": {
+            "run": 8001,
+            "token": 10,
+            "clock": 11,
+            "source_namespace": 2,
+            "source_owner": 8201,
+            "source_address": 128,
+            "target_owner": 8101,
+            "target_address": 6144,
+            "byte_count": 64,
+            "valid_bytes": 64,
+            "memory": [
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 4,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 5,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 6,
+                "timestamp": 0,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 7,
+                "timestamp": 0,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 8,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 9,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          "report": {
+            "backward": false,
+            "completion": [
+              6,
+              8001,
+              10,
+              13
+            ],
+            "final_memory": [
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 11,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 193,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 12,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 4,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 11,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 5,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 12,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_cursor": [
+              17,
+              8001,
+              10,
+              11,
+              2,
+              8201,
+              128,
+              8101,
+              6144,
+              64,
+              64,
+              0
+            ],
+            "initial_memory": [
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 193,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 4,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 5,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "visits": {
+              "copy_done": 1,
+              "copy_full_0": 2,
+              "copy_slice_bulk_forward": 1,
+              "copy_slice_done": 1,
+              "copy_slice_next": 1
+            }
+          }
+        },
+        {
+          "kind": "copy",
+          "job": {
+            "run": 8001,
+            "token": 12,
+            "clock": 13,
+            "source_namespace": 2,
+            "source_owner": 8201,
+            "source_address": 192,
+            "target_owner": 8101,
+            "target_address": 4096,
+            "byte_count": 64,
+            "valid_bytes": 64,
+            "memory": [
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 4,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 11,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 5,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 12,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 6,
+                "timestamp": 0,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 7,
+                "timestamp": 0,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 8,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 9,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 11,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 193,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 12,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          "report": {
+            "backward": false,
+            "completion": [
+              6,
+              8001,
+              12,
+              15
+            ],
+            "final_memory": [
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 13,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 129,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 14,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 6,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 13,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 7,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 14,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              }
+            ],
+            "initial_cursor": [
+              17,
+              8001,
+              12,
+              13,
+              2,
+              8201,
+              192,
+              8101,
+              4096,
+              64,
+              64,
+              0
+            ],
+            "initial_memory": [
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 129,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 6,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 7,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              }
+            ],
+            "visits": {
+              "copy_done": 1,
+              "copy_full_0": 2,
+              "copy_slice_bulk_forward": 1,
+              "copy_slice_done": 1,
+              "copy_slice_next": 1
+            }
+          }
+        },
+        {
+          "kind": "copy",
+          "job": {
+            "run": 8001,
+            "token": 14,
+            "clock": 15,
+            "source_namespace": 2,
+            "source_owner": 8201,
+            "source_address": 256,
+            "target_owner": 8101,
+            "target_address": 8192,
+            "byte_count": 64,
+            "valid_bytes": 64,
+            "memory": [
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 4,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 11,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 5,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 12,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 6,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 13,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 7,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 14,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 8,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8201,
+                "index": 9,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 11,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 193,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 12,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 13,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 129,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 14,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              }
+            ]
+          },
+          "report": {
+            "backward": false,
+            "completion": [
+              6,
+              8001,
+              14,
+              17
+            ],
+            "final_memory": [
+              {
+                "index": 256,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 15,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 257,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 16,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 8,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 15,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 9,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 16,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_cursor": [
+              17,
+              8001,
+              14,
+              15,
+              2,
+              8201,
+              256,
+              8101,
+              8192,
+              64,
+              64,
+              0
+            ],
+            "initial_memory": [
+              {
+                "index": 256,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 257,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 8,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 9,
+                "namespace": 2,
+                "owner": 8201,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "visits": {
+              "copy_done": 1,
+              "copy_full_0": 2,
+              "copy_slice_bulk_forward": 1,
+              "copy_slice_done": 1,
+              "copy_slice_next": 1
+            }
+          }
+        },
+        {
+          "kind": "certificate",
+          "job": {
+            "product": {
+              "run": 8001,
+              "frame": 8101,
+              "clock": 17,
+              "digits": 2,
+              "bank_a": 3,
+              "bank_b": 2,
+              "bank_out": 6,
+              "memory": [
+                {
+                  "index": 0,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 7,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 1,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 8,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 2,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 9,
+                  "value": [
+                    2,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 3,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 10,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 192,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 11,
+                  "value": [
+                    2,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 193,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 12,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 128,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 13,
+                  "value": [
+                    18446744073709551615,
+                    18446744073709551615,
+                    18446744073709551615,
+                    18446744073709551615
+                  ]
+                },
+                {
+                  "index": 129,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 14,
+                  "value": [
+                    18446744073709551615,
+                    18446744073709551615,
+                    18446744073709551615,
+                    18446744073709551615
+                  ]
+                },
+                {
+                  "index": 256,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 15,
+                  "value": [
+                    2,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 257,
+                  "namespace": 0,
+                  "owner": 8101,
+                  "timestamp": 16,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            },
+            "numerator_bank": 0,
+            "remainder_bank": 4
+          },
+          "report": {
+            "completion": [
+              128,
+              8001,
+              8101,
+              17,
+              2,
+              0,
+              3,
+              2,
+              4,
+              6,
+              29
+            ],
+            "component_visits": {
+              "integer_mul256_wide": 4,
+              "wide_product_begin": 1,
+              "wide_product_column": 3,
+              "wide_product_finish": 1,
+              "wide_product_term": 4,
+              "wide_remainder_begin": 1,
+              "wide_remainder_finish_0": 1,
+              "wide_remainder_lower": 2,
+              "wide_remainder_upper_1": 1
+            },
+            "final_memory": [
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 25,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 26,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 27,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 28,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 25,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 129,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 26,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 19,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 193,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 22,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 256,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 25,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 257,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 26,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 384,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 25,
+                "value": [
+                  18446744073709551614,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 385,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 26,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 386,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 27,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 387,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 28,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_memory": [
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 9,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 10,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 13,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 129,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 14,
+                "value": [
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615,
+                  18446744073709551615
+                ]
+              },
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 11,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 193,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 12,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 256,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 15,
+                "value": [
+                  2,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 257,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 16,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 384,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 385,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 386,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 387,
+                "namespace": 0,
+                "owner": 8101,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "product_request": [
+              123,
+              8001,
+              8101,
+              17,
+              2,
+              3,
+              2,
+              6
+            ],
+            "remainder_digits": [
+              [
+                2,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "request": [
+              126,
+              8001,
+              8101,
+              17,
+              2,
+              0,
+              3,
+              2,
+              4,
+              6
+            ]
+          }
+        },
+        {
+          "kind": "declaration",
+          "name": "declare_scratch_0_8",
+          "args": [
+            8001,
+            8101,
+            0,
+            512,
+            30,
+            0,
+            25,
+            0,
+            0,
+            0,
+            0,
+            1,
+            26,
+            0,
+            0,
+            0,
+            0,
+            2,
+            27,
+            2,
+            0,
+            0,
+            0,
+            3,
+            28,
+            0,
+            0,
+            0,
+            0,
+            128,
+            25,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            129,
+            26,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            192,
+            19,
+            2,
+            0,
+            0,
+            0,
+            193,
+            22,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "declaration",
+          "name": "declare_scratch_0_6",
+          "args": [
+            8001,
+            8101,
+            194,
+            512,
+            30,
+            256,
+            25,
+            2,
+            0,
+            0,
+            0,
+            257,
+            26,
+            0,
+            0,
+            0,
+            0,
+            384,
+            25,
+            18446744073709551614,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            385,
+            26,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            386,
+            27,
+            1,
+            0,
+            0,
+            0,
+            387,
+            28,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": [
+        [
+          17,
+          8001,
+          6,
+          7,
+          2,
+          8201,
+          0,
+          8101,
+          0,
+          128,
+          128,
+          0
+        ],
+        [
+          17,
+          8001,
+          10,
+          11,
+          2,
+          8201,
+          128,
+          8101,
+          6144,
+          64,
+          64,
+          0
+        ],
+        [
+          17,
+          8001,
+          12,
+          13,
+          2,
+          8201,
+          192,
+          8101,
+          4096,
+          64,
+          64,
+          0
+        ],
+        [
+          17,
+          8001,
+          14,
+          15,
+          2,
+          8201,
+          256,
+          8101,
+          8192,
+          64,
+          64,
+          0
+        ],
+        [
+          123,
+          8001,
+          8101,
+          17,
+          2,
+          3,
+          2,
+          6
+        ],
+        [
+          126,
+          8001,
+          8101,
+          17,
+          2,
+          0,
+          3,
+          2,
+          4,
+          6
+        ],
+        [
+          1,
+          2,
+          8201,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          2,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          3,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          4,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          6,
+          0,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615
+        ],
+        [
+          1,
+          2,
+          8201,
+          7,
+          0,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615
+        ],
+        [
+          1,
+          2,
+          8201,
+          8,
+          0,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          9,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          8001,
+          8101,
+          512,
+          30
+        ]
+      ],
+      "final": [
+        [
+          6,
+          8001,
+          6,
+          11
+        ],
+        [
+          6,
+          8001,
+          10,
+          13
+        ],
+        [
+          6,
+          8001,
+          12,
+          15
+        ],
+        [
+          6,
+          8001,
+          14,
+          17
+        ],
+        [
+          128,
+          8001,
+          8101,
+          17,
+          2,
+          0,
+          3,
+          2,
+          4,
+          6,
+          29
+        ],
+        [
+          1,
+          2,
+          8201,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          1,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          2,
+          9,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          3,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          4,
+          11,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          5,
+          12,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          6,
+          13,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615
+        ],
+        [
+          1,
+          2,
+          8201,
+          7,
+          14,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615
+        ],
+        [
+          1,
+          2,
+          8201,
+          8,
+          15,
+          2,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8201,
+          9,
+          16,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 47,
+        "visits": {
+          "copy_done": 4,
+          "copy_full_0": 10,
+          "copy_slice_bulk_forward": 4,
+          "copy_slice_done": 4,
+          "copy_slice_next": 4,
+          "declare_anchor_0": 1,
+          "declare_scratch_0_6": 1,
+          "declare_scratch_0_8": 1,
+          "integer_mul256_wide": 4,
+          "wide_product_begin": 1,
+          "wide_product_column": 3,
+          "wide_product_finish": 1,
+          "wide_product_term": 4,
+          "wide_remainder_begin": 1,
+          "wide_remainder_finish_0": 1,
+          "wide_remainder_lower": 2,
+          "wide_remainder_upper_1": 1
+        }
+      }
+    },
+    {
+      "n": 1,
+      "history": [
+        {
+          "kind": "copy",
+          "job": {
+            "run": 8002,
+            "token": 6,
+            "clock": 7,
+            "source_namespace": 2,
+            "source_owner": 8202,
+            "source_address": 0,
+            "target_owner": 8102,
+            "target_address": 0,
+            "byte_count": 64,
+            "valid_bytes": 64,
+            "memory": [
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 0,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 1,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 2,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 3,
+                "timestamp": 0,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 4,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          "report": {
+            "backward": false,
+            "completion": [
+              6,
+              8002,
+              6,
+              9
+            ],
+            "final_memory": [
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_cursor": [
+              17,
+              8002,
+              6,
+              7,
+              2,
+              8202,
+              0,
+              8102,
+              0,
+              64,
+              64,
+              0
+            ],
+            "initial_memory": [
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "visits": {
+              "copy_done": 1,
+              "copy_full_0": 2,
+              "copy_slice_bulk_forward": 1,
+              "copy_slice_done": 1,
+              "copy_slice_next": 1
+            }
+          }
+        },
+        {
+          "kind": "copy",
+          "job": {
+            "run": 8002,
+            "token": 8,
+            "clock": 9,
+            "source_namespace": 2,
+            "source_owner": 8202,
+            "source_address": 64,
+            "target_owner": 8102,
+            "target_address": 6144,
+            "byte_count": 32,
+            "valid_bytes": 32,
+            "memory": [
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 2,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 3,
+                "timestamp": 0,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 4,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          "report": {
+            "backward": false,
+            "completion": [
+              6,
+              8002,
+              8,
+              10
+            ],
+            "final_memory": [
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 9,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 9,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_cursor": [
+              17,
+              8002,
+              8,
+              9,
+              2,
+              8202,
+              64,
+              8102,
+              6144,
+              32,
+              32,
+              0
+            ],
+            "initial_memory": [
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "visits": {
+              "copy_done": 1,
+              "copy_full_0": 1,
+              "copy_slice_bulk_forward": 1,
+              "copy_slice_done": 1,
+              "copy_slice_next": 1
+            }
+          }
+        },
+        {
+          "kind": "copy",
+          "job": {
+            "run": 8002,
+            "token": 9,
+            "clock": 10,
+            "source_namespace": 2,
+            "source_owner": 8202,
+            "source_address": 96,
+            "target_owner": 8102,
+            "target_address": 4096,
+            "byte_count": 32,
+            "valid_bytes": 32,
+            "memory": [
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 9,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 3,
+                "timestamp": 0,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 4,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 9,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          "report": {
+            "backward": false,
+            "completion": [
+              6,
+              8002,
+              9,
+              11
+            ],
+            "final_memory": [
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 10,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 10,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_cursor": [
+              17,
+              8002,
+              9,
+              10,
+              2,
+              8202,
+              96,
+              8102,
+              4096,
+              32,
+              32,
+              0
+            ],
+            "initial_memory": [
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 0,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "visits": {
+              "copy_done": 1,
+              "copy_full_0": 1,
+              "copy_slice_bulk_forward": 1,
+              "copy_slice_done": 1,
+              "copy_slice_next": 1
+            }
+          }
+        },
+        {
+          "kind": "copy",
+          "job": {
+            "run": 8002,
+            "token": 10,
+            "clock": 11,
+            "source_namespace": 2,
+            "source_owner": 8202,
+            "source_address": 128,
+            "target_owner": 8102,
+            "target_address": 8192,
+            "byte_count": 32,
+            "valid_bytes": 32,
+            "memory": [
+              {
+                "index": 0,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 2,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 9,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 3,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 10,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "namespace": 2,
+                "owner": 8202,
+                "index": 4,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 9,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 10,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ]
+          },
+          "report": {
+            "backward": false,
+            "completion": [
+              6,
+              8002,
+              10,
+              12
+            ],
+            "final_memory": [
+              {
+                "index": 256,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 11,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 4,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 11,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_cursor": [
+              17,
+              8002,
+              10,
+              11,
+              2,
+              8202,
+              128,
+              8102,
+              8192,
+              32,
+              32,
+              0
+            ],
+            "initial_memory": [
+              {
+                "index": 256,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 4,
+                "namespace": 2,
+                "owner": 8202,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "visits": {
+              "copy_done": 1,
+              "copy_full_0": 1,
+              "copy_slice_bulk_forward": 1,
+              "copy_slice_done": 1,
+              "copy_slice_next": 1
+            }
+          }
+        },
+        {
+          "kind": "certificate",
+          "job": {
+            "product": {
+              "run": 8002,
+              "frame": 8102,
+              "clock": 12,
+              "digits": 1,
+              "bank_a": 3,
+              "bank_b": 2,
+              "bank_out": 6,
+              "memory": [
+                {
+                  "index": 0,
+                  "namespace": 0,
+                  "owner": 8102,
+                  "timestamp": 7,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 1,
+                  "namespace": 0,
+                  "owner": 8102,
+                  "timestamp": 8,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 192,
+                  "namespace": 0,
+                  "owner": 8102,
+                  "timestamp": 9,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 128,
+                  "namespace": 0,
+                  "owner": 8102,
+                  "timestamp": 10,
+                  "value": [
+                    1,
+                    0,
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "index": 256,
+                  "namespace": 0,
+                  "owner": 8102,
+                  "timestamp": 11,
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            },
+            "numerator_bank": 0,
+            "remainder_bank": 4
+          },
+          "report": {
+            "completion": [
+              128,
+              8002,
+              8102,
+              12,
+              1,
+              0,
+              3,
+              2,
+              4,
+              6,
+              17
+            ],
+            "component_visits": {
+              "integer_mul256_wide": 1,
+              "wide_product_begin": 1,
+              "wide_product_column": 1,
+              "wide_product_finish": 1,
+              "wide_product_term": 1,
+              "wide_remainder_begin": 1,
+              "wide_remainder_finish_0": 1,
+              "wide_remainder_lower": 1
+            },
+            "final_memory": [
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 15,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 16,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 15,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 12,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 256,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 15,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 384,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 15,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 385,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 16,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "initial_memory": [
+              {
+                "index": 0,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 7,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 1,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 8,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 128,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 10,
+                "value": [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 192,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 9,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 256,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 11,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 384,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "index": 385,
+                "namespace": 0,
+                "owner": 8102,
+                "timestamp": 0,
+                "value": [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              }
+            ],
+            "product_request": [
+              123,
+              8002,
+              8102,
+              12,
+              1,
+              3,
+              2,
+              6
+            ],
+            "remainder_digits": [
+              [
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "request": [
+              126,
+              8002,
+              8102,
+              12,
+              1,
+              0,
+              3,
+              2,
+              4,
+              6
+            ]
+          }
+        },
+        {
+          "kind": "declaration",
+          "name": "declare_scratch_0_7",
+          "args": [
+            8002,
+            8102,
+            0,
+            512,
+            18,
+            0,
+            15,
+            0,
+            0,
+            0,
+            0,
+            1,
+            16,
+            0,
+            0,
+            0,
+            0,
+            128,
+            15,
+            1,
+            0,
+            0,
+            0,
+            192,
+            12,
+            0,
+            0,
+            0,
+            0,
+            256,
+            15,
+            0,
+            0,
+            0,
+            0,
+            384,
+            15,
+            0,
+            0,
+            0,
+            0,
+            385,
+            16,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "initial": [
+        [
+          17,
+          8002,
+          6,
+          7,
+          2,
+          8202,
+          0,
+          8102,
+          0,
+          64,
+          64,
+          0
+        ],
+        [
+          17,
+          8002,
+          8,
+          9,
+          2,
+          8202,
+          64,
+          8102,
+          6144,
+          32,
+          32,
+          0
+        ],
+        [
+          17,
+          8002,
+          9,
+          10,
+          2,
+          8202,
+          96,
+          8102,
+          4096,
+          32,
+          32,
+          0
+        ],
+        [
+          17,
+          8002,
+          10,
+          11,
+          2,
+          8202,
+          128,
+          8102,
+          8192,
+          32,
+          32,
+          0
+        ],
+        [
+          123,
+          8002,
+          8102,
+          12,
+          1,
+          3,
+          2,
+          6
+        ],
+        [
+          126,
+          8002,
+          8102,
+          12,
+          1,
+          0,
+          3,
+          2,
+          4,
+          6
+        ],
+        [
+          1,
+          2,
+          8202,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8202,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8202,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8202,
+          3,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8202,
+          4,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          5,
+          0,
+          8002,
+          8102,
+          512,
+          18
+        ]
+      ],
+      "final": [
+        [
+          6,
+          8002,
+          6,
+          9
+        ],
+        [
+          6,
+          8002,
+          8,
+          10
+        ],
+        [
+          6,
+          8002,
+          9,
+          11
+        ],
+        [
+          6,
+          8002,
+          10,
+          12
+        ],
+        [
+          128,
+          8002,
+          8102,
+          12,
+          1,
+          0,
+          3,
+          2,
+          4,
+          6,
+          17
+        ],
+        [
+          1,
+          2,
+          8202,
+          0,
+          7,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8202,
+          1,
+          8,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8202,
+          2,
+          9,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8202,
+          3,
+          10,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          2,
+          8202,
+          4,
+          11,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 31,
+        "visits": {
+          "copy_done": 4,
+          "copy_full_0": 5,
+          "copy_slice_bulk_forward": 4,
+          "copy_slice_done": 4,
+          "copy_slice_next": 4,
+          "declare_anchor_0": 1,
+          "declare_scratch_0_7": 1,
+          "integer_mul256_wide": 1,
+          "wide_product_begin": 1,
+          "wide_product_column": 1,
+          "wide_product_finish": 1,
+          "wide_product_term": 1,
+          "wide_remainder_begin": 1,
+          "wide_remainder_finish_0": 1,
+          "wide_remainder_lower": 1
+        }
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "label": "ROM-value",
+      "check": {
+        "balanced": false,
+        "residual": [
+          [
+            [
+              1,
+              2,
+              8201,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            -1
+          ],
+          [
+            [
+              1,
+              2,
+              8201,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            1
+          ]
+        ],
+        "total_visits": 78,
+        "visits": {
+          "copy_done": 8,
+          "copy_full_0": 15,
+          "copy_slice_bulk_forward": 8,
+          "copy_slice_done": 8,
+          "copy_slice_next": 8,
+          "declare_anchor_0": 2,
+          "declare_scratch_0_6": 1,
+          "declare_scratch_0_7": 1,
+          "declare_scratch_0_8": 1,
+          "integer_mul256_wide": 5,
+          "wide_product_begin": 2,
+          "wide_product_column": 4,
+          "wide_product_finish": 2,
+          "wide_product_term": 5,
+          "wide_remainder_begin": 2,
+          "wide_remainder_finish_0": 2,
+          "wide_remainder_lower": 3,
+          "wide_remainder_upper_1": 1
+        }
+      }
+    },
+    {
+      "label": "final-completion",
+      "check": {
+        "balanced": false,
+        "residual": [
+          [
+            [
+              128,
+              8001,
+              8101,
+              17,
+              2,
+              0,
+              3,
+              2,
+              4,
+              6,
+              28,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            -1
+          ],
+          [
+            [
+              128,
+              8001,
+              8101,
+              17,
+              2,
+              0,
+              3,
+              2,
+              4,
+              6,
+              29,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            1
+          ]
+        ],
+        "total_visits": 78,
+        "visits": {
+          "copy_done": 8,
+          "copy_full_0": 15,
+          "copy_slice_bulk_forward": 8,
+          "copy_slice_done": 8,
+          "copy_slice_next": 8,
+          "declare_anchor_0": 2,
+          "declare_scratch_0_6": 1,
+          "declare_scratch_0_7": 1,
+          "declare_scratch_0_8": 1,
+          "integer_mul256_wide": 5,
+          "wide_product_begin": 2,
+          "wide_product_column": 4,
+          "wide_product_finish": 2,
+          "wide_product_term": 5,
+          "wide_remainder_begin": 2,
+          "wide_remainder_finish_0": 2,
+          "wide_remainder_lower": 3,
+          "wide_remainder_upper_1": 1
+        }
+      }
+    },
+    {
+      "label": "declaration-owner",
+      "check": {
+        "balanced": false,
+        "residual": [
+          [
+            [
+              5,
+              0,
+              8001,
+              8100,
+              512,
+              30,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            1
+          ],
+          [
+            [
+              5,
+              0,
+              8001,
+              8101,
+              512,
+              30,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            -1
+          ]
+        ],
+        "total_visits": 78,
+        "visits": {
+          "copy_done": 8,
+          "copy_full_0": 15,
+          "copy_slice_bulk_forward": 8,
+          "copy_slice_done": 8,
+          "copy_slice_next": 8,
+          "declare_anchor_0": 2,
+          "declare_scratch_0_6": 1,
+          "declare_scratch_0_7": 1,
+          "declare_scratch_0_8": 1,
+          "integer_mul256_wide": 5,
+          "wide_product_begin": 2,
+          "wide_product_column": 4,
+          "wide_product_finish": 2,
+          "wide_product_term": 5,
+          "wide_remainder_begin": 2,
+          "wide_remainder_finish_0": 2,
+          "wide_remainder_lower": 3,
+          "wide_remainder_upper_1": 1
+        }
+      }
+    }
+  ],
+  "check": {
+    "balanced": true,
+    "residual": [],
+    "total_visits": 78,
+    "visits": {
+      "copy_done": 8,
+      "copy_full_0": 15,
+      "copy_slice_bulk_forward": 8,
+      "copy_slice_done": 8,
+      "copy_slice_next": 8,
+      "declare_anchor_0": 2,
+      "declare_scratch_0_6": 1,
+      "declare_scratch_0_7": 1,
+      "declare_scratch_0_8": 1,
+      "integer_mul256_wide": 5,
+      "wide_product_begin": 2,
+      "wide_product_column": 4,
+      "wide_product_finish": 2,
+      "wide_product_term": 5,
+      "wide_remainder_begin": 2,
+      "wide_remainder_finish_0": 2,
+      "wide_remainder_lower": 3,
+      "wide_remainder_upper_1": 1
+    }
+  }
+}

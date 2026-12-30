@@ -1,0 +1,25 @@
+{
+  "word_bits": 5,
+  "instance_bits": 0,
+  "tiles": [
+    {
+      "component": 0,
+      "instance_bits": 0,
+      "local": {
+        "offset": 0,
+        "free_bits": 10
+      },
+      "source_offset": 0
+    },
+    {
+      "component": 1,
+      "instance_bits": 0,
+      "local": {
+        "offset": 0,
+        "free_bits": 4
+      },
+      "source_offset": 1024
+    }
+  ],
+  "final_times": []
+}

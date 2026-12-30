@@ -1,0 +1,133 @@
+{
+  "word_bits": 8,
+  "instance_bits": 2,
+  "tiles": [
+    {
+      "component": 0,
+      "instance_bits": 0,
+      "local": {
+        "offset": 0,
+        "free_bits": 12
+      },
+      "source_offset": 0
+    },
+    {
+      "component": 0,
+      "instance_bits": 0,
+      "local": {
+        "offset": 4096,
+        "free_bits": 11
+      },
+      "source_offset": 4096
+    },
+    {
+      "component": 1,
+      "instance_bits": 1,
+      "local": {
+        "offset": 0,
+        "free_bits": 4
+      },
+      "source_offset": 6144
+    },
+    {
+      "component": 1,
+      "instance_bits": 0,
+      "local": {
+        "offset": 0,
+        "free_bits": 4
+      },
+      "source_offset": 8192
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 4096,
+        "free_bits": 10
+      },
+      "source_offset": 9216
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 2048,
+        "free_bits": 10
+      },
+      "source_offset": 10240
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 0,
+        "free_bits": 10
+      },
+      "source_offset": 11264
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 5120,
+        "free_bits": 9
+      },
+      "source_offset": 12288
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 3072,
+        "free_bits": 9
+      },
+      "source_offset": 12800
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 1024,
+        "free_bits": 9
+      },
+      "source_offset": 13312
+    },
+    {
+      "component": 0,
+      "instance_bits": 0,
+      "local": {
+        "offset": 6144,
+        "free_bits": 7
+      },
+      "source_offset": 13824
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 5632,
+        "free_bits": 6
+      },
+      "source_offset": 13952
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 3584,
+        "free_bits": 6
+      },
+      "source_offset": 14016
+    },
+    {
+      "component": 2,
+      "instance_bits": 0,
+      "local": {
+        "offset": 1536,
+        "free_bits": 6
+      },
+      "source_offset": 14080
+    }
+  ],
+  "final_times": []
+}

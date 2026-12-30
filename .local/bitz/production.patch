@@ -1,0 +1,5085 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index a51f799..34c368c 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -30,6 +30,134 @@ dependencies = [
+  "tikv-jemallocator",
+ ]
+ 
++[[package]]
++name = "ark-ff"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a177aba0ed1e0fbb62aa9f6d0502e9b46dad8c2eab04c14258a1212d2557ea70"
++dependencies = [
++ "ark-ff-asm",
++ "ark-ff-macros",
++ "ark-serialize",
++ "ark-std",
++ "arrayvec",
++ "digest 0.10.7",
++ "educe",
++ "itertools 0.13.0",
++ "num-bigint 0.4.8",
++ "num-traits",
++ "paste",
++ "zeroize",
++]
++
++[[package]]
++name = "ark-ff-asm"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "62945a2f7e6de02a31fe400aa489f0e0f5b2502e69f95f853adb82a96c7a6b60"
++dependencies = [
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "ark-ff-macros"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09be120733ee33f7693ceaa202ca41accd5653b779563608f1234f78ae07c4b3"
++dependencies = [
++ "num-bigint 0.4.8",
++ "num-traits",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "ark-serialize"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f4d068aaf107ebcd7dfb52bc748f8030e0fc930ac8e360146ca54c1203088f7"
++dependencies = [
++ "ark-std",
++ "arrayvec",
++ "digest 0.10.7",
++ "num-bigint 0.4.8",
++]
++
++[[package]]
++name = "ark-std"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "246a225cc6131e9ee4f24619af0f19d67761fff15d7ccc22e42b80846e69449a"
++dependencies = [
++ "num-traits",
++ "rand 0.8.8",
++]
++
++[[package]]
++name = "arrayvec"
++version = "0.7.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
++
++[[package]]
++name = "autocfg"
++version = "1.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
++
++[[package]]
++name = "blake3"
++version = "1.8.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "68fe79e887dd9b3d00ffb29973ff39df3d99b81e6fefbde49636989bd56264d6"
++dependencies = [
++ "arrayvec",
++ "cc",
++ "cfg-if",
++ "constant_time_eq",
++ "cpufeatures 0.3.2",
++]
++
++[[package]]
++name = "block-buffer"
++version = "0.10.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
++dependencies = [
++ "generic-array",
++]
++
++[[package]]
++name = "block-buffer"
++version = "0.12.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b0f73270c90b44a606fe795a9343b4dcdde2ba004e100a2657480afc6c70dfd7"
++dependencies = [
++ "hybrid-array",
++]
++
++[[package]]
++name = "bytemuck"
++version = "1.25.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
++dependencies = [
++ "bytemuck_derive",
++]
++
++[[package]]
++name = "bytemuck_derive"
++version = "1.12.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6a1f896587b6f2c069c73d2f0913e2d590c3990285cd2f0b6aa02b786b4c679c"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
+ [[package]]
+ name = "cc"
+ version = "1.11.1"
+@@ -40,6 +168,28 @@ dependencies = [
+  "shlex",
+ ]
+ 
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
++[[package]]
++name = "circuit"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "blake3",
++ "common",
++ "crypto-bigint",
++ "field",
++ "num-bigint 0.4.8",
++ "num-traits",
++ "poly",
++ "rayon",
++ "thiserror",
++]
++
+ [[package]]
+ name = "claims"
+ version = "0.1.0"
+@@ -49,6 +199,228 @@ dependencies = [
+  "lean_xmss",
+ ]
+ 
++[[package]]
++name = "cmov"
++version = "0.5.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
++
++[[package]]
++name = "common"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "bytemuck",
++ "crypto-primitives",
++ "field",
++ "num-traits",
++ "poly",
++ "rayon",
++ "spongefish",
++ "transcript",
++]
++
++[[package]]
++name = "const-oid"
++version = "0.10.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
++
++[[package]]
++name = "constant_time_eq"
++version = "0.6.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
++dependencies = [
++ "rustversion",
++]
++
++[[package]]
++name = "cpubits"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"
++
++[[package]]
++name = "cpufeatures"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "cpufeatures"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "crossbeam-deque"
++version = "0.8.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "622f3fc73690be383c7214310406f28a90e6edeadc3cea882f9d71e495b9711a"
++dependencies = [
++ "crossbeam-epoch",
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "crossbeam-epoch"
++version = "0.9.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d"
++dependencies = [
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "crossbeam-utils"
++version = "0.8.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
++
++[[package]]
++name = "crypto-bigint"
++version = "0.7.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c20ddcb723ddbfd26159cd407e040dcfd3b07b1021a0d9548a8a63d3bdd47ddd"
++dependencies = [
++ "cpubits",
++ "ctutils",
++ "num-traits",
++ "rand_core 0.10.1",
++]
++
++[[package]]
++name = "crypto-common"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
++dependencies = [
++ "generic-array",
++ "typenum",
++]
++
++[[package]]
++name = "crypto-common"
++version = "0.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
++dependencies = [
++ "hybrid-array",
++]
++
++[[package]]
++name = "crypto-primitives"
++version = "0.1.0"
++source = "git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#b744c74ad827b1e2a37cf7972fb1e1cb4fb0faaf"
++dependencies = [
++ "ark-ff",
++ "ark-std",
++ "crypto-bigint",
++ "crypto-primitives-proc-macros 0.1.0 (git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74)",
++ "num-traits",
++ "pastey",
++ "rand 0.10.5",
++ "serde",
++ "thiserror",
++ "zerocopy",
++ "zeroize",
++]
++
++[[package]]
++name = "crypto-primitives-proc-macros"
++version = "0.1.0"
++source = "git+https://github.com/NethermindEth/crypto-primitives.git?rev=3c4232b#3c4232bf362339041414a73254a3af303538ac81"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "crypto-primitives-proc-macros"
++version = "0.1.0"
++source = "git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#b744c74ad827b1e2a37cf7972fb1e1cb4fb0faaf"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "ctutils"
++version = "0.4.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "46e5308b8efe0682b61acf9a49226e64aadfad52dfe9d6e21566550b0bc3ae13"
++dependencies = [
++ "cmov",
++]
++
++[[package]]
++name = "digest"
++version = "0.10.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
++dependencies = [
++ "block-buffer 0.10.4",
++ "crypto-common 0.1.7",
++]
++
++[[package]]
++name = "digest"
++version = "0.11.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
++dependencies = [
++ "block-buffer 0.12.2",
++ "const-oid",
++ "crypto-common 0.2.2",
++]
++
++[[package]]
++name = "educe"
++version = "0.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1d7bc049e1bd8cdeb31b68bbd586a9464ecf9f3944af3958a7a9d0f8b9799417"
++dependencies = [
++ "enum-ordinalize",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "either"
++version = "1.19.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
++
++[[package]]
++name = "enum-ordinalize"
++version = "4.4.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "89dd01549b09589510cf0647475075d12071456586d70f5c75c98ae2a5537677"
++dependencies = [
++ "enum-ordinalize-derive",
++]
++
++[[package]]
++name = "enum-ordinalize-derive"
++version = "4.4.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a65863d15a4ce2888bd2f0f543cc963d3879c3a022c8ee43f6141d479a3ac815"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
+ [[package]]
+ name = "experimental_keccak_gkr"
+ version = "0.1.0"
+@@ -115,12 +487,66 @@ dependencies = [
+  "verifier",
+ ]
+ 
++[[package]]
++name = "field"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "bytemuck",
++ "crypto-primitives",
++ "crypto-primitives-proc-macros 0.1.0 (git+https://github.com/NethermindEth/crypto-primitives.git?rev=3c4232b)",
++ "num-traits",
++ "pastey",
++ "spongefish",
++]
++
+ [[package]]
+ name = "find-msvc-tools"
+ version = "0.1.15"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+ 
++[[package]]
++name = "generic-array"
++version = "0.14.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
++dependencies = [
++ "typenum",
++ "version_check",
++]
++
++[[package]]
++name = "getrandom"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "wasi",
++]
++
++[[package]]
++name = "getrandom"
++version = "0.4.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "r-efi",
++]
++
++[[package]]
++name = "hybrid-array"
++version = "0.4.16"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bddab54b28b8a2c2c8b5c976a5a325b3f166910cf5b0f64f0a415e9317072a89"
++dependencies = [
++ "typenum",
++]
++
+ [[package]]
+ name = "isa"
+ version = "0.1.0"
+@@ -129,12 +555,40 @@ dependencies = [
+  "verifier",
+ ]
+ 
++[[package]]
++name = "itertools"
++version = "0.13.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "413ee7dfc52ee1a4949ceeb7dbc8a33f2d6c088194d9f922fb8318faf1f01186"
++dependencies = [
++ "either",
++]
++
++[[package]]
++name = "itertools"
++version = "0.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
++dependencies = [
++ "either",
++]
++
+ [[package]]
+ name = "itoa"
+ version = "1.0.18"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+ 
++[[package]]
++name = "keccak"
++version = "0.2.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6e02f1e37c90b7e3bbc99980de74d43c7e4c926069ab6265c66237d9b1e90fa8"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.3.2",
++]
++
+ [[package]]
+ name = "keccak256"
+ version = "0.1.0"
+@@ -170,9 +624,18 @@ dependencies = [
+ 
+ [[package]]
+ name = "libc"
+-version = "0.2.189"
++version = "0.2.191"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
++checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
++
++[[package]]
++name = "lock_api"
++version = "0.4.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
++dependencies = [
++ "scopeguard",
++]
+ 
+ [[package]]
+ name = "memchr"
+@@ -180,18 +643,253 @@ version = "2.8.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+ 
++[[package]]
++name = "num-bigint"
++version = "0.4.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
++dependencies = [
++ "num-integer",
++ "num-traits",
++]
++
++[[package]]
++name = "num-bigint"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0"
++dependencies = [
++ "num-integer",
++ "num-traits",
++]
++
++[[package]]
++name = "num-integer"
++version = "0.1.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
++dependencies = [
++ "num-traits",
++]
++
++[[package]]
++name = "num-traits"
++version = "0.2.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
++dependencies = [
++ "autocfg",
++]
++
+ [[package]]
+ name = "once_cell"
+ version = "1.21.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+ 
++[[package]]
++name = "p3-challenger"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "84d5d5e1ecf2c80b09b48ce870e8abd08b643454101c5dc9d0fd71bfbd78224d"
++dependencies = [
++ "p3-field",
++ "p3-maybe-rayon",
++ "p3-monty-31",
++ "p3-symmetric",
++ "p3-util",
++ "tracing",
++]
++
++[[package]]
++name = "p3-dft"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4321a952da2721ecd85ca593ea189798dfb4e439a2cc1378ce1442091880f173"
++dependencies = [
++ "itertools 0.15.0",
++ "p3-field",
++ "p3-matrix",
++ "p3-maybe-rayon",
++ "p3-util",
++ "spin",
++ "tracing",
++]
++
++[[package]]
++name = "p3-field"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "53db75d38e04fc255826f388eca9d05976733dc9754aa3db411bc9ea1a37c1a0"
++dependencies = [
++ "itertools 0.15.0",
++ "num-bigint 0.5.1",
++ "p3-maybe-rayon",
++ "p3-util",
++ "paste",
++ "rand 0.10.5",
++ "serde",
++ "tracing",
++]
++
++[[package]]
++name = "p3-koala-bear"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "70cbc82137c157673e2d33d95f936a94ce237a790d46e0a2b3165dccfc385dd6"
++dependencies = [
++ "p3-challenger",
++ "p3-field",
++ "p3-mds",
++ "p3-monty-31",
++ "p3-poseidon1",
++ "p3-poseidon2",
++ "p3-symmetric",
++ "rand 0.10.5",
++]
++
++[[package]]
++name = "p3-matrix"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "473eb920c446a6f4536e0d3528fbdca2a23c0e24e1d0d7767452e6d385dd335c"
++dependencies = [
++ "itertools 0.15.0",
++ "p3-field",
++ "p3-maybe-rayon",
++ "p3-util",
++ "rand 0.10.5",
++ "serde",
++ "tracing",
++]
++
++[[package]]
++name = "p3-maybe-rayon"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e6fddfd435f96394769414cf5590b77058aa506659bf20d6592e9d1989e04440"
++
++[[package]]
++name = "p3-mds"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "551ba0ab2cccd89f85a99450224898aff224e323bbf61f777ba6344f0896ef10"
++dependencies = [
++ "p3-dft",
++ "p3-field",
++ "p3-symmetric",
++ "p3-util",
++ "rand 0.10.5",
++]
++
++[[package]]
++name = "p3-monty-31"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "871f635f7340cd0868b17e43e0c98fefdafdaed90469d0725caf6d8372a2a47c"
++dependencies = [
++ "itertools 0.15.0",
++ "num-bigint 0.5.1",
++ "p3-dft",
++ "p3-field",
++ "p3-matrix",
++ "p3-maybe-rayon",
++ "p3-mds",
++ "p3-poseidon1",
++ "p3-poseidon2",
++ "p3-symmetric",
++ "p3-util",
++ "paste",
++ "rand 0.10.5",
++ "serde",
++ "spin",
++ "tracing",
++]
++
++[[package]]
++name = "p3-poseidon1"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8d0d304e9a1f29c0d66534aa84e69528e2118351fdce08dcf5898af4e0fecc32"
++dependencies = [
++ "p3-field",
++ "p3-mds",
++ "p3-symmetric",
++ "rand 0.10.5",
++]
++
++[[package]]
++name = "p3-poseidon2"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "43eb8a73a26d14becaed1c67c3e8a047e4311d7909b402383c82ca9643ba17c6"
++dependencies = [
++ "p3-field",
++ "p3-mds",
++ "p3-symmetric",
++ "p3-util",
++ "rand 0.10.5",
++]
++
++[[package]]
++name = "p3-symmetric"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2015ea80cad969b6aabf27a04884286fe1354393b166d968ee0d80a95126b2a4"
++dependencies = [
++ "itertools 0.15.0",
++ "p3-field",
++ "p3-util",
++ "serde",
++]
++
++[[package]]
++name = "p3-util"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6c5466fc40e6df89d3b291a2eff16b33e68e8571207790370137ec18090aadab"
++dependencies = [
++ "serde",
++]
++
++[[package]]
++name = "paste"
++version = "1.0.15"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
++
++[[package]]
++name = "pastey"
++version = "0.2.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
++
+ [[package]]
+ name = "pin-project-lite"
+ version = "0.2.17"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+ 
++[[package]]
++name = "poly"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "crypto-primitives",
++ "field",
++ "num-traits",
++ "rayon",
++]
++
++[[package]]
++name = "ppv-lite86"
++version = "0.2.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
++dependencies = [
++ "zerocopy",
++]
++
+ [[package]]
+ name = "proc-macro2"
+ version = "1.0.107"
+@@ -210,6 +908,78 @@ dependencies = [
+  "proc-macro2",
+ ]
+ 
++[[package]]
++name = "r-efi"
++version = "7.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
++
++[[package]]
++name = "rand"
++version = "0.8.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e058c7de0b26af77780c769414d6257830bb240f3c38477dbc2c16e5f54d6d4c"
++dependencies = [
++ "libc",
++ "rand_chacha",
++ "rand_core 0.6.4",
++]
++
++[[package]]
++name = "rand"
++version = "0.10.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
++dependencies = [
++ "getrandom 0.4.4",
++ "rand_core 0.10.1",
++]
++
++[[package]]
++name = "rand_chacha"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e6c10a63a0fa32252be49d21e7709d4d4baf8d231c2dbce1eaa8141b9b127d88"
++dependencies = [
++ "ppv-lite86",
++ "rand_core 0.6.4",
++]
++
++[[package]]
++name = "rand_core"
++version = "0.6.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
++dependencies = [
++ "getrandom 0.2.17",
++]
++
++[[package]]
++name = "rand_core"
++version = "0.10.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
++
++[[package]]
++name = "rayon"
++version = "1.12.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d"
++dependencies = [
++ "either",
++ "rayon-core",
++]
++
++[[package]]
++name = "rayon-core"
++version = "1.13.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
++dependencies = [
++ "crossbeam-deque",
++ "crossbeam-utils",
++]
++
+ [[package]]
+ name = "rcs"
+ version = "0.1.0"
+@@ -228,11 +998,24 @@ dependencies = [
+  "serde_json",
+  "tracing",
+  "verifier",
++ "zoltraak-bitz",
+  "zoltraak-dsl-macros",
+  "zoltraak-witness",
+  "zoltraak-witness-runtime",
+ ]
+ 
++[[package]]
++name = "rustversion"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
++
++[[package]]
++name = "scopeguard"
++version = "1.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
++
+ [[package]]
+ name = "serde"
+ version = "1.0.229"
+@@ -276,12 +1059,85 @@ dependencies = [
+  "zmij",
+ ]
+ 
++[[package]]
++name = "sha2"
++version = "0.10.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.2.17",
++ "digest 0.10.7",
++]
++
++[[package]]
++name = "sha2"
++version = "0.11.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "446ba717509524cb3f22f17ecc096f10f4822d76ab5c0b9822c5f9c284e825f4"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.3.2",
++ "digest 0.11.3",
++]
++
++[[package]]
++name = "sha3"
++version = "0.11.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "be176f1a57ce4e3d31c1a166222d9768de5954f811601fb7ca06fc8203905ce1"
++dependencies = [
++ "digest 0.11.3",
++ "keccak",
++]
++
+ [[package]]
+ name = "shlex"
+ version = "2.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+ 
++[[package]]
++name = "spartan"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "circuit",
++ "common",
++ "crypto-primitives",
++ "field",
++ "num-bigint 0.4.8",
++ "num-traits",
++ "poly",
++ "rayon",
++ "sha2 0.10.9",
++ "tracing",
++ "transcript",
++]
++
++[[package]]
++name = "spin"
++version = "0.12.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0134f9043ed38b087ac4f7d4af44c79e2c9e5094421fe3164f435ce585953b10"
++dependencies = [
++ "lock_api",
++]
++
++[[package]]
++name = "spongefish"
++version = "0.7.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9500412294eeadb2c7eb513714b37c79670b55ee718f84408bb68d7b3e0c69aa"
++dependencies = [
++ "digest 0.11.3",
++ "p3-koala-bear",
++ "rand 0.8.8",
++ "sha2 0.11.0",
++ "sha3",
++ "zeroize",
++]
++
+ [[package]]
+ name = "stable_keccak_gkr"
+ version = "0.1.0"
+@@ -359,6 +1215,26 @@ dependencies = [
+  "unicode-ident",
+ ]
+ 
++[[package]]
++name = "thiserror"
++version = "2.0.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
++dependencies = [
++ "thiserror-impl",
++]
++
++[[package]]
++name = "thiserror-impl"
++version = "2.0.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
+ [[package]]
+ name = "tikv-jemalloc-sys"
+ version = "0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8"
+@@ -410,6 +1286,23 @@ dependencies = [
+  "once_cell",
+ ]
+ 
++[[package]]
++name = "transcript"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "blake3",
++ "field",
++ "spongefish",
++ "thiserror",
++]
++
++[[package]]
++name = "typenum"
++version = "1.20.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
++
+ [[package]]
+ name = "unicode-ident"
+ version = "1.0.27"
+@@ -421,6 +1314,58 @@ name = "verifier"
+ version = "0.1.0"
+ source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
+ 
++[[package]]
++name = "version_check"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
++
++[[package]]
++name = "wasi"
++version = "0.11.1+wasi-snapshot-preview1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
++
++[[package]]
++name = "zerocopy"
++version = "0.8.66"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a"
++dependencies = [
++ "zerocopy-derive",
++]
++
++[[package]]
++name = "zerocopy-derive"
++version = "0.8.66"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "zeroize"
++version = "1.9.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
++dependencies = [
++ "zeroize_derive",
++]
++
++[[package]]
++name = "zeroize_derive"
++version = "1.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
+ [[package]]
+ name = "zkdsl_compiler"
+ version = "0.1.0"
+@@ -437,6 +1382,23 @@ version = "1.0.23"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+ 
++[[package]]
++name = "zoltraak-bitz"
++version = "0.1.0"
++dependencies = [
++ "bytemuck",
++ "common",
++ "crypto-primitives",
++ "experimental_primitives",
++ "field",
++ "num-traits",
++ "poly",
++ "rayon",
++ "spartan",
++ "tracing",
++ "transcript",
++]
++
+ [[package]]
+ name = "zoltraak-dsl-macros"
+ version = "0.1.0"
+diff --git a/Cargo.toml b/Cargo.toml
+index 67ce1bd..fd00ac1 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -7,13 +7,15 @@ license = "MIT OR Apache-2.0"
+ description = "Recursive constraint systems over Boolean component circuits"
+ 
+ [features]
+-default = ["prover"]
++default = ["prover", "bitz"]
++bitz = ["dep:zoltraak-bitz"]
+ prover = ["dep:primitives", "dep:pcs", "dep:parallel", "dep:donor", "dep:tracing", "dep:lean_xmss", "zoltraak-witness/fast-field"]
+ bench = ["prover", "dep:allocator"]
+ leanvm-comparison = ["bench", "dep:leanvm_aggregation", "dep:leanvm_experimental_core"]
+ profile-verifier = ["dep:tracing"]
+ 
+ [dependencies]
++zoltraak-bitz = { path = "bitz", optional = true }
+ zoltraak-dsl-macros = { path = "dsl-macros" }
+ zoltraak-witness-runtime = { path = "witness-runtime", features = ["keccak"] }
+ allocator = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
+@@ -53,3 +55,12 @@ required-features = ["bench"]
+ [profile.release]
+ lto = "thin"
+ codegen-units = 1
++
++[[example]]
++name = "xmss_bitz"
++required-features = ["bench", "bitz"]
++
++[[example]]
++name = "bitz_padding"
++path = "examples/xmss_bitz/padding.rs"
++required-features = ["bench", "bitz"]
+diff --git a/bitz/Cargo.lock b/bitz/Cargo.lock
+new file mode 100644
+index 00000000..aeef17b
+--- /dev/null
++++ b/bitz/Cargo.lock
+@@ -0,0 +1,1322 @@
++# This file is automatically @generated by Cargo.
++# It is not intended for manual editing.
++version = 4
++
++[[package]]
++name = "ark-ff"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a177aba0ed1e0fbb62aa9f6d0502e9b46dad8c2eab04c14258a1212d2557ea70"
++dependencies = [
++ "ark-ff-asm",
++ "ark-ff-macros",
++ "ark-serialize",
++ "ark-std",
++ "arrayvec",
++ "digest 0.10.7",
++ "educe",
++ "itertools 0.13.0",
++ "num-bigint 0.4.8",
++ "num-traits",
++ "paste",
++ "zeroize",
++]
++
++[[package]]
++name = "ark-ff-asm"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "62945a2f7e6de02a31fe400aa489f0e0f5b2502e69f95f853adb82a96c7a6b60"
++dependencies = [
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "ark-ff-macros"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09be120733ee33f7693ceaa202ca41accd5653b779563608f1234f78ae07c4b3"
++dependencies = [
++ "num-bigint 0.4.8",
++ "num-traits",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "ark-serialize"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3f4d068aaf107ebcd7dfb52bc748f8030e0fc930ac8e360146ca54c1203088f7"
++dependencies = [
++ "ark-std",
++ "arrayvec",
++ "digest 0.10.7",
++ "num-bigint 0.4.8",
++]
++
++[[package]]
++name = "ark-std"
++version = "0.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "246a225cc6131e9ee4f24619af0f19d67761fff15d7ccc22e42b80846e69449a"
++dependencies = [
++ "num-traits",
++ "rand 0.8.8",
++]
++
++[[package]]
++name = "arrayvec"
++version = "0.7.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
++
++[[package]]
++name = "autocfg"
++version = "1.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
++
++[[package]]
++name = "bincode"
++version = "1.3.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b1f45e9417d87227c7a56d22e471c6206462cba514c7590c09aff4cf6d1ddcad"
++dependencies = [
++ "serde",
++]
++
++[[package]]
++name = "blake3"
++version = "1.8.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "68fe79e887dd9b3d00ffb29973ff39df3d99b81e6fefbde49636989bd56264d6"
++dependencies = [
++ "arrayvec",
++ "cc",
++ "cfg-if",
++ "constant_time_eq",
++ "cpufeatures 0.3.2",
++ "rayon-core",
++]
++
++[[package]]
++name = "block-buffer"
++version = "0.10.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
++dependencies = [
++ "generic-array",
++]
++
++[[package]]
++name = "block-buffer"
++version = "0.12.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b0f73270c90b44a606fe795a9343b4dcdde2ba004e100a2657480afc6c70dfd7"
++dependencies = [
++ "hybrid-array",
++]
++
++[[package]]
++name = "bytemuck"
++version = "1.25.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
++dependencies = [
++ "bytemuck_derive",
++]
++
++[[package]]
++name = "bytemuck_derive"
++version = "1.12.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6a1f896587b6f2c069c73d2f0913e2d590c3990285cd2f0b6aa02b786b4c679c"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
++[[package]]
++name = "cc"
++version = "1.14.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
++dependencies = [
++ "find-msvc-tools",
++ "shlex",
++]
++
++[[package]]
++name = "cfg-if"
++version = "1.0.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
++
++[[package]]
++name = "circuit"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "blake3",
++ "common",
++ "crypto-bigint",
++ "field",
++ "num-bigint 0.4.8",
++ "num-traits",
++ "poly",
++ "rayon",
++ "thiserror",
++]
++
++[[package]]
++name = "cmov"
++version = "0.5.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
++
++[[package]]
++name = "common"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "bytemuck",
++ "crypto-primitives",
++ "field",
++ "num-traits",
++ "poly",
++ "rayon",
++ "spongefish",
++ "transcript",
++]
++
++[[package]]
++name = "const-oid"
++version = "0.10.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
++
++[[package]]
++name = "constant_time_eq"
++version = "0.6.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
++dependencies = [
++ "rustversion",
++]
++
++[[package]]
++name = "cpubits"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "15b85f9c39137c3a891689859392b1bd49812121d0d61c9caf00d46ed5ce06ae"
++
++[[package]]
++name = "cpufeatures"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "cpufeatures"
++version = "0.3.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "792875f53bfca91efff5671af88fdc4e2522c9f2252002f23045316c3aaaba4f"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "crossbeam-deque"
++version = "0.8.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "622f3fc73690be383c7214310406f28a90e6edeadc3cea882f9d71e495b9711a"
++dependencies = [
++ "crossbeam-epoch",
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "crossbeam-epoch"
++version = "0.9.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d"
++dependencies = [
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "crossbeam-utils"
++version = "0.8.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
++
++[[package]]
++name = "crypto-bigint"
++version = "0.7.12"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c20ddcb723ddbfd26159cd407e040dcfd3b07b1021a0d9548a8a63d3bdd47ddd"
++dependencies = [
++ "cpubits",
++ "ctutils",
++ "num-traits",
++ "rand_core 0.10.1",
++]
++
++[[package]]
++name = "crypto-common"
++version = "0.1.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
++dependencies = [
++ "generic-array",
++ "typenum",
++]
++
++[[package]]
++name = "crypto-common"
++version = "0.2.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
++dependencies = [
++ "hybrid-array",
++]
++
++[[package]]
++name = "crypto-primitives"
++version = "0.1.0"
++source = "git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#b744c74ad827b1e2a37cf7972fb1e1cb4fb0faaf"
++dependencies = [
++ "ark-ff",
++ "ark-std",
++ "crypto-bigint",
++ "crypto-primitives-proc-macros 0.1.0 (git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74)",
++ "num-traits",
++ "pastey",
++ "rand 0.10.5",
++ "serde",
++ "thiserror",
++ "zerocopy",
++ "zeroize",
++]
++
++[[package]]
++name = "crypto-primitives-proc-macros"
++version = "0.1.0"
++source = "git+https://github.com/NethermindEth/crypto-primitives.git?rev=3c4232b#3c4232bf362339041414a73254a3af303538ac81"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "crypto-primitives-proc-macros"
++version = "0.1.0"
++source = "git+https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#b744c74ad827b1e2a37cf7972fb1e1cb4fb0faaf"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "ctutils"
++version = "0.4.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "46e5308b8efe0682b61acf9a49226e64aadfad52dfe9d6e21566550b0bc3ae13"
++dependencies = [
++ "cmov",
++]
++
++[[package]]
++name = "digest"
++version = "0.10.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
++dependencies = [
++ "block-buffer 0.10.4",
++ "crypto-common 0.1.7",
++]
++
++[[package]]
++name = "digest"
++version = "0.11.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
++dependencies = [
++ "block-buffer 0.12.2",
++ "const-oid",
++ "crypto-common 0.2.2",
++]
++
++[[package]]
++name = "educe"
++version = "0.6.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1d7bc049e1bd8cdeb31b68bbd586a9464ecf9f3944af3958a7a9d0f8b9799417"
++dependencies = [
++ "enum-ordinalize",
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "either"
++version = "1.19.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
++
++[[package]]
++name = "enum-ordinalize"
++version = "4.4.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "89dd01549b09589510cf0647475075d12071456586d70f5c75c98ae2a5537677"
++dependencies = [
++ "enum-ordinalize-derive",
++]
++
++[[package]]
++name = "enum-ordinalize-derive"
++version = "4.4.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a65863d15a4ce2888bd2f0f543cc963d3879c3a022c8ee43f6141d479a3ac815"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
++[[package]]
++name = "equivalent"
++version = "1.0.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
++
++[[package]]
++name = "experimental_parallel"
++version = "0.1.0"
++source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
++dependencies = [
++ "libc",
++]
++
++[[package]]
++name = "experimental_primitives"
++version = "0.1.0"
++source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
++dependencies = [
++ "experimental_parallel",
++ "fiat_shamir_prover",
++ "keccak256",
++]
++
++[[package]]
++name = "fiat_shamir_prover"
++version = "0.1.0"
++source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
++dependencies = [
++ "keccak256",
++ "verifier",
++]
++
++[[package]]
++name = "field"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "bytemuck",
++ "crypto-primitives",
++ "crypto-primitives-proc-macros 0.1.0 (git+https://github.com/NethermindEth/crypto-primitives.git?rev=3c4232b)",
++ "num-traits",
++ "pastey",
++ "spongefish",
++]
++
++[[package]]
++name = "find-msvc-tools"
++version = "0.1.18"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
++
++[[package]]
++name = "flock-core"
++version = "0.1.0"
++source = "git+https://github.com/succinctlabs/flock.git?rev=879072249e52b8b9054bf0c6a034cec20f8f6fc7#879072249e52b8b9054bf0c6a034cec20f8f6fc7"
++dependencies = [
++ "bincode",
++ "blake3",
++ "rayon",
++ "serde",
++ "sha2 0.10.9",
++ "toml",
++]
++
++[[package]]
++name = "generic-array"
++version = "0.14.7"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
++dependencies = [
++ "typenum",
++ "version_check",
++]
++
++[[package]]
++name = "getrandom"
++version = "0.2.17"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "wasi",
++]
++
++[[package]]
++name = "getrandom"
++version = "0.4.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
++dependencies = [
++ "cfg-if",
++ "libc",
++ "r-efi",
++]
++
++[[package]]
++name = "gkr"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "bytemuck",
++ "common",
++ "field",
++ "num-traits",
++ "rayon",
++ "tracing",
++ "transcript",
++]
++
++[[package]]
++name = "hashbrown"
++version = "0.17.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
++
++[[package]]
++name = "hybrid-array"
++version = "0.4.16"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bddab54b28b8a2c2c8b5c976a5a325b3f166910cf5b0f64f0a415e9317072a89"
++dependencies = [
++ "typenum",
++]
++
++[[package]]
++name = "indexmap"
++version = "2.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
++dependencies = [
++ "equivalent",
++ "hashbrown",
++]
++
++[[package]]
++name = "itertools"
++version = "0.13.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "413ee7dfc52ee1a4949ceeb7dbc8a33f2d6c088194d9f922fb8318faf1f01186"
++dependencies = [
++ "either",
++]
++
++[[package]]
++name = "itertools"
++version = "0.15.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
++dependencies = [
++ "either",
++]
++
++[[package]]
++name = "keccak"
++version = "0.2.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6e02f1e37c90b7e3bbc99980de74d43c7e4c926069ab6265c66237d9b1e90fa8"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.3.2",
++]
++
++[[package]]
++name = "keccak256"
++version = "0.1.0"
++source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
++
++[[package]]
++name = "libc"
++version = "0.2.191"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
++
++[[package]]
++name = "lock_api"
++version = "0.4.14"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
++dependencies = [
++ "scopeguard",
++]
++
++[[package]]
++name = "memchr"
++version = "2.8.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
++
++[[package]]
++name = "num-bigint"
++version = "0.4.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
++dependencies = [
++ "num-integer",
++ "num-traits",
++]
++
++[[package]]
++name = "num-bigint"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0"
++dependencies = [
++ "num-integer",
++ "num-traits",
++]
++
++[[package]]
++name = "num-integer"
++version = "0.1.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
++dependencies = [
++ "num-traits",
++]
++
++[[package]]
++name = "num-traits"
++version = "0.2.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
++dependencies = [
++ "autocfg",
++]
++
++[[package]]
++name = "p3-challenger"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "84d5d5e1ecf2c80b09b48ce870e8abd08b643454101c5dc9d0fd71bfbd78224d"
++dependencies = [
++ "p3-field",
++ "p3-maybe-rayon",
++ "p3-monty-31",
++ "p3-symmetric",
++ "p3-util",
++ "tracing",
++]
++
++[[package]]
++name = "p3-dft"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4321a952da2721ecd85ca593ea189798dfb4e439a2cc1378ce1442091880f173"
++dependencies = [
++ "itertools 0.15.0",
++ "p3-field",
++ "p3-matrix",
++ "p3-maybe-rayon",
++ "p3-util",
++ "spin",
++ "tracing",
++]
++
++[[package]]
++name = "p3-field"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "53db75d38e04fc255826f388eca9d05976733dc9754aa3db411bc9ea1a37c1a0"
++dependencies = [
++ "itertools 0.15.0",
++ "num-bigint 0.5.1",
++ "p3-maybe-rayon",
++ "p3-util",
++ "paste",
++ "rand 0.10.5",
++ "serde",
++ "tracing",
++]
++
++[[package]]
++name = "p3-koala-bear"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "70cbc82137c157673e2d33d95f936a94ce237a790d46e0a2b3165dccfc385dd6"
++dependencies = [
++ "p3-challenger",
++ "p3-field",
++ "p3-mds",
++ "p3-monty-31",
++ "p3-poseidon1",
++ "p3-poseidon2",
++ "p3-symmetric",
++ "rand 0.10.5",
++]
++
++[[package]]
++name = "p3-matrix"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "473eb920c446a6f4536e0d3528fbdca2a23c0e24e1d0d7767452e6d385dd335c"
++dependencies = [
++ "itertools 0.15.0",
++ "p3-field",
++ "p3-maybe-rayon",
++ "p3-util",
++ "rand 0.10.5",
++ "serde",
++ "tracing",
++]
++
++[[package]]
++name = "p3-maybe-rayon"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e6fddfd435f96394769414cf5590b77058aa506659bf20d6592e9d1989e04440"
++
++[[package]]
++name = "p3-mds"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "551ba0ab2cccd89f85a99450224898aff224e323bbf61f777ba6344f0896ef10"
++dependencies = [
++ "p3-dft",
++ "p3-field",
++ "p3-symmetric",
++ "p3-util",
++ "rand 0.10.5",
++]
++
++[[package]]
++name = "p3-monty-31"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "871f635f7340cd0868b17e43e0c98fefdafdaed90469d0725caf6d8372a2a47c"
++dependencies = [
++ "itertools 0.15.0",
++ "num-bigint 0.5.1",
++ "p3-dft",
++ "p3-field",
++ "p3-matrix",
++ "p3-maybe-rayon",
++ "p3-mds",
++ "p3-poseidon1",
++ "p3-poseidon2",
++ "p3-symmetric",
++ "p3-util",
++ "paste",
++ "rand 0.10.5",
++ "serde",
++ "spin",
++ "tracing",
++]
++
++[[package]]
++name = "p3-poseidon1"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8d0d304e9a1f29c0d66534aa84e69528e2118351fdce08dcf5898af4e0fecc32"
++dependencies = [
++ "p3-field",
++ "p3-mds",
++ "p3-symmetric",
++ "rand 0.10.5",
++]
++
++[[package]]
++name = "p3-poseidon2"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "43eb8a73a26d14becaed1c67c3e8a047e4311d7909b402383c82ca9643ba17c6"
++dependencies = [
++ "p3-field",
++ "p3-mds",
++ "p3-symmetric",
++ "p3-util",
++ "rand 0.10.5",
++]
++
++[[package]]
++name = "p3-symmetric"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2015ea80cad969b6aabf27a04884286fe1354393b166d968ee0d80a95126b2a4"
++dependencies = [
++ "itertools 0.15.0",
++ "p3-field",
++ "p3-util",
++ "serde",
++]
++
++[[package]]
++name = "p3-util"
++version = "0.6.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6c5466fc40e6df89d3b291a2eff16b33e68e8571207790370137ec18090aadab"
++dependencies = [
++ "serde",
++]
++
++[[package]]
++name = "paste"
++version = "1.0.15"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
++
++[[package]]
++name = "pastey"
++version = "0.2.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4"
++
++[[package]]
++name = "pcs"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "bincode",
++ "blake3",
++ "common",
++ "field",
++ "flock-core",
++ "num-traits",
++ "poly",
++ "post_gkr",
++ "rayon",
++ "tracing",
++ "transcript",
++]
++
++[[package]]
++name = "pin-project-lite"
++version = "0.2.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
++
++[[package]]
++name = "poly"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "crypto-primitives",
++ "field",
++ "num-traits",
++ "rayon",
++]
++
++[[package]]
++name = "post_gkr"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "common",
++ "field",
++ "num-traits",
++ "poly",
++ "rayon",
++ "tracing",
++ "transcript",
++]
++
++[[package]]
++name = "ppv-lite86"
++version = "0.2.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
++dependencies = [
++ "zerocopy",
++]
++
++[[package]]
++name = "proc-macro2"
++version = "1.0.107"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
++dependencies = [
++ "unicode-ident",
++]
++
++[[package]]
++name = "prover"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "common",
++ "field",
++ "gkr",
++ "num-traits",
++ "pcs",
++ "poly",
++ "tracing",
++ "transcript",
++]
++
++[[package]]
++name = "quote"
++version = "1.0.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
++dependencies = [
++ "proc-macro2",
++]
++
++[[package]]
++name = "r-efi"
++version = "7.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
++
++[[package]]
++name = "rand"
++version = "0.8.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e058c7de0b26af77780c769414d6257830bb240f3c38477dbc2c16e5f54d6d4c"
++dependencies = [
++ "libc",
++ "rand_chacha",
++ "rand_core 0.6.4",
++]
++
++[[package]]
++name = "rand"
++version = "0.10.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c3c39e495a89562f371647a166266ac5e2e5e1734a9961edbf41222eab2697d7"
++dependencies = [
++ "getrandom 0.4.4",
++ "rand_core 0.10.1",
++]
++
++[[package]]
++name = "rand_chacha"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "e6c10a63a0fa32252be49d21e7709d4d4baf8d231c2dbce1eaa8141b9b127d88"
++dependencies = [
++ "ppv-lite86",
++ "rand_core 0.6.4",
++]
++
++[[package]]
++name = "rand_core"
++version = "0.6.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
++dependencies = [
++ "getrandom 0.2.17",
++]
++
++[[package]]
++name = "rand_core"
++version = "0.10.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
++
++[[package]]
++name = "rayon"
++version = "1.12.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d"
++dependencies = [
++ "either",
++ "rayon-core",
++]
++
++[[package]]
++name = "rayon-core"
++version = "1.13.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
++dependencies = [
++ "crossbeam-deque",
++ "crossbeam-utils",
++]
++
++[[package]]
++name = "rustversion"
++version = "1.0.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
++
++[[package]]
++name = "scopeguard"
++version = "1.2.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
++
++[[package]]
++name = "serde"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
++dependencies = [
++ "serde_core",
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_core"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
++dependencies = [
++ "serde_derive",
++]
++
++[[package]]
++name = "serde_derive"
++version = "1.0.230"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
++[[package]]
++name = "serde_spanned"
++version = "0.6.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "bf41e0cfaf7226dca15e8197172c295a782857fcb97fad1808a166870dee75a3"
++dependencies = [
++ "serde",
++]
++
++[[package]]
++name = "sha2"
++version = "0.10.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.2.17",
++ "digest 0.10.7",
++ "sha2-asm",
++]
++
++[[package]]
++name = "sha2"
++version = "0.11.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.3.2",
++ "digest 0.11.3",
++]
++
++[[package]]
++name = "sha2-asm"
++version = "0.6.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b845214d6175804686b2bd482bcffe96651bb2d1200742b712003504a2dac1ab"
++dependencies = [
++ "cc",
++]
++
++[[package]]
++name = "sha3"
++version = "0.11.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "be176f1a57ce4e3d31c1a166222d9768de5954f811601fb7ca06fc8203905ce1"
++dependencies = [
++ "digest 0.11.3",
++ "keccak",
++]
++
++[[package]]
++name = "shlex"
++version = "2.0.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
++
++[[package]]
++name = "spartan"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "circuit",
++ "common",
++ "crypto-primitives",
++ "field",
++ "num-bigint 0.4.8",
++ "num-traits",
++ "poly",
++ "rayon",
++ "sha2 0.10.9",
++ "tracing",
++ "transcript",
++]
++
++[[package]]
++name = "spin"
++version = "0.12.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0134f9043ed38b087ac4f7d4af44c79e2c9e5094421fe3164f435ce585953b10"
++dependencies = [
++ "lock_api",
++]
++
++[[package]]
++name = "spongefish"
++version = "0.7.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "9500412294eeadb2c7eb513714b37c79670b55ee718f84408bb68d7b3e0c69aa"
++dependencies = [
++ "digest 0.11.3",
++ "p3-koala-bear",
++ "rand 0.8.8",
++ "sha2 0.11.3",
++ "sha3",
++ "zeroize",
++]
++
++[[package]]
++name = "syn"
++version = "2.0.119"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "syn"
++version = "3.0.10"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "unicode-ident",
++]
++
++[[package]]
++name = "thiserror"
++version = "2.0.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
++dependencies = [
++ "thiserror-impl",
++]
++
++[[package]]
++name = "thiserror-impl"
++version = "2.0.21"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
++[[package]]
++name = "toml"
++version = "0.8.23"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "dc1beb996b9d83529a9e75c17a1686767d148d70663143c7854d8b4a09ced362"
++dependencies = [
++ "serde",
++ "serde_spanned",
++ "toml_datetime",
++ "toml_edit",
++]
++
++[[package]]
++name = "toml_datetime"
++version = "0.6.11"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "22cddaf88f4fbc13c51aebbf5f8eceb5c7c5a9da2ac40a13519eb5b0a0e8f11c"
++dependencies = [
++ "serde",
++]
++
++[[package]]
++name = "toml_edit"
++version = "0.22.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "41fe8c660ae4257887cf66394862d21dbca4a6ddd26f04a3560410406a2f819a"
++dependencies = [
++ "indexmap",
++ "serde",
++ "serde_spanned",
++ "toml_datetime",
++ "toml_write",
++ "winnow",
++]
++
++[[package]]
++name = "toml_write"
++version = "0.1.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "5d99f8c9a7727884afe522e9bd5edbfc91a3312b36a77b5fb8926e4c31a41801"
++
++[[package]]
++name = "tracing"
++version = "0.1.44"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
++dependencies = [
++ "pin-project-lite",
++ "tracing-attributes",
++ "tracing-core",
++]
++
++[[package]]
++name = "tracing-attributes"
++version = "0.1.32"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a1bf18edb3c3149ac77584ae2b04ad490ff938f9acf35a61296cf105509fef64"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 3.0.10",
++]
++
++[[package]]
++name = "tracing-core"
++version = "0.1.37"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
++
++[[package]]
++name = "transcript"
++version = "0.1.0"
++source = "git+https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa36328be31482acafd64a14dde6c862d4"
++dependencies = [
++ "blake3",
++ "field",
++ "spongefish",
++ "thiserror",
++]
++
++[[package]]
++name = "typenum"
++version = "1.20.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
++
++[[package]]
++name = "unicode-ident"
++version = "1.0.27"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
++
++[[package]]
++name = "verifier"
++version = "0.1.0"
++source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
++
++[[package]]
++name = "version_check"
++version = "0.9.5"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
++
++[[package]]
++name = "wasi"
++version = "0.11.1+wasi-snapshot-preview1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
++
++[[package]]
++name = "winnow"
++version = "0.7.15"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "df79d97927682d2fd8adb29682d1140b343be4ac0f08fd68b7765d9c059d3945"
++dependencies = [
++ "memchr",
++]
++
++[[package]]
++name = "zerocopy"
++version = "0.8.66"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a"
++dependencies = [
++ "zerocopy-derive",
++]
++
++[[package]]
++name = "zerocopy-derive"
++version = "0.8.66"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "zeroize"
++version = "1.9.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
++dependencies = [
++ "zeroize_derive",
++]
++
++[[package]]
++name = "zeroize_derive"
++version = "1.5.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
++[[package]]
++name = "zoltraak-bitz"
++version = "0.1.0"
++dependencies = [
++ "bytemuck",
++ "common",
++ "crypto-primitives",
++ "experimental_primitives",
++ "field",
++ "gkr",
++ "num-traits",
++ "poly",
++ "prover",
++ "rayon",
++ "spartan",
++ "tracing",
++ "transcript",
++]
+diff --git a/bitz/Cargo.toml b/bitz/Cargo.toml
+new file mode 100644
+index 00000000..1f4320e
+--- /dev/null
++++ b/bitz/Cargo.toml
+@@ -0,0 +1,28 @@
++[package]
++name = "zoltraak-bitz"
++version = "0.1.0"
++edition = "2024"
++publish = false
++license = "MIT"
++
++[workspace]
++
++[profile.release]
++lto = true
++codegen-units = 1
++
++[dependencies]
++primitives = { package = "experimental_primitives", git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
++bytemuck = { version = "1", features = ["extern_crate_alloc"] }
++rayon = "1"
++num-traits = "0.2"
++tracing = "0.1"
++field = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
++transcript = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
++common = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
++poly = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
++spartan = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
++crypto-primitives = { git = "https://github.com/NethermindEth/crypto-primitives.git", rev = "b744c74", features = ["rand"] }
++[dev-dependencies]
++prover = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
++gkr = { git = "https://github.com/worldfnd/BitZ", rev = "266d87fa36328be31482acafd64a14dde6c862d4" }
+diff --git a/bitz/LICENSE-BITZ b/bitz/LICENSE-BITZ
+new file mode 100644
+index 00000000..46a76fa
+--- /dev/null
++++ b/bitz/LICENSE-BITZ
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 World Foundation
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/bitz/README.md b/bitz/README.md
+new file mode 100644
+index 00000000..76055ae
+--- /dev/null
++++ b/bitz/README.md
+@@ -0,0 +1,88 @@
++# Integer multiplication with BitZ
++
++Each power-of-two block packs 16 u64 lanes in lane-major order. The
++little-endian operands each occupy four lanes. The next eight lanes are
++their full 512-bit product. For 2^b instances, the low k coordinates
++are six bit positions and k-6 instance coordinates. The remaining
++instance coordinates and four lane coordinates index the columns.
++There are exactly 1024 bits per instance.
++
++A post-commitment seed and b determine a fresh (128-k)-bit prime.
++Spartan's outer sumcheck checks the multiplication residual at a random
++equality weight. A further challenge batches the three terminal openings.
++Their coefficients factor into row and column vectors, so only one BitZ
++reduction is needed. Integer row sums are strictly below 2^128-1.
++A false integer equation can survive if the prime divides its nonzero
++difference, in addition to the errors of the field protocols. The
++returned binary query must be authenticated by the caller.
++
++## Isolated performance
++
++Run in this directory with a free logical CPU (here CPU 1).
++
++```sh
++RUSTFLAGS='-C target-cpu=native' cargo build --locked --release --example parity
++RAYON_NUM_THREADS=1 taskset -c 1 target/release/examples/parity 20 12 5
++RAYON_NUM_THREADS=1 taskset -c 1 target/release/examples/parity 22 14 5
++```
++
++Reference is worldfnd/BitZ 266d87fa36328be31482acafd64a14dde6c862d4.
++Both timers cover the integer column fold and product GKR up to the
++binary inner product. Input construction, correctness checks, application
++zerocheck and PCS are outside the timers. One warmup initializes the
++native reusable workspace and fixed-base tables. Runs alternate order.
++The CSV fields are bit and row logarithms, Rayon threads, trial,
++reference and native prover milliseconds, then reference and native
++milliseconds for 131072 scalar multiplications across eight lanes.
++The field adjustment multiplies reference time by native/reference
++multiplication time. The portable GHASH path on this x86 machine is
++particularly slow. These ratios are specific to this machine and build.
++
++Five-run medians on AMD EPYC 7443P in milliseconds
++
++| log bits | upstream | adjusted per trial | native |
++|---|---|---|---|
++| 20 | 4053.34 | 12.81 | 11.61 |
++| 22 | 16229.83 | 51.95 | 45.04 |
++
++## RCS use and scope
++
++The default build enables the `bitz` feature. Use
++`rcs::programs::mul256::callable(id)` once in the program. The incoming
++tuple contains the two ordinary call words (zero and component ID),
++then the 16 witness words in the order above. For example, to prove a
++single public multiplication set the entry and ID to zero and provide
++the 16 limbs as the public input. Use the ordinary frame packer and
++execution proof API. Verifier-only builds can select
++`--no-default-features --features bitz`. A build without BitZ rejects
++programs requiring it.
++
++All calls share one power-of-two domain and one seed sampled after
++the WHIR commitment and out-of-domain sampling. A 1,023-call batch
++therefore proves one 1,024-instance statement with one zero instance.
++Only live instances enter the commitment. The verifier restricts the
++terminal evaluation to its compact storage tiles by fixing high instance
++coordinates. Each tile receives the corresponding equality weight and
++the absent suffix contributes zero. One shared mixing challenge batches
++this evaluation into the existing WHIR opening.
++
++The v2 multiplication transcript uses column order [lane, high instance]
++so whole inactive groups form a suffix. One group spans 2^(k-6)
++instances. Its 16 columns fill a word of LUT nibbles. For a fully padded
++column all GKR nodes equal one, including after any row bindings.
++The prover omits these columns from the integer fold, LUT scans,
++scratch arrays, vector products and row sumcheck folds. Summing the
++missing column equality weights restores the constant contribution.
++The slope term vanishes. Before binding the column coordinates the
++prover restores the constant suffix on two short vectors. The last
++partly filled group, bit transpose, prime sumcheck and final column
++rounds still see padding. Tests compare the complete transcript with a
++dense run. Historical Mul256 proofs require the earlier verifier.
++
++The upstream dynamic prime field uses process-global metadata.
++Prime-field operations are serialized across concurrent proofs, with
++a dedicated Rayon pool for the upstream parallel kernels. Applications
++must avoid changing the same upstream dynamic modulus independently.
++The binary prover runs outside that lock. Recursive circuit verification
++of Mul256 is unsupported and rejected. This port targets little-endian
++machines and has not undergone an independent cryptographic audit.
+diff --git a/bitz/src/gkr.rs b/bitz/src/gkr.rs
+new file mode 100644
+index 00000000..322f89f
+--- /dev/null
++++ b/bitz/src/gkr.rs
+@@ -0,0 +1,1116 @@
++// Adapted from worldfnd/BitZ 266d87f, MIT, Copyright 2026 World Foundation. See LICENSE-BITZ.
++use rayon::prelude::*;
++use std::ops::Range;
++use transcript::{ProverState, VerifierState};
++
++use crate::matrix::BitMatrix;
++use crate::{challenge, pair, send};
++use common::SecurityLevel;
++use primitives::field::{F128 as Field, F128Unreduced as Wide256};
++
++const CUBIC_GRINDING_LABEL: &[u8] = b"gkr/cubic/v1";
++
++/// Matches `poly`'s `PARALLEL_FOLD_THRESHOLD`, chosen for the same per-round
++/// MLE-fold shape.
++const PARALLEL_MIN_LANES: usize = 1 << 12;
++
++/// Proves the layer-by-layer sumcheck reduction from a claim at `point`
++/// (an evaluation point on the output layer) down to a claim on the leaves.
++///
++/// Points are little-endian, as in `poly`'s tables: `point[i]` is the
++/// coordinate of index bit `i`. Every layer adds one coordinate, at the top.
++///
++/// # Panics
++///
++/// If `point` does not have a coordinate per tree bit: the output layer has
++/// one value per tree.
++#[must_use]
++#[tracing::instrument(name = "Prove GKR", skip_all)]
++pub fn gpgkr_prove(
++    ps: &mut ProverState,
++    point: &[Field],
++    bits: BitMatrix<'_>,
++    row_images: &[Field],
++    scratch: &mut Vec<Field>,
++    live: usize,
++    security: SecurityLevel,
++) -> (Vec<Field>, Field) {
++    assert_eq!(row_images.len(), bits.dim2());
++    let lut_layers = LutLayers::new(bits, row_images, live);
++    let mut point = point.to_owned();
++    // The upper layers occupy less than N/4 fields. Reuse that space
++    // for each LUT bind; only the last layer needs all N/2 fields.
++    let size = live * row_images.len() / 2;
++    if scratch.len() < size {
++        scratch.resize(size, Field::ZERO);
++    }
++    let bound_children = &mut scratch[..size];
++    let mut width = size / 4;
++    layer3(&lut_layers, &mut bound_children[..width]);
++    let mut offset = 0;
++    while width > 2 * live {
++        let (src, tail) = bound_children[offset..].split_at_mut(width);
++        offset += width;
++        width /= 2;
++        fold_layer(src, &mut tail[..width]);
++    }
++    // Every layer below adds a coordinate, so this fixes the length of every
++    // point after it.
++    assert_eq!(
++        point.len(),
++        lut_layers.log_trees,
++        "the output has one value per tree, so the point has a coordinate per tree bit"
++    );
++    // The leaves' sumcheck has the largest point, a coordinate per index bit
++    // of its parent, layer 1.
++    let mut eq_memory = EqMemory::new(lut_layers.nodes::<LAYER1>(), lut_layers.eq_split());
++    loop {
++        let children = &mut bound_children[offset..offset + width];
++        (point, _) = prove_layer(ps, &mut eq_memory, &point, children, &lut_layers, security);
++        if offset == 0 {
++            break;
++        }
++        width *= 2;
++        offset -= width;
++    }
++    let (point, _) = prove_lut_layer::<LAYER2>(
++        ps,
++        &mut eq_memory,
++        &point,
++        &lut_layers,
++        bound_children,
++        security,
++    );
++    let (point, _) = prove_lut_layer::<LAYER1>(
++        ps,
++        &mut eq_memory,
++        &point,
++        &lut_layers,
++        bound_children,
++        security,
++    );
++    prove_lut_layer::<LEAVES>(
++        ps,
++        &mut eq_memory,
++        &point,
++        &lut_layers,
++        bound_children,
++        security,
++    )
++}
++
++/// Proves `c = Σ_x eq(z, x) · L(x) · R(x)` for the halves `L`, `R` of
++/// `children`, one round per coordinate of `point`, top first. Round `i`
++/// sends `sum_i(b)` and its leading coefficient `sum_i(∞)`, where `b` is the
++/// boolean point that [`sends_one`] picks, `s_i(X) = eq(z_i, X) · sum_i(X)`,
++/// and `sum_i` carries `eq_bound = Π_{j > i} eq(z_j, r_j)` from the rounds
++/// already bound. Returns the point `(r, t)` on `children` and the claim
++/// `W(r, t) = L(r) + t · (R(r) - L(r))`.
++fn prove_layer(
++    ps: &mut ProverState,
++    eq_memory: &mut EqMemory,
++    point: &[Field],
++    children: &mut [Field],
++    layout: &LutLayers,
++    security: SecurityLevel,
++) -> (Vec<Field>, Field) {
++    let eq_tables = eq_memory.tables(point);
++    // The top index bit of `children` picks the half: `L`, then `R`.
++    let mid = children.len() / 2;
++    let (left, right) = children.split_at_mut(mid);
++    prove_rounds(ps, &eq_tables, point, None, left, right, layout, security)
++}
++
++/// The dense rounds of a layer, then its last message. A LUT-backed layer
++/// has already proved round 1, which binds the top coordinate of `point`, and
++/// passes that round's challenge as `round_one`; its `left` and `right` are
++/// then the bound halves. A dense layer passes `None` and proves every round
++/// here.
++fn prove_rounds(
++    ps: &mut ProverState,
++    eq_tables: &SplitEqTables,
++    point: &[Field],
++    round_one: Option<Field>,
++    left: &mut [Field],
++    right: &mut [Field],
++    layout: &LutLayers,
++    security: SecurityLevel,
++) -> (Vec<Field>, Field) {
++    let n = point.len();
++    let mut next_point = vec![Field::ZERO; n + 1];
++    // The coordinates whose rounds run here, and `eq` of those already bound.
++    let (remaining, mut eq_bound) = match round_one {
++        Some(r) => {
++            let top = n - 1;
++            next_point[top] = r;
++            (&point[..top], eq_factor(r, point[top]))
++        }
++        None => (point, Field::ONE),
++    };
++
++    // Each omitted tree has L = R = 1 throughout the row rounds.
++    // Its slope vanishes. The outer eq weights sum to one, hence the
++    // constant correction for *all* omitted nodes is one suffix sum.
++    let columns = 1usize << layout.log_trees;
++    let padded = layout.live < columns;
++    let missing = if padded && remaining.len() > layout.log_trees {
++        eq_tables.round(layout.log_trees).inner[layout.live..]
++            .iter()
++            .copied()
++            .sum()
++    } else {
++        Field::ZERO
++    };
++    let mut tail = vec![Field::ONE; if padded { 2 * columns } else { 0 }];
++    let mut tail = Some(tail.as_mut_slice());
++    let (mut left, mut right) = (&mut left[..], &mut right[..]);
++    for (i, &z) in remaining.iter().enumerate().rev() {
++        // Expand just the last two column vectors before binding columns.
++        if padded && i + 1 == layout.log_trees {
++            let (l, r) = tail.take().unwrap().split_at_mut(columns);
++            l[..layout.live].copy_from_slice(left);
++            r[..layout.live].copy_from_slice(right);
++            (left, right) = (l, r);
++        }
++        // `x_i = 0` in the low half of each, `x_i = 1` in the high half.
++        let compact = padded && i >= layout.log_trees;
++        let half = if compact {
++            layout.live << (i - layout.log_trees)
++        } else {
++            1 << i
++        };
++        let (left0, left1) = left.split_at_mut(half);
++        let (right0, right1) = right.split_at_mut(half);
++
++        // Branch once per round: `round_sums` takes `b` as a const generic,
++        // so the hot fold has no per-element check.
++        let mut eq = eq_tables.round(i);
++        if compact {
++            eq.inner = &eq.inner[..layout.live];
++        }
++        let (sum_b, sum_inf) = if sends_one(z) {
++            round_sums::<true>(left0, left1, right0, right1, eq)
++        } else {
++            round_sums::<false>(left0, left1, right0, right1, eq)
++        };
++        let at_b = sum_b.reduce() + if compact { missing } else { Field::ZERO };
++        send(ps, [eq_bound * at_b, eq_bound * sum_inf.reduce()]);
++
++        ps.grind(CUBIC_GRINDING_LABEL, security.grinding_bits(3));
++        let r = challenge(ps.verifier_message());
++        bind(r, left0, left1, right0, right1);
++        left = &mut left[..half];
++        right = &mut right[..half];
++
++        next_point[i] = r;
++        eq_bound *= eq_factor(r, z);
++    }
++
++    let (left_r, right_r) = (left[0], right[0]);
++    send(ps, [left_r, right_r]);
++    let t = challenge(ps.verifier_message());
++    next_point[n] = t;
++    (next_point, interpolate(left_r, right_r, t))
++}
++
++/// `Σ eq · L(b) · R(b)` and `Σ eq · ΔL · ΔR` over the free variables: the
++/// round's sum at the boolean point `b` (`1` if `AT_ONE`) and its leading
++/// coefficient, without `eq_bound` and left unreduced.
++///
++/// Above the split, the positions are summed in parts of at most
++/// `PARALLEL_MIN_LANES`, each within one block: first under the inner
++/// weights, then the part's sums are multiplied by its block's outer weight.
++#[tracing::instrument(name = "Accumulate round coefficients", level = "debug", skip_all)]
++fn round_sums<const AT_ONE: bool>(
++    left0: &[Field],
++    left1: &[Field],
++    right0: &[Field],
++    right1: &[Field],
++    eq: EqFactors,
++) -> (Wide256, Wide256) {
++    let at = |v0: Field, v1: Field| if AT_ONE { v1 } else { v0 };
++    debug_assert_eq!(eq.inner.len() * eq.outer.len(), left0.len());
++
++    // The last round has a single summand, and `eq` there is the empty
++    // product `1`: no multiplication by it, and too few for two lanes.
++    if eq.inner.len() == 1 {
++        let (l0, l1, r0, r1) = (left0[0], left1[0], right0[0], right1[0]);
++        return (
++            Field::mul_unreduced(at(l0, l1), at(r0, r1)),
++            Field::mul_unreduced(l1 + l0, r1 + r0),
++        );
++    }
++
++    // Split suffix blocks stay intact so one outer multiply covers
++    // all eight-lane accumulators in a block.
++    let n = eq.inner.len();
++    if n < 8 {
++        let mut out = no_sums();
++        for i in 0..n {
++            out.0 ^= (eq.inner[i] * at(left0[i], left1[i])).mul_unreduced(at(right0[i], right1[i]));
++            out.1 ^= (eq.inner[i] * (left0[i] + left1[i])).mul_unreduced(right0[i] + right1[i]);
++        }
++        return out;
++    }
++    use primitives::field::{F128x8 as V, Prod8};
++    let block = |j: usize| {
++        let start = j * n;
++        fn blocks(xs: &[Field], start: usize, n: usize) -> &[[Field; 8]] {
++            xs[start..start + n].as_chunks::<8>().0
++        }
++        let (a, b, c, d) = (
++            blocks(left0, start, n),
++            blocks(left1, start, n),
++            blocks(right0, start, n),
++            blocks(right1, start, n),
++        );
++        let mut raw = Prod8::ZERO;
++        let mut diff = Prod8::ZERO;
++        for (i, w) in eq.inner.as_chunks::<8>().0.iter().enumerate() {
++            let e = V::from_array(w);
++            let x = V::from_array(&a[i]);
++            let y = V::from_array(&b[i]);
++            let u = V::from_array(&c[i]);
++            let v = V::from_array(&d[i]);
++            raw ^= (e * if AT_ONE { y } else { x }).mul_unreduced(if AT_ONE { v } else { u });
++            diff ^= (e * (x + y)).mul_unreduced(u + v);
++        }
++        (
++            eq.outer[j].mul_unreduced(raw.reduce()),
++            eq.outer[j].mul_unreduced(diff.reduce()),
++        )
++    };
++    if left0.len() <= PARALLEL_MIN_LANES || rayon::current_num_threads() == 1 {
++        (0..eq.outer.len()).map(block).fold(no_sums(), add_sums)
++    } else {
++        (0..eq.outer.len())
++            .into_par_iter()
++            .with_min_len((PARALLEL_MIN_LANES / n).max(1))
++            .map(block)
++            .reduce(no_sums, add_sums)
++    }
++}
++
++/// A round's two sums before any term: `(0, 0)`.
++fn no_sums() -> (Wide256, Wide256) {
++    (Wide256::ZERO, Wide256::ZERO)
++}
++
++/// The sums of two parts of a round.
++fn add_sums(
++    (x_b, x_inf): (Wide256, Wide256),
++    (y_b, y_inf): (Wide256, Wide256),
++) -> (Wide256, Wide256) {
++    (x_b ^ y_b, x_inf ^ y_inf)
++}
++
++/// A block's sums under the inner weights, times its outer weight `e`.
++fn scale_sums(e: Field, (sum_b, sum_inf): (Wide256, Wide256)) -> (Wide256, Wide256) {
++    (
++        Field::mul_unreduced(e, sum_b.reduce()),
++        Field::mul_unreduced(e, sum_inf.reduce()),
++    )
++}
++
++/// Binds the variable that splits each pair of halves to `r`, writing the
++/// result over the low halves.
++fn bind(r: Field, left0: &mut [Field], left1: &[Field], right0: &mut [Field], right1: &[Field]) {
++    use primitives::field::F128x8 as V;
++    let fold = |a: &mut [Field], b: &[Field]| {
++        if a.len() < 8 {
++            for (x, y) in a.iter_mut().zip(b) {
++                *x += r * (*x + *y);
++            }
++            return;
++        }
++        let rr = V::splat(r);
++        for (dst, src) in a
++            .as_chunks_mut::<8>()
++            .0
++            .iter_mut()
++            .zip(b.as_chunks::<8>().0)
++        {
++            let x = V::from_array(dst);
++            *dst = (x + rr * (x + V::from_array(src))).to_array();
++        }
++    };
++    if left0.len() <= PARALLEL_MIN_LANES || rayon::current_num_threads() == 1 {
++        fold(left0, left1);
++        fold(right0, right1);
++    } else {
++        let n = PARALLEL_MIN_LANES;
++        left0
++            .par_chunks_mut(n)
++            .zip(left1.par_chunks(n))
++            .chain(right0.par_chunks_mut(n).zip(right1.par_chunks(n)))
++            .for_each(|(x, y)| fold(x, y))
++    }
++}
++
++/// The LUT-backed layers, by their index in the tree. Each names the
++/// sumcheck whose children it is.
++const LEAVES: usize = 0;
++const LAYER1: usize = 1;
++const LAYER2: usize = 2;
++
++/// Where round 1 of a LUT-backed sumcheck reads its operands `l0, l1, r0,
++/// r1`, by the layer of its children: operand `o` at position `k` is nibble
++/// `k + STREAM[o] · stride`, masked by `MASK[o]`, in that nibble's lookup
++/// table. [`LutLayers::pairs`] says why.
++const STREAM: [[usize; 4]; 3] = [[0, 0, 0, 0], [0, 1, 0, 1], [0, 1, 2, 3]];
++const MASK: [[usize; 4]; 3] = [
++    [0b0001, 0b0010, 0b0100, 0b1000],
++    [0b0101, 0b0101, 0b1010, 0b1010],
++    [0b1111; 4],
++];
++
++/// Layers 0 to 2 in their lookup tables, as round 1 of their sumchecks reads
++/// them: layer-2 node `k = (g << s) | c` is nibble `k` of the matrix, looked
++/// up in the lookup table of node position `g`, which all `2^s` trees share.
++struct LutLayers {
++    /// Prefix of physically stored trees in each scratch row.
++    live: usize,
++    /// The nibbles of the layer-2 nodes; see [`LutLayers::new`].
++    matrix: BitMatrix<'static>,
++    luts: Vec<[Field; LUT_ENTRIES]>,
++    /// `s`: a lookup table's run of nibbles holds one per tree.
++    log_trees: usize,
++}
++
++impl LutLayers {
++    fn new(matrix: BitMatrix<'_>, images: &[Field], live: usize) -> Self {
++        // Leaf `(b << s) | c` is `images[b]` where `bit(c, b)` is set and one
++        // elsewhere: the low `s` index bits pick one of the `2^s` trees and
++        // the rest are the leaf's position in it. Each layer folds the top
++        // position bit, so tree `c` multiplies the images `bit(c, ·)` selects.
++        //
++        // Layers 0 to 2 are looked up in 16-entry lookup tables, one per four
++        // images, and the four leaves under a layer-2 node are a quarter of
++        // the positions apart, so the top two position bits are split off and
++        // moved below the tree bits. After the transpose, layer-2 node
++        // position `g` is one contiguous run, a nibble per tree in ascending
++        // order, and nibble `c` of it holds `bit(c, g + q·n)` at bit `q`, `n`
++        // being a quarter of the images: the four leaves under layer-2 node
++        // `(g << s) | c`.
++        let log_dim2 = matrix.log_dim2() - 2;
++        let matrix = matrix.reshape(log_dim2).transpose();
++
++        let log_trees = (matrix.dim2() / NIBBLE_BITS).ilog2() as usize;
++        // `pairs` reads whole words of one lookup table's run.
++        assert!(
++            1 << log_trees >= NIBBLES_IN_WORD,
++            "each lookup table needs at least a word of nibbles"
++        );
++        assert!(live > 0 && live <= 1 << log_trees && live.is_multiple_of(NIBBLES_IN_WORD));
++        Self {
++            live,
++            matrix,
++            luts: lower_luts(images),
++            log_trees,
++        }
++    }
++
++    /// The nibbles, a word at a time.
++    fn words(&self) -> &[u64] {
++        // Read as `u64`s: on a little-endian target, bit `i` of the words is
++        // bit `i` of the `u64`s too.
++        const { assert!(cfg!(target_endian = "little")) };
++        bytemuck::cast_slice(&self.matrix[..])
++    }
++
++    /// The nodes of layer `LAYER`: one per nibble in layer 2, twice as many
++    /// in each layer below it.
++    fn nodes<const LAYER: usize>(&self) -> usize {
++        const { assert!(LAYER <= LAYER2, "layers 0 to 2 are the LUT-backed ones") };
++        (self.words().len() * NIBBLES_IN_WORD) << (LAYER2 - LAYER)
++    }
++
++    /// The positions of round 1 handled as one piece: a lookup table's run,
++    /// or a part of it, so that a piece never spans two lookup tables.
++    fn piece(&self) -> usize {
++        if self.live == 1 << self.log_trees {
++            self.live.min(PARALLEL_MIN_LANES)
++        } else {
++            self.live
++        }
++    }
++    fn eq_split(&self) -> usize {
++        if self.live == 1 << self.log_trees {
++            self.piece().ilog2() as usize
++        } else {
++            self.log_trees
++        }
++    }
++
++    /// Scratch stores only live nodes. Lookup offsets still address the
++    /// complete transposed bit matrix, so skip the suffix of every LUT run.
++    fn pieces(&self, half: usize) -> impl IndexedParallelIterator<Item = Range<usize>> + use<> {
++        let piece = self.piece();
++        let stride = if self.live == 1 << self.log_trees {
++            piece
++        } else {
++            1 << self.log_trees
++        };
++        (0..half / piece)
++            .into_par_iter()
++            .with_min_len((PARALLEL_MIN_LANES / piece).max(1))
++            .map(move |i| i * stride..i * stride + piece)
++    }
++
++    /// The pairs that round 1 binds at `positions`, which lie in one lookup
++    /// table's run and start and end on a word: per position, the nibbles of
++    /// its operands `l0, l1, r0, r1`, unmasked, and each operand's lookup
++    /// table.
++    ///
++    /// Round 1 binds the top bit of the parent's index, so each node pairs
++    /// with its partner `stride` nodes later, where `stride` is the number of
++    /// round-1 positions, half the parent's nodes:
++    /// - Layer 2: a nibble is one node. The left pair is nibbles `k` and
++    ///   `k + stride`, and the right pair the two half the layer on,
++    ///   `k + 2·stride` and `k + 3·stride`.
++    /// - Layer 1: a nibble holds a left node, bits 0 and 2, and a right node,
++    ///   bits 1 and 3. Both of their partners sit in nibble `k + stride`.
++    /// - Leaves: a nibble holds both pairs, bits 0 and 1 for the left child
++    ///   and bits 2 and 3 for the right, so every operand reads nibble `k`.
++    ///
++    /// The words each operand reads are zipped, and every tuple of words
++    /// gives its 16 positions, one item per word. Callers zip the words with
++    /// 16-position chunks of their own data and loop over the positions
++    /// inside: flattened here and zipped per position, the loop becomes a
++    /// per-position state machine that LLVM does not unroll.
++    fn pairs<const LAYER: usize>(
++        &self,
++        positions: Range<usize>,
++    ) -> (
++        [&[Field; LUT_ENTRIES]; 4],
++        impl Iterator<Item = impl Iterator<Item = [usize; 4]>> + '_,
++    ) {
++        // Half the parent's nodes, which are half the layer's.
++        let stride = self.nodes::<LAYER>() / 4;
++        let (words, len) = (self.words(), positions.len() / NIBBLES_IN_WORD);
++        let at = STREAM[LAYER].map(|q| positions.start + q * stride);
++        let luts = at.map(|k| &self.luts[k >> self.log_trees]);
++        let [l0, l1, r0, r1] = at.map(|k| &words[k / NIBBLES_IN_WORD..][..len]);
++        let pairs = l0
++            .iter()
++            .zip(l1)
++            .zip(r0)
++            .zip(r1)
++            .map(|(((&l0, &l1), &r0), &r1)| {
++                (0..NIBBLES_IN_WORD).map(move |i| {
++                    [l0, l1, r0, r1].map(|word| (word >> (NIBBLE_BITS * i)) as usize & 0xF)
++                })
++            });
++        (luts, pairs)
++    }
++}
++
++/// The operands `[l0, l1, r0, r1]` of one position of round 1 of layer
++/// `LAYER`, from their lookup tables and nibbles.
++fn operands<const LAYER: usize>(
++    luts: &[&[Field; LUT_ENTRIES]; 4],
++    nibbles: [usize; 4],
++) -> [Field; 4] {
++    std::array::from_fn(|o| luts[o][nibbles[o] & MASK[LAYER][o]])
++}
++
++/// Proves the layer whose children are layer `LAYER` of the lookup tables,
++/// like [`prove_layer`]. Round 1 reads its operands from the lookup tables
++/// and writes only the children it has bound, `[left′ | right′]`, into
++/// `bound_children`; the rounds after it are dense.
++fn prove_lut_layer<const LAYER: usize>(
++    ps: &mut ProverState,
++    eq_memory: &mut EqMemory,
++    point: &[Field],
++    lut_layers: &LutLayers,
++    bound_children: &mut [Field],
++    security: SecurityLevel,
++) -> (Vec<Field>, Field) {
++    let eq_tables = eq_memory.tables(point);
++    let top = point.len() - 1;
++
++    // Nothing is bound before round 1, so its sums go out as they are.
++    let eq = eq_tables.round(top);
++    let (sum_b, sum_inf) = if sends_one(point[top]) {
++        round_one_sums::<LAYER, true>(lut_layers, eq)
++    } else {
++        round_one_sums::<LAYER, false>(lut_layers, eq)
++    };
++    let missing: Field = eq_tables
++        .round(top)
++        .inner
++        .get(lut_layers.live..)
++        .unwrap_or_default()
++        .iter()
++        .copied()
++        .sum();
++    send(ps, [sum_b.reduce() + missing, sum_inf.reduce()]);
++
++    ps.grind(CUBIC_GRINDING_LABEL, security.grinding_bits(3));
++    let r = challenge(ps.verifier_message());
++    let half = lut_layers.live << (top - lut_layers.log_trees);
++    let (left, right) = bound_children[..2 * half].split_at_mut(half);
++    lut_bind::<LAYER>(r, lut_layers, left, right);
++    prove_rounds(
++        ps,
++        &eq_tables,
++        point,
++        Some(r),
++        left,
++        right,
++        lut_layers,
++        security,
++    )
++}
++
++/// Round 1's sum at the boolean point `b` (`1` if `AT_ONE`) and its leading
++/// coefficient, unreduced, as [`round_sums`] gives them. The leaves and
++/// layer 1 sum their eq weights in buckets. Layer 2 pairs whole nibbles of
++/// two lookup tables, 256 keys per product, which costs more to finish than
++/// a piece saves at small `s`, so it works node by node.
++#[tracing::instrument(name = "Accumulate round 1 coefficients", level = "debug", skip_all)]
++fn round_one_sums<const LAYER: usize, const AT_ONE: bool>(
++    lut_layers: &LutLayers,
++    eq: EqFactors,
++) -> (Wide256, Wide256) {
++    match LAYER {
++        LEAVES => piece_sums(lut_layers, eq, leaf_buckets::<AT_ONE>),
++        LAYER1 => piece_sums(lut_layers, eq, layer1_buckets::<AT_ONE>),
++        LAYER2 => piece_sums(lut_layers, eq, layer2_nodes::<AT_ONE>),
++        _ => unreachable!("layers 0 to 2 are the LUT-backed ones"),
++    }
++}
++
++/// Round 1's sums a piece at a time: `sums` gives those of a piece under its
++/// inner eq weights, which stay in cache, and the outer weight of the
++/// piece's block joins them once.
++fn piece_sums(
++    lut_layers: &LutLayers,
++    eq: EqFactors,
++    sums: impl Fn(&LutLayers, Range<usize>, &[Field]) -> (Wide256, Wide256) + Sync,
++) -> (Wide256, Wide256) {
++    let block = eq.inner.len();
++    // A piece lies in one block, as it lies in one lookup table's run.
++    lut_layers
++        .pieces(block.min(lut_layers.live) * eq.outer.len())
++        .map(|positions| {
++            let e = eq.outer[positions.start / block];
++            let inner = &eq.inner[positions.start % block..][..positions.len()];
++            scale_sums(e, sums(lut_layers, positions, inner))
++        })
++        .reduce(no_sums, add_sums)
++}
++
++/// The piece of round 1 for the leaves at `positions`, its weights in `eq`.
++/// Every operand is one bit of the same nibble, so both sums are functions of
++/// the nibble: each position adds its weight into its nibble's bucket, and
++/// each of the 16 buckets is multiplied once.
++fn leaf_buckets<const AT_ONE: bool>(
++    lut_layers: &LutLayers,
++    positions: Range<usize>,
++    eq: &[Field],
++) -> (Wide256, Wide256) {
++    let ([lut, ..], pairs) = lut_layers.pairs::<LEAVES>(positions);
++    let mut bucket = [Field::ZERO; LUT_ENTRIES];
++    for (word, eq) in pairs.zip(eq.chunks_exact(NIBBLES_IN_WORD)) {
++        for ([a, ..], &e) in word.zip(eq) {
++            bucket[a] += e;
++        }
++    }
++    // `L(b)·R(b)` is the node of bits 0 and 2, or 1 and 3, and `L(∞)·R(∞)` is
++    // `(l1 − l0)(r1 − r0)`.
++    let b_mask = if AT_ONE { 0b1010 } else { 0b0101 };
++    let at_b = std::array::from_fn(|a| lut[a & b_mask]);
++    let at_inf = std::array::from_fn(|a| {
++        (lut[a & 0b0010] + lut[a & 0b0001]) * (lut[a & 0b1000] + lut[a & 0b0100])
++    });
++    (dot(&bucket, &at_b), dot(&bucket, &at_inf))
++}
++
++/// The piece of round 1 for layer 1 at `positions`, its weights in `eq`:
++/// nibble `n0` and the nibble `n1` half the layer later. In characteristic 2,
++/// `(l1 − l0)(r1 − r0)` is `l0·r0 + l1·r1 + l1·r0 + l0·r1`, and each product
++/// reads two disjoint 2-bit masks: 16 buckets each, keyed by the bits it
++/// reads.
++fn layer1_buckets<const AT_ONE: bool>(
++    lut_layers: &LutLayers,
++    positions: Range<usize>,
++    eq: &[Field],
++) -> (Wide256, Wide256) {
++    // `l0` and `r0` read nibble `n0` in its lookup table, `l1` and `r1`
++    // nibble `n1`.
++    let ([lut0, lut1, ..], pairs) = lut_layers.pairs::<LAYER1>(positions);
++    let mut bucket = [[Field::ZERO; LUT_ENTRIES]; 4];
++    // A position's keys in the buckets of `l0·r0`, `l1·r1`, `l1·r0` and
++    // `l0·r1`: bits 0 and 2 from the nibble of the `l` factor, bits 1 and 3
++    // from that of the `r` factor.
++    for (word, eq) in pairs.zip(eq.chunks_exact(NIBBLES_IN_WORD)) {
++        for ([n0, n1, ..], &e) in word.zip(eq) {
++            bucket[0][n0] += e;
++            bucket[1][n1] += e;
++            bucket[2][(n1 & 0b0101) | (n0 & 0b1010)] += e;
++            bucket[3][(n0 & 0b0101) | (n1 & 0b1010)] += e;
++        }
++    }
++    // `l0·r0`, `l1·r1`, `l1·r0` and `l0·r1` at every key.
++    let product: [[Field; LUT_ENTRIES]; 4] = [
++        *lut0,
++        *lut1,
++        std::array::from_fn(|x| lut1[x & 0b0101] * lut0[x & 0b1010]),
++        std::array::from_fn(|x| lut0[x & 0b0101] * lut1[x & 0b1010]),
++    ];
++    // Product `b` is `l_b·r_b`.
++    let b = usize::from(AT_ONE);
++    let sum_inf = (0..4).fold(Wide256::ZERO, |acc, j| acc ^ dot(&bucket[j], &product[j]));
++    (dot(&bucket[b], &product[b]), sum_inf)
++}
++
++/// `Σ bucket · value`, unreduced.
++fn dot(bucket: &[Field; LUT_ENTRIES], value: &[Field; LUT_ENTRIES]) -> Wide256 {
++    bucket
++        .iter()
++        .zip(value)
++        .fold(Wide256::ZERO, |acc, (&b, &v)| {
++            acc ^ Field::mul_unreduced(b, v)
++        })
++}
++
++/// The piece of round 1 for layer 2 at `positions`, its weights in `eq`: node
++/// by node, as [`round_sums`] forms them, with the operands read from the
++/// lookup tables.
++fn layer2_nodes<const AT_ONE: bool>(
++    lut_layers: &LutLayers,
++    positions: Range<usize>,
++    eq: &[Field],
++) -> (Wide256, Wide256) {
++    let at = |v0: Field, v1: Field| if AT_ONE { v1 } else { v0 };
++    let (luts, pairs) = lut_layers.pairs::<LAYER2>(positions);
++    use primitives::field::{F128x8 as V, Prod8};
++    let mut raw = Prod8::ZERO;
++    let mut delta = Prod8::ZERO;
++    for (mut word, eq) in pairs.zip(eq.as_chunks::<16>().0) {
++        for w in eq.as_chunks::<8>().0 {
++            let mut x = [Field::ZERO; 8];
++            let mut y = x;
++            let mut u = x;
++            let mut v = x;
++            for i in 0..8 {
++                let [l0, l1, r0, r1] = operands::<LAYER2>(&luts, word.next().unwrap());
++                x[i] = at(l0, l1);
++                y[i] = at(r0, r1);
++                u[i] = l0 + l1;
++                v[i] = r0 + r1;
++            }
++            let e = V::from_array(w);
++            raw ^= (e * V::from_array(&x)).mul_unreduced(V::from_array(&y));
++            delta ^= (e * V::from_array(&u)).mul_unreduced(V::from_array(&v));
++        }
++    }
++    (raw.reduce().into(), delta.reduce().into())
++}
++
++/// Round 1's bind, `left′[k] = l0 + r·(l1 − l0)` and
++/// `right′[k] = r0 + r·(r1 − r0)`, with the operands read from the lookup
++/// tables.
++///
++/// What position `k` combines depends on the layer; see [`LutLayers::pairs`]:
++/// - Layer 2: four nibbles, one node each, the left pair at `k` and
++///   `k + stride` and the right pair half the layer on.
++/// - Layer 1: two nibbles, `k` and `k + stride`, each holding a left and a
++///   right node, so one scan binds both without jumping ahead.
++/// - Leaves: one nibble, which holds both pairs.
++fn lut_bind<const LAYER: usize>(
++    r: Field,
++    lut_layers: &LutLayers,
++    left: &mut [Field],
++    right: &mut [Field],
++) {
++    let (half, piece) = (left.len(), lut_layers.piece());
++    left.par_chunks_mut(piece)
++        .zip(right.par_chunks_mut(piece))
++        .zip(lut_layers.pieces(half))
++        .for_each(|((left, right), positions)| {
++            let (luts, pairs) = lut_layers.pairs::<LAYER>(positions);
++            // On the bottom layer the four operands share a nibble.
++            // Interpolate 16 possibilities per piece, then just copy pairs.
++            if LAYER == LEAVES {
++                let cache: [_; 16] = std::array::from_fn(|n| {
++                    let [a, b, c, d] = operands::<LEAVES>(&luts, [n; 4]);
++                    (interpolate(a, b, r), interpolate(c, d, r))
++                });
++                for ((l, rt), word) in left
++                    .as_chunks_mut::<16>()
++                    .0
++                    .iter_mut()
++                    .zip(right.as_chunks_mut::<16>().0)
++                    .zip(pairs)
++                {
++                    for ((x, y), [i, ..]) in l.iter_mut().zip(rt).zip(word) {
++                        (*x, *y) = cache[i];
++                    }
++                }
++                return;
++            }
++            // Distribute the interpolation across the two tables once.
++            // Per position only four indexed loads and two XORs remain.
++            let cache: [[Field; 16]; 4] = std::array::from_fn(|j| {
++                let weight = if j & 1 == 0 { Field::ONE + r } else { r };
++                std::array::from_fn(|i| weight * luts[j][i & MASK[LAYER][j]])
++            });
++            for ((l, rt), word) in left
++                .as_chunks_mut::<16>()
++                .0
++                .iter_mut()
++                .zip(right.as_chunks_mut::<16>().0)
++                .zip(pairs)
++            {
++                for ((x, y), [a, b, c, d]) in l.iter_mut().zip(rt).zip(word) {
++                    *x = cache[0][a] + cache[1][b];
++                    *y = cache[2][c] + cache[3][d];
++                }
++            }
++        });
++}
++
++/// The line through `at0` (at `0`) and `at1` (at `1`), at `r`: a multilinear
++/// function of one variable.
++fn interpolate(at0: Field, at1: Field, r: Field) -> Field {
++    // Narrow multiply, as the next round will multiply with this result.
++    at0 + r * (at1 + at0)
++}
++
++/// The quadratic through `at0` (at `0`) and `at1` (at `1`) with leading
++/// coefficient `at_inf`, at `r`: `at0 + r·(at1 - at0) + r·(r - 1)·at_inf`, with
++/// `r` factored out.
++fn quadratic_at(at0: Field, at1: Field, at_inf: Field, r: Field) -> Field {
++    at0 + r * ((at1 + at0) + (r + Field::ONE) * at_inf)
++}
++
++/// Whether round `i` sends `sum_i(1)` rather than `sum_i(0)`. The verifier
++/// recovers the other one from `c = (1 - z_i) · sum_i(0) + z_i · sum_i(1)`,
++/// which divides by `z_i` to get `sum_i(1)`; at `z_i = 0` it gives
++/// `sum_i(0) = c` directly instead.
++fn sends_one(z: Field) -> bool {
++    z == Field::ZERO
++}
++
++/// `eq(r, z) = r*z + (1 - r)*(1 - z)`. Expanding gives
++/// `1 + r + z + 2*r*z`, and in characteristic 2 `2*r*z = r*z + r*z = 0`, so
++/// this is just `1 + r + z` -- no multiplication at all, and so nothing for
++/// widemul to help with.
++fn eq_factor(r: Field, z: Field) -> Field {
++    Field::ONE + r + z
++}
++
++/// `eq(z_{<i}, ·)` for every round `i` of a layer, as two factors. Index bit
++/// `split` divides a position, `x = (g << split) | k`, and
++/// `eq(z_{<i}, x) = eq(z_{[split, i)}, g) · eq(z_{<split}, k)`.
++///
++/// The split in defined in ePrint 2025/1117, 5.2. "Algorithm 5: Additional Speedup
++/// via Splitting Eq-Poly" in "Speeding Up Sum-Check Proving".
++///
++/// Rounds bind the top coordinate first, so the low factor is the one that stays,
++/// and its positions are contiguous: a round above the split sums each block of
++/// `2^split` positions under the low weights, then multiplies the block's
++/// sums by its high weight. A round at or below the split has one block, and
++/// its weights are a low table.
++#[derive(Debug)]
++struct SplitEqTables<'a> {
++    /// `eq(z_{<j}, ·)` for `j in 0..=split`.
++    low: EqTables<'a>,
++    /// `eq(z_{[split, split + j)}, ·)` for `j in 0..=(top - split)`, where `top`
++    /// is the index of the top coordinate.
++    high: EqTables<'a>,
++    /// Split point between `low` and `high`.
++    /// Minimum of requested split, and index of the top coordinate.
++    split: usize,
++}
++
++impl SplitEqTables<'_> {
++    /// The weights of round `i`, which sums over the index bits below `i`.
++    fn round(&self, i: usize) -> EqFactors<'_> {
++        let above_split = i.saturating_sub(self.split);
++        EqFactors {
++            inner: self.low.below(i - above_split),
++            outer: self.high.below(above_split),
++        }
++    }
++}
++
++/// The eq weights of a round:
++/// Position `(g << m) | k` weighs `outer[g] · inner[k]`, where `inner` has `2^m` weights.
++/// At or below the split `outer` is `[1]`.
++#[derive(Debug)]
++struct EqFactors<'a> {
++    inner: &'a [Field],
++    outer: &'a [Field],
++}
++
++/// The lowest split point: round 1 of the LUT-backed layers reads whole words
++/// of nibbles, so a block holds at least one.
++const MIN_EQ_SPLIT: usize = NIBBLES_IN_WORD.ilog2() as usize;
++
++/// The buffers of [`SplitEqTables`], allocated once for all layers.
++#[derive(Debug)]
++struct EqMemory {
++    low: Vec<Field>,
++    high: Vec<Field>,
++    split: usize,
++    /// The longest point the buffers have room for.
++    coordinates: usize,
++}
++
++impl EqMemory {
++    /// Room for the tables of every sumcheck whose parent layer has up to
++    /// `nodes` nodes. Its point has a coordinate per index bit of the parent,
++    /// and its tables split at `split`, or at its top coordinate if that is
++    /// lower: `2^(split + 1) - 1` low entries, and as many high ones as the
++    /// positions above the split count.
++    ///
++    /// # Panics
++    ///
++    /// If `split` is below [`MIN_EQ_SPLIT`].
++    fn new(nodes: usize, split: usize) -> Self {
++        assert!(
++            split >= MIN_EQ_SPLIT,
++            "a block of the eq split holds at least a word of nibbles"
++        );
++        let coordinates = nodes.ilog2() as usize;
++        let split_bit = split.min(coordinates.saturating_sub(1));
++        Self {
++            low: vec![Field::ZERO; (2 << split_bit) - 1],
++            high: vec![Field::ZERO; (1 << (coordinates - split_bit)) - 1],
++            split,
++            coordinates,
++        }
++    }
++
++    /// Builds the tables of `point`; nothing is allocated here.
++    ///
++    /// # Panics
++    ///
++    /// If `point` is empty or longer than the buffers have room for.
++    #[tracing::instrument(name = "Build eq tables", level = "debug", skip_all)]
++    fn tables(&mut self, point: &[Field]) -> SplitEqTables<'_> {
++        assert!(
++            point.len() <= self.coordinates,
++            "the point has more coordinates than the eq tables have room for"
++        );
++        let top = point
++            .len()
++            .checked_sub(1)
++            .expect("a sumcheck has a round per coordinate, so at least one");
++        let split = self.split.min(top);
++        SplitEqTables {
++            low: EqTables::new(&mut self.low, &point[..=split]),
++            high: EqTables::new(&mut self.high, &point[split..]),
++            split,
++        }
++    }
++}
++
++/// `eq(z_{<i}, ·)` for every `i` below the length of a point `z`, in one
++/// buffer: a factor of [`SplitEqTables`].
++///
++/// The former `SuffixTable` with the point little-endian instead of reversed:
++/// the summed coordinates are the prefix `z[..i]`, not a suffix. Same entries.
++#[derive(Debug)]
++struct EqTables<'a> {
++    storage: &'a [Field],
++}
++
++impl<'a> EqTables<'a> {
++    /// `eq(z_{<i}, x)` for `x ∈ {0,1}^i`, in the order of
++    /// `poly::eq_table(&z[..i])`. Table `i` sits at
++    /// `2^i - 1 .. 2^(i+1) - 1`.
++    fn below(&self, i: usize) -> &[Field] {
++        let start = (1 << i) - 1;
++        let end = (1 << (i + 1)) - 1;
++        &self.storage[start..end]
++    }
++
++    /// Builds every table of `point` in `storage`, `2^point.len() - 1`
++    /// entries; nothing is allocated here.
++    // Inlining or not doesn't improve performance, but it does hide it in
++    // profiling therefore it has been annotated with inline never.
++    #[inline(never)]
++    fn new(storage: &'a mut [Field], point: &[Field]) -> EqTables<'a> {
++        // Table `i` reads only the coordinates below `i`, so the top one
++        // never enters a table.
++        let (_, below_top) = point
++            .split_last()
++            .expect("a sumcheck has a round per coordinate, so at least one");
++        // Establishes the whole table's space budget up front so LLVM can
++        // prove the `low`/`hi` writes in the loop below are in bounds
++        let needed = (1usize << point.len()) - 1;
++        assert!(storage.len() >= needed);
++
++        storage[0] = Field::ONE;
++        let (mut prev, mut remaining) = storage.split_at_mut(1);
++
++        // Each coordinate doubles the table, as its new top index bit.
++        for &z in below_top {
++            let size = prev.len() << 1;
++            let (entry, next) = remaining.split_at_mut(size);
++            let (low, hi) = entry.split_at_mut(entry.len() >> 1);
++
++            for ((l, h), &e) in low.iter_mut().zip(hi.iter_mut()).zip(prev.iter()) {
++                let tmp = z * e;
++                // (1-z)*e, z*e
++                (*l, *h) = (e + tmp, tmp)
++            }
++
++            prev = entry;
++            remaining = next;
++        }
++        EqTables { storage }
++    }
++}
++
++/// Verifies what [`gpgkr_prove`] proves: `layers` layer sumchecks, from
++/// `claim`, the output's MLE at `point`, down to a claim on the leaves.
++///
++/// Returns the leaves' point, `point.len() + layers` coordinates, and the
++/// claim on it; `None` if a check fails or the proof runs short.
++#[must_use]
++#[tracing::instrument(name = "Verify GKR", skip_all)]
++pub fn gpgkr_verify(
++    vs: &mut VerifierState,
++    mut claim: Field,
++    point: &[Field],
++    layers: usize,
++    security: SecurityLevel,
++) -> Option<(Vec<Field>, Field)> {
++    let mut point = point.to_owned();
++    for _ in 0..layers {
++        (point, claim) = verify_layer(vs, claim, &point, security)?
++    }
++    Some((point, claim))
++}
++
++/// Per round, recovers the sum at the other boolean point from
++/// `c = (1 - z_i) · sum_i(0) + z_i · sum_i(1)` and moves the claim to
++/// `s_i(r_i)`.
++/// Then checks `c = eq(z, r) · L(r) · R(r)` and continues at
++/// `W(r, t) = L(r) + t · (R(r) - L(r))`.
++fn verify_layer(
++    vs: &mut VerifierState,
++    mut claim: Field,
++    point: &[Field],
++    security: SecurityLevel,
++) -> Option<(Vec<Field>, Field)> {
++    let n = point.len();
++    let mut next_point = vec![Field::ZERO; n + 1];
++    let mut eq_bound = Field::ONE;
++
++    for (i, &z) in point.iter().enumerate().rev() {
++        let [sum_b, sum_inf]: [Field; 2] = pair(vs)?;
++        // `claim = (1 - z) * sum0 + z * sum1`.
++        let (sum0, sum1) = if sends_one(z) {
++            (claim, sum_b)
++        } else {
++            (sum_b, (claim + (Field::ONE + z) * sum_b) * z.inv())
++        };
++
++        vs.grind(CUBIC_GRINDING_LABEL, security.grinding_bits(3))
++            .ok()?;
++        let r = challenge(vs.verifier_message());
++        next_point[i] = r;
++        let eq_r = eq_factor(r, z);
++        claim = eq_r * quadratic_at(sum0, sum1, sum_inf, r);
++        eq_bound *= eq_r;
++    }
++
++    // Every coordinate is bound now: `eq_bound = eq(z, r)`.
++    let [left_r, right_r]: [Field; 2] = pair(vs)?;
++    if eq_bound * left_r * right_r != claim {
++        return None;
++    }
++    let t = challenge(vs.verifier_message());
++    next_point[n] = t;
++    Some((next_point, interpolate(left_r, right_r, t)))
++}
++
++const NIBBLE_BITS: usize = 4;
++const NIBBLES_IN_WORD: usize = u64::BITS as usize / NIBBLE_BITS;
++/// A lookup table has an entry per nibble value.
++const LUT_ENTRIES: usize = 1 << NIBBLE_BITS;
++
++/// Layers 0 to 2 as lookup tables, one per four images: `lut[nibble]` is the
++/// layer-2 node whose four leaves are the bits of `nibble`.
++///
++/// Each lookup table takes one image from each quarter of `images`.
++fn lower_luts(images: &[Field]) -> Vec<[Field; LUT_ENTRIES]> {
++    /// `lut[nibble]` is the product of the inputs whose bit is set in
++    /// `nibble`, `a` on bit 0 through `d` on bit 3 (`0b0000 -> 1`,
++    /// `0b0001 -> a`, `0b0011 -> a*b`, ...), so a nibble indexes its
++    /// multilinear value directly.
++    ///
++    /// Built by doubling: entries `2^i..2^(i+1)` are entries `0..2^i`
++    /// times the `i`-th input. The first entry of each new half is the
++    /// input itself, so it is copied rather than multiplied by one,
++    /// leaving 11 multiplications -- one per entry with two or more
++    /// factors, which is the minimum.
++    fn create_lut(c: [Field; NIBBLE_BITS]) -> [Field; LUT_ENTRIES] {
++        let mut lut = [Field::ONE; LUT_ENTRIES];
++        for (i, x) in c.into_iter().enumerate() {
++            let half = 1 << i;
++            lut[half] = x;
++            for k in 1..half {
++                lut[half + k] = lut[k] * x;
++            }
++        }
++        lut
++    }
++
++    let quart = images.len() / 4;
++    let (a, rest) = images.split_at(quart);
++    let (b, rest) = rest.split_at(quart);
++    let (c, d) = rest.split_at(quart);
++    a.par_iter()
++        .zip(b)
++        .zip(c)
++        .zip(d)
++        // A lookup table writes `LUT_ENTRIES` entries.
++        .with_min_len(PARALLEL_MIN_LANES / LUT_ENTRIES)
++        .map(|(((&a, &b), &c), &d)| create_lut([a, b, c, d]))
++        .collect()
++}
++
++/// Layer 3, the first layer built in full: node `k` multiplies layer-2 nodes
++/// `k` and `k + n/2`, each a lookup-table entry looked up by its nibble.
++/// Those are the two nibbles that round 1 of layer 1 reads at position `k`,
++/// here read whole.
++fn layer3(lut_layers: &LutLayers, layer3: &mut [Field]) {
++    let half = layer3.len();
++
++    layer3
++        .par_chunks_mut(lut_layers.piece())
++        .zip(lut_layers.pieces(half))
++        .for_each(|(nodes, positions)| {
++            let ([lut0, lut1, ..], pairs) = lut_layers.pairs::<LAYER1>(positions);
++            for (nodes, word) in nodes.chunks_exact_mut(NIBBLES_IN_WORD).zip(pairs) {
++                let mut word = word;
++                for dst in nodes.as_chunks_mut::<4>().0 {
++                    let idx: [_; 4] = std::array::from_fn(|_| word.next().unwrap());
++                    *dst =
++                        primitives::field::mul4(idx.map(|j| lut0[j[0]]), idx.map(|j| lut1[j[1]]));
++                }
++            }
++        });
++}
++
++fn fold_layer(layer: &[Field], next: &mut [Field]) {
++    let (l, r) = layer.split_at(layer.len() / 2);
++    use primitives::field::F128x8 as V;
++
++    next.par_chunks_exact_mut(8)
++        .zip(l.par_chunks_exact(8))
++        .zip(r.par_chunks_exact(8))
++        .with_min_len(PARALLEL_MIN_LANES / 8)
++        .for_each(|((dst, x), y)| {
++            let product =
++                V::from_array(x.try_into().unwrap()) * V::from_array(y.try_into().unwrap());
++            dst.copy_from_slice(&product.to_array());
++        });
++}
+diff --git a/bitz/src/lib.rs b/bitz/src/lib.rs
+new file mode 100644
+index 00000000..99ced92
+--- /dev/null
++++ b/bitz/src/lib.rs
+@@ -0,0 +1,242 @@
++mod gkr;
++mod matrix;
++pub mod mul;
++
++use primitives::field::F128 as E;
++use transcript::{ProverState, VerifierState};
++
++// Spongefish handles the same 16-byte encoding. Arithmetic is exclusively
++// in the LeanVM tower field, never the GHASH field used by this codec.
++fn challenge(x: field::F128) -> E {
++    E::new(x.lo, x.hi)
++}
++fn send(ps: &mut ProverState, p: [E; 2]) {
++    ps.prover_message(&p.map(|x| field::F128::new(x.c0, x.c1)));
++}
++fn pair(vs: &mut VerifierState) -> Option<[E; 2]> {
++    Some(vs.prover_message::<[field::F128; 2]>().ok()?.map(challenge))
++}
++
++use common::SecurityLevel;
++use primitives::multilinear::eq_table_serial;
++use rayon::prelude::*;
++use std::sync::OnceLock;
++const SECURITY: SecurityLevel = SecurityLevel::Bits100;
++
++// Byte comb in the RCS tower. Test the full order rather than assuming
++// that upstream's GHASH generator has the same order in this basis.
++fn exp(mut x: E, mut n: u128) -> E {
++    let mut v = E::ONE;
++    while n != 0 {
++        if n & 1 != 0 {
++            v *= x;
++        }
++        x = x.square();
++        n >>= 1;
++    }
++    v
++}
++
++pub fn generator() -> E {
++    static G: OnceLock<E> = OnceLock::new();
++    *G.get_or_init(|| {
++        (1..)
++            .map(|i| E::new(i, 1))
++            .find(|&x| {
++                field::gf128::ORDER_PRIME_FACTORS
++                    .iter()
++                    .all(|p| exp(x, u128::MAX / p) != E::ONE)
++            })
++            .unwrap()
++    })
++}
++
++fn images(values: &[u128]) -> Vec<E> {
++    static COMB: OnceLock<Vec<[E; 256]>> = OnceLock::new();
++    let table = COMB.get_or_init(|| {
++        let mut base = generator();
++        (0..16)
++            .map(|_| {
++                let mut cur = E::ONE;
++                let row = std::array::from_fn(|_| {
++                    let x = cur;
++                    cur *= base;
++                    x
++                });
++                base = cur;
++                row
++            })
++            .collect()
++    });
++    let lookup = |&v: &u128| {
++        let digits = v.to_le_bytes();
++        let mut acc = [E::ONE; 4];
++        for i in (0..16).step_by(4) {
++            acc = primitives::field::mul4(
++                acc,
++                std::array::from_fn(|j| table[i + j][digits[i + j] as usize]),
++            );
++        }
++        (acc[0] * acc[1]) * (acc[2] * acc[3])
++    };
++    if values.len() < 1024 {
++        values.iter().map(lookup).collect()
++    } else {
++        values.par_iter().with_min_len(256).map(lookup).collect()
++    }
++}
++
++#[derive(Debug, PartialEq)]
++pub struct Query {
++    pub row: Vec<E>,
++    pub column: Vec<E>,
++    pub column_point: Vec<E>,
++    pub value: E,
++}
++
++fn terminal(mut point: Vec<E>, leaf: E, images: &[E]) -> Query {
++    let row_point = point.split_off(point.len() - images.len().ilog2() as usize);
++    let mut row = eq_table_serial(&row_point);
++    for (x, g) in row.iter_mut().zip(images) {
++        *x *= *g + E::ONE;
++    }
++    Query {
++        row,
++        column: eq_table_serial(&point),
++        column_point: point,
++        value: leaf + E::ONE,
++    }
++}
++
++// Column-major, little-endian packed bits. Even the last singleton
++// multiplication has 64 rows by 16 columns. No PCS-sized floor.
++fn fold(bits: &[u128], weights: &[u128]) -> Vec<u128> {
++    if weights.len() == 64 {
++        return bytemuck::cast_slice::<u128, u64>(bits)
++            .iter()
++            .map(|&w| sum_word(w as u128, weights))
++            .collect();
++    }
++    let stride = weights.len() / 128;
++    // Amortize a 4-bit subset-sum table over dense columns.
++    if bits.len() / stride >= 128 && weights.len() <= 16384 {
++        let lut: Vec<[u128; 16]> = weights
++            .as_chunks::<4>()
++            .0
++            .iter()
++            .map(|w| {
++                let mut t = [0; 16];
++                for i in 1usize..16 {
++                    t[i] = t[i & (i - 1)] + w[i.trailing_zeros() as usize];
++                }
++                t
++            })
++            .collect();
++        return bits
++            .par_chunks_exact(stride)
++            .map(|col| {
++                let mut acc = [0u128; 4];
++                for (word, tab) in col.iter().zip(lut.as_chunks::<32>().0) {
++                    let mut w = *word;
++                    for group in tab.as_chunks::<4>().0 {
++                        for i in 0..4 {
++                            acc[i] += group[i][(w & 15) as usize];
++                            w >>= 4;
++                        }
++                    }
++                }
++                acc.into_iter().sum()
++            })
++            .collect();
++    }
++    let column = |xs: &[u128]| {
++        xs.iter()
++            .zip(weights.chunks_exact(128))
++            .map(|(&w, b)| sum_word(w, b))
++            .sum()
++    };
++    if bits.len() < 4096 {
++        bits.chunks_exact(stride).map(column).collect()
++    } else {
++        bits.par_chunks_exact(stride).map(column).collect()
++    }
++}
++#[inline]
++fn sum_word(mut w: u128, weights: &[u128]) -> u128 {
++    let mut sum = 0;
++    while w != 0 {
++        sum += weights[w.trailing_zeros() as usize];
++        w &= w - 1;
++    }
++    sum
++}
++
++#[derive(Default)]
++pub struct Workspace(Vec<E>);
++impl Workspace {
++    /// The caller must bind the commitment and prime claim first, then
++    /// authenticate the returned factored functional in the same commitment.
++    pub fn reduce(&mut self, ps: &mut ProverState, bits: &[u128], weights: &[u128]) -> Query {
++        self.reduce_prefix(ps, bits, weights, bits.len() * 128 / weights.len())
++    }
++    fn reduce_prefix(
++        &mut self,
++        ps: &mut ProverState,
++        bits: &[u128],
++        weights: &[u128],
++        live: usize,
++    ) -> Query {
++        assert!(
++            bits.len().is_power_of_two() && weights.len().is_power_of_two() && weights.len() >= 64
++        );
++        let columns = bits.len() * 128 / weights.len();
++        assert!(columns >= 16);
++        let mut sums = fold(&bits[..live * weights.len() / 128], weights);
++        sums.resize(columns, 0);
++        for x in &sums {
++            ps.prover_message(&x.to_le_bytes());
++        }
++        let row = images(weights);
++        let zeta: Vec<_> = (0..columns.ilog2())
++            .map(|_| challenge(ps.verifier_message()))
++            .collect();
++        let matrix = matrix::BitMatrix::new(bits, weights.len().ilog2() as usize);
++
++        let (point, value) = gkr::gpgkr_prove(ps, &zeta, matrix, &row, &mut self.0, live, SECURITY);
++        terminal(point, value, &row)
++    }
++}
++/// Range and reconstruction are mandatory before accepting the GKR root.
++pub fn check(
++    vs: &mut VerifierState,
++    weights: &[u128],
++    columns: usize,
++    q: u128,
++    reconstruct: impl FnOnce(&[u128]) -> bool,
++) -> Option<Query> {
++    let bound = (q - 1).checked_mul(weights.len() as u128)?;
++    if bound == u128::MAX || weights.iter().any(|&x| x >= q) {
++        return None;
++    }
++    let sums = (0..columns)
++        .map(|_| {
++            vs.prover_message::<[u8; 16]>()
++                .ok()
++                .map(u128::from_le_bytes)
++        })
++        .collect::<Option<Vec<_>>>()?;
++    if sums.iter().any(|&x| x > bound) || !reconstruct(&sums) {
++        return None;
++    }
++    let zeta: Vec<_> = (0..columns.ilog2())
++        .map(|_| challenge(vs.verifier_message()))
++        .collect();
++    let root = images(&sums)
++        .into_iter()
++        .zip(eq_table_serial(&zeta))
++        .map(|(a, b)| a * b)
++        .sum();
++    let (point, value) =
++        gkr::gpgkr_verify(vs, root, &zeta, weights.len().ilog2() as usize, SECURITY)?;
++    Some(terminal(point, value, &images(weights)))
++}
+diff --git a/bitz/src/matrix.rs b/bitz/src/matrix.rs
+new file mode 100644
+index 00000000..a2d6cd0
+--- /dev/null
++++ b/bitz/src/matrix.rs
+@@ -0,0 +1,197 @@
++// Adapted from worldfnd/BitZ 266d87f, MIT, Copyright 2026 World Foundation. See LICENSE-BITZ.
++//! Bit matrices in memory order, and the transpose between them.
++
++use std::{
++    borrow::Cow,
++    ops::{BitAnd, BitXor, BitXorAssign, Deref, Not, Shl, Shr},
++};
++
++/// Each strided load moves 16 bytes. The transpose switches to narrower
++/// words for shorter axes.
++pub(crate) type Word = u128;
++/// Bits in a [`Word`].
++const BITS: usize = Word::BITS as usize;
++
++/// Packed bits read as `xs[dim1][dim2]`: bit `(i1, i2)` is bit
++/// `(i1 << log2(dim2)) | i2` of the words, least significant bit first. Each
++/// `xs[i1]` is contiguous, so that is what reads fast; [`BitMatrix::transpose`]
++/// swaps which axis that is.
++///
++/// A row shorter than a word shares it with its neighbours. Transposition
++/// allocates an owned matrix and leaves the borrowed input intact.
++#[derive(Debug, Clone)]
++pub struct BitMatrix<'a> {
++    packed: Cow<'a, [Word]>,
++    log_dim2: usize,
++}
++
++impl<'a> BitMatrix<'a> {
++    /// Wraps `packed` as `xs[dim1][2^log_dim2]`. The words must hold a power
++    /// of two bits, at least `dim2` of them.
++    pub(crate) fn new(packed: impl Into<Cow<'a, [Word]>>, log_dim2: usize) -> Self {
++        let packed = packed.into();
++        let bits = packed.len() * BITS;
++        // Compared as logs: `1 << log_dim2` overflows from `usize::BITS` on,
++        // and a release build masks the shift instead of panicking.
++        assert!(
++            bits.is_power_of_two() && log_dim2 <= bits.ilog2() as usize,
++            "{bits} bits do not split into rows of 2^{log_dim2}"
++        );
++        Self { packed, log_dim2 }
++    }
++
++    /// Swaps the axes, returning an owned copy: bit `(i2, i1)` of the result
++    /// is bit `(i1, i2)` of `self` for every `i1` and `i2`.
++    ///
++    /// # Constraints
++    ///
++    /// - **Both axes**: at least `8`, since `bit_transpose` moves square
++    ///   blocks of the widest word both axes fill, `u128` down to `u8`. Its
++    ///   doc comment says where a version for a shorter `dim1` lives.
++    /// - **Allocation**: always a full out-of-place copy -- a fresh owned
++    ///   buffer the same size as the packed words (up to 4 GiB at `m = 35`),
++    ///   whether `self` owned or borrowed them.
++    /// - **Involution**: transposing the result returns the original bits.
++    pub fn transpose(&self) -> BitMatrix<'static> {
++        let (dim1, dim2) = (self.dim1(), self.dim2());
++        // `dim1` is a power of two, so its trailing zeros are its log.
++        let log_dim1 = dim1.trailing_zeros() as usize;
++        BitMatrix::new(bit_transpose(&self.packed, dim1, dim2), log_dim1)
++    }
++
++    /// The outer, strided axis.
++    pub fn dim1(&self) -> usize {
++        (self.packed.len() * BITS) >> self.log_dim2
++    }
++
++    /// The inner, contiguous axis.
++    pub fn dim2(&self) -> usize {
++        1 << self.log_dim2
++    }
++
++    pub fn log_dim2(&self) -> usize {
++        self.log_dim2
++    }
++
++    /// The same words read as `xs[dim1][2^log_dim2]`. No bit moves: bit
++    /// `(i1 << log_dim2) | i2` stays where it is, only the split between
++    /// `dim1` and `dim2` changes. `log_dim2` is at most the words' total
++    /// number of index bits.
++    pub fn reshape(self, log_dim2: usize) -> Self {
++        Self::new(self.packed, log_dim2)
++    }
++}
++
++/// Transposes `xs[dim1][dim2]`, `dim2` contiguous and both in bits, into an
++/// owned `[dim2][dim1]`, one square block at a time.
++///
++/// The block is the widest word both axes are whole multiples of: a [`Word`]
++/// whenever they can be, otherwise the words are read in place as `u64` down
++/// to `u8` and the same kernel runs at that width. An axis of 1, 2 or 4 bits
++/// fills no word. For a short `dim1`, commit
++/// 336e8097225aca4f8146f35594740b0e5054d839 has a version that reaches those
++/// too (`bit_transpose_blocks` and `rotate_bit_index` in this file): it
++/// gathers `BITS / dim1` words of each row into one block and interleaves
++/// them by rotating the bit index.
++fn bit_transpose(xs: &[Word], dim1: usize, dim2: usize) -> Vec<Word> {
++    assert_eq!(xs.len() * BITS, dim1 * dim2);
++
++    let mut out = bytemuck::zeroed_vec(xs.len());
++    // The lowest set bit of `dim1 | dim2` is the largest power of two both
++    // are multiples of; or-ing in `BITS` caps it at a `Word`.
++    match 1usize << (dim1 | dim2 | BITS).trailing_zeros() {
++        8 => transpose_blocks::<u8, 8>(xs, &mut out, dim1, dim2),
++        16 => transpose_blocks::<u16, 16>(xs, &mut out, dim1, dim2),
++        32 => transpose_blocks::<u32, 32>(xs, &mut out, dim1, dim2),
++        64 => transpose_blocks::<u64, 64>(xs, &mut out, dim1, dim2),
++        BITS => transpose_blocks::<Word, BITS>(xs, &mut out, dim1, dim2),
++        _ => panic!("{dim1} x {dim2} bits is not whole words along both axes"),
++    }
++
++    out
++}
++
++/// [`bit_transpose`] in `N x N` blocks of the `N`-bit word `W`.
++fn transpose_blocks<W: BlockWord, const N: usize>(
++    xs: &[Word],
++    out: &mut [Word],
++    dim1: usize,
++    dim2: usize,
++) {
++    const { assert!(N == 8 * size_of::<W>()) };
++    // Read in place: on a little-endian target, bit `i` of the words is bit
++    // `i` of the narrower words too.
++    const { assert!(cfg!(target_endian = "little")) };
++    let xs: &[W] = bytemuck::cast_slice(xs);
++    let out: &mut [W] = bytemuck::cast_slice_mut(out);
++    let dim1_words = dim1 / N;
++    let dim2_words = dim2 / N;
++
++    let mut block = [W::zeroed(); N];
++    // g1 innermost, so consecutive blocks write neighbouring words of the
++    // same output rows while those lines are still cached, and it is the
++    // input that is revisited after a sweep; the other way round measured
++    // ~10% slower on a 2^13-column table.
++    for g2 in 0..dim2_words {
++        for g1 in 0..dim1_words {
++            for (a, word) in block.iter_mut().enumerate() {
++                *word = xs[(g1 * N + a) * dim2_words + g2];
++            }
++
++            transpose_bit_block(&mut block);
++
++            for (o, &word) in block.iter().enumerate() {
++                out[(g2 * N + o) * dim1_words + g1] = word;
++            }
++        }
++    }
++}
++
++/// An unsigned word [`transpose_bit_block`] can work in.
++trait BlockWord:
++    bytemuck::Pod
++    + BitAnd<Output = Self>
++    + BitXor<Output = Self>
++    + BitXorAssign
++    + Not<Output = Self>
++    + Shl<usize, Output = Self>
++    + Shr<usize, Output = Self>
++{
++}
++
++impl BlockWord for u8 {}
++impl BlockWord for u16 {}
++impl BlockWord for u32 {}
++impl BlockWord for u64 {}
++impl BlockWord for u128 {}
++
++/// Transposes an `N x N` bit matrix stored as `N` words of `N` bits: after
++/// the call, bit `j` of word `i` is what bit `i` of word `j` held before it,
++/// for every `i, j`.
++///
++/// The recursive-doubling bit-matrix transpose (Hacker's Delight, 2nd ed.,
++/// §7-3), generalized from its usual 64x64 form to any word width, `u128`
++/// being the lane width `F128` packs bits into. `O(n log n)` word operations
++/// rather than the `O(n^2)` of moving one bit at a time.
++fn transpose_bit_block<W: BlockWord, const N: usize>(a: &mut [W; N]) {
++    let mut j = N / 2;
++    // The low half of the word.
++    let mut mask = !W::zeroed() >> j;
++    while j > 0 {
++        let mut k = 0;
++        while k < N {
++            let t = ((a[k] >> j) ^ a[k | j]) & mask;
++            a[k | j] ^= t;
++            a[k] ^= t << j;
++            k = ((k | j) + 1) & !j;
++        }
++        j >>= 1;
++        mask ^= mask << j;
++    }
++}
++impl Deref for BitMatrix<'_> {
++    type Target = [u128];
++    fn deref(&self) -> &Self::Target {
++        &self.packed
++    }
++}
+diff --git a/bitz/src/mul.rs b/bitz/src/mul.rs
+new file mode 100644
+index 00000000..a06fe38
+--- /dev/null
++++ b/bitz/src/mul.rs
+@@ -0,0 +1,351 @@
++//! Integer multiplication reduction. The caller must derive the seed after
++//! committing the words, and authenticate the resulting binary query.
++use crate::{Query, Workspace, check};
++use crypto_primitives::LiftElement;
++use field::{DynField as F, FieldWithDynamicModulus};
++use num_traits::{ConstOne, ConstZero};
++use poly::DenseMultilinearExtension;
++use spartan::{OuterSumcheckProof, R1csProductMles, SumcheckProof};
++use std::sync::Mutex;
++pub use transcript::Proof;
++use transcript::{SqueezableTranscript, build_prover, build_verifier};
++
++const DOMAIN: &[u8] = b"zoltraak/bitz/mul256/v2";
++static MODULUS: Mutex<()> = Mutex::new(());
++
++fn shape(b: usize) -> (usize, usize) {
++    let k = ((b + 10) * 3).div_ceil(5).min(24);
++    (k, b + 10 - k)
++}
++
++fn weights(r: &[F], k: usize) -> Vec<u128> {
++    let mut out = Vec::with_capacity(1 << k);
++    for mut x in poly::eq_table(&r[..k - 6]) {
++        for _ in 0..64 {
++            out.push(x.lift());
++            x += x;
++        }
++    }
++    out
++}
++
++fn reconstruct(r: &[F], k: usize, rho: F, claims: [F; 3], sums: &[u128]) -> bool {
++    let eq = poly::eq_table(&r[k - 6..]);
++    let radix = F::from(1u128 << 64);
++    let mut acc = F::ZERO;
++    for (range, scale) in [(0..4, F::ONE), (4..8, rho), (8..16, rho * rho)] {
++        let mut w = scale;
++        for lane in range {
++            let col = sums[lane..].iter().step_by(16);
++            acc += w * col.zip(&eq).map(|(&x, &e)| F::from(x) * e).sum::<F>();
++            w *= radix;
++        }
++    }
++    acc == claims[0] + rho * (claims[1] + rho * claims[2])
++}
++
++// Upstream DynField shares one process-wide modulus. Give prime-field
++// work its own pool so a caller waiting on the mutex cannot starve it.
++// Rayon workers can steal other proofs while waiting in install(), so
++// submit from outside Rayon in that case to prevent reentrant locking.
++fn with_prime<T: Send>(q: u128, f: impl FnOnce() -> T + Send) -> T {
++    static POOL: std::sync::LazyLock<rayon::ThreadPool> = std::sync::LazyLock::new(|| {
++        rayon::ThreadPoolBuilder::new()
++            .num_threads(rayon::current_num_threads().min(4))
++            .build()
++            .unwrap()
++    });
++    let run = || {
++        let _guard = MODULUS.lock().unwrap_or_else(|e| e.into_inner());
++        // SAFETY: all DynField operations run under this guard and no
++        // DynField values cross the boundary to the binary reduction.
++        unsafe { F::set_modulus(q) };
++        POOL.install(f)
++    };
++    if rayon::current_thread_index().is_some() {
++        std::thread::scope(|scope| scope.spawn(run).join().unwrap())
++    } else {
++        run()
++    }
++}
++
++/// Gather the compact commitment's lane-major power-of-two blocks into
++/// one lane-major domain. The offset is determined by the block size,
++/// independent of physical commitment order. Borrow a single full block.
++pub fn gather<'a>(
++    live: usize,
++    blocks: impl IntoIterator<Item = &'a [u64]>,
++) -> Option<std::borrow::Cow<'a, [u64]>> {
++    use std::borrow::Cow;
++    let mut blocks = blocks.into_iter();
++    if live.is_power_of_two() {
++        let block = blocks.next()?;
++        return (block.len() == live.checked_mul(16)? && blocks.next().is_none())
++            .then_some(Cow::Borrowed(block));
++    }
++    if live == 0 {
++        return None;
++    }
++    let n = live.checked_next_power_of_two()?;
++    let mut words = vec![0; n.checked_mul(16)?];
++    let mut seen = 0;
++    for block in blocks {
++        let len = block.len() / 16;
++        if !len.is_power_of_two() || len * 16 != block.len() || live & len == 0 || seen & len != 0 {
++            return None;
++        }
++        seen |= len;
++        let start = live & !(2 * len - 1);
++        for (src, dst) in block.chunks_exact(len).zip(words.chunks_exact_mut(n)) {
++            dst[start..start + len].copy_from_slice(src);
++        }
++    }
++    (seen == live).then_some(Cow::Owned(words))
++}
++
++/// Sixteen little-endian u64 lanes, each containing all instances.
++pub fn prove(ws: &mut Workspace, seed: &[u8; 32], words: &[u64]) -> Option<(Proof, Query)> {
++    prove_padded(ws, seed, words, words.len() / 16)
++}
++
++/// The committed prefix is followed by zero instances in each lane.
++/// The padded domain uses the identical transcript as a full dense proof.
++pub fn prove_padded(
++    ws: &mut Workspace,
++    seed: &[u8; 32],
++    words: &[u64],
++    live: usize,
++) -> Option<(Proof, Query)> {
++    if words.len() < 16 || !words.len().is_power_of_two() {
++        return None;
++    }
++    let n = words.len() / 16;
++    if live == 0
++        || live.checked_next_power_of_two()? != n
++        || words
++            .chunks_exact(n)
++            .any(|lane| lane[live..].iter().any(|&x| x != 0))
++    {
++        return None;
++    }
++    let b = n.ilog2() as usize;
++    let (k, _) = shape(b);
++    let mut ps = build_prover(DOMAIN, seed);
++    ps.public_message(&(b as u64).to_le_bytes());
++    let weights = with_prime(ps.squeeze_prime((128 - k) as u32), || {
++        let tau: Vec<F> = (0..b).map(|_| ps.squeeze()).collect();
++        let radix = F::from(1u128 << 64);
++        let radix2 = radix * radix;
++        let mle = |start: usize, end: usize| {
++            let mut values: Vec<_> = (0..live)
++                .map(|i| {
++                    (start..end).step_by(2).rev().fold(F::ZERO, |acc, l| {
++                        let x = words[l * n + i] as u128 | ((words[(l + 1) * n + i] as u128) << 64);
++                        acc * radix2 + F::from(x)
++                    })
++                })
++                .collect();
++            values.resize(n, F::ZERO);
++            DenseMultilinearExtension::from_evaluations(b, values).ok()
++        };
++        let products = R1csProductMles {
++            az: mle(0, 4)?,
++            bz: mle(4, 8)?,
++            cz: mle(8, 16)?,
++        };
++        // Upstream assumes a satisfying witness and asserts the terminal identity.
++        if (0..live).any(|i| products.az[i] * products.bz[i] != products.cz[i]) {
++            return None;
++        }
++        let out = spartan::prove_outer_sumcheck(
++            &mut ps,
++            F::ZERO,
++            poly::make_equality_factors(&tau).ok()?,
++            &products,
++        )
++        .ok()?;
++        let p = out.proof;
++        for c in p.sumcheck.round_polynomials {
++            ps.hint(&c);
++        }
++        ps.hint(&[p.az_mle_claim, p.bz_mle_claim, p.cz_mle_claim]);
++        let _: F = ps.squeeze();
++        Some(weights(&out.eval_points, k))
++    })?;
++    // Column index = 16 * instance_group + lane. Every full zero group
++    // contributes exactly one word of sixteen identity nibbles per LUT.
++    let stride = 1usize << (k - 6);
++    let columns = 16 * live.div_ceil(stride);
++    let mut bits = vec![0u128; words.len() / 2];
++    let dst = bytemuck::cast_slice_mut::<u128, u64>(&mut bits);
++    for (group, chunk) in dst[..columns * stride]
++        .chunks_exact_mut(16 * stride)
++        .enumerate()
++    {
++        for (lane, col) in chunk.chunks_exact_mut(stride).enumerate() {
++            let start = lane * n + group * stride;
++            col.copy_from_slice(&words[start..start + stride]);
++        }
++    }
++    let query = ws.reduce_prefix(&mut ps, &bits, &weights, columns);
++    Some((ps.finish(), canonical(query)))
++}
++
++// Return to the RCS bit order [bit, instance, lane].
++fn canonical(mut q: Query) -> Query {
++    q.column_point.rotate_left(4);
++    q.column = crate::eq_table_serial(&q.column_point);
++    q
++}
++
++pub fn verify(seed: &[u8; 32], b: usize, proof: &Proof) -> Option<Query> {
++    if b > 32 {
++        return None;
++    }
++    let (k, s) = shape(b);
++    let mut vs = build_verifier(DOMAIN, seed, proof);
++    vs.public_message(&(b as u64).to_le_bytes());
++    let q = vs.squeeze_prime((128 - k) as u32);
++    with_prime(q, || {
++        let tau: Vec<F> = (0..b).map(|_| vs.squeeze()).collect();
++        let round_polynomials = (0..b).map(|_| vs.hint().ok()).collect::<Option<_>>()?;
++        let claims: [F; 3] = vs.hint().ok()?;
++        let [az_mle_claim, bz_mle_claim, cz_mle_claim] = claims;
++        let p = OuterSumcheckProof {
++            sumcheck: SumcheckProof { round_polynomials },
++            az_mle_claim,
++            bz_mle_claim,
++            cz_mle_claim,
++        };
++        let r = p.verify(&mut vs, F::ZERO, &tau).ok()?.eval_points;
++        let rho = vs.squeeze();
++        let query = check(&mut vs, &weights(&r, k), 1 << s, q, |sums| {
++            reconstruct(&r, k, rho, claims, sums)
++        })?;
++        vs.check_eof().ok()?;
++        Some(canonical(query))
++    })
++}
++
++/// Number of 16-byte transcript elements, including the outer sumcheck.
++pub fn lengths(b: usize) -> (usize, usize) {
++    let (k, s) = shape(b);
++    ((1 << s) + k * (2 * s + k + 1), 4 * b + 3)
++}
++
++#[test]
++fn integer_products() {
++    for b in [0, 1, 2, 3, 6, 10] {
++        let n = 1 << b;
++        let mut words = vec![0; 16 * n];
++        // (2^256-1)*x = (x-1)*2^256 + (2^256-x).
++        for i in 0..n {
++            let x = u64::MAX - i as u64;
++            for l in [0, 1, 2, 3, 9, 10, 11] {
++                words[l * n + i] = u64::MAX;
++            }
++            words[4 * n + i] = x;
++            words[8 * n + i] = x.wrapping_neg();
++            words[12 * n + i] = x - 1;
++        }
++        let (mut p, q) = prove(&mut Workspace::default(), &[9; 32], &words).unwrap();
++        assert_eq!((p.narg_string.len(), p.hints.len()), {
++            let (x, y) = lengths(b);
++            (16 * x, 16 * y)
++        });
++        assert_eq!(verify(&[9; 32], b, &p), Some(q));
++        assert!(verify(&[8; 32], b, &p).is_none());
++        p.narg_string[0] ^= 1;
++        assert!(verify(&[9; 32], b, &p).is_none());
++        p.narg_string[0] ^= 1;
++        p.hints.pop();
++        assert!(verify(&[9; 32], b, &p).is_none());
++    }
++}
++
++#[test]
++fn concurrent_moduli() {
++    use rayon::prelude::*;
++    (0..8u8).into_par_iter().for_each(|i| {
++        let words = vec![0; 16usize << i];
++        let (p, q) = prove(&mut Workspace::default(), &[i; 32], &words).unwrap();
++        assert_eq!(verify(&[i; 32], i as usize, &p), Some(q));
++    });
++}
++
++#[test]
++fn dense_limbs_and_binary_opening() {
++    let mut state = 0x734e5224e5a7abc1u64;
++    let mut random = || {
++        state ^= state << 13;
++        state ^= state >> 7;
++        state ^= state << 17;
++        state
++    };
++    let mut ws = Workspace::default();
++    for b in [8, 4, 0, 5] {
++        let n = 1 << b;
++        let mut words = vec![0; 16 * n];
++        for i in 0..n {
++            for l in 0..8 {
++                words[l * n + i] = random();
++            }
++            // Schoolbook reference with a 128-bit accumulator.
++            for j in 0..4 {
++                let mut carry = 0;
++                for k in 0..4 {
++                    let pos = (8 + j + k) * n + i;
++                    let x = words[j * n + i] as u128 * words[(4 + k) * n + i] as u128
++                        + words[pos] as u128
++                        + carry;
++                    words[pos] = x as u64;
++                    carry = x >> 64;
++                }
++                words[(12 + j) * n + i] = carry as u64;
++            }
++        }
++        let (mut p, q) = prove(&mut ws, &[1; 32], &words).unwrap();
++        assert_eq!(verify(&[1; 32], b, &p).as_ref(), Some(&q));
++        let mut total = crate::E::ZERO;
++        for (j, word) in words.into_iter().enumerate() {
++            for bit in 0..64 {
++                if word >> bit & 1 == 1 {
++                    let pos = j * 64 + bit;
++                    total += q.row[pos % q.row.len()] * q.column[pos / q.row.len()];
++                }
++            }
++        }
++        assert_eq!(total, q.value);
++        let end = p.hints.len();
++        p.hints[end - 16] ^= 1;
++        assert!(verify(&[1; 32], b, &p).is_none());
++    }
++}
++
++#[test]
++fn padded_transcript_matches_dense() {
++    for live in [3usize, 9, 17, 33, 65, 129, 193, 257, 385, 513, 779, 1023] {
++        let n = live.next_power_of_two();
++        let mut w = vec![0; 16 * n];
++        for i in 0..live {
++            let a = (i as u64 + 1).wrapping_mul(0xcac17248567349);
++            let b = !a;
++            w[3 * n + i] = a;
++            w[7 * n + i] = b;
++            let c = a as u128 * b as u128;
++            w[14 * n + i] = c as u64;
++            w[15 * n + i] = (c >> 64) as u64;
++        }
++        let mut ws = Workspace::default();
++        let (p, q) = prove_padded(&mut ws, &[23; 32], &w, live).unwrap();
++        let k = shape(n.ilog2() as usize).0;
++        let stride = 1 << (k - 6);
++        assert_eq!(ws.0.len(), live.next_multiple_of(stride) * 512);
++        let (dense, dq) = prove(&mut ws, &[23; 32], &w).unwrap();
++        assert!(p == dense, "transcript mismatch for {live}");
++        assert_eq!(dq, q);
++        assert_eq!(verify(&[23; 32], n.ilog2() as usize, &p), Some(q));
++        w[live] = 1;
++        assert!(prove_padded(&mut ws, &[23; 32], &w, live).is_none());
++    }
++}
+diff --git a/src/description.rs b/src/description.rs
+index 9052a17..c3ca6d4 100644
+--- a/src/description.rs
++++ b/src/description.rs
+@@ -124,6 +124,7 @@ pub enum Relation {
+         rows: Vec<FieldRow>,
+     },
+     Keccak,
++    Mul256,
+     FieldR1cs {
+         rows: Vec<FieldRow>,
+     },
+@@ -181,7 +182,20 @@ impl Program {
+         {
+             return Err(bad("version, components, or entry"));
+         }
++        if self
++            .components
++            .iter()
++            .filter(|c| matches!(c.relation, Relation::Mul256))
++            .count()
++            > 1
++        {
++            return Err(bad("multiple Mul256 components"));
++        }
+         for (id, c) in self.components.iter().enumerate() {
++            if matches!(c.relation, Relation::Mul256) && *c != crate::programs::mul256::callable(id)
++            {
++                return Err(bad("Mul256 call ABI"));
++            }
+             if c.is_keccak() && *c != crate::programs::keccak::callable_permutation(id) {
+                 return Err(bad("Keccak must use the ordinary permutation call ABI"));
+             }
+diff --git a/src/programs/aggregate/mod.rs b/src/programs/aggregate/mod.rs
+index d6058f3..cdff9cb 100644
+--- a/src/programs/aggregate/mod.rs
++++ b/src/programs/aggregate/mod.rs
+@@ -182,6 +182,9 @@ impl AggregateProgram {
+             ..Default::default()
+         };
+         let initial = crate::verifier::Program::from_rcs(&leaves, profile)?;
++        if initial.components.iter().any(|c| c.mul256) {
++            return Err(Error::Statement("recursive BitZ verification unavailable"));
++        }
+         let mut shape = fold::Layout::from(&initial);
+         let mut metadata = initial.components;
+         loop {
+diff --git a/src/programs/mod.rs b/src/programs/mod.rs
+index 3af2823..a0b2000 100644
+--- a/src/programs/mod.rs
++++ b/src/programs/mod.rs
+@@ -1,4 +1,5 @@
+ pub mod aggregate;
+ pub mod keccak;
++pub mod mul256;
+ pub mod xmss_1_layer;
+ mod xmss_dsl;
+diff --git a/src/programs/mul256.rs b/src/programs/mul256.rs
+new file mode 100644
+index 00000000..9500a62
+--- /dev/null
++++ b/src/programs/mul256.rs
+@@ -0,0 +1,16 @@
++//! A call carries two 256-bit integers followed by their full 512-bit
++//! product. All three are represented by little-endian u64 limbs.
++use crate::description::{Component, Relation, WordSource};
++
++pub fn callable(id: usize) -> Component {
++    let port = [WordSource::Constant(0), WordSource::Constant(id as u64)]
++        .into_iter()
++        .chain((0..16).map(WordSource::Witness))
++        .collect();
++    Component {
++        witness_words: 16,
++        relation: Relation::Mul256,
++        left: vec![],
++        right: vec![port],
++    }
++}
+diff --git a/src/verifier/bitz.rs b/src/verifier/bitz.rs
+new file mode 100644
+index 00000000..1fbd1c8
+--- /dev/null
++++ b/src/verifier/bitz.rs
+@@ -0,0 +1,91 @@
++//! A nested BitZ transcript is seeded after WHIR commitment. Its terminal
++//! binary functional is reduced to a point on the same committed bit cube.
++use super::*;
++use zoltraak_bitz::mul;
++
++pub(super) fn seed(a: E, b: E) -> [u8; 32] {
++    [a.c0, a.c1, b.c0, b.c1]
++        .map(u64::to_le_bytes)
++        .as_flattened()
++        .try_into()
++        .unwrap()
++}
++
++pub(super) fn batch(s: &Shape) -> Option<(usize, usize)> {
++    let id = s.program.components.iter().position(|c| c.mul256)?;
++    let live = s.statement.counts[id] as usize;
++    (live != 0).then_some((id, live))
++}
++
++/// Restrict the one padded evaluation to disjoint committed subcubes.
++/// A tile fixes high instance coordinates, leaving bit and lane axes free.
++/// The absent suffix has value zero and needs no opening.
++pub(super) fn pieces(s: &Shape, point: &[E]) -> Vec<(usize, Vec<E>, E)> {
++    let (id, live) = batch(s).unwrap();
++    let (bit, rest) = point.split_at(6);
++    let (instances, lanes) = rest.split_at(rest.len() - 4);
++    s.header
++        .tiles
++        .iter()
++        .filter(|t| t.component as usize == id)
++        .map(|t| {
++            let b = t.instance_bits as usize;
++            let start = shape::offset(live as u64, b) as usize;
++            let scale = eq_index(&instances[b..], start >> b);
++            (
++                t.source_offset as usize,
++                [bit, &instances[..b], lanes].concat(),
++                scale,
++            )
++        })
++        .collect()
++}
++
++fn read(t: &mut ProofTranscript, n: usize) -> Result<Vec<u8>> {
++    let mut bytes = Vec::new();
++    for _ in 0..n {
++        let x = t.next_scalar()?;
++        bytes.extend(x.c0.to_le_bytes());
++        bytes.extend(x.c1.to_le_bytes());
++    }
++    Ok(bytes)
++}
++
++pub(super) fn verify(
++    t: &mut ProofTranscript,
++    s: &Shape,
++    recursive: bool,
++) -> Result<Option<sumcheck::EvaluationClaim>> {
++    let Some((_, live)) = batch(s) else {
++        return Ok(None);
++    };
++    require(!recursive, "recursive BitZ verification unavailable")?;
++    let seed = seed(t.sample(), t.sample());
++    let b = live.next_power_of_two().ilog2() as usize;
++    let (n, h) = mul::lengths(b);
++    let proof = mul::Proof {
++        narg_string: read(t, n)?,
++        hints: read(t, h)?,
++    };
++    let q = mul::verify(&seed, b, &proof).ok_or(crate::Error::Statement("BitZ multiplication"))?;
++    let mut terminal = sumcheck::verify(
++        t,
++        E::new(q.value.c0, q.value.c1),
++        q.row.len().ilog2() as usize,
++        2,
++    )?;
++    let value = t.next_scalar()?;
++    let w = eq_kernel(&terminal.point)
++        .into_iter()
++        .zip(q.row)
++        .map(|(e, x)| e * E::new(x.c0, x.c1))
++        .sum::<E>();
++    require(terminal.value == w * value, "BitZ row opening")?;
++    terminal
++        .point
++        .extend(q.column_point.into_iter().map(|x| E::new(x.c0, x.c1)));
++    Ok(Some(sumcheck::EvaluationClaim {
++        point: terminal.point,
++        value,
++    }))
++}
+diff --git a/src/verifier/mod.rs b/src/verifier/mod.rs
+index e3fde22..877f50c 100644
+--- a/src/verifier/mod.rs
++++ b/src/verifier/mod.rs
+@@ -13,6 +13,8 @@
+ //! with the other witness claim in one bit-view ringswitch and WHIR opening.
+ pub(crate) mod accumulation;
+ pub use accumulation::{FoldChild, MatrixPair};
++#[cfg(feature = "bitz")]
++mod bitz;
+ mod keccak;
+ mod program;
+ #[cfg(feature = "prover")]
+@@ -180,6 +182,8 @@ impl Verifier {
+         );
+         let root = Digest::from_halves(t.next_scalar()?, t.next_scalar()?);
+         let ood = leanvm_verifier::read_ood(&mut t, s.stack, leanvm_verifier::OOD_GRINDING_BITS)?;
++        #[cfg(feature = "bitz")]
++        let products = bitz::verify(&mut t, &s, projections.trace.is_some())?;
+         let prefix = keccak::read(&mut t, &s, &mut projections)?;
+         if let Some((_, trace)) = &mut projections.trace {
+             trace.prefix_end = t.scalars_read();
+@@ -223,6 +227,8 @@ impl Verifier {
+             &logical,
+             p,
+             endpoints,
++            #[cfg(feature = "bitz")]
++            products,
+             projections.trace.as_mut().map(|(_, t)| &mut **t),
+         )?;
+         let read = t.finish()?;
+@@ -252,6 +258,7 @@ fn close(
+     r: &LocalPoint,
+     p: E,
+     endpoints: Option<[keccak::Opening; 2]>,
++    #[cfg(feature = "bitz")] products: Option<sumcheck::EvaluationClaim>,
+     mut trace: Option<&mut round_matrix::ChildTrace>,
+ ) -> Result<()> {
+     let width = usize::from(s.header.word_bits);
+@@ -270,6 +277,13 @@ fn close(
+         )?;
+     }
+     let target = p + extra.iter().map(|(_, v, w)| *v * *w).sum::<E>();
++    #[cfg(feature = "bitz")]
++    let products = products.map(|o| (o, t.sample()));
++    #[cfg(feature = "bitz")]
++    let target = target
++        + products
++            .as_ref()
++            .map_or(crate::transcript::ZERO, |(o, mix)| o.value * *mix);
+     let open = sumcheck::verify(t, target, width + 6, 2)?;
+     let v = t.next_scalar()?;
+     let mut record = |kind, p: &LocalPoint, source: &[E], value| {
+@@ -289,6 +303,16 @@ fn close(
+         record(i + 1, q, &open.point, value);
+         weight += *mix * value;
+     }
++    #[cfg(feature = "bitz")]
++    if let Some((o, mix)) = products {
++        for (base, point, scale) in bitz::pieces(s, &o.point) {
++            let (low, high) = open.point.split_at(point.len());
++            weight += mix
++                * scale
++                * crate::transcript::eq_eval(low, &point)
++                * eq_index(high, base >> low.len());
++        }
++    }
+     require(open.value == weight * v, "initial tiling")?;
+     let slices = t.next_scalars(64)?;
+     require(dot(&eq_kernel(low), &slices) == v, "tiled bit slices")?;
+diff --git a/src/verifier/program.rs b/src/verifier/program.rs
+index de3c847..129cab3 100644
+--- a/src/verifier/program.rs
++++ b/src/verifier/program.rs
+@@ -21,7 +21,7 @@ impl Program {
+         let mut max_input = 0;
+         let mut max_output = 0;
+         for (id, c) in rcs.components.iter().enumerate() {
+-            let view = if matches!(c.relation, Relation::FieldR1cs { .. }) {
++            let view = if matches!(c.relation, Relation::FieldR1cs { .. } | Relation::Mul256) {
+                 View::Word
+             } else {
+                 View::Bit
+@@ -37,6 +37,7 @@ impl Program {
+                 boolean_words,
+                 slots,
+                 keccak,
++                mul256: matches!(c.relation, Relation::Mul256),
+             });
+             max_output = max_output.max((slots[0].max(slots[1]) as usize) << word_bits);
+             if keccak {
+diff --git a/src/verifier/prover/bitz_open.rs b/src/verifier/prover/bitz_open.rs
+new file mode 100644
+index 00000000..a8acefb
+--- /dev/null
++++ b/src/verifier/prover/bitz_open.rs
+@@ -0,0 +1,70 @@
++//! Turn BitZ's arbitrary row weights into an ordinary tile opening.
++use super::*;
++use crate::kernels::packed::BitColumnWeights;
++use zoltraak_bitz::{Workspace, mul};
++
++fn project(words: &[u64], column: &[F128]) -> Vec<F128> {
++    let stride = words.len() / column.len();
++    let maps: Vec<_> = column
++        .chunks(64)
++        .map(|weights| {
++            let mut padded = [F128::ZERO; 64];
++            padded[..weights.len()].copy_from_slice(weights);
++            BitColumnWeights::new(&padded)
++        })
++        .collect();
++    let mut rows = vec![F128::ZERO; 64 * stride];
++    parallel::chunks_mut(&mut rows, 64 * 8, |block, dst| {
++        for (j, row) in dst.as_chunks_mut::<64>().0.iter_mut().enumerate() {
++            let i = block * 8 + j;
++            for (map, chunk) in maps.iter().zip(words.chunks(stride * 64)) {
++                let mut gathered = [0u64; 64];
++                for (word, col) in gathered.iter_mut().zip(chunk.chunks_exact(stride)) {
++                    *word = col[i];
++                }
++                for (a, b) in row.iter_mut().zip(map.fold(&gathered)) {
++                    *a += b;
++                }
++            }
++        }
++    });
++    rows
++}
++
++pub(super) fn prove(ps: &mut ProverState, s: &Shape, stack: &[F64]) -> Result<Option<Vec<E>>> {
++    let Some((id, live)) = bitz::batch(s) else {
++        return Ok(None);
++    };
++    let words: &[u64] = primitives::cast_slice(stack);
++    let blocks = s
++        .header
++        .tiles
++        .iter()
++        .filter(|t| t.component as usize == id)
++        .map(|tile| {
++            let start = tile.source_offset as usize / 64;
++            words
++                .get(start..start + (16 << tile.instance_bits))
++                .ok_or(crate::Error::Statement("missing Mul256 words"))
++        })
++        .collect::<Result<Vec<_>>>()?;
++    let block = mul::gather(live, blocks).ok_or(crate::Error::Statement("Mul256 layout"))?;
++    let seed = bitz::seed(scalar(ps.sample()), scalar(ps.sample()));
++    let mut ws = Workspace::default();
++    let (proof, q) = tracing::info_span!("Mul256 to binary")
++        .in_scope(|| mul::prove_padded(&mut ws, &seed, &block, live))
++        .ok_or(crate::Error::Statement("BitZ multiplication"))?;
++    for bytes in [&proof.narg_string, &proof.hints] {
++        for chunk in bytes.as_chunks::<16>().0 {
++            let [lo, hi] = chunk.as_chunks::<8>().0 else {
++                unreachable!()
++            };
++            ps.add_scalar(F128::new(u64::from_le_bytes(*lo), u64::from_le_bytes(*hi)));
++        }
++    }
++    let projected = project(&block, &q.column);
++    let (mut point, _, value) = poly::product(ps, q.row, projected);
++    ps.add_scalar(value);
++    point.extend(q.column_point);
++    Ok(Some(scalars(&point)))
++}
+diff --git a/src/verifier/prover/fold/tests.rs b/src/verifier/prover/fold/tests.rs
+index fc45a86..109cba0 100644
+--- a/src/verifier/prover/fold/tests.rs
++++ b/src/verifier/prover/fold/tests.rs
+@@ -31,12 +31,14 @@ fn sparse_wide_axes_and_independent_tuple_words() {
+                 boolean_words: None,
+                 view: View::Word,
+                 keccak: false,
++                mul256: false,
+                 slots: [2, 0],
+             },
+             Component {
+                 boolean_words: None,
+                 view: View::Bit,
+                 keccak: false,
++                mul256: false,
+                 slots: [0, 0],
+             },
+         ],
+diff --git a/src/verifier/prover/mod.rs b/src/verifier/prover/mod.rs
+index cec56e3..76ceea9 100644
+--- a/src/verifier/prover/mod.rs
++++ b/src/verifier/prover/mod.rs
+@@ -1,4 +1,6 @@
+ //! Prove an execution from its compact word table under a prepared tiled key.
++#[cfg(feature = "bitz")]
++mod bitz_open;
+ mod chi;
+ mod cubic;
+ mod fold;
+@@ -68,6 +70,9 @@ impl Verifier {
+         let mut ps = ProverState::new(self.id.words(), header.digest(st).words());
+         ps.add_root(&commitment.root);
+         let ood = pcs::ood::ood_sample(&mut ps, &stack, s.stack);
++        #[cfg(feature = "bitz")]
++        let products = tracing::info_span!("Mul256 reduction")
++            .in_scope(|| bitz_open::prove(&mut ps, &s, &stack[..live]))?;
+         let prefix = tracing::info_span!("Tiled paired Keccak rounds 11 through 1")
+             .in_scope(|| prefix::prove(&mut ps, &s, &parts));
+         let (ops, y, z, endpoints) = tracing::info_span!("Tiled common quadratic layer")
+@@ -75,8 +80,17 @@ impl Verifier {
+         let r = tracing::info_span!("Tiled universal contraction")
+             .in_scope(|| open::universal(&mut ps, &s, &parts, &ops, &y, &z));
+         drop(parts);
+-        let ring = tracing::info_span!("Initial tiling")
+-            .in_scope(|| tiles::claims(&mut ps, &s, &stack[..live], &r, endpoints.as_ref()));
++        let ring = tracing::info_span!("Initial tiling").in_scope(|| {
++            tiles::claims(
++                &mut ps,
++                &s,
++                &stack[..live],
++                &r,
++                endpoints.as_ref(),
++                #[cfg(feature = "bitz")]
++                products,
++            )
++        });
+         let config = leanvm_verifier::derive_config(s.stack, rate).unwrap();
+         tracing::info_span!("Tiled PCS opening").in_scope(|| {
+             pcs::stack_open::open_batch_mixed_whir_stacked(
+diff --git a/src/verifier/prover/pack.rs b/src/verifier/prover/pack.rs
+index 8814e02..4fb6aea 100644
+--- a/src/verifier/prover/pack.rs
++++ b/src/verifier/prover/pack.rs
+@@ -121,6 +121,7 @@ fn pack(
+         shape::ensure(
+             n <= u32::MAX as usize
+                 && rows.iter().all(|r| r.len() == words)
++                && (!c.mul256 || words == 16)
+                 && (!c.keccak || words == 50),
+             "tiled frame shape",
+         )?;
+@@ -163,7 +164,8 @@ fn pack(
+             let shift = if view == View::Bit { 6 } else { 0 };
+             let end = (start + len) >> shift;
+             let start = start >> shift;
+-            let limit = if c.keccak || (view == View::Bit && c.boolean_words.is_some()) {
++            let limit = if c.mul256 || c.keccak || (view == View::Bit && c.boolean_words.is_some())
++            {
+                 end
+             } else {
+                 width >> shift
+@@ -338,6 +340,7 @@ mod tests {
+                     view,
+                     boolean_words,
+                     keccak: false,
++                    mul256: false,
+                     slots: [0, 0],
+                 })
+                 .to_vec(),
+diff --git a/src/verifier/prover/tiles.rs b/src/verifier/prover/tiles.rs
+index 61c58e6..aec4a95 100644
+--- a/src/verifier/prover/tiles.rs
++++ b/src/verifier/prover/tiles.rs
+@@ -151,6 +151,7 @@ pub(super) fn claims(
+     stack: &[F64],
+     r: &LocalPoint,
+     endpoints: Option<&[keccak::Opening; 2]>,
++    #[cfg(feature = "bitz")] products: Option<Vec<E>>,
+ ) -> RingSwitchOpen {
+     let width = usize::from(s.header.word_bits);
+     let mut q = vec![(r, F128::ONE)];
+@@ -162,6 +163,19 @@ pub(super) fn claims(
+     );
+     let mut tiles = pieces(s, View::Word, &q[..1]);
+     tiles.extend(pieces(s, View::Bit, &q));
++    #[cfg(feature = "bitz")]
++    if let Some(point) = products {
++        let mix = ps.sample();
++        tiles.extend(
++            bitz::pieces(s, &point)
++                .into_iter()
++                .map(|(base, point, scale)| Piece {
++                    base,
++                    point: native_point(&point),
++                    scale: mix * native(scale),
++                }),
++        );
++    }
+     // Keep the six-bit window for short or heavily fragmented commitments.
+     // The wider window projects 256 field elements per piece.
+     let claim = if width >= 2 && stack.len() / 256 >= tiles.len().max(1) {
+diff --git a/src/verifier/shape.rs b/src/verifier/shape.rs
+index e52f398..a48c0c3 100644
+--- a/src/verifier/shape.rs
++++ b/src/verifier/shape.rs
+@@ -42,6 +42,8 @@ pub struct Component {
+     pub boolean_words: Option<u32>,
+     /// The unique callable Keccak-f component commits 25 lanes each for input, midpoint and output.
+     pub keccak: bool,
++    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
++    pub mul256: bool,
+     pub slots: [u32; 2],
+ }
+ impl Component {
+@@ -166,7 +168,21 @@ impl Program {
+             self.slots() + self.words() <= usize::from(self.output_bits),
+             "tiled tuple layout",
+         )?;
++        ensure(
++            self.components.iter().filter(|c| c.mul256).count() <= 1,
++            "multiple Mul256 components",
++        )?;
+         for c in &self.components {
++            ensure(
++                !c.mul256
++                    || (cfg!(feature = "bitz")
++                        && c.view == View::Word
++                        && c.boolean_words.is_none()
++                        && self.input_bits >= 4
++                        && c.slots == [0, 1]
++                        && self.tuple_words >= 18),
++                "Mul256 requires BitZ and a 16-word call",
++            )?;
+             ensure(
+                 c.boolean_words.is_none_or(|n| {
+                     !c.keccak && c.view == View::Bit && u64::from(n) * 64 <= 1u64 << self.input_bits
+@@ -343,6 +359,7 @@ impl<'a> Shape<'a> {
+                 .all(|c| c.len() <= program.tuple_words as usize - 2),
+             "tiled public tuple width",
+         )?;
++        let mut mul_blocks = 0u32;
+         for tile in &h.tiles {
+             let c = tile.component as usize;
+             let component = program
+@@ -361,6 +378,15 @@ impl<'a> Shape<'a> {
+                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,
+                 "noncanonical tiled instance block",
+             )?;
++            if component.mul256 {
++                ensure(
++                    tile.local.offset == 0
++                        && tile.local.free_bits == 4
++                        && mul_blocks & (1 << b) == 0,
++                    "Mul256 block layout",
++                )?;
++                mul_blocks |= 1 << b;
++            }
+             if program.components[c].keccak {
+                 let end = tile.local.offset + (1u64 << tile.local.free_bits);
+                 // The gaps zero-extend each 1600-bit state to its 11-bit wire axis.
+@@ -384,6 +410,9 @@ impl<'a> Shape<'a> {
+             }
+             .validate(width)?;
+         }
++        if let Some(id) = program.components.iter().position(|c| c.mul256) {
++            ensure(mul_blocks == st.counts[id], "missing Mul256 block")?;
++        }
+         let keccak = program
+             .components
+             .iter()

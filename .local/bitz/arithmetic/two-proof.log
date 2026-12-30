@@ -1,0 +1,11 @@
+{
+  "accepted": true,
+  "kind": "active-matrix correctness probe",
+  "packed_words": 205,
+  "products": 5,
+  "proof_bytes": 69177,
+  "prove_ms": 276.476308,
+  "public_calls": 3,
+  "source_components": 36,
+  "verify_ms": 20.405918
+}

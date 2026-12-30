@@ -1,0 +1,1374 @@
+{
+  "accepted": [
+    {
+      "base": "0",
+      "exponent": "2",
+      "report": {
+        "completion": [
+          106,
+          100,
+          200,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 1,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        },
+        "exponent_bits": 2,
+        "exponent_set_bits": 1,
+        "product_visits_by_width": {
+          "64": 1
+        },
+        "protocol_visits": 5,
+        "request": [
+          103,
+          100,
+          200,
+          10,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 7,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 1,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "base": "1",
+      "exponent": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "report": {
+        "completion": [
+          106,
+          100,
+          201,
+          10,
+          1,
+          0,
+          0,
+          0
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 255,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 255,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_64": 510,
+          "integer_mul256_wide": 510,
+          "integer_mul64_wide": 510
+        },
+        "exponent_bits": 256,
+        "exponent_set_bits": 256,
+        "product_visits_by_width": {
+          "64": 510
+        },
+        "protocol_visits": 1022,
+        "request": [
+          103,
+          100,
+          201,
+          10,
+          0,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2042,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 255,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 255,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_64": 510,
+          "integer_mul256_wide": 510,
+          "integer_mul64_wide": 510
+        }
+      }
+    },
+    {
+      "base": "3",
+      "exponent": "2",
+      "report": {
+        "completion": [
+          106,
+          100,
+          202,
+          10,
+          9,
+          0,
+          0,
+          0
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 1,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        },
+        "exponent_bits": 2,
+        "exponent_set_bits": 1,
+        "product_visits_by_width": {
+          "64": 1
+        },
+        "protocol_visits": 5,
+        "request": [
+          103,
+          100,
+          202,
+          10,
+          0,
+          2,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          9,
+          0,
+          0,
+          0
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 7,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 1,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "base": "9223372036854775808",
+      "exponent": "7",
+      "report": {
+        "completion": [
+          106,
+          100,
+          203,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 2,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 2,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 2,
+          "helper_EXP_0x0A_multiply_256": 1,
+          "helper_EXP_0x0A_multiply_64": 1,
+          "integer_mul128_wide": 2,
+          "integer_mul256_low": 1,
+          "integer_mul256_wide": 4,
+          "integer_mul64_wide": 1
+        },
+        "exponent_bits": 3,
+        "exponent_set_bits": 3,
+        "product_visits_by_width": {
+          "128": 2,
+          "256": 1,
+          "64": 1
+        },
+        "protocol_visits": 10,
+        "request": [
+          103,
+          100,
+          203,
+          10,
+          0,
+          7,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          9223372036854775808,
+          0,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 18,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 2,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 2,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 2,
+          "helper_EXP_0x0A_multiply_256": 1,
+          "helper_EXP_0x0A_multiply_64": 1,
+          "integer_mul128_wide": 2,
+          "integer_mul256_low": 1,
+          "integer_mul256_wide": 4,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "base": "1267650600228229401496703205376",
+      "exponent": "3",
+      "report": {
+        "completion": [
+          106,
+          100,
+          204,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 1,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 1,
+          "helper_EXP_0x0A_multiply_256": 1,
+          "integer_mul128_wide": 1,
+          "integer_mul256_low": 1,
+          "integer_mul256_wide": 2
+        },
+        "exponent_bits": 2,
+        "exponent_set_bits": 2,
+        "product_visits_by_width": {
+          "128": 1,
+          "256": 1
+        },
+        "protocol_visits": 6,
+        "request": [
+          103,
+          100,
+          204,
+          10,
+          0,
+          3,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          68719476736,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 10,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 1,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 1,
+          "helper_EXP_0x0A_multiply_256": 1,
+          "integer_mul128_wide": 1,
+          "integer_mul256_low": 1,
+          "integer_mul256_wide": 2
+        }
+      }
+    },
+    {
+      "base": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "exponent": "3",
+      "report": {
+        "completion": [
+          106,
+          100,
+          205,
+          10,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 1,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 2,
+          "integer_mul256_low": 2,
+          "integer_mul256_wide": 2
+        },
+        "exponent_bits": 2,
+        "exponent_set_bits": 2,
+        "product_visits_by_width": {
+          "256": 2
+        },
+        "protocol_visits": 6,
+        "request": [
+          103,
+          100,
+          205,
+          10,
+          0,
+          3,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          0
+        ],
+        "result": [
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 10,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 1,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 2,
+          "integer_mul256_low": 2,
+          "integer_mul256_wide": 2
+        }
+      }
+    },
+    {
+      "base": "3",
+      "exponent": "255",
+      "report": {
+        "completion": [
+          106,
+          100,
+          206,
+          10,
+          11194482358963513003,
+          2825447966609626224,
+          12269518609284458881,
+          4796139619594447488
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 7,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 2,
+          "helper_EXP_0x0A_multiply_256": 1,
+          "helper_EXP_0x0A_multiply_64": 11,
+          "integer_mul128_wide": 2,
+          "integer_mul256_low": 1,
+          "integer_mul256_wide": 14,
+          "integer_mul64_wide": 11
+        },
+        "exponent_bits": 8,
+        "exponent_set_bits": 8,
+        "product_visits_by_width": {
+          "128": 2,
+          "256": 1,
+          "64": 11
+        },
+        "protocol_visits": 30,
+        "request": [
+          103,
+          100,
+          206,
+          10,
+          0,
+          255,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          11194482358963513003,
+          2825447966609626224,
+          12269518609284458881,
+          4796139619594447488
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 58,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 7,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 2,
+          "helper_EXP_0x0A_multiply_256": 1,
+          "helper_EXP_0x0A_multiply_64": 11,
+          "integer_mul128_wide": 2,
+          "integer_mul256_low": 1,
+          "integer_mul256_wide": 14,
+          "integer_mul64_wide": 11
+        }
+      }
+    },
+    {
+      "base": "5",
+      "exponent": "256",
+      "report": {
+        "completion": [
+          106,
+          100,
+          207,
+          10,
+          13750482914757213185,
+          1302999927698857842,
+          14936872543252795590,
+          2788415840139466767
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 8,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 8,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 1,
+          "helper_EXP_0x0A_multiply_256": 2,
+          "helper_EXP_0x0A_multiply_64": 5,
+          "integer_mul128_wide": 1,
+          "integer_mul256_low": 2,
+          "integer_mul256_wide": 8,
+          "integer_mul64_wide": 5
+        },
+        "exponent_bits": 9,
+        "exponent_set_bits": 1,
+        "product_visits_by_width": {
+          "128": 1,
+          "256": 2,
+          "64": 5
+        },
+        "protocol_visits": 26,
+        "request": [
+          103,
+          100,
+          207,
+          10,
+          0,
+          256,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          5,
+          0,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          13750482914757213185,
+          1302999927698857842,
+          14936872543252795590,
+          2788415840139466767
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 42,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 8,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 8,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 1,
+          "helper_EXP_0x0A_multiply_256": 2,
+          "helper_EXP_0x0A_multiply_64": 5,
+          "integer_mul128_wide": 1,
+          "integer_mul256_low": 2,
+          "integer_mul256_wide": 8,
+          "integer_mul64_wide": 5
+        }
+      }
+    },
+    {
+      "base": "3",
+      "exponent": "57896044618658097711785492504343953926634992332820282019728792003956564819968",
+      "report": {
+        "completion": [
+          106,
+          100,
+          208,
+          10,
+          1,
+          0,
+          0,
+          0
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 255,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 255,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 1,
+          "helper_EXP_0x0A_multiply_256": 247,
+          "helper_EXP_0x0A_multiply_64": 7,
+          "integer_mul128_wide": 1,
+          "integer_mul256_low": 247,
+          "integer_mul256_wide": 255,
+          "integer_mul64_wide": 7
+        },
+        "exponent_bits": 256,
+        "exponent_set_bits": 1,
+        "product_visits_by_width": {
+          "128": 1,
+          "256": 247,
+          "64": 7
+        },
+        "protocol_visits": 767,
+        "request": [
+          103,
+          100,
+          208,
+          10,
+          0,
+          0,
+          0,
+          0,
+          9223372036854775808,
+          1,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 1277,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 255,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 255,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 1,
+          "helper_EXP_0x0A_multiply_256": 247,
+          "helper_EXP_0x0A_multiply_64": 7,
+          "integer_mul128_wide": 1,
+          "integer_mul256_low": 247,
+          "integer_mul256_wide": 255,
+          "integer_mul64_wide": 7
+        }
+      }
+    },
+    {
+      "base": "3",
+      "exponent": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+      "report": {
+        "completion": [
+          106,
+          100,
+          209,
+          10,
+          12297829382473034411,
+          12297829382473034410,
+          12297829382473034410,
+          12297829382473034410
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 255,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 255,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 2,
+          "helper_EXP_0x0A_multiply_256": 496,
+          "helper_EXP_0x0A_multiply_64": 12,
+          "integer_mul128_wide": 2,
+          "integer_mul256_low": 496,
+          "integer_mul256_wide": 510,
+          "integer_mul64_wide": 12
+        },
+        "exponent_bits": 256,
+        "exponent_set_bits": 256,
+        "product_visits_by_width": {
+          "128": 2,
+          "256": 496,
+          "64": 12
+        },
+        "protocol_visits": 1022,
+        "request": [
+          103,
+          100,
+          209,
+          10,
+          0,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          18446744073709551615,
+          1,
+          0,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0,
+          0
+        ],
+        "result": [
+          12297829382473034411,
+          12297829382473034410,
+          12297829382473034410,
+          12297829382473034410
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2042,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 255,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_multiply": 255,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_128": 2,
+          "helper_EXP_0x0A_multiply_256": 496,
+          "helper_EXP_0x0A_multiply_64": 12,
+          "integer_mul128_wide": 2,
+          "integer_mul256_low": 496,
+          "integer_mul256_wide": 510,
+          "integer_mul64_wide": 12
+        }
+      }
+    },
+    {
+      "base": "26443034934889264877406660500879443479853840485148616153483083008613923237643",
+      "exponent": "95",
+      "report": {
+        "completion": [
+          106,
+          100,
+          210,
+          10,
+          11434500073672394275,
+          14797508863884459496,
+          16824967590882213087,
+          15650712146230581229
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 6,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 1,
+          "helper_EXP_0x0A_bit_multiply": 5,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 11,
+          "integer_mul256_low": 11,
+          "integer_mul256_wide": 11
+        },
+        "exponent_bits": 7,
+        "exponent_set_bits": 6,
+        "product_visits_by_width": {
+          "256": 11
+        },
+        "protocol_visits": 25,
+        "request": [
+          103,
+          100,
+          210,
+          10,
+          0,
+          95,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          9359591119379050251,
+          12812764746451147376,
+          10354660573276129237,
+          4212618506056493974,
+          0
+        ],
+        "result": [
+          11434500073672394275,
+          14797508863884459496,
+          16824967590882213087,
+          15650712146230581229
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 47,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 6,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 1,
+          "helper_EXP_0x0A_bit_multiply": 5,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 11,
+          "integer_mul256_low": 11,
+          "integer_mul256_wide": 11
+        }
+      }
+    },
+    {
+      "base": "16332395399696443215157623718739851980530328902153707413259714737087139788573",
+      "exponent": "159",
+      "report": {
+        "completion": [
+          106,
+          100,
+          211,
+          10,
+          16992232742035294645,
+          3975297384264061269,
+          14357091681066180330,
+          17525014093483398112
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 2,
+          "helper_EXP_0x0A_bit_multiply": 5,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 12,
+          "integer_mul256_low": 12,
+          "integer_mul256_wide": 12
+        },
+        "exponent_bits": 8,
+        "exponent_set_bits": 6,
+        "product_visits_by_width": {
+          "256": 12
+        },
+        "protocol_visits": 28,
+        "request": [
+          103,
+          100,
+          211,
+          10,
+          0,
+          159,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1585886688063764253,
+          7070046492872657945,
+          2885528297756143600,
+          2601900700067327850,
+          0
+        ],
+        "result": [
+          16992232742035294645,
+          3975297384264061269,
+          14357091681066180330,
+          17525014093483398112
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 52,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 2,
+          "helper_EXP_0x0A_bit_multiply": 5,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 12,
+          "integer_mul256_low": 12,
+          "integer_mul256_wide": 12
+        }
+      }
+    },
+    {
+      "base": "68931775828717522284800826320924815872705104101189217157192734765609400383548",
+      "exponent": "238",
+      "report": {
+        "completion": [
+          106,
+          100,
+          212,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 2,
+          "helper_EXP_0x0A_bit_multiply": 5,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 12,
+          "integer_mul256_low": 12,
+          "integer_mul256_wide": 12
+        },
+        "exponent_bits": 8,
+        "exponent_set_bits": 6,
+        "product_visits_by_width": {
+          "256": 12
+        },
+        "protocol_visits": 28,
+        "request": [
+          103,
+          100,
+          212,
+          10,
+          0,
+          238,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          7005992936544122940,
+          10345418784821703699,
+          7445861448360815307,
+          10981465449272537692,
+          0
+        ],
+        "result": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 52,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 2,
+          "helper_EXP_0x0A_bit_multiply": 5,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 12,
+          "integer_mul256_low": 12,
+          "integer_mul256_wide": 12
+        }
+      }
+    },
+    {
+      "base": "21918547765978629412508060720591515130203050213181460144364055651511977885905",
+      "exponent": "208",
+      "report": {
+        "completion": [
+          106,
+          100,
+          213,
+          10,
+          2809820305391873,
+          14377163991198072841,
+          17330272265524917042,
+          18186707772493445299
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 5,
+          "helper_EXP_0x0A_bit_multiply": 2,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 9,
+          "integer_mul256_low": 9,
+          "integer_mul256_wide": 9
+        },
+        "exponent_bits": 8,
+        "exponent_set_bits": 3,
+        "product_visits_by_width": {
+          "256": 9
+        },
+        "protocol_visits": 25,
+        "request": [
+          103,
+          100,
+          213,
+          10,
+          0,
+          208,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          4876828957512024273,
+          7523588455442547775,
+          12365632357850151835,
+          3491826114975083707,
+          0
+        ],
+        "result": [
+          2809820305391873,
+          14377163991198072841,
+          17330272265524917042,
+          18186707772493445299
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 43,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 5,
+          "helper_EXP_0x0A_bit_multiply": 2,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 9,
+          "integer_mul256_low": 9,
+          "integer_mul256_wide": 9
+        }
+      }
+    },
+    {
+      "base": "9532089051793138535744253315384333475672424049172809172461794173464638345008",
+      "exponent": "216",
+      "report": {
+        "completion": [
+          106,
+          100,
+          214,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 4,
+          "helper_EXP_0x0A_bit_multiply": 3,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 8,
+          "helper_EXP_0x0A_multiply_64": 2,
+          "integer_mul256_low": 8,
+          "integer_mul256_wide": 10,
+          "integer_mul64_wide": 2
+        },
+        "exponent_bits": 8,
+        "exponent_set_bits": 4,
+        "product_visits_by_width": {
+          "256": 8,
+          "64": 2
+        },
+        "protocol_visits": 26,
+        "request": [
+          103,
+          100,
+          214,
+          10,
+          0,
+          216,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          8256486563352104752,
+          3433448395432234333,
+          11711131259455952059,
+          1518549396460585594,
+          0
+        ],
+        "result": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 46,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 7,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 4,
+          "helper_EXP_0x0A_bit_multiply": 3,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 8,
+          "helper_EXP_0x0A_multiply_64": 2,
+          "integer_mul256_low": 8,
+          "integer_mul256_wide": 10,
+          "integer_mul64_wide": 2
+        }
+      }
+    },
+    {
+      "base": "6121680228903478736305365930757983131434616993829658812316147111636480176685",
+      "exponent": "8",
+      "report": {
+        "completion": [
+          106,
+          100,
+          215,
+          10,
+          3716778503498052897,
+          2396273302389742411,
+          14434785707069095156,
+          18226291547416682815
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 3,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 3,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 3,
+          "integer_mul256_low": 3,
+          "integer_mul256_wide": 3
+        },
+        "exponent_bits": 4,
+        "exponent_set_bits": 1,
+        "product_visits_by_width": {
+          "256": 3
+        },
+        "protocol_visits": 11,
+        "request": [
+          103,
+          100,
+          215,
+          10,
+          0,
+          8,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          6769417076674802221,
+          2111689128638646013,
+          238929648611193025,
+          975239925520559086,
+          0
+        ],
+        "result": [
+          3716778503498052897,
+          2396273302389742411,
+          14434785707069095156,
+          18226291547416682815
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 17,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 3,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 3,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 3,
+          "integer_mul256_low": 3,
+          "integer_mul256_wide": 3
+        }
+      }
+    },
+    {
+      "base": "1083671585434192127249361953552068689719841630093627725520691428161162903354",
+      "exponent": "10",
+      "report": {
+        "completion": [
+          106,
+          100,
+          216,
+          10,
+          9458766649625125888,
+          11251703848094551054,
+          15877677241142017009,
+          11457418929003964015
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 3,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 2,
+          "helper_EXP_0x0A_bit_multiply": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 4,
+          "integer_mul256_low": 4,
+          "integer_mul256_wide": 4
+        },
+        "exponent_bits": 4,
+        "exponent_set_bits": 2,
+        "product_visits_by_width": {
+          "256": 4
+        },
+        "protocol_visits": 12,
+        "request": [
+          103,
+          100,
+          216,
+          10,
+          0,
+          10,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          18191410468714774330,
+          3985302893001444518,
+          18046628394101127825,
+          172638843707929166,
+          0
+        ],
+        "result": [
+          9458766649625125888,
+          11251703848094551054,
+          15877677241142017009,
+          11457418929003964015
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 20,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 3,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 2,
+          "helper_EXP_0x0A_bit_multiply": 1,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 4,
+          "integer_mul256_low": 4,
+          "integer_mul256_wide": 4
+        }
+      }
+    },
+    {
+      "base": "68919219741521703916859464619803478741434225671500910687626583610403747116580",
+      "exponent": "58",
+      "report": {
+        "completion": [
+          106,
+          100,
+          217,
+          10,
+          0,
+          6994090221306380288,
+          10707040153146018485,
+          6006424994865449005
+        ],
+        "component_visits": {
+          "helper_EXP_0x0A_after_continue": 5,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 2,
+          "helper_EXP_0x0A_bit_multiply": 3,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 8,
+          "integer_mul256_low": 8,
+          "integer_mul256_wide": 8
+        },
+        "exponent_bits": 6,
+        "exponent_set_bits": 4,
+        "product_visits_by_width": {
+          "256": 8
+        },
+        "protocol_visits": 20,
+        "request": [
+          103,
+          100,
+          217,
+          10,
+          0,
+          58,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          3096974545827509796,
+          10135088912478657876,
+          12366965107464923606,
+          10979465149177824492,
+          0
+        ],
+        "result": [
+          0,
+          6994090221306380288,
+          10707040153146018485,
+          6006424994865449005
+        ]
+      },
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 36,
+        "visits": {
+          "helper_EXP_0x0A_after_continue": 5,
+          "helper_EXP_0x0A_after_finish": 1,
+          "helper_EXP_0x0A_bit_even": 2,
+          "helper_EXP_0x0A_bit_multiply": 3,
+          "helper_EXP_0x0A_bit_seed": 1,
+          "helper_EXP_0x0A_multiply_256": 8,
+          "integer_mul256_low": 8,
+          "integer_mul256_wide": 8
+        }
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "case": "zero-exponent",
+      "error": "Witness (MustNotHappen): EXP arithmetic job requires a positive ticket and exponent at least two"
+    },
+    {
+      "case": "one-exponent",
+      "error": "Witness (MustNotHappen): EXP arithmetic job requires a positive ticket and exponent at least two"
+    },
+    {
+      "case": "zero-ticket",
+      "error": "Witness (MustNotHappen): EXP arithmetic job requires a positive ticket and exponent at least two"
+    },
+    {
+      "case": "unknown-field",
+      "error": "Encoding (Unmodeled): JSON: unknown field `unexpected`, expected one of `run`, `frame`, `ticket`, `base`, `exponent` at line 1 column 81"
+    }
+  ]
+}

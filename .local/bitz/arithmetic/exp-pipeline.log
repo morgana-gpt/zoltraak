@@ -1,0 +1,18 @@
+READY 83
+PIPELINE zero 6
+PIPELINE one 6
+PIPELINE base_bit 6
+PIPELINE pow2 6
+PIPELINE even_large 6
+PIPELINE narrow 14
+PIPELINE width_cross 25
+PIPELINE next_fault 17
+PIPELINE base_abort 6
+PIPELINE dynamic_abort 6
+REJECT FAST zero_e1
+REJECT FAST one_e2
+REJECT FAST base_bit2
+REJECT FAST power_not_onehot
+REJECT FAST LOCAL power_e256
+REJECT FAST odd_base_even_path
+SUMMARY 10 6 98

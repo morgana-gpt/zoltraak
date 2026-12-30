@@ -1,0 +1,25 @@
+READY 83
+CLOSED positive_8_narrow 4
+CLOSED positive_8_wide 3
+CLOSED positive_8_cross64 3
+CLOSED positive_8_fast0 1
+CLOSED positive_8_fast1 1
+CLOSED positive_8_fast_nextfault 1
+CLOSED positive_8_nextfault 3
+CLOSED positive_8_abort_gas 1
+CLOSED positive_8_abort_height 1
+CLOSED positive_8_abort_excess_height 1
+CLOSED positive_9_narrow 8
+CLOSED positive_9_wide 5
+CLOSED positive_9_cross64 5
+CLOSED positive_9_fast0 1
+CLOSED positive_9_fast1 1
+CLOSED positive_9_fast_nextfault 1
+CLOSED positive_9_nextfault 5
+CLOSED positive_9_abort_gas 1
+CLOSED positive_9_abort_height 1
+CLOSED positive_9_abort_excess_height 1
+REJECT PORT negative_wide_input_on_narrow
+REJECT PORT negative_small_path_modulus2
+REJECT PORT negative_wrong_private_remainder
+SUMMARY 20 7 48

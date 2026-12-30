@@ -1,0 +1,11 @@
+{
+  "accepted": true,
+  "keccak_permutations": 0,
+  "native_relation": "a*b=c+2^256*d; four u64 low-limb-first words per integer",
+  "packed_words": 544,
+  "products": 17,
+  "proof_bytes": 74137,
+  "prove_ms": 487.51265,
+  "source_components": 2,
+  "verify_ms": 33.560816
+}

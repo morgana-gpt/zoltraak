@@ -1,0 +1,1363 @@
+{
+  "accepted": [
+    {
+      "label": "pure_addmod64_0",
+      "bits": 64,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615
+      ],
+      "expected": [
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615
+          ],
+          "count": 2,
+          "site": "evm_addmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 3,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod64_1",
+      "bits": 64,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        2
+      ],
+      "expected": [
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            2
+          ],
+          "count": 2,
+          "site": "evm_addmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 3,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod64_2",
+      "bits": 64,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        0
+      ],
+      "expected": [
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            0
+          ],
+          "count": 2,
+          "site": "evm_addmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 3,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod64_3",
+      "bits": 64,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        1
+      ],
+      "expected": [
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            1
+          ],
+          "count": 2,
+          "site": "evm_addmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 3,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod64_4",
+      "bits": 64,
+      "multiply": false,
+      "args": [
+        9223372036854775808,
+        9223372036854775808,
+        9223372036854775809
+      ],
+      "expected": [
+        9223372036854775807
+      ],
+      "sites": [
+        {
+          "context": [
+            9223372036854775808,
+            9223372036854775808,
+            9223372036854775809
+          ],
+          "count": 2,
+          "site": "evm_addmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 3,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod64_5",
+      "bits": 64,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        1,
+        18446744073709551615
+      ],
+      "expected": [
+        1
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            1,
+            18446744073709551615
+          ],
+          "count": 2,
+          "site": "evm_addmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 3,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_64": 1,
+          "integer_mul256_wide": 1,
+          "integer_mul64_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod64_0",
+      "bits": 64,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615
+      ],
+      "expected": [
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615
+          ],
+          "count": 3,
+          "site": "evm_mulmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 7,
+        "visits": {
+          "helper_MULMOD_0x09_integer_64": 1,
+          "integer_mul256_wide": 3,
+          "integer_mul64_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod64_1",
+      "bits": 64,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        2
+      ],
+      "expected": [
+        1
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            2
+          ],
+          "count": 3,
+          "site": "evm_mulmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 7,
+        "visits": {
+          "helper_MULMOD_0x09_integer_64": 1,
+          "integer_mul256_wide": 3,
+          "integer_mul64_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod64_2",
+      "bits": 64,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        0
+      ],
+      "expected": [
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            0
+          ],
+          "count": 3,
+          "site": "evm_mulmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 7,
+        "visits": {
+          "helper_MULMOD_0x09_integer_64": 1,
+          "integer_mul256_wide": 3,
+          "integer_mul64_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod64_3",
+      "bits": 64,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        1
+      ],
+      "expected": [
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            1
+          ],
+          "count": 3,
+          "site": "evm_mulmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 7,
+        "visits": {
+          "helper_MULMOD_0x09_integer_64": 1,
+          "integer_mul256_wide": 3,
+          "integer_mul64_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod64_4",
+      "bits": 64,
+      "multiply": true,
+      "args": [
+        9223372036854775808,
+        9223372036854775808,
+        9223372036854775809
+      ],
+      "expected": [
+        1
+      ],
+      "sites": [
+        {
+          "context": [
+            9223372036854775808,
+            9223372036854775808,
+            9223372036854775809
+          ],
+          "count": 3,
+          "site": "evm_mulmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 7,
+        "visits": {
+          "helper_MULMOD_0x09_integer_64": 1,
+          "integer_mul256_wide": 3,
+          "integer_mul64_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod64_5",
+      "bits": 64,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        1,
+        18446744073709551615
+      ],
+      "expected": [
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            1,
+            18446744073709551615
+          ],
+          "count": 3,
+          "site": "evm_mulmod64"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 7,
+        "visits": {
+          "helper_MULMOD_0x09_integer_64": 1,
+          "integer_mul256_wide": 3,
+          "integer_mul64_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_addmod256_0",
+      "bits": 256,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615
+          ],
+          "count": 8,
+          "site": "evm_addmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_256": 1,
+          "integer_mul256_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod256_1",
+      "bits": 256,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        2,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            2,
+            0,
+            0,
+            0
+          ],
+          "count": 8,
+          "site": "evm_addmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_256": 1,
+          "integer_mul256_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod256_2",
+      "bits": 256,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        0,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 8,
+          "site": "evm_addmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_256": 1,
+          "integer_mul256_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod256_3",
+      "bits": 256,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        1,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            1,
+            0,
+            0,
+            0
+          ],
+          "count": 8,
+          "site": "evm_addmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_256": 1,
+          "integer_mul256_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod256_4",
+      "bits": 256,
+      "multiply": false,
+      "args": [
+        0,
+        0,
+        0,
+        9223372036854775808,
+        0,
+        0,
+        0,
+        9223372036854775808,
+        1,
+        0,
+        0,
+        9223372036854775808
+      ],
+      "expected": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        9223372036854775807
+      ],
+      "sites": [
+        {
+          "context": [
+            0,
+            0,
+            0,
+            9223372036854775808,
+            0,
+            0,
+            0,
+            9223372036854775808,
+            1,
+            0,
+            0,
+            9223372036854775808
+          ],
+          "count": 8,
+          "site": "evm_addmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_256": 1,
+          "integer_mul256_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod256_5",
+      "bits": 256,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        1,
+        0,
+        0,
+        0,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615
+      ],
+      "expected": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            1,
+            0,
+            0,
+            0,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615
+          ],
+          "count": 8,
+          "site": "evm_addmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_256": 1,
+          "integer_mul256_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod256_6",
+      "bits": 256,
+      "multiply": false,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        123,
+        0,
+        2,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        2,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            123,
+            0,
+            2,
+            0
+          ],
+          "count": 8,
+          "site": "evm_addmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_256": 1,
+          "integer_mul256_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_addmod256_7",
+      "bits": 256,
+      "multiply": false,
+      "args": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "expected": [
+        18446744073709551615,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          "count": 8,
+          "site": "evm_addmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 2,
+        "visits": {
+          "helper_ADDMOD_0x08_integer_256": 1,
+          "integer_mul256_wide": 1
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod256_0",
+      "bits": 256,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615
+          ],
+          "count": 12,
+          "site": "evm_mulmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 4,
+        "visits": {
+          "helper_MULMOD_0x09_integer_256": 1,
+          "integer_mul256_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod256_1",
+      "bits": 256,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        2,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            2,
+            0,
+            0,
+            0
+          ],
+          "count": 12,
+          "site": "evm_mulmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 4,
+        "visits": {
+          "helper_MULMOD_0x09_integer_256": 1,
+          "integer_mul256_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod256_2",
+      "bits": 256,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        0,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 12,
+          "site": "evm_mulmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 4,
+        "visits": {
+          "helper_MULMOD_0x09_integer_256": 1,
+          "integer_mul256_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod256_3",
+      "bits": 256,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        1,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            1,
+            0,
+            0,
+            0
+          ],
+          "count": 12,
+          "site": "evm_mulmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 4,
+        "visits": {
+          "helper_MULMOD_0x09_integer_256": 1,
+          "integer_mul256_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod256_4",
+      "bits": 256,
+      "multiply": true,
+      "args": [
+        0,
+        0,
+        0,
+        9223372036854775808,
+        0,
+        0,
+        0,
+        9223372036854775808,
+        1,
+        0,
+        0,
+        9223372036854775808
+      ],
+      "expected": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            0,
+            0,
+            0,
+            9223372036854775808,
+            0,
+            0,
+            0,
+            9223372036854775808,
+            1,
+            0,
+            0,
+            9223372036854775808
+          ],
+          "count": 12,
+          "site": "evm_mulmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 4,
+        "visits": {
+          "helper_MULMOD_0x09_integer_256": 1,
+          "integer_mul256_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod256_5",
+      "bits": 256,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        1,
+        0,
+        0,
+        0,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615,
+        18446744073709551615
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            1,
+            0,
+            0,
+            0,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615,
+            18446744073709551615
+          ],
+          "count": 12,
+          "site": "evm_mulmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 4,
+        "visits": {
+          "helper_MULMOD_0x09_integer_256": 1,
+          "integer_mul256_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod256_6",
+      "bits": 256,
+      "multiply": true,
+      "args": [
+        18446744073709551615,
+        18446744073709551615,
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        123,
+        0,
+        2,
+        0
+      ],
+      "expected": [
+        3812,
+        9223372036854775808,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            18446744073709551615,
+            18446744073709551615,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            123,
+            0,
+            2,
+            0
+          ],
+          "count": 12,
+          "site": "evm_mulmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 4,
+        "visits": {
+          "helper_MULMOD_0x09_integer_256": 1,
+          "integer_mul256_wide": 3
+        }
+      }
+    },
+    {
+      "label": "pure_mulmod256_7",
+      "bits": 256,
+      "multiply": true,
+      "args": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "expected": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "sites": [
+        {
+          "context": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          "count": 12,
+          "site": "evm_mulmod256"
+        }
+      ],
+      "check": {
+        "balanced": true,
+        "residual": [],
+        "total_visits": 4,
+        "visits": {
+          "helper_MULMOD_0x09_integer_256": 1,
+          "integer_mul256_wide": 3
+        }
+      }
+    }
+  ],
+  "rejected": [
+    {
+      "label": "negative_addmod64_wrong-q",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_addmod64_noncanonical-r",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_addmod64_small-q",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_addmod64_prewrapped-sum",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod64_wrong-q",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod64_noncanonical-r",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod64_small-q",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod64_high-reconstruction-overflow",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod64_prewrapped-product",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_addmod256_wrong-q",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_addmod256_noncanonical-r",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_addmod256_small-q",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_addmod256_prewrapped-sum",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod256_wrong-q",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod256_noncanonical-r",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod256_small-q",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod256_high-reconstruction-overflow",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    },
+    {
+      "label": "negative_mulmod256_prewrapped-product",
+      "error": "ComponentCheck (ProofRejected): Boolean circuit equation"
+    }
+  ],
+  "check": {
+    "balanced": true,
+    "residual": [],
+    "total_visits": 108,
+    "visits": {
+      "helper_ADDMOD_0x08_integer_256": 8,
+      "helper_ADDMOD_0x08_integer_64": 6,
+      "helper_MULMOD_0x09_integer_256": 8,
+      "helper_MULMOD_0x09_integer_64": 6,
+      "integer_mul256_wide": 56,
+      "integer_mul64_wide": 24
+    }
+  }
+}

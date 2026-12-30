@@ -1,0 +1,6 @@
+[package]
+name = "mul256-aot-validation"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+zoltraak-witness-runtime = { path = "../../../witness-runtime", features = ["keccak"] }

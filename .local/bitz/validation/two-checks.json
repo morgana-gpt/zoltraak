@@ -1,0 +1,62 @@
+[
+  {
+    "label": "reverify17",
+    "accepted": true,
+    "output": "{\"accepted\":true,\"products\":17,\"proof_bytes\":74137}",
+    "error": ""
+  },
+  {
+    "label": "reverify-keccak",
+    "accepted": true,
+    "output": "{\"accepted\":true,\"products\":3,\"proof_bytes\":84993}",
+    "error": ""
+  },
+  {
+    "label": "old-one-check-rejected",
+    "accepted": false,
+    "output": "",
+    "error": "Error: \"native multiplication proof rejected\""
+  },
+  {
+    "label": "version-marker",
+    "accepted": false,
+    "output": "",
+    "error": "Error: \"native multiplication proof rejected\""
+  },
+  {
+    "label": "drop-second-reduction",
+    "accepted": false,
+    "output": "",
+    "error": "Error: \"native multiplication proof rejected\""
+  },
+  {
+    "label": "second-terminal",
+    "accepted": false,
+    "output": "",
+    "error": "Error: \"native multiplication proof rejected\""
+  },
+  {
+    "label": "corrupt-byte",
+    "accepted": false,
+    "output": "",
+    "error": "Error: \"native multiplication proof rejected\""
+  },
+  {
+    "label": "public-high-result",
+    "accepted": false,
+    "output": "",
+    "error": "Error: \"native multiplication proof rejected\""
+  },
+  {
+    "label": "false-product-c",
+    "accepted": false,
+    "output": "",
+    "error": "Error: Error { p: Proving, t: ProofRejected, detail: \"BitZ multiplication\", source: None }"
+  },
+  {
+    "label": "false-product-d",
+    "accepted": false,
+    "output": "",
+    "error": "Error: Error { p: Proving, t: ProofRejected, detail: \"BitZ multiplication\", source: None }"
+  }
+]

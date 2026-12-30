@@ -1,0 +1,44 @@
+[
+  {
+    "label": "wrong-high",
+    "accepted": false,
+    "stdout": "",
+    "stderr": "Error: Error { p: Proving, t: ProofRejected, detail: \"BitZ multiplication\", source: None }\n"
+  },
+  {
+    "label": "wrong-low",
+    "accepted": false,
+    "stdout": "",
+    "stderr": "Error: Error { p: Proving, t: ProofRejected, detail: \"BitZ multiplication\", source: None }\n"
+  },
+  {
+    "label": "reverify-17",
+    "accepted": true,
+    "stdout": "{\"accepted\":true,\"products\":17,\"proof_bytes\":69489}\n",
+    "stderr": ""
+  },
+  {
+    "label": "reverify-keccak",
+    "accepted": true,
+    "stdout": "{\"accepted\":true,\"products\":3,\"proof_bytes\":79937}\n",
+    "stderr": ""
+  },
+  {
+    "label": "malformed-proof",
+    "accepted": false,
+    "stdout": "",
+    "stderr": "Error: \"native multiplication proof rejected\"\n"
+  },
+  {
+    "label": "changed-public-product",
+    "accepted": false,
+    "stdout": "",
+    "stderr": "Error: \"native multiplication proof rejected\"\n"
+  },
+  {
+    "label": "missing-mul-lane-block",
+    "accepted": false,
+    "stdout": "",
+    "stderr": "Error: \"native multiplication proof rejected\"\n"
+  }
+]
