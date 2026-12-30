@@ -1,11 +1,8 @@
 //! Reuse witness buffers and report each RS64 proof after verification.
 //! Trial zero warms the process.
-use rcs::{
-    Result, Verifier,
-    verifier::{Profile, pack_wg2},
-};
+use rcs::{Result, Verifier, verifier::pack_wg2};
 use std::time::Instant;
-use xmss::{Input, WitnessGenerator, fixture, statement, verifier};
+use xmss::{Input, WitnessGenerator, fixture, statement, wg2_verifier};
 
 fn run(
     key: &Verifier,
@@ -83,7 +80,7 @@ fn main() -> Result<()> {
         );
     }
     parallel::set_num_threads(threads);
-    let key = verifier(Profile::default())?;
+    let key = wg2_verifier()?;
     let mut generator = WitnessGenerator::default();
     println!(
         "dsl,backend,signatures,threads,trial,words,tiles,entries,instances,proof_bytes,witness_ms,pack_ms,prove_ms,total_ms,verify_ms,tensor_ms"

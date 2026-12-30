@@ -5,11 +5,7 @@
 //! [ExecutionWitness]. Keep [Key] across blocks. The verifier supplies the
 //! expected pair of hashes independently of the proof.
 pub use evm::block::{ExecutionWitness, Input};
-use rcs::{
-    Error, Result, Statement, Verifier,
-    dsl::build::Program,
-    verifier::{Header, Profile},
-};
+use rcs::{Error, Result, Statement, Verifier, verifier::Header};
 use serde::{Deserialize, Serialize};
 
 /// Decode the hex arrays of an execution witness. State nodes and code
@@ -136,7 +132,34 @@ pub struct BlockProof {
 }
 
 impl Key {
+    /// Choose the key source once, independently of timing instrumentation.
+    pub fn new() -> Result<Self> {
+        #[cfg(feature = "generated-vspark")]
+        {
+            Self::load()
+        }
+        #[cfg(not(feature = "generated-vspark"))]
+        {
+            Self::build()
+        }
+    }
+
+    #[cfg(feature = "generated-vspark")]
+    pub fn load() -> Result<Self> {
+        let (verifier, entry_paths) = Verifier::load_vspark(
+            prepared::VERIFIER,
+            #[cfg(feature = "proof")]
+            prepared::PROVER,
+        )?;
+        Ok(Self {
+            components: verifier.program().components.len(),
+            verifier,
+            entry_paths,
+        })
+    }
+
     pub fn build() -> Result<Self> {
+        use rcs::{dsl::build::Program, verifier::Profile};
         let built = program::Target::build();
         let terms = affine_kernels::extract().map_err(|e| Error::Description(e.to_string()))?;
         built.install_extraction(&terms)?;
@@ -170,7 +193,7 @@ impl Key {
             tuple_bits: Vec<[&'a [usize]; 2]>,
         }
         let stats = self.verifier.program_stats()?;
-        let description = witness::vspark::PROGRAM.stats();
+        let description = &stats.vspark;
         let layout = &self.verifier.program().components;
         let tuple_bits = layout
             .iter()

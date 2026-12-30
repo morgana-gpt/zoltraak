@@ -195,7 +195,7 @@ fn multiword_carry_and_borrow_with_partial_top_limb() {
 #[test]
 fn checked_add_and_sub_share_linear_maps() {
     use rcs::dsl::build::Image;
-    let matrices = witness::vspark::PROGRAM.load();
+    let matrices = ::vspark::PROGRAM.load();
     let add = &matrices.components[witness::id!(program::checked_sum)];
     let sub = &matrices.components[witness::id!(program::checked_difference)];
     // Complementing x for subtraction changes only A's affine constant.

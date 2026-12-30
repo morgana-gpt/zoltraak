@@ -1,6 +1,8 @@
 //! Discover programs without linking them into xtask. Cargo compiles the same
 //! driver against just the selected program and its transitive dependencies.
+mod incremental;
 mod review;
+mod snapshot;
 use std::{
     env,
     fs::{self, File},
@@ -33,27 +35,53 @@ fn programs(root: &Path) -> io::Result<Vec<String>> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(cache) = env::var_os(incremental::CACHE_ENV) {
+        return incremental::rustc(cache).map_err(Into::into);
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let names = programs(root)?;
-    let mut args = env::args().skip(1);
+    let mut args = env::args_os().skip(1);
     let usage = format!(
-        "Usage: cargo xtask review-docs\n       cargo xtask codegen [{}]",
+        "Usage: cargo xtask review-docs\n       cargo xtask codegen [<program> [--generated-vspark]] (programs: {})\n       cargo xtask inc-build <program> [--regenerate] [-- <cargo build arguments>...]",
         names.join("|")
     );
-    let selected = match (args.next().as_deref(), args.next(), args.next()) {
-        (Some("review-docs"), None, None) => return review::run(root),
-        (Some("codegen"), None, None) => names,
-        (Some("codegen"), Some(name), None) if names.contains(&name) => vec![name],
-        (Some("codegen"), Some(name), None) => {
-            return Err(format!("unknown program {name:?}. {usage}").into());
+    let command = args.next();
+    let program = args.next();
+    let mut prepared = false;
+    let selected = match (command.as_deref().and_then(|s| s.to_str()), program) {
+        (Some("review-docs"), None) => return review::run(root),
+        (Some("codegen"), None) => names,
+        (Some(cmd @ ("codegen" | "inc-build")), Some(name)) => {
+            let Some(name) = names.iter().find(|s| name == s.as_str()) else {
+                return Err(format!("unknown program {name:?}. {usage}").into());
+            };
+            if cmd == "inc-build" {
+                return incremental::build(root, name, args);
+            }
+            prepared = match args.next() {
+                None => false,
+                Some(flag) if flag == "--generated-vspark" => true,
+                _ => return Err(usage.into()),
+            };
+            if args.next().is_some() {
+                return Err(usage.into());
+            }
+            vec![name.clone()]
         }
-        (Some("--help" | "-h"), None, None) => {
+        (Some("--help" | "-h"), None) => {
             println!("{usage}");
             return Ok(());
         }
         _ => return Err(usage.into()),
     };
+    let _lock = codegen_lock(root)?;
+    for name in selected {
+        run(root, &name, prepared)?;
+    }
+    Ok(())
+}
 
+fn codegen_lock(root: &Path) -> io::Result<File> {
     let local = root.join(".local");
     fs::create_dir_all(&local)?;
     let lock = File::options()
@@ -62,10 +90,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .truncate(false)
         .open(local.join("witness-codegen.lock"))?;
     lock.lock()?;
-    for name in selected {
-        run(root, &name)?;
-    }
-    Ok(())
+    Ok(lock)
 }
 
 // Advice adapters use module_path!(), so the generated crates need the
@@ -126,38 +151,15 @@ fn component_libraries(root: &Path, manifest: &Path) -> io::Result<String> {
     Ok(libraries)
 }
 
-// Each stage is a standalone Cargo project. Programs with the same dependency
-// graph share a complete lockfile. Only the two local package names vary.
-fn stage(root: &Path, name: &str, kind: &str) -> io::Result<tempfile::TempDir> {
-    let template = match name {
-        "evm" => "evm_block",
-        n if n.starts_with("evm_") => "evm_block",
-        "recursion" => "recursion",
-        _ => "ram",
-    };
-    let source = root
-        .join("xtask/locks")
-        .join(template)
-        .join(format!("{kind}.lock"));
-    let lock = fs::read_to_string(source)?
-        .replace(
-            &format!("\"{template}-program\""),
-            &format!("\"{name}-program\""),
-        )
-        .replace(
-            &format!("\"zoltraak-wgc-{template}\""),
-            &format!("\"zoltraak-wgc-{name}\""),
-        );
-    let dir = tempfile::Builder::new()
-        .prefix("witness-codegen-")
-        .tempdir_in(root.join(".local"))?;
-    fs::write(dir.path().join("Cargo.lock"), lock)?;
-    Ok(dir)
-}
-
-fn run(root: &Path, name: &str) -> io::Result<()> {
-    let runner = stage(root, name, "wgc")?;
-    let manifest = runner.path().join("Cargo.toml");
+fn run(root: &Path, name: &str, prepared: bool) -> io::Result<()> {
+    if prepared && !snapshot::uses_prepared_package(root, name)? {
+        return Err(io::Error::other(format!(
+            "{name} does not declare a prepared key dependency"
+        )));
+    }
+    let mut runner = snapshot::stage(root, name, "wgc");
+    runner.write("Cargo.lock", snapshot::lock_template(root, name, "wgc")?)?;
+    let manifest = runner.dir.join("Cargo.toml");
     let contents = format!(
         r#"[package]
 name = "zoltraak-wgc-{name}"
@@ -169,16 +171,17 @@ publish = false
 name = "zoltraak-wgc-{name}"
 path = "../../xtask/src/codegen.rs"
 
+[features]
+generated-vspark = ["rcs/generated-vspark", "rcs/prover"]
+
 [dependencies]
 rcs = {{ path = "../..", default-features = false }}
 program = {{ package = "{name}-program", path = "../../examples/{name}/program" }}
 "#
     );
-    fs::write(&manifest, contents)?;
+    runner.write("Cargo.toml", contents)?;
+    runner.finish()?;
     let libraries = component_libraries(root, &manifest)?;
-    let kernels = stage(root, name, "affine-kernels")?;
-    let wg1 = stage(root, name, "wg1-witness")?;
-    let wg2 = stage(root, name, "wg2-witness")?;
     let status = Command::new(env!("CARGO"))
         .current_dir(root)
         .args(["run", "--locked", "--quiet", "--manifest-path"])
@@ -187,12 +190,15 @@ program = {{ package = "{name}-program", path = "../../examples/{name}/program" 
         .arg(
             env::var_os("CARGO_TARGET_DIR").unwrap_or_else(|| root.join("target").into_os_string()),
         )
+        .args(
+            prepared
+                .then_some(["--features", "generated-vspark"])
+                .into_iter()
+                .flatten(),
+        )
         .arg("--")
         .arg(name)
         .arg(libraries)
-        .arg(kernels.path().file_name().unwrap())
-        .arg(wg1.path().file_name().unwrap())
-        .arg(wg2.path().file_name().unwrap())
         .status()?;
     if !status.success() {
         return Err(io::Error::other(format!(

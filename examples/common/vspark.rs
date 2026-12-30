@@ -57,11 +57,11 @@ fn all_images_match_sparse_and_generated_writers() {
     built
         .install_extraction(&affine_kernels::extract().unwrap())
         .unwrap();
-    let generated = witness::vspark::PROGRAM.load();
+    let generated = ::vspark::PROGRAM.load();
     let tensor = built.lower_sparse(Profile::default()).unwrap();
     let flat = built.lower_vspark_flat();
     let scoped = built.lower_vspark_scoped();
-    assert_eq!(generated.stats(), witness::vspark::PROGRAM.stats());
+    assert_eq!(generated.stats(), ::vspark::PROGRAM.stats());
     assert_eq!(generated.components.len(), built.components.len());
     let (records, _) = witness::generate();
     let result = writer::write(writer::allocate(
@@ -161,7 +161,7 @@ fn all_images_match_sparse_and_generated_writers() {
                 );
                 assert_eq!(sparse.evaluate(image, w), actual, "{id}/{j} {image:?}");
                 assert_eq!(
-                    witness::matrices::PROGRAM.evaluate(id, image, w),
+                    ::matrices::PROGRAM.evaluate(id, image, w),
                     actual,
                     "{id}/{j} {image:?}"
                 );

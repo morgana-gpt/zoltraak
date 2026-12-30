@@ -11,6 +11,10 @@ use prefix::{Plan, Prefix};
 /// Add `scale[factor]` times a contiguous child image to a parent or
 /// output block. All indices are resolved before any challenge is known.
 #[derive(Clone, Copy)]
+#[cfg_attr(
+    feature = "generated-vspark",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 struct Run {
     dst: usize,
     src: usize,
@@ -29,11 +33,16 @@ impl Run {
     }
 }
 
+#[cfg_attr(
+    feature = "generated-vspark",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub(super) struct Images {
     point_bits: usize,
     axis: usize,
     transpose: bool,
     plan: Plan,
+    #[cfg_attr(feature = "generated-vspark", serde(with = "super::prepared::arena"))]
     arena: Vec<F128>,
     steps: Vec<Run>,
     blocks: Vec<Vec<Run>>,

@@ -381,7 +381,31 @@ fn sharing_is_scoped_to_one_program_build() {
         &p.components[1].definitions()[0]
     ));
     let code = p.emit_wg1::<()>();
-    assert_eq!(code.matches("::affine_kernels::kernel_0(").count(), 2);
+    assert_eq!(code.matches("kernel_affine__mix::apply_").count(), 2);
+}
+
+#[test]
+fn registry_order_does_not_rename_or_rewrite_independent_components() {
+    let a = component_registry!(first, second,)
+        .target(first::ID)
+        .build(&())
+        .unwrap();
+    let b = component_registry!(second, first,)
+        .target(first::ID)
+        .build(&())
+        .unwrap();
+    for (left, right) in [
+        (a.emit_wg1_crates::<()>(), b.emit_wg1_crates::<()>()),
+        (a.emit_wg2_crates(), b.emit_wg2_crates()),
+        (a.emit_kernel_crates(), b.emit_kernel_crates()),
+    ] {
+        assert!(!left.children.is_empty());
+        assert!(left.children.keys().eq(right.children.keys()));
+        for (key, unit) in left.children {
+            assert_eq!(unit.source, right.children[&key].source, "{key}");
+            assert_eq!(unit.kernels, right.children[&key].kernels);
+        }
+    }
 }
 
 #[test]

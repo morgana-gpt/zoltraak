@@ -155,10 +155,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::create_dir(dir)?;
         fs::create_dir(dir.join("proofs"))?;
     }
+    let source = if cfg!(feature = "generated-vspark") {
+        "load"
+    } else {
+        "build"
+    };
     let start = Instant::now();
-    let key = Key::build()?;
+    let key = Key::new()?;
     eprintln!(
-        "witness_workers={workers} key_build_ms={:.6}",
+        "witness_workers={workers} key_{source}_ms={:.6}",
         start.elapsed().as_secs_f64() * 1000.0
     );
     if let Some(dir) = &capture {

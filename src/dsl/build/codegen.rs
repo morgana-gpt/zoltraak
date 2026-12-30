@@ -10,7 +10,7 @@ pub(super) fn limbs(x: AffineUN) -> usize {
 /// One per generated function. All caches live at code generation time.
 pub(super) struct Emitter<'a> {
     pub(super) g: &'a ComponentIr,
-    kernels: &'a [&'a affine::BinaryDefinition],
+    pub(super) deps: &'a mut GeneratedUnit,
     pub(super) out: &'a mut String,
     defined: HashSet<usize>,
     applications: HashSet<usize>,
@@ -25,11 +25,11 @@ impl<'a> Emitter<'a> {
     pub(super) fn new(
         g: &'a ComponentIr,
         out: &'a mut String,
-        kernels: &'a [&'a affine::BinaryDefinition],
+        deps: &'a mut GeneratedUnit,
     ) -> Self {
         Self {
             g,
-            kernels,
+            deps,
             out,
             plan: g.execution(),
             writer: false,
@@ -89,12 +89,12 @@ impl<'a> Emitter<'a> {
     pub(super) fn writer(
         g: &'a ComponentIr,
         out: &'a mut String,
-        kernels: &'a [&'a affine::BinaryDefinition],
+        deps: &'a mut GeneratedUnit,
     ) -> Self {
         Self {
             writer: true,
             state: "state",
-            ..Self::new(g, out, kernels)
+            ..Self::new(g, out, deps)
         }
     }
 
@@ -124,6 +124,9 @@ impl<'a> Emitter<'a> {
             s.decl.stateful,
             "wrong advice calling convention"
         );
+        self.deps
+            .libraries
+            .insert(s.decl.path.split("::").next().unwrap().into());
         if s.kind == SiteKind::Resolve {
             let x = s.results[0].expression;
             let read = format!(
@@ -210,11 +213,8 @@ impl<'a> Emitter<'a> {
                 return;
             }
         };
-        let kernel = self
-            .kernels
-            .iter()
-            .position(|&d| std::ptr::eq(d, native))
-            .unwrap();
+        let (module, kernel) = native.kernel_name();
+        self.deps.kernels.insert(module.clone());
         let args = app
             .arguments
             .iter()
@@ -224,11 +224,7 @@ impl<'a> Emitter<'a> {
         let results = (0..native.output_bits.len())
             .map(|i| format!("a{id}_{i},"))
             .collect::<String>();
-        writeln!(
-            self.out,
-            " let ({results}) = ::affine_kernels::kernel_{kernel}({args});"
-        )
-        .unwrap();
+        writeln!(self.out, " let ({results}) = {module}::{kernel}({args});").unwrap();
     }
 
     pub(super) fn require(&mut self, x: AffineUN) {

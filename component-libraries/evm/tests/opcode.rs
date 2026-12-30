@@ -343,10 +343,20 @@ fn compile_all_paths() {
         })
         .collect();
     assert_eq!(paths, [vec![false, false], vec![false, true], vec![true]]);
-    let wg1 = program.emit_wg1::<Fixture>();
-    let wg2 = program.emit_wg2();
-    assert_eq!(wg1.matches("fn visit_").count(), OPS.len());
-    for i in 0..program.components.len() {
-        assert!(wg2.contains(&format!("fn write_{i}(")));
+    let wg1 = program.emit_wg1_crates::<Fixture>();
+    let wg2 = program.emit_wg2_crates();
+    assert_eq!(wg1.children.len(), OPS.len());
+    assert_eq!(wg2.children.len(), OPS.len());
+    for unit in wg1.children.values() {
+        assert_eq!(unit.source.matches("pub fn visit<").count(), 1);
+    }
+    let writers: usize = wg2
+        .children
+        .values()
+        .map(|unit| unit.source.matches("pub fn write").count())
+        .sum();
+    assert_eq!(writers, program.components.len());
+    for path in ["00", "01", "1"] {
+        assert!(wg2.parent.contains(&format!("__add::write_path_{path}(")));
     }
 }

@@ -584,7 +584,8 @@ fn shared_emitter_reuses_loaded_and_computed_values() {
     let p = BuiltProgram::link(0, vec![("root", c)]);
     p.plan_frames();
     let c = &p.components[0];
-    let mut emitter = codegen::Emitter::new(&c.ir, &mut out, &[]);
+    let mut deps = GeneratedUnit::default();
+    let mut emitter = codegen::Emitter::new(&c.ir, &mut out, &mut deps);
     emitter.load(c.ir.advice[0].results[0], "recorded", 2);
     emitter.require(product);
     emitter.require(b1);
@@ -726,7 +727,9 @@ fn emit_deep_shared_chain_in_both_phases() {
     let p = BuiltProgram::link(0, vec![("root", b.finish())]);
     for emit in [BuiltProgram::emit_wg1::<()>, BuiltProgram::emit_wg2] {
         assert_eq!(
-            emit(&p).matches("::affine_kernels::kernel_0(").count(),
+            emit(&p)
+                .matches("kernel_rcs__dsl__build__primitives__not::apply_")
+                .count(),
             DEPTH
         );
     }

@@ -32,6 +32,29 @@ fn known_answer() {
         "WG2 images must agree with direct reconstruction"
     );
     key.verify(&st, &h, &proof).unwrap();
+    #[cfg(feature = "generated-vspark")]
+    {
+        let loaded = wg2_verifier().unwrap();
+        assert_eq!(loaded.program_id(), key.program_id());
+        assert_eq!(
+            loaded.program_stats().unwrap(),
+            key.program_stats().unwrap()
+        );
+        assert_eq!(
+            loaded.channel_stats().unwrap(),
+            key.channel_stats().unwrap()
+        );
+        assert_eq!(
+            loaded.matrix().linear_layer_stats(),
+            key.matrix().linear_layer_stats()
+        );
+        loaded.verify(&st, &h, &proof).unwrap();
+        let other = loaded
+            .prove_wg2(&st, &h, words.clone(), images(&w))
+            .unwrap();
+        key.verify(&st, &h, &other).unwrap();
+        assert_eq!(other, proof);
+    }
     assert!(naive.verify(&st, &h, &proof).is_err());
     assert!(key.verify(&st, &h, &reference).is_err());
     // Check a genuine folded point using both representations. This includes

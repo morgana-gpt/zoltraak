@@ -1,3 +1,5 @@
+mod packages;
+mod snapshot;
 use rcs::dsl::build::Program;
 use std::{
     env, fs, io,
@@ -28,7 +30,10 @@ rcs = { path = "../..", default-features = false }
 const WGC: &str = r#"
 fn main() {
     let terms=affine_kernels::extract().unwrap_or_else(|e|panic!("{e}"));
-    std::fs::write(std::env::args_os().nth(1).unwrap(),terms).unwrap();
+    let path = std::env::args_os().nth(1).unwrap();
+    if std::fs::read(&path).ok().as_ref() != Some(&terms) {
+        std::fs::write(path, terms).unwrap();
+    }
 }
 "#;
 
@@ -46,7 +51,7 @@ rcs = { path = "../..", default-features = false }
 @libraries@program = { package = "@name@-program", path = "../../examples/@name@/program" }
 "#;
 
-// Only WG1 publishes matrices. Let Cargo track the native kernels and their
+// WG1 owns the freshness check. Let Cargo track the native kernels and their
 // transitive dependencies as build inputs, including changes inside helpers.
 const MATRIX_DEPS: &str = r#"
 [build-dependencies]
@@ -69,16 +74,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = env::args().skip(1);
     let name = args.next().expect("xtask supplies the program name");
     let libraries = args.next().expect("xtask supplies component dependencies");
-    let stages =
-        std::array::from_fn(|_| args.next().expect("xtask supplies the staging directories"));
-    codegen::<program::Target>(&name, &libraries, stages)
+    codegen::<program::Target>(&name, &libraries)
 }
 
-fn codegen<P: Program>(
-    name: &str,
-    libraries: &str,
-    [candidate, wg1, wg2]: [String; 3],
-) -> Result<(), Box<dyn std::error::Error>> {
+fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::error::Error>> {
     let built = P::build();
     let runner = Path::new(env!("CARGO_MANIFEST_DIR"));
     let local = runner.parent().unwrap();
@@ -99,16 +98,23 @@ fn codegen<P: Program>(
         .unwrap_or_else(|| root.join("target"));
     // Compile the candidate kernels before publishing them. A rejected helper
     // must leave the previous kernels and matrices paired.
-    let tmp = local.join(&candidate);
-    fs::create_dir(tmp.join("src"))?;
-    fs::write(tmp.join("Cargo.toml"), specialize(KERNEL_MANIFEST))?;
-    fs::write(tmp.join("src/lib.rs"), built.emit_kernels())?;
-    fs::write(tmp.join("src/main.rs"), WGC)?;
-    let terms = tmp.join("terms.json");
+    let mut packages = packages::Packages::default();
+    let mut kernels = snapshot::stage(root, name, "affine-kernels");
+    kernels.write("src/main.rs", WGC)?;
+    let kernel_manifest = packages.emit(
+        name,
+        "affine-kernels",
+        &mut kernels,
+        specialize(KERNEL_MANIFEST),
+        built.emit_kernel_crates(),
+        libraries,
+    )?;
+    let candidate = kernels.dir.file_name().unwrap().to_str().unwrap();
+    let terms = kernels.dir.join("terms.json");
     let status = process::Command::new(env!("CARGO"))
         .current_dir(root)
         .args(["run", "--locked", "--quiet", "--manifest-path"])
-        .arg(tmp.join("Cargo.toml"))
+        .arg(kernels.dir.join("Cargo.toml"))
         .arg("--target-dir")
         .arg(&target)
         .args(["--features", "extract", "--bin", "wgc", "--"])
@@ -117,89 +123,125 @@ fn codegen<P: Program>(
     if !status.success() {
         return Err("affine kernel compilation or extraction failed".into());
     }
-    built.install_extraction(&fs::read(&terms)?)?;
-    let lib = format!(
-        "{}\npub mod matrices;\npub mod vspark;\n",
-        built.emit_wg1::<P::Config>()
-    );
-    let matrices = built.emit_matrices();
-    let vspark = built.emit_vspark();
-    // Compile concrete advice calls against this candidate's kernels. This is
-    // where Rust checks the selected state's capabilities, before publication.
-    let draft = local.join(wg1);
-    fs::create_dir(draft.join("src"))?;
-    fs::write(draft.join("src/lib.rs"), lib)?;
-    fs::write(draft.join("src/matrices.rs"), matrices)?;
-    fs::write(draft.join("src/vspark.rs"), vspark)?;
-    fs::rename(terms, draft.join("terms.json"))?;
-    fs::write(draft.join("build.rs"), specialize(CHECK_MATRICES))?;
-    fs::write(
-        draft.join("Cargo.toml"),
-        generator.replace(&kernel_path, &format!("../{candidate}")),
+    let terms = fs::read(terms)?;
+    built.install_extraction(&terms)?;
+    let example = root.join("examples").join(name);
+    let template = fs::read_to_string(example.join("Cargo.lock.in"))?;
+    let mut data = Vec::new();
+    for kind in ["matrices", "vspark"] {
+        let mut project = snapshot::stage(root, name, kind);
+        if kind == "vspark" && snapshot::uses_prepared_package(root, name)? {
+            let manifest = packages::manifest("zoltraak-prepared") + "\n[features]\nprover = []\n";
+            project.write("Cargo.toml", &manifest)?;
+            #[cfg(feature = "generated-vspark")]
+            {
+                let start = std::time::Instant::now();
+                let (verify, prove) = rcs::Verifier::prepare_vspark(&built, Default::default())?;
+                eprintln!(
+                    "V-SPARK preparation {:?}, verifier {} bytes, prover extension {} bytes",
+                    start.elapsed(),
+                    verify.len(),
+                    prove.len()
+                );
+                project.write("verifier.key", verify)?;
+                project.write("prover.key", prove)?;
+                project.write(
+                    "src/lib.rs",
+                    r#"pub static VERIFIER: &[u8] = include_bytes!("../verifier.key");
+#[cfg(feature = "prover")]
+pub static PROVER: &[u8] = include_bytes!("../prover.key");
+"#,
+                )?;
+            }
+            #[cfg(not(feature = "generated-vspark"))]
+            project.write(
+                "src/lib.rs",
+                format!(
+                    "compile_error!(\"run cargo xtask codegen {name} --generated-vspark first\");\n"
+                ),
+            )?;
+            project.finish()?;
+            data.push((kind, project, manifest));
+            continue;
+        }
+        let package = format!("zoltraak-{kind}");
+        let mut manifest = packages::manifest(&package);
+        manifest.push_str("rcs = { path = \"../..\", default-features = false }\n");
+        let units = if kind == "matrices" {
+            built.emit_matrices_crates()
+        } else {
+            built.emit_vspark_crates()
+        };
+        let manifest = packages.emit(name, &package, &mut project, manifest, units, libraries)?;
+        check(root, &project.dir, &target, kind)?;
+        data.push((kind, project, manifest));
+    }
+    let mut draft = snapshot::stage(root, name, "wg1-witness");
+    draft.write("terms.json", terms)?;
+    draft.write("build.rs", specialize(CHECK_MATRICES))?;
+    let staged = format!("../{candidate}");
+    let generator = packages.emit(
+        name,
+        "zoltraak-wg1-witness",
+        &mut draft,
+        generator.replace(&kernel_path, &staged),
+        built.emit_wg1_crates::<P::Config>(),
+        libraries,
     )?;
-    compile(root, &draft, &target, "WG1")?;
-    fs::write(draft.join("Cargo.toml"), &generator)?;
+    check(root, &draft.dir, &target, "WG1")?;
 
-    let wg2 = local.join(wg2);
-    fs::create_dir(wg2.join("src"))?;
-    fs::write(wg2.join("src/lib.rs"), built.emit_wg2())?;
-    // Both generators call the same program and helper crates, independently.
+    let mut wg2 = snapshot::stage(root, name, "wg2-witness");
     let manifest = witness_manifest.replace("zoltraak-wg1-witness", "zoltraak-wg2-witness");
-    fs::write(
-        wg2.join("Cargo.toml"),
-        manifest.replace(&kernel_path, &format!("../{candidate}")),
+    let manifest = packages.emit(
+        name,
+        "zoltraak-wg2-witness",
+        &mut wg2,
+        manifest.replace(&kernel_path, &staged),
+        built.emit_wg2_crates(),
+        libraries,
     )?;
-    compile(root, &wg2, &target, "WG2")?;
-    fs::write(wg2.join("Cargo.toml"), manifest)?;
+    check(root, &wg2.dir, &target, "WG2")?;
 
-    let kernels = local.join(format!("{prefix}affine-kernels"));
-    let witness = local.join(format!("{prefix}wg1-witness"));
-    fs::create_dir_all(kernels.join("src"))?;
-    fs::create_dir_all(witness.join("src"))?;
-    for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs", "src/main.rs"] {
-        install(&tmp.join(path), &kernels.join(path))?;
+    let lock = packages.expand(
+        &template,
+        &[
+            "affine-kernels",
+            "zoltraak-wg1-witness",
+            "zoltraak-wg2-witness",
+            "zoltraak-matrices",
+            "zoltraak-vspark",
+        ],
+    );
+    for (kind, project, manifest) in data {
+        project.publish(local.join(format!("{prefix}{kind}")), &manifest)?;
     }
-    for path in [
-        "Cargo.toml",
-        "Cargo.lock",
-        "build.rs",
-        "terms.json",
-        "src/lib.rs",
-        "src/matrices.rs",
-        "src/vspark.rs",
-    ] {
-        install(&draft.join(path), &witness.join(path))?;
-    }
-    let writer = local.join(format!("{prefix}wg2-witness"));
-    fs::create_dir_all(writer.join("src"))?;
-    for path in ["Cargo.toml", "Cargo.lock", "src/lib.rs"] {
-        install(&wg2.join(path), &writer.join(path))?;
-    }
-    println!("Generated {name} kernels, WG1 and WG2 in .local/");
+    kernels.publish(
+        local.join(format!("{prefix}affine-kernels")),
+        &kernel_manifest,
+    )?;
+    draft.publish(
+        local.join(format!("{prefix}wg1-witness")),
+        &generator.replace(&staged, &kernel_path),
+    )?;
+    wg2.publish(
+        local.join(format!("{prefix}wg2-witness")),
+        &manifest.replace(&staged, &kernel_path),
+    )?;
+    snapshot::update(&example.join("Cargo.lock"), lock.as_bytes())?;
+    println!("Generated {name} packages in .local/");
     Ok(())
 }
 
-fn compile(root: &Path, draft: &Path, target: &Path, name: &str) -> io::Result<()> {
+fn check(root: &Path, draft: &Path, target: &Path, name: &str) -> io::Result<()> {
     let status = process::Command::new(env!("CARGO"))
         .current_dir(root)
-        .args(["build", "--locked", "--quiet", "--lib", "--manifest-path"])
+        .args(["check", "--locked", "--quiet", "--lib", "--manifest-path"])
         .arg(draft.join("Cargo.toml"))
         .arg("--target-dir")
         .arg(target)
         .status()?;
     if !status.success() {
-        return Err(io::Error::other(format!("{name} compilation failed")));
+        return Err(io::Error::other(format!("{name} validation failed")));
     }
     Ok(())
-}
-
-fn install(from: &Path, to: &Path) -> io::Result<()> {
-    let generated = fs::read(from)?;
-    match fs::read(to) {
-        Ok(current) if current == generated => return Ok(()),
-        Ok(_) => {}
-        Err(err) if err.kind() == io::ErrorKind::NotFound => {}
-        Err(err) => return Err(err),
-    }
-    fs::rename(from, to)
 }
