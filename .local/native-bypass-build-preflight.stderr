@@ -1,0 +1,6 @@
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/word-native-bypass/bitz)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/word-native-bypass/witness-runtime)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/word-native-bypass/dsl-macros)
+   Compiling evm-message-proof v0.1.0 (/home/codex/work/lean-agents/word-native-bypass/tools/evm-message-proof)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/word-native-bypass)
+error: could not compile `rcs` (lib) due to 1 previous error; 1 warning emitted
