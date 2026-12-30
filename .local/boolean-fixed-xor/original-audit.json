@@ -1,0 +1,6887 @@
+{
+  "scope": "Independent saved-result audit only. No verifier/prover/oracle rerun. Original panel; generic-gas panel pending.",
+  "accepted_and_changed_statement_rejected": 38,
+  "exact_proof_pairs": 19,
+  "metadata_and_validation_identical": true,
+  "proof_pairs": [
+    {
+      "file": "round1-1x-proof.bin",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "file": "round1-2x-proof.bin",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "file": "round1-3x-proof.bin",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "file": "round1-4x-proof.bin",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "file": "round1-512x-proof.bin",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round1-64x-proof.bin",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "file": "round2-1x-proof.bin",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "file": "round2-2x-proof.bin",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "file": "round2-3x-proof.bin",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "file": "round2-4x-proof.bin",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "file": "round2-512x-proof.bin",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round2-64x-proof.bin",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "file": "round3-1x-proof.bin",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "file": "round3-2x-proof.bin",
+      "bytes": 143761,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "file": "round3-3x-proof.bin",
+      "bytes": 168641,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "file": "round3-4x-proof.bin",
+      "bytes": 198401,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "file": "round3-512x-proof.bin",
+      "bytes": 284353,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round3-64x-proof.bin",
+      "bytes": 250849,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "file": "warmup-1x-proof.bin",
+      "bytes": 115105,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    }
+  ],
+  "boundary_pairs": [
+    {
+      "file": "1x-header.json",
+      "bytes": 69302,
+      "sha256": "952cb3a791c3fe47e28a7cf5ec787bdf73da342ce31e413093d3e9c1c858f369"
+    },
+    {
+      "file": "1x-statement.json",
+      "bytes": 25801,
+      "sha256": "e2de8e959d91db42b6d3d6ecd2f2dc75516c5455f9d2ac3def5b3b9e4cc4f0c5"
+    },
+    {
+      "file": "2x-header.json",
+      "bytes": 69659,
+      "sha256": "f658b3cd1304814eff89472a8cc453eacd7ad10fe9eadf23b9a7190c2b3870d3"
+    },
+    {
+      "file": "2x-statement.json",
+      "bytes": 44487,
+      "sha256": "ce28b39da7ca4a27682d1bdc97ca1648dd1b267d8ebb3db21fd078285f6cee92"
+    },
+    {
+      "file": "3x-header.json",
+      "bytes": 131814,
+      "sha256": "7961d9f7a2285764612a54dd09483d615ad6277ff829a1ff61e83b6bdf744288"
+    },
+    {
+      "file": "3x-statement.json",
+      "bytes": 63193,
+      "sha256": "b9e4df40b7d5c4d7f38169ddc45d2f49ac831b7ae0d2d38e484315c3e21a796d"
+    },
+    {
+      "file": "4x-header.json",
+      "bytes": 69685,
+      "sha256": "76c2320ea51be13fdf8fc677e07cf55c4caf391679d13efabb7f171dcb3219f7"
+    },
+    {
+      "file": "4x-statement.json",
+      "bytes": 81877,
+      "sha256": "3560a0d152d1b1a782f77aac1113a89b823e850e845c19ecb57b7274da35b7a0"
+    },
+    {
+      "file": "64x-header.json",
+      "bytes": 70135,
+      "sha256": "beed744915521c53fefa460949b536aace702e047a553c7e4eff7794e38962e9"
+    },
+    {
+      "file": "64x-statement.json",
+      "bytes": 1202826,
+      "sha256": "04c10a16567a4535856b3f09fcecc2ac981e41954674399506fb0877aabe72a4"
+    },
+    {
+      "file": "512x-header.json",
+      "bytes": 70769,
+      "sha256": "23d1907151b61f07d5e58a43d1262ba5dd5695ff3b9a979d332959be22d44627"
+    },
+    {
+      "file": "512x-statement.json",
+      "bytes": 9571583,
+      "sha256": "49cb26775ae4c935405f966ba3bd5a8a66165a3fff9b53e54515ec503c516299"
+    }
+  ],
+  "summaries": [
+    {
+      "copies": 1,
+      "baseline": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              207.314559,
+              204.62164199999998,
+              196.334601
+            ],
+            "median": 204.62164199999998,
+            "min": 196.334601,
+            "max": 207.314559
+          },
+          "pack_ms": {
+            "samples": [
+              3.035678,
+              3.035678,
+              3.035678
+            ],
+            "median": 3.035678,
+            "min": 3.035678,
+            "max": 3.035678
+          },
+          "verify_ms": {
+            "samples": [
+              193.692024,
+              190.643046,
+              196.556202
+            ],
+            "median": 193.692024,
+            "min": 190.643046,
+            "max": 196.556202
+          },
+          "max_rss_kib": {
+            "samples": [
+              2708960,
+              3963280,
+              3971268
+            ],
+            "median": 3963280,
+            "min": 2708960,
+            "max": 3971268
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              0.9021129999999999,
+              0.718011,
+              0.843742
+            ],
+            "median_ms": 0.843742,
+            "min_ms": 0.718011,
+            "max_ms": 0.9021129999999999
+          },
+          "Commit": {
+            "samples_ms": [
+              0.7635430000000001,
+              0.7588109999999999,
+              0.7853609999999999
+            ],
+            "median_ms": 0.7635430000000001,
+            "min_ms": 0.7588109999999999,
+            "max_ms": 0.7853609999999999
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.248023,
+              1.090573,
+              0.9577519999999999
+            ],
+            "median_ms": 1.090573,
+            "min_ms": 0.9577519999999999,
+            "max_ms": 1.248023
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              2.018865,
+              1.8689749999999998,
+              1.948845
+            ],
+            "median_ms": 1.948845,
+            "min_ms": 1.8689749999999998,
+            "max_ms": 2.018865
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.03417,
+              0.03574,
+              0.03194
+            ],
+            "median_ms": 0.03417,
+            "min_ms": 0.03194,
+            "max_ms": 0.03574
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              92.875307,
+              93.345998,
+              93.004457
+            ],
+            "median_ms": 93.004457,
+            "min_ms": 92.875307,
+            "max_ms": 93.345998
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.267791,
+              0.26825,
+              0.272781
+            ],
+            "median_ms": 0.26825,
+            "min_ms": 0.267791,
+            "max_ms": 0.272781
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              10.650797,
+              10.581937,
+              10.710127
+            ],
+            "median_ms": 10.650797,
+            "min_ms": 10.581937,
+            "max_ms": 10.710127
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00033,
+              0.00039999999999999996,
+              0.00022
+            ],
+            "median_ms": 0.00033,
+            "min_ms": 0.00022,
+            "max_ms": 0.00039999999999999996
+          },
+          "Final level": {
+            "samples_ms": [
+              1.549264,
+              1.4202730000000001,
+              1.264243
+            ],
+            "median_ms": 1.4202730000000001,
+            "min_ms": 1.264243,
+            "max_ms": 1.549264
+          },
+          "Fold round": {
+            "samples_ms": [
+              1.0957930000000002,
+              1.1013829999999998,
+              1.0773939999999997
+            ],
+            "median_ms": 1.0957930000000002,
+            "min_ms": 1.0773939999999997,
+            "max_ms": 1.1013829999999998
+          },
+          "Glue": {
+            "samples_ms": [
+              0.009079,
+              0.008779,
+              0.007170000000000001
+            ],
+            "median_ms": 0.008779,
+            "min_ms": 0.007170000000000001,
+            "max_ms": 0.009079
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              62.892671,
+              63.48407100000001,
+              62.909231
+            ],
+            "median_ms": 62.909231,
+            "min_ms": 62.892671,
+            "max_ms": 63.48407100000001
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              21.617395000000002,
+              21.555566,
+              21.853426
+            ],
+            "median_ms": 21.617395000000002,
+            "min_ms": 21.555566,
+            "max_ms": 21.853426
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.129834,
+              1.138633,
+              1.147271
+            ],
+            "median_ms": 1.138633,
+            "min_ms": 1.129834,
+            "max_ms": 1.147271
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.814174,
+              1.721075,
+              1.642814
+            ],
+            "median_ms": 1.721075,
+            "min_ms": 1.642814,
+            "max_ms": 1.814174
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.00169,
+              0.00235,
+              0.0018090000000000003
+            ],
+            "median_ms": 0.0018090000000000003,
+            "min_ms": 0.00169,
+            "max_ms": 0.00235
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.204223,
+              5.208703,
+              5.2153529999999995
+            ],
+            "median_ms": 5.208703,
+            "min_ms": 5.204223,
+            "max_ms": 5.2153529999999995
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.11742,
+              0.13396999999999998,
+              0.136803
+            ],
+            "median_ms": 0.13396999999999998,
+            "min_ms": 0.11742,
+            "max_ms": 0.136803
+          },
+          "Induce": {
+            "samples_ms": [
+              0.7748729999999999,
+              0.764042,
+              0.8061710000000001
+            ],
+            "median_ms": 0.7748729999999999,
+            "min_ms": 0.764042,
+            "max_ms": 0.8061710000000001
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              2.541887,
+              2.663967,
+              2.298326
+            ],
+            "median_ms": 2.541887,
+            "min_ms": 2.298326,
+            "max_ms": 2.663967
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.0072,
+              0.008209999999999999,
+              0.0074399999999999996
+            ],
+            "median_ms": 0.0074399999999999996,
+            "min_ms": 0.0072,
+            "max_ms": 0.008209999999999999
+          },
+          "Lift": {
+            "samples_ms": [
+              0.05747,
+              0.05793,
+              0.058359999999999995
+            ],
+            "median_ms": 0.05793,
+            "min_ms": 0.05747,
+            "max_ms": 0.058359999999999995
+          },
+          "Local": {
+            "samples_ms": [
+              22.157946,
+              19.380249,
+              19.486718999999997
+            ],
+            "median_ms": 19.486718999999997,
+            "min_ms": 19.380249,
+            "max_ms": 22.157946
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.001451,
+              0.00176,
+              0.00199
+            ],
+            "median_ms": 0.00176,
+            "min_ms": 0.001451,
+            "max_ms": 0.00199
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.00226,
+              0.0022400000000000002,
+              0.00238
+            ],
+            "median_ms": 0.00226,
+            "min_ms": 0.0022400000000000002,
+            "max_ms": 0.00238
+          },
+          "NTT": {
+            "samples_ms": [
+              1.844456,
+              1.8197939999999997,
+              1.824794
+            ],
+            "median_ms": 1.824794,
+            "min_ms": 1.8197939999999997,
+            "max_ms": 1.844456
+          },
+          "OOD": {
+            "samples_ms": [
+              0.014620000000000001,
+              0.014109,
+              0.01621
+            ],
+            "median_ms": 0.014620000000000001,
+            "min_ms": 0.014109,
+            "max_ms": 0.01621
+          },
+          "Open": {
+            "samples_ms": [
+              0.6197410000000001,
+              0.620582,
+              0.653972
+            ],
+            "median_ms": 0.620582,
+            "min_ms": 0.6197410000000001,
+            "max_ms": 0.653972
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.023200000000000002,
+              0.02355,
+              0.02406
+            ],
+            "median_ms": 0.02355,
+            "min_ms": 0.023200000000000002,
+            "max_ms": 0.02406
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.412683,
+              0.40548,
+              0.4093510000000001
+            ],
+            "median_ms": 0.4093510000000001,
+            "min_ms": 0.40548,
+            "max_ms": 0.412683
+          },
+          "Product": {
+            "samples_ms": [
+              3.712599,
+              3.6768279999999995,
+              3.6216779999999997
+            ],
+            "median_ms": 3.6768279999999995,
+            "min_ms": 3.6216779999999997,
+            "max_ms": 3.712599
+          },
+          "Project": {
+            "samples_ms": [
+              0.664263,
+              0.680229,
+              0.654232
+            ],
+            "median_ms": 0.664263,
+            "min_ms": 0.654232,
+            "max_ms": 0.680229
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.022779999999999998,
+              0.007700000000000001,
+              0.0141
+            ],
+            "median_ms": 0.0141,
+            "min_ms": 0.007700000000000001,
+            "max_ms": 0.022779999999999998
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.17476,
+              0.18840099999999999,
+              0.17633100000000002
+            ],
+            "median_ms": 0.17633100000000002,
+            "min_ms": 0.17476,
+            "max_ms": 0.18840099999999999
+          },
+          "Skip": {
+            "samples_ms": [
+              2.938578,
+              2.9740990000000003,
+              2.9479079999999995
+            ],
+            "median_ms": 2.9479079999999995,
+            "min_ms": 2.938578,
+            "max_ms": 2.9740990000000003
+          },
+          "Tables": {
+            "samples_ms": [
+              1.042982,
+              1.0356830000000001,
+              1.047774
+            ],
+            "median_ms": 1.042982,
+            "min_ms": 1.0356830000000001,
+            "max_ms": 1.047774
+          },
+          "Tail": {
+            "samples_ms": [
+              0.01383,
+              0.011231,
+              0.010759000000000001
+            ],
+            "median_ms": 0.011231,
+            "min_ms": 0.010759000000000001,
+            "max_ms": 0.01383
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.0042499999999999994,
+              0.003211,
+              0.0035199999999999997
+            ],
+            "median_ms": 0.0035199999999999997,
+            "min_ms": 0.003211,
+            "max_ms": 0.0042499999999999994
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              10.132416,
+              8.793483,
+              8.473902
+            ],
+            "median_ms": 8.793483,
+            "min_ms": 8.473902,
+            "max_ms": 10.132416
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              1.164923,
+              1.134223,
+              1.1135920000000001
+            ],
+            "median_ms": 1.134223,
+            "min_ms": 1.1135920000000001,
+            "max_ms": 1.164923
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              36.513033,
+              31.027769,
+              30.383207
+            ],
+            "median_ms": 31.027769,
+            "min_ms": 30.383207,
+            "max_ms": 36.513033
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              23.712711000000002,
+              20.717923,
+              20.775843
+            ],
+            "median_ms": 20.775843,
+            "min_ms": 20.717923,
+            "max_ms": 23.712711000000002
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              10.595627,
+              10.617647,
+              10.521177
+            ],
+            "median_ms": 10.595627,
+            "min_ms": 10.521177,
+            "max_ms": 10.617647
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              3.767979,
+              3.4407389999999998,
+              3.418238
+            ],
+            "median_ms": 3.4407389999999998,
+            "min_ms": 3.418238,
+            "max_ms": 3.767979
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              13.792466,
+              12.239301,
+              12.200161
+            ],
+            "median_ms": 12.239301,
+            "min_ms": 12.200161,
+            "max_ms": 13.792466
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              107.922275,
+              108.03109599999999,
+              107.754835
+            ],
+            "median_ms": 107.922275,
+            "min_ms": 107.754835,
+            "max_ms": 108.03109599999999
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              2.354466,
+              2.317126,
+              2.296446
+            ],
+            "median_ms": 2.317126,
+            "min_ms": 2.296446,
+            "max_ms": 2.354466
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.32282,
+              0.321703,
+              0.323592
+            ],
+            "median_ms": 0.32282,
+            "min_ms": 0.321703,
+            "max_ms": 0.323592
+          }
+        },
+        "pcs": {
+          "header_domain_words": 16384,
+          "header_word_bits": 14,
+          "initial_folding_factor": 6,
+          "lane_words": 1024,
+          "pcs_domain_words": 65536,
+          "pcs_stack_log": 16,
+          "written_lanes": 16,
+          "written_words": 16384
+        },
+        "proof_bytes": 115105
+      },
+      "candidate": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              210.219066,
+              199.135938,
+              187.71854900000002
+            ],
+            "median": 199.135938,
+            "min": 187.71854900000002,
+            "max": 210.219066
+          },
+          "pack_ms": {
+            "samples": [
+              3.070448,
+              3.070448,
+              3.070448
+            ],
+            "median": 3.070448,
+            "min": 3.070448,
+            "max": 3.070448
+          },
+          "verify_ms": {
+            "samples": [
+              190.099845,
+              186.586136,
+              188.377431
+            ],
+            "median": 188.377431,
+            "min": 186.586136,
+            "max": 190.099845
+          },
+          "max_rss_kib": {
+            "samples": [
+              2709372,
+              3909592,
+              3961076
+            ],
+            "median": 3909592,
+            "min": 2709372,
+            "max": 3961076
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              0.846782,
+              0.9731730000000001,
+              0.868022
+            ],
+            "median_ms": 0.868022,
+            "min_ms": 0.846782,
+            "max_ms": 0.9731730000000001
+          },
+          "Commit": {
+            "samples_ms": [
+              0.766122,
+              0.8183120000000002,
+              0.743852
+            ],
+            "median_ms": 0.766122,
+            "min_ms": 0.743852,
+            "max_ms": 0.8183120000000002
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.138462,
+              1.070932,
+              0.942212
+            ],
+            "median_ms": 1.070932,
+            "min_ms": 0.942212,
+            "max_ms": 1.138462
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              2.008915,
+              1.928275,
+              1.658784
+            ],
+            "median_ms": 1.928275,
+            "min_ms": 1.658784,
+            "max_ms": 2.008915
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.028249999999999997,
+              0.03531,
+              0.02758
+            ],
+            "median_ms": 0.028249999999999997,
+            "min_ms": 0.02758,
+            "max_ms": 0.03531
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              96.40657599999999,
+              86.45425,
+              86.654352
+            ],
+            "median_ms": 86.654352,
+            "min_ms": 86.45425,
+            "max_ms": 96.40657599999999
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.24726099999999998,
+              0.26975099999999996,
+              0.25615099999999996
+            ],
+            "median_ms": 0.25615099999999996,
+            "min_ms": 0.24726099999999998,
+            "max_ms": 0.26975099999999996
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              8.538101,
+              8.617982,
+              8.475501
+            ],
+            "median_ms": 8.538101,
+            "min_ms": 8.475501,
+            "max_ms": 8.617982
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00035,
+              0.00025,
+              0.00022
+            ],
+            "median_ms": 0.00025,
+            "min_ms": 0.00022,
+            "max_ms": 0.00035
+          },
+          "Final level": {
+            "samples_ms": [
+              1.263803,
+              1.325723,
+              1.055303
+            ],
+            "median_ms": 1.263803,
+            "min_ms": 1.055303,
+            "max_ms": 1.325723
+          },
+          "Fold round": {
+            "samples_ms": [
+              1.133284,
+              1.1631310000000001,
+              1.028132
+            ],
+            "median_ms": 1.133284,
+            "min_ms": 1.028132,
+            "max_ms": 1.1631310000000001
+          },
+          "Glue": {
+            "samples_ms": [
+              0.00832,
+              0.008880999999999998,
+              0.00636
+            ],
+            "median_ms": 0.00832,
+            "min_ms": 0.00636,
+            "max_ms": 0.008880999999999998
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              65.943659,
+              57.680368,
+              57.892987000000005
+            ],
+            "median_ms": 57.892987000000005,
+            "min_ms": 57.680368,
+            "max_ms": 65.943659
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              22.164637000000003,
+              20.752903,
+              20.909984
+            ],
+            "median_ms": 20.909984,
+            "min_ms": 20.752903,
+            "max_ms": 22.164637000000003
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.175853,
+              1.027313,
+              1.0014919999999998
+            ],
+            "median_ms": 1.027313,
+            "min_ms": 1.0014919999999998,
+            "max_ms": 1.175853
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.6291729999999998,
+              1.453704,
+              1.431284
+            ],
+            "median_ms": 1.453704,
+            "min_ms": 1.431284,
+            "max_ms": 1.6291729999999998
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.0018579999999999998,
+              0.0017299999999999998,
+              0.0018509999999999998
+            ],
+            "median_ms": 0.0018509999999999998,
+            "min_ms": 0.0017299999999999998,
+            "max_ms": 0.0018579999999999998
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.236473,
+              5.3168940000000005,
+              5.196332999999999
+            ],
+            "median_ms": 5.236473,
+            "min_ms": 5.196332999999999,
+            "max_ms": 5.3168940000000005
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.149072,
+              0.126519,
+              0.125381
+            ],
+            "median_ms": 0.126519,
+            "min_ms": 0.125381,
+            "max_ms": 0.149072
+          },
+          "Induce": {
+            "samples_ms": [
+              0.749961,
+              0.776732,
+              0.750553
+            ],
+            "median_ms": 0.750553,
+            "min_ms": 0.749961,
+            "max_ms": 0.776732
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              2.7288669999999997,
+              2.495766,
+              2.558427
+            ],
+            "median_ms": 2.558427,
+            "min_ms": 2.495766,
+            "max_ms": 2.7288669999999997
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.008531,
+              0.021679999999999998,
+              0.00846
+            ],
+            "median_ms": 0.008531,
+            "min_ms": 0.00846,
+            "max_ms": 0.021679999999999998
+          },
+          "Lift": {
+            "samples_ms": [
+              0.057710000000000004,
+              0.05892,
+              0.06596999999999999
+            ],
+            "median_ms": 0.05892,
+            "min_ms": 0.057710000000000004,
+            "max_ms": 0.06596999999999999
+          },
+          "Local": {
+            "samples_ms": [
+              21.246393,
+              21.572365,
+              18.507959
+            ],
+            "median_ms": 21.246393,
+            "min_ms": 18.507959,
+            "max_ms": 21.572365
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.00202,
+              0.0018800000000000002,
+              0.001519
+            ],
+            "median_ms": 0.0018800000000000002,
+            "min_ms": 0.001519,
+            "max_ms": 0.00202
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.0021100000000000003,
+              0.0016300000000000002,
+              0.00149
+            ],
+            "median_ms": 0.0016300000000000002,
+            "min_ms": 0.00149,
+            "max_ms": 0.0021100000000000003
+          },
+          "NTT": {
+            "samples_ms": [
+              1.7897430000000003,
+              1.8441839999999998,
+              1.779156
+            ],
+            "median_ms": 1.7897430000000003,
+            "min_ms": 1.779156,
+            "max_ms": 1.8441839999999998
+          },
+          "OOD": {
+            "samples_ms": [
+              0.01405,
+              0.0132,
+              0.011600000000000001
+            ],
+            "median_ms": 0.0132,
+            "min_ms": 0.011600000000000001,
+            "max_ms": 0.01405
+          },
+          "Open": {
+            "samples_ms": [
+              0.633111,
+              0.653521,
+              0.586202
+            ],
+            "median_ms": 0.633111,
+            "min_ms": 0.586202,
+            "max_ms": 0.653521
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.03573,
+              0.02316,
+              0.02179
+            ],
+            "median_ms": 0.02316,
+            "min_ms": 0.02179,
+            "max_ms": 0.03573
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.41035,
+              0.415971,
+              0.407771
+            ],
+            "median_ms": 0.41035,
+            "min_ms": 0.407771,
+            "max_ms": 0.415971
+          },
+          "Product": {
+            "samples_ms": [
+              3.6351570000000004,
+              3.8573220000000004,
+              3.7558609999999994
+            ],
+            "median_ms": 3.7558609999999994,
+            "min_ms": 3.6351570000000004,
+            "max_ms": 3.8573220000000004
+          },
+          "Project": {
+            "samples_ms": [
+              0.6912809999999999,
+              0.755262,
+              0.626102
+            ],
+            "median_ms": 0.6912809999999999,
+            "min_ms": 0.626102,
+            "max_ms": 0.755262
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.0069099999999999995,
+              0.00547,
+              0.03418
+            ],
+            "median_ms": 0.0069099999999999995,
+            "min_ms": 0.00547,
+            "max_ms": 0.03418
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.167351,
+              0.16827,
+              0.24485
+            ],
+            "median_ms": 0.16827,
+            "min_ms": 0.167351,
+            "max_ms": 0.24485
+          },
+          "Skip": {
+            "samples_ms": [
+              3.011296,
+              3.0341069999999997,
+              3.006818
+            ],
+            "median_ms": 3.011296,
+            "min_ms": 3.006818,
+            "max_ms": 3.0341069999999997
+          },
+          "Tables": {
+            "samples_ms": [
+              1.042923,
+              1.045212,
+              1.0403120000000001
+            ],
+            "median_ms": 1.042923,
+            "min_ms": 1.0403120000000001,
+            "max_ms": 1.045212
+          },
+          "Tail": {
+            "samples_ms": [
+              0.01305,
+              0.011418999999999999,
+              0.008740000000000001
+            ],
+            "median_ms": 0.011418999999999999,
+            "min_ms": 0.008740000000000001,
+            "max_ms": 0.01305
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.00399,
+              0.00306,
+              0.0027300000000000002
+            ],
+            "median_ms": 0.00306,
+            "min_ms": 0.0027300000000000002,
+            "max_ms": 0.00399
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              8.402422,
+              8.927562,
+              7.69479
+            ],
+            "median_ms": 8.402422,
+            "min_ms": 7.69479,
+            "max_ms": 8.927562
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              1.1197620000000001,
+              1.119923,
+              1.114983
+            ],
+            "median_ms": 1.1197620000000001,
+            "min_ms": 1.114983,
+            "max_ms": 1.119923
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              34.123717,
+              33.006374,
+              28.606743
+            ],
+            "median_ms": 33.006374,
+            "min_ms": 28.606743,
+            "max_ms": 34.123717
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              22.465078,
+              22.818678,
+              19.782541000000002
+            ],
+            "median_ms": 22.465078,
+            "min_ms": 19.782541000000002,
+            "max_ms": 22.818678
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              10.569527,
+              10.773118,
+              10.636327
+            ],
+            "median_ms": 10.636327,
+            "min_ms": 10.569527,
+            "max_ms": 10.773118
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              3.416398,
+              3.463778,
+              3.155578
+            ],
+            "median_ms": 3.416398,
+            "min_ms": 3.155578,
+            "max_ms": 3.463778
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              13.294214,
+              10.553217,
+              11.028878
+            ],
+            "median_ms": 11.028878,
+            "min_ms": 10.553217,
+            "max_ms": 13.294214
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              109.21082799999999,
+              99.23407300000001,
+              98.84631200000001
+            ],
+            "median_ms": 99.23407300000001,
+            "min_ms": 98.84631200000001,
+            "max_ms": 109.21082799999999
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              2.140155,
+              2.309636,
+              2.0900749999999997
+            ],
+            "median_ms": 2.140155,
+            "min_ms": 2.0900749999999997,
+            "max_ms": 2.309636
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.33221000000000006,
+              0.331979,
+              0.32584100000000005
+            ],
+            "median_ms": 0.331979,
+            "min_ms": 0.32584100000000005,
+            "max_ms": 0.33221000000000006
+          }
+        },
+        "pcs": {
+          "header_domain_words": 16384,
+          "header_word_bits": 14,
+          "initial_folding_factor": 6,
+          "lane_words": 1024,
+          "pcs_domain_words": 65536,
+          "pcs_stack_log": 16,
+          "written_lanes": 16,
+          "written_words": 16384
+        },
+        "proof_bytes": 115105
+      }
+    },
+    {
+      "copies": 2,
+      "baseline": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              227.75643100000002,
+              194.692667,
+              216.52391200000002
+            ],
+            "median": 216.52391200000002,
+            "min": 194.692667,
+            "max": 227.75643100000002
+          },
+          "pack_ms": {
+            "samples": [
+              0.400591,
+              0.400591,
+              0.400591
+            ],
+            "median": 0.400591,
+            "min": 0.400591,
+            "max": 0.400591
+          },
+          "verify_ms": {
+            "samples": [
+              187.723669,
+              191.193147,
+              190.28003600000002
+            ],
+            "median": 190.28003600000002,
+            "min": 187.723669,
+            "max": 191.193147
+          },
+          "max_rss_kib": {
+            "samples": [
+              2708960,
+              3808288,
+              3971268
+            ],
+            "median": 3808288,
+            "min": 2708960,
+            "max": 3971268
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.112823,
+              1.105893,
+              1.125643
+            ],
+            "median_ms": 1.112823,
+            "min_ms": 1.105893,
+            "max_ms": 1.125643
+          },
+          "Commit": {
+            "samples_ms": [
+              0.733511,
+              0.790173,
+              0.793032
+            ],
+            "median_ms": 0.790173,
+            "min_ms": 0.733511,
+            "max_ms": 0.793032
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.347584,
+              1.156173,
+              1.028763
+            ],
+            "median_ms": 1.156173,
+            "min_ms": 1.028763,
+            "max_ms": 1.347584
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              2.1958860000000002,
+              1.752564,
+              2.135685
+            ],
+            "median_ms": 2.135685,
+            "min_ms": 1.752564,
+            "max_ms": 2.1958860000000002
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.033049999999999996,
+              0.032781,
+              0.036109999999999996
+            ],
+            "median_ms": 0.033049999999999996,
+            "min_ms": 0.032781,
+            "max_ms": 0.036109999999999996
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              86.780791,
+              86.46070999999999,
+              88.235046
+            ],
+            "median_ms": 86.780791,
+            "min_ms": 86.46070999999999,
+            "max_ms": 88.235046
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.25877,
+              0.280901,
+              0.27929099999999996
+            ],
+            "median_ms": 0.27929099999999996,
+            "min_ms": 0.25877,
+            "max_ms": 0.280901
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              10.551117,
+              10.459107000000001,
+              10.555387
+            ],
+            "median_ms": 10.551117,
+            "min_ms": 10.459107000000001,
+            "max_ms": 10.555387
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00023,
+              0.00023,
+              0.00019999999999999998
+            ],
+            "median_ms": 0.00023,
+            "min_ms": 0.00019999999999999998,
+            "max_ms": 0.00023
+          },
+          "Final level": {
+            "samples_ms": [
+              8.253692,
+              6.841277,
+              5.833495
+            ],
+            "median_ms": 6.841277,
+            "min_ms": 5.833495,
+            "max_ms": 8.253692
+          },
+          "Fold round": {
+            "samples_ms": [
+              1.3837340000000002,
+              1.3927540000000003,
+              1.5157739999999997
+            ],
+            "median_ms": 1.3927540000000003,
+            "min_ms": 1.3837340000000002,
+            "max_ms": 1.5157739999999997
+          },
+          "Glue": {
+            "samples_ms": [
+              0.00779,
+              0.00915,
+              0.008579999999999999
+            ],
+            "median_ms": 0.008579999999999999,
+            "min_ms": 0.00779,
+            "max_ms": 0.00915
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              57.741308000000004,
+              57.576097000000004,
+              59.24519000000001
+            ],
+            "median_ms": 57.741308000000004,
+            "min_ms": 57.576097000000004,
+            "max_ms": 59.24519000000001
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              20.818153000000002,
+              21.004424,
+              20.904384
+            ],
+            "median_ms": 20.904384,
+            "min_ms": 20.818153000000002,
+            "max_ms": 21.004424
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              0.999112,
+              0.994593,
+              1.024203
+            ],
+            "median_ms": 0.999112,
+            "min_ms": 0.994593,
+            "max_ms": 1.024203
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.6934740000000001,
+              1.433404,
+              1.614204
+            ],
+            "median_ms": 1.614204,
+            "min_ms": 1.433404,
+            "max_ms": 1.6934740000000001
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.0018900000000000002,
+              0.0017009999999999998,
+              0.002039
+            ],
+            "median_ms": 0.0018900000000000002,
+            "min_ms": 0.0017009999999999998,
+            "max_ms": 0.002039
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.310523,
+              5.230283999999999,
+              5.212104
+            ],
+            "median_ms": 5.230283999999999,
+            "min_ms": 5.212104,
+            "max_ms": 5.310523
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.11496,
+              0.124991,
+              0.13234100000000001
+            ],
+            "median_ms": 0.124991,
+            "min_ms": 0.11496,
+            "max_ms": 0.13234100000000001
+          },
+          "Induce": {
+            "samples_ms": [
+              0.770391,
+              0.8104220000000001,
+              0.729633
+            ],
+            "median_ms": 0.770391,
+            "min_ms": 0.729633,
+            "max_ms": 0.8104220000000001
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              2.919437,
+              2.614837,
+              2.9490879999999997
+            ],
+            "median_ms": 2.919437,
+            "min_ms": 2.614837,
+            "max_ms": 2.9490879999999997
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.00764,
+              0.02272,
+              0.00784
+            ],
+            "median_ms": 0.00784,
+            "min_ms": 0.00764,
+            "max_ms": 0.02272
+          },
+          "Lift": {
+            "samples_ms": [
+              0.06468,
+              0.060340000000000005,
+              0.067971
+            ],
+            "median_ms": 0.06468,
+            "min_ms": 0.060340000000000005,
+            "max_ms": 0.067971
+          },
+          "Local": {
+            "samples_ms": [
+              25.618426,
+              20.555833000000003,
+              23.040031
+            ],
+            "median_ms": 23.040031,
+            "min_ms": 20.555833000000003,
+            "max_ms": 25.618426
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.0015999999999999999,
+              0.0017100000000000001,
+              0.00196
+            ],
+            "median_ms": 0.0017100000000000001,
+            "min_ms": 0.0015999999999999999,
+            "max_ms": 0.00196
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.00238,
+              0.0021100000000000003,
+              0.00252
+            ],
+            "median_ms": 0.00238,
+            "min_ms": 0.0021100000000000003,
+            "max_ms": 0.00252
+          },
+          "NTT": {
+            "samples_ms": [
+              2.257015,
+              2.211636,
+              2.229506
+            ],
+            "median_ms": 2.229506,
+            "min_ms": 2.211636,
+            "max_ms": 2.257015
+          },
+          "OOD": {
+            "samples_ms": [
+              0.018170000000000002,
+              0.01484,
+              0.015889999999999998
+            ],
+            "median_ms": 0.015889999999999998,
+            "min_ms": 0.01484,
+            "max_ms": 0.018170000000000002
+          },
+          "Open": {
+            "samples_ms": [
+              0.796402,
+              0.8426419999999999,
+              0.846931
+            ],
+            "median_ms": 0.8426419999999999,
+            "min_ms": 0.796402,
+            "max_ms": 0.846931
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.02195,
+              0.022269999999999998,
+              0.037079999999999995
+            ],
+            "median_ms": 0.022269999999999998,
+            "min_ms": 0.02195,
+            "max_ms": 0.037079999999999995
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.4109090000000001,
+              0.43881200000000004,
+              0.41480999999999996
+            ],
+            "median_ms": 0.41480999999999996,
+            "min_ms": 0.4109090000000001,
+            "max_ms": 0.43881200000000004
+          },
+          "Product": {
+            "samples_ms": [
+              3.6706700000000003,
+              3.7164580000000003,
+              3.765961000000001
+            ],
+            "median_ms": 3.7164580000000003,
+            "min_ms": 3.6706700000000003,
+            "max_ms": 3.765961000000001
+          },
+          "Project": {
+            "samples_ms": [
+              0.8223320000000001,
+              0.782012,
+              0.962562
+            ],
+            "median_ms": 0.8223320000000001,
+            "min_ms": 0.782012,
+            "max_ms": 0.962562
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.01205,
+              0.0163,
+              0.022799999999999997
+            ],
+            "median_ms": 0.0163,
+            "min_ms": 0.01205,
+            "max_ms": 0.022799999999999997
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.18821100000000002,
+              0.18222,
+              0.17612
+            ],
+            "median_ms": 0.18222,
+            "min_ms": 0.17612,
+            "max_ms": 0.18821100000000002
+          },
+          "Skip": {
+            "samples_ms": [
+              2.9279960000000003,
+              3.2385180000000005,
+              2.955079
+            ],
+            "median_ms": 2.955079,
+            "min_ms": 2.9279960000000003,
+            "max_ms": 3.2385180000000005
+          },
+          "Tables": {
+            "samples_ms": [
+              1.042994,
+              1.1884830000000002,
+              1.052272
+            ],
+            "median_ms": 1.052272,
+            "min_ms": 1.042994,
+            "max_ms": 1.1884830000000002
+          },
+          "Tail": {
+            "samples_ms": [
+              0.008662,
+              0.011109,
+              0.009121
+            ],
+            "median_ms": 0.009121,
+            "min_ms": 0.008662,
+            "max_ms": 0.011109
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.0034200000000000003,
+              0.0031299999999999995,
+              0.004869999999999999
+            ],
+            "median_ms": 0.0034200000000000003,
+            "min_ms": 0.0031299999999999995,
+            "max_ms": 0.004869999999999999
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              18.918919,
+              16.217381,
+              14.901188
+            ],
+            "median_ms": 16.217381,
+            "min_ms": 14.901188,
+            "max_ms": 18.918919
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              1.590724,
+              1.4957239999999998,
+              1.505034
+            ],
+            "median_ms": 1.505034,
+            "min_ms": 1.4957239999999998,
+            "max_ms": 1.590724
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              49.826626999999995,
+              37.423675,
+              42.579879
+            ],
+            "median_ms": 42.579879,
+            "min_ms": 37.423675,
+            "max_ms": 49.826626999999995
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              28.626703,
+              22.896838,
+              25.398715
+            ],
+            "median_ms": 25.398715,
+            "min_ms": 22.896838,
+            "max_ms": 28.626703
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              10.617927,
+              11.359799,
+              10.709857
+            ],
+            "median_ms": 10.709857,
+            "min_ms": 10.617927,
+            "max_ms": 11.359799
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              4.314831,
+              4.203881,
+              7.750489999999999
+            ],
+            "median_ms": 4.314831,
+            "min_ms": 4.203881,
+            "max_ms": 7.750489999999999
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              13.146004,
+              11.724029999999999,
+              12.944993
+            ],
+            "median_ms": 12.944993,
+            "min_ms": 11.724029999999999,
+            "max_ms": 13.146004
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              101.99641,
+              100.97569800000001,
+              103.109323
+            ],
+            "median_ms": 101.99641,
+            "min_ms": 100.97569800000001,
+            "max_ms": 103.109323
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              2.929548,
+              2.899628,
+              6.545416
+            ],
+            "median_ms": 2.929548,
+            "min_ms": 2.899628,
+            "max_ms": 6.545416
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.322701,
+              0.360899,
+              0.331088
+            ],
+            "median_ms": 0.331088,
+            "min_ms": 0.322701,
+            "max_ms": 0.360899
+          }
+        },
+        "pcs": {
+          "header_domain_words": 32768,
+          "header_word_bits": 15,
+          "initial_folding_factor": 6,
+          "lane_words": 1024,
+          "pcs_domain_words": 65536,
+          "pcs_stack_log": 16,
+          "written_lanes": 31,
+          "written_words": 31744
+        },
+        "proof_bytes": 143761
+      },
+      "candidate": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              228.231402,
+              209.385394,
+              209.924326
+            ],
+            "median": 209.924326,
+            "min": 209.385394,
+            "max": 228.231402
+          },
+          "pack_ms": {
+            "samples": [
+              0.383771,
+              0.383771,
+              0.383771
+            ],
+            "median": 0.383771,
+            "min": 0.383771,
+            "max": 0.383771
+          },
+          "verify_ms": {
+            "samples": [
+              192.284811,
+              188.353081,
+              190.01915499999998
+            ],
+            "median": 190.01915499999998,
+            "min": 188.353081,
+            "max": 192.284811
+          },
+          "max_rss_kib": {
+            "samples": [
+              2709372,
+              3804888,
+              3961076
+            ],
+            "median": 3804888,
+            "min": 2709372,
+            "max": 3961076
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              0.814412,
+              1.188873,
+              1.0535430000000001
+            ],
+            "median_ms": 1.0535430000000001,
+            "min_ms": 0.814412,
+            "max_ms": 1.188873
+          },
+          "Commit": {
+            "samples_ms": [
+              0.759001,
+              0.870461,
+              0.7638919999999999
+            ],
+            "median_ms": 0.7638919999999999,
+            "min_ms": 0.759001,
+            "max_ms": 0.870461
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.003573,
+              1.105333,
+              0.9736319999999999
+            ],
+            "median_ms": 1.003573,
+            "min_ms": 0.9736319999999999,
+            "max_ms": 1.105333
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              1.885265,
+              1.900445,
+              1.7216740000000001
+            ],
+            "median_ms": 1.885265,
+            "min_ms": 1.7216740000000001,
+            "max_ms": 1.900445
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.0277,
+              0.02849,
+              0.028880000000000003
+            ],
+            "median_ms": 0.02849,
+            "min_ms": 0.0277,
+            "max_ms": 0.028880000000000003
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              96.260515,
+              86.074959,
+              93.54227900000001
+            ],
+            "median_ms": 93.54227900000001,
+            "min_ms": 86.074959,
+            "max_ms": 96.260515
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.250681,
+              0.294531,
+              0.262121
+            ],
+            "median_ms": 0.262121,
+            "min_ms": 0.250681,
+            "max_ms": 0.294531
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              8.669282,
+              8.566812,
+              8.570352
+            ],
+            "median_ms": 8.570352,
+            "min_ms": 8.566812,
+            "max_ms": 8.669282
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00065,
+              0.00026,
+              0.00023999999999999998
+            ],
+            "median_ms": 0.00026,
+            "min_ms": 0.00023999999999999998,
+            "max_ms": 0.00065
+          },
+          "Final level": {
+            "samples_ms": [
+              6.2302859999999995,
+              6.289606,
+              4.814802
+            ],
+            "median_ms": 6.2302859999999995,
+            "min_ms": 4.814802,
+            "max_ms": 6.289606
+          },
+          "Fold round": {
+            "samples_ms": [
+              1.5436250000000002,
+              1.569763,
+              1.341955
+            ],
+            "median_ms": 1.5436250000000002,
+            "min_ms": 1.341955,
+            "max_ms": 1.569763
+          },
+          "Glue": {
+            "samples_ms": [
+              0.00779,
+              0.007531,
+              0.006129
+            ],
+            "median_ms": 0.007531,
+            "min_ms": 0.006129,
+            "max_ms": 0.00779
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              66.198338,
+              57.317047,
+              63.943323
+            ],
+            "median_ms": 63.943323,
+            "min_ms": 57.317047,
+            "max_ms": 66.198338
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              21.742185,
+              20.704442999999998,
+              21.381663999999997
+            ],
+            "median_ms": 21.381663999999997,
+            "min_ms": 20.704442999999998,
+            "max_ms": 21.742185
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.189413,
+              1.0074610000000002,
+              1.124693
+            ],
+            "median_ms": 1.124693,
+            "min_ms": 1.0074610000000002,
+            "max_ms": 1.189413
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.585935,
+              1.454094,
+              1.540614
+            ],
+            "median_ms": 1.540614,
+            "min_ms": 1.454094,
+            "max_ms": 1.585935
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.0017000000000000001,
+              0.0015400000000000001,
+              0.0017000000000000001
+            ],
+            "median_ms": 0.0017000000000000001,
+            "min_ms": 0.0015400000000000001,
+            "max_ms": 0.0017000000000000001
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.293524,
+              5.332973,
+              5.2383619999999995
+            ],
+            "median_ms": 5.293524,
+            "min_ms": 5.2383619999999995,
+            "max_ms": 5.332973
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.13368,
+              0.1646,
+              0.20964
+            ],
+            "median_ms": 0.1646,
+            "min_ms": 0.13368,
+            "max_ms": 0.20964
+          },
+          "Induce": {
+            "samples_ms": [
+              0.777331,
+              0.742621,
+              0.746582
+            ],
+            "median_ms": 0.746582,
+            "min_ms": 0.742621,
+            "max_ms": 0.777331
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              2.795967,
+              2.900387,
+              2.917748
+            ],
+            "median_ms": 2.900387,
+            "min_ms": 2.795967,
+            "max_ms": 2.917748
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.008571,
+              0.00932,
+              0.00898
+            ],
+            "median_ms": 0.00898,
+            "min_ms": 0.008571,
+            "max_ms": 0.00932
+          },
+          "Lift": {
+            "samples_ms": [
+              0.07017,
+              0.060331,
+              0.068181
+            ],
+            "median_ms": 0.068181,
+            "min_ms": 0.060331,
+            "max_ms": 0.07017
+          },
+          "Local": {
+            "samples_ms": [
+              22.797729999999998,
+              22.437355,
+              20.999835
+            ],
+            "median_ms": 22.437355,
+            "min_ms": 20.999835,
+            "max_ms": 22.797729999999998
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.00222,
+              0.00167,
+              0.00179
+            ],
+            "median_ms": 0.00179,
+            "min_ms": 0.00167,
+            "max_ms": 0.00222
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.00217,
+              0.00146,
+              0.0015400000000000001
+            ],
+            "median_ms": 0.0015400000000000001,
+            "min_ms": 0.00146,
+            "max_ms": 0.00217
+          },
+          "NTT": {
+            "samples_ms": [
+              2.246585,
+              2.283674,
+              2.183266
+            ],
+            "median_ms": 2.246585,
+            "min_ms": 2.183266,
+            "max_ms": 2.283674
+          },
+          "OOD": {
+            "samples_ms": [
+              0.01537,
+              0.01534,
+              0.014450000000000001
+            ],
+            "median_ms": 0.01534,
+            "min_ms": 0.014450000000000001,
+            "max_ms": 0.01537
+          },
+          "Open": {
+            "samples_ms": [
+              0.836892,
+              0.776472,
+              0.795543
+            ],
+            "median_ms": 0.795543,
+            "min_ms": 0.776472,
+            "max_ms": 0.836892
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.02497,
+              0.024891,
+              0.030199999999999998
+            ],
+            "median_ms": 0.02497,
+            "min_ms": 0.024891,
+            "max_ms": 0.030199999999999998
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.440301,
+              0.41875199999999996,
+              0.408832
+            ],
+            "median_ms": 0.41875199999999996,
+            "min_ms": 0.408832,
+            "max_ms": 0.440301
+          },
+          "Product": {
+            "samples_ms": [
+              3.6690899999999997,
+              3.6386490000000005,
+              3.6715200000000006
+            ],
+            "median_ms": 3.6690899999999997,
+            "min_ms": 3.6386490000000005,
+            "max_ms": 3.6715200000000006
+          },
+          "Project": {
+            "samples_ms": [
+              1.014084,
+              1.032923,
+              0.8053710000000001
+            ],
+            "median_ms": 1.014084,
+            "min_ms": 0.8053710000000001,
+            "max_ms": 1.032923
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.00881,
+              0.008709999999999999,
+              0.0132
+            ],
+            "median_ms": 0.00881,
+            "min_ms": 0.008709999999999999,
+            "max_ms": 0.0132
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.196801,
+              0.194771,
+              0.15205000000000002
+            ],
+            "median_ms": 0.194771,
+            "min_ms": 0.15205000000000002,
+            "max_ms": 0.196801
+          },
+          "Skip": {
+            "samples_ms": [
+              3.0848889999999995,
+              3.014247,
+              2.988297
+            ],
+            "median_ms": 3.014247,
+            "min_ms": 2.988297,
+            "max_ms": 3.0848889999999995
+          },
+          "Tables": {
+            "samples_ms": [
+              1.045231,
+              1.043033,
+              1.042493
+            ],
+            "median_ms": 1.043033,
+            "min_ms": 1.042493,
+            "max_ms": 1.045231
+          },
+          "Tail": {
+            "samples_ms": [
+              0.00843,
+              0.008208,
+              0.006609
+            ],
+            "median_ms": 0.008208,
+            "min_ms": 0.006609,
+            "max_ms": 0.00843
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.0027400000000000002,
+              0.0025,
+              0.0026000000000000003
+            ],
+            "median_ms": 0.0026000000000000003,
+            "min_ms": 0.0025,
+            "max_ms": 0.0027400000000000002
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              15.286959,
+              15.765671,
+              12.874902
+            ],
+            "median_ms": 15.286959,
+            "min_ms": 12.874902,
+            "max_ms": 15.765671
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              1.5704339999999999,
+              1.4934029999999998,
+              1.497314
+            ],
+            "median_ms": 1.497314,
+            "min_ms": 1.4934029999999998,
+            "max_ms": 1.5704339999999999
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              45.165495,
+              38.002466999999996,
+              34.793778999999994
+            ],
+            "median_ms": 38.002466999999996,
+            "min_ms": 34.793778999999994,
+            "max_ms": 45.165495
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              25.000503000000002,
+              24.808833,
+              23.048257999999997
+            ],
+            "median_ms": 24.808833,
+            "min_ms": 23.048257999999997,
+            "max_ms": 25.000503000000002
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              10.783157,
+              10.589037000000001,
+              10.565837
+            ],
+            "median_ms": 10.589037000000001,
+            "min_ms": 10.565837,
+            "max_ms": 10.783157
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              4.08629,
+              3.81081,
+              3.6698299999999997
+            ],
+            "median_ms": 3.81081,
+            "min_ms": 3.6698299999999997,
+            "max_ms": 4.08629
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              13.638404999999999,
+              11.130658,
+              12.316232
+            ],
+            "median_ms": 12.316232,
+            "min_ms": 11.130658,
+            "max_ms": 13.638404999999999
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              108.969409,
+              98.820612,
+              105.9507
+            ],
+            "median_ms": 105.9507,
+            "min_ms": 98.820612,
+            "max_ms": 108.969409
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              2.661667,
+              2.616057,
+              2.548177
+            ],
+            "median_ms": 2.616057,
+            "min_ms": 2.548177,
+            "max_ms": 2.661667
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.33422,
+              0.325853,
+              0.32472
+            ],
+            "median_ms": 0.325853,
+            "min_ms": 0.32472,
+            "max_ms": 0.33422
+          }
+        },
+        "pcs": {
+          "header_domain_words": 32768,
+          "header_word_bits": 15,
+          "initial_folding_factor": 6,
+          "lane_words": 1024,
+          "pcs_domain_words": 65536,
+          "pcs_stack_log": 16,
+          "written_lanes": 31,
+          "written_words": 31744
+        },
+        "proof_bytes": 143761
+      }
+    },
+    {
+      "copies": 3,
+      "baseline": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              224.67611300000002,
+              222.897638,
+              215.3726
+            ],
+            "median": 222.897638,
+            "min": 215.3726,
+            "max": 224.67611300000002
+          },
+          "pack_ms": {
+            "samples": [
+              0.49901100000000004,
+              0.49901100000000004,
+              0.49901100000000004
+            ],
+            "median": 0.49901100000000004,
+            "min": 0.49901100000000004,
+            "max": 0.49901100000000004
+          },
+          "verify_ms": {
+            "samples": [
+              188.715081,
+              192.994143,
+              190.611866
+            ],
+            "median": 190.611866,
+            "min": 188.715081,
+            "max": 192.994143
+          },
+          "max_rss_kib": {
+            "samples": [
+              2708960,
+              3808288,
+              3963280
+            ],
+            "median": 3808288,
+            "min": 2708960,
+            "max": 3963280
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.589534,
+              1.617764,
+              1.198034
+            ],
+            "median_ms": 1.589534,
+            "min_ms": 1.198034,
+            "max_ms": 1.617764
+          },
+          "Commit": {
+            "samples_ms": [
+              0.7308509999999999,
+              0.7566419999999999,
+              0.744102
+            ],
+            "median_ms": 0.744102,
+            "min_ms": 0.7308509999999999,
+            "max_ms": 0.7566419999999999
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.139653,
+              1.1356330000000001,
+              1.193753
+            ],
+            "median_ms": 1.139653,
+            "min_ms": 1.1356330000000001,
+            "max_ms": 1.193753
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              2.3158570000000003,
+              2.074506,
+              2.135315
+            ],
+            "median_ms": 2.135315,
+            "min_ms": 2.074506,
+            "max_ms": 2.3158570000000003
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.032369,
+              0.032048999999999994,
+              0.03574
+            ],
+            "median_ms": 0.032369,
+            "min_ms": 0.032048999999999994,
+            "max_ms": 0.03574
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              86.39873100000001,
+              95.70859399999999,
+              87.27225299999999
+            ],
+            "median_ms": 87.27225299999999,
+            "min_ms": 86.39873100000001,
+            "max_ms": 95.70859399999999
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.27827,
+              0.27015999999999996,
+              0.312321
+            ],
+            "median_ms": 0.27827,
+            "min_ms": 0.27015999999999996,
+            "max_ms": 0.312321
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              10.879988,
+              10.652317,
+              10.546557
+            ],
+            "median_ms": 10.652317,
+            "min_ms": 10.546557,
+            "max_ms": 10.879988
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.0003,
+              0.00022,
+              0.00032
+            ],
+            "median_ms": 0.0003,
+            "min_ms": 0.00022,
+            "max_ms": 0.00032
+          },
+          "Final level": {
+            "samples_ms": [
+              0.871582,
+              0.632032,
+              0.600561
+            ],
+            "median_ms": 0.632032,
+            "min_ms": 0.600561,
+            "max_ms": 0.871582
+          },
+          "Fold round": {
+            "samples_ms": [
+              1.851726,
+              1.870283,
+              1.944127
+            ],
+            "median_ms": 1.870283,
+            "min_ms": 1.851726,
+            "max_ms": 1.944127
+          },
+          "Glue": {
+            "samples_ms": [
+              0.00882,
+              0.00796,
+              0.00866
+            ],
+            "median_ms": 0.00866,
+            "min_ms": 0.00796,
+            "max_ms": 0.00882
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              57.496568,
+              65.883227,
+              58.430329
+            ],
+            "median_ms": 58.430329,
+            "min_ms": 57.496568,
+            "max_ms": 65.883227
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              20.796444,
+              21.552495,
+              20.860233
+            ],
+            "median_ms": 20.860233,
+            "min_ms": 20.796444,
+            "max_ms": 21.552495
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              0.997922,
+              1.142634,
+              1.011873
+            ],
+            "median_ms": 1.011873,
+            "min_ms": 0.997922,
+            "max_ms": 1.142634
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.6024129999999999,
+              1.6088040000000001,
+              1.535094
+            ],
+            "median_ms": 1.6024129999999999,
+            "min_ms": 1.535094,
+            "max_ms": 1.6088040000000001
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.0018,
+              0.00231,
+              0.00241
+            ],
+            "median_ms": 0.00231,
+            "min_ms": 0.0018,
+            "max_ms": 0.00241
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.294243000000001,
+              5.297843,
+              5.229173
+            ],
+            "median_ms": 5.294243000000001,
+            "min_ms": 5.229173,
+            "max_ms": 5.297843
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.11531,
+              0.11987,
+              0.108161
+            ],
+            "median_ms": 0.11531,
+            "min_ms": 0.108161,
+            "max_ms": 0.11987
+          },
+          "Induce": {
+            "samples_ms": [
+              0.765983,
+              0.752562,
+              0.733772
+            ],
+            "median_ms": 0.752562,
+            "min_ms": 0.733772,
+            "max_ms": 0.765983
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              4.18939,
+              4.338631,
+              4.483582
+            ],
+            "median_ms": 4.338631,
+            "min_ms": 4.18939,
+            "max_ms": 4.483582
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.007679999999999999,
+              0.007700000000000001,
+              0.007940000000000001
+            ],
+            "median_ms": 0.007700000000000001,
+            "min_ms": 0.007679999999999999,
+            "max_ms": 0.007940000000000001
+          },
+          "Lift": {
+            "samples_ms": [
+              0.06948,
+              0.05854,
+              0.06045
+            ],
+            "median_ms": 0.06045,
+            "min_ms": 0.05854,
+            "max_ms": 0.06948
+          },
+          "Local": {
+            "samples_ms": [
+              27.48078,
+              23.59266,
+              25.132994000000004
+            ],
+            "median_ms": 25.132994000000004,
+            "min_ms": 23.59266,
+            "max_ms": 27.48078
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.001119,
+              0.00267,
+              0.00198
+            ],
+            "median_ms": 0.00198,
+            "min_ms": 0.001119,
+            "max_ms": 0.00267
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.00284,
+              0.00221,
+              0.00218
+            ],
+            "median_ms": 0.00221,
+            "min_ms": 0.00218,
+            "max_ms": 0.00284
+          },
+          "NTT": {
+            "samples_ms": [
+              2.608496,
+              2.623997,
+              2.581707
+            ],
+            "median_ms": 2.608496,
+            "min_ms": 2.581707,
+            "max_ms": 2.623997
+          },
+          "OOD": {
+            "samples_ms": [
+              0.014610000000000001,
+              0.01721,
+              0.018709999999999997
+            ],
+            "median_ms": 0.01721,
+            "min_ms": 0.014610000000000001,
+            "max_ms": 0.018709999999999997
+          },
+          "Open": {
+            "samples_ms": [
+              1.014572,
+              0.960893,
+              1.072102
+            ],
+            "median_ms": 1.014572,
+            "min_ms": 0.960893,
+            "max_ms": 1.072102
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.02394,
+              0.02454,
+              0.02245
+            ],
+            "median_ms": 0.02394,
+            "min_ms": 0.02245,
+            "max_ms": 0.02454
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.412121,
+              0.418032,
+              0.42314999999999997
+            ],
+            "median_ms": 0.418032,
+            "min_ms": 0.412121,
+            "max_ms": 0.42314999999999997
+          },
+          "Product": {
+            "samples_ms": [
+              3.738042,
+              3.667491,
+              3.7741109999999995
+            ],
+            "median_ms": 3.738042,
+            "min_ms": 3.667491,
+            "max_ms": 3.7741109999999995
+          },
+          "Project": {
+            "samples_ms": [
+              1.1255320000000002,
+              1.1517330000000001,
+              1.197084
+            ],
+            "median_ms": 1.1517330000000001,
+            "min_ms": 1.1255320000000002,
+            "max_ms": 1.197084
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.01,
+              0.009708999999999999,
+              0.01507
+            ],
+            "median_ms": 0.01,
+            "min_ms": 0.009708999999999999,
+            "max_ms": 0.01507
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.16703099999999999,
+              0.16499,
+              0.16665000000000002
+            ],
+            "median_ms": 0.16665000000000002,
+            "min_ms": 0.16499,
+            "max_ms": 0.16703099999999999
+          },
+          "Skip": {
+            "samples_ms": [
+              2.9269770000000004,
+              3.02724,
+              2.9503769999999996
+            ],
+            "median_ms": 2.9503769999999996,
+            "min_ms": 2.9269770000000004,
+            "max_ms": 3.02724
+          },
+          "Tables": {
+            "samples_ms": [
+              1.0386730000000002,
+              1.060862,
+              1.044923
+            ],
+            "median_ms": 1.044923,
+            "min_ms": 1.0386730000000002,
+            "max_ms": 1.060862
+          },
+          "Tail": {
+            "samples_ms": [
+              0.00725,
+              0.008161,
+              0.007969
+            ],
+            "median_ms": 0.007969,
+            "min_ms": 0.00725,
+            "max_ms": 0.008161
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.0026500000000000004,
+              0.00366,
+              0.00322
+            ],
+            "median_ms": 0.00322,
+            "min_ms": 0.0026500000000000004,
+            "max_ms": 0.00366
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              10.202116,
+              9.271424,
+              8.738862
+            ],
+            "median_ms": 9.271424,
+            "min_ms": 8.738862,
+            "max_ms": 10.202116
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              1.941005,
+              1.935825,
+              1.907365
+            ],
+            "median_ms": 1.935825,
+            "min_ms": 1.907365,
+            "max_ms": 1.941005
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              55.395721,
+              44.926854,
+              45.981507
+            ],
+            "median_ms": 45.981507,
+            "min_ms": 44.926854,
+            "max_ms": 55.395721
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              30.751497999999998,
+              26.291227,
+              27.819160999999998
+            ],
+            "median_ms": 27.819160999999998,
+            "min_ms": 26.291227,
+            "max_ms": 30.751497999999998
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              10.636016999999999,
+              10.792968,
+              10.756248
+            ],
+            "median_ms": 10.756248,
+            "min_ms": 10.636016999999999,
+            "max_ms": 10.792968
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              5.3863840000000005,
+              4.731113000000001,
+              4.909062
+            ],
+            "median_ms": 4.909062,
+            "min_ms": 4.731113000000001,
+            "max_ms": 5.3863840000000005
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              13.601644,
+              12.419291000000001,
+              13.046354
+            ],
+            "median_ms": 13.046354,
+            "min_ms": 12.419291000000001,
+            "max_ms": 13.601644
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              101.892411,
+              110.732553,
+              102.336501
+            ],
+            "median_ms": 102.336501,
+            "min_ms": 101.892411,
+            "max_ms": 110.732553
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              3.552809,
+              3.456489,
+              3.553339
+            ],
+            "median_ms": 3.552809,
+            "min_ms": 3.456489,
+            "max_ms": 3.553339
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.32237000000000005,
+              0.338383,
+              0.325863
+            ],
+            "median_ms": 0.325863,
+            "min_ms": 0.32237000000000005,
+            "max_ms": 0.338383
+          }
+        },
+        "pcs": {
+          "header_domain_words": 65536,
+          "header_word_bits": 16,
+          "initial_folding_factor": 6,
+          "lane_words": 1024,
+          "pcs_domain_words": 65536,
+          "pcs_stack_log": 16,
+          "written_lanes": 46,
+          "written_words": 47104
+        },
+        "proof_bytes": 168641
+      },
+      "candidate": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              215.36813899999999,
+              216.362502,
+              220.281912
+            ],
+            "median": 216.362502,
+            "min": 215.36813899999999,
+            "max": 220.281912
+          },
+          "pack_ms": {
+            "samples": [
+              0.486022,
+              0.486022,
+              0.486022
+            ],
+            "median": 0.486022,
+            "min": 0.486022,
+            "max": 0.486022
+          },
+          "verify_ms": {
+            "samples": [
+              197.348753,
+              186.101074,
+              188.669431
+            ],
+            "median": 188.669431,
+            "min": 186.101074,
+            "max": 197.348753
+          },
+          "max_rss_kib": {
+            "samples": [
+              2709372,
+              3804888,
+              3909592
+            ],
+            "median": 3804888,
+            "min": 2709372,
+            "max": 3909592
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.5194729999999999,
+              1.515774,
+              1.518354
+            ],
+            "median_ms": 1.518354,
+            "min_ms": 1.515774,
+            "max_ms": 1.5194729999999999
+          },
+          "Commit": {
+            "samples_ms": [
+              0.7400610000000001,
+              0.751132,
+              0.744132
+            ],
+            "median_ms": 0.744132,
+            "min_ms": 0.7400610000000001,
+            "max_ms": 0.751132
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.114582,
+              1.028853,
+              1.100663
+            ],
+            "median_ms": 1.100663,
+            "min_ms": 1.028853,
+            "max_ms": 1.114582
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              1.995336,
+              1.9494449999999999,
+              1.9830949999999998
+            ],
+            "median_ms": 1.9830949999999998,
+            "min_ms": 1.9494449999999999,
+            "max_ms": 1.995336
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.03433,
+              0.03032,
+              0.02893
+            ],
+            "median_ms": 0.03032,
+            "min_ms": 0.02893,
+            "max_ms": 0.03433
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              90.651151,
+              94.24269000000001,
+              94.13949000000001
+            ],
+            "median_ms": 94.13949000000001,
+            "min_ms": 90.651151,
+            "max_ms": 94.24269000000001
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.28643100000000005,
+              0.262691,
+              0.25754
+            ],
+            "median_ms": 0.262691,
+            "min_ms": 0.25754,
+            "max_ms": 0.28643100000000005
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              8.764553,
+              8.538142,
+              8.544062
+            ],
+            "median_ms": 8.544062,
+            "min_ms": 8.538142,
+            "max_ms": 8.764553
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00024900000000000004,
+              0.00022,
+              0.00023
+            ],
+            "median_ms": 0.00023,
+            "min_ms": 0.00022,
+            "max_ms": 0.00024900000000000004
+          },
+          "Final level": {
+            "samples_ms": [
+              0.553852,
+              0.611731,
+              0.6267109999999999
+            ],
+            "median_ms": 0.611731,
+            "min_ms": 0.553852,
+            "max_ms": 0.6267109999999999
+          },
+          "Fold round": {
+            "samples_ms": [
+              2.232125,
+              1.8308740000000001,
+              1.8610470000000001
+            ],
+            "median_ms": 1.8610470000000001,
+            "min_ms": 1.8308740000000001,
+            "max_ms": 2.232125
+          },
+          "Glue": {
+            "samples_ms": [
+              0.00669,
+              0.008669999999999999,
+              0.0074600000000000005
+            ],
+            "median_ms": 0.0074600000000000005,
+            "min_ms": 0.00669,
+            "max_ms": 0.008669999999999999
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              59.100139999999996,
+              64.723065,
+              64.753005
+            ],
+            "median_ms": 64.723065,
+            "min_ms": 59.100139999999996,
+            "max_ms": 64.753005
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              21.935806,
+              21.362814,
+              21.243464
+            ],
+            "median_ms": 21.362814,
+            "min_ms": 21.243464,
+            "max_ms": 21.935806
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.017582,
+              1.132802,
+              1.1352119999999999
+            ],
+            "median_ms": 1.132802,
+            "min_ms": 1.017582,
+            "max_ms": 1.1352119999999999
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.5304039999999999,
+              1.555245,
+              1.5509249999999999
+            ],
+            "median_ms": 1.5509249999999999,
+            "min_ms": 1.5304039999999999,
+            "max_ms": 1.555245
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.0015500000000000002,
+              0.001841,
+              0.00186
+            ],
+            "median_ms": 0.001841,
+            "min_ms": 0.0015500000000000002,
+            "max_ms": 0.00186
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              6.612947,
+              5.225522999999999,
+              5.220123
+            ],
+            "median_ms": 5.225522999999999,
+            "min_ms": 5.220123,
+            "max_ms": 6.612947
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.355211,
+              0.13754,
+              0.132111
+            ],
+            "median_ms": 0.13754,
+            "min_ms": 0.132111,
+            "max_ms": 0.355211
+          },
+          "Induce": {
+            "samples_ms": [
+              0.746022,
+              0.752553,
+              0.750481
+            ],
+            "median_ms": 0.750481,
+            "min_ms": 0.746022,
+            "max_ms": 0.752553
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              3.7182790000000003,
+              4.1720109999999995,
+              4.294981
+            ],
+            "median_ms": 4.1720109999999995,
+            "min_ms": 3.7182790000000003,
+            "max_ms": 4.294981
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.00884,
+              0.00869,
+              0.00851
+            ],
+            "median_ms": 0.00869,
+            "min_ms": 0.00851,
+            "max_ms": 0.00884
+          },
+          "Lift": {
+            "samples_ms": [
+              0.058019999999999995,
+              0.05832,
+              0.05818
+            ],
+            "median_ms": 0.05818,
+            "min_ms": 0.058019999999999995,
+            "max_ms": 0.05832
+          },
+          "Local": {
+            "samples_ms": [
+              24.445041999999997,
+              23.48485,
+              24.129392
+            ],
+            "median_ms": 24.129392,
+            "min_ms": 23.48485,
+            "max_ms": 24.445041999999997
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.00126,
+              0.0017399999999999998,
+              0.0021
+            ],
+            "median_ms": 0.0017399999999999998,
+            "min_ms": 0.00126,
+            "max_ms": 0.0021
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.0019700000000000004,
+              0.00176,
+              0.001471
+            ],
+            "median_ms": 0.00176,
+            "min_ms": 0.001471,
+            "max_ms": 0.0019700000000000004
+          },
+          "NTT": {
+            "samples_ms": [
+              2.625607,
+              2.5139369999999994,
+              2.5729969999999995
+            ],
+            "median_ms": 2.5729969999999995,
+            "min_ms": 2.5139369999999994,
+            "max_ms": 2.625607
+          },
+          "OOD": {
+            "samples_ms": [
+              0.01464,
+              0.017390000000000003,
+              0.015319999999999999
+            ],
+            "median_ms": 0.015319999999999999,
+            "min_ms": 0.01464,
+            "max_ms": 0.017390000000000003
+          },
+          "Open": {
+            "samples_ms": [
+              0.885033,
+              1.011582,
+              1.032252
+            ],
+            "median_ms": 1.011582,
+            "min_ms": 0.885033,
+            "max_ms": 1.032252
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.02222,
+              0.02648,
+              0.02415
+            ],
+            "median_ms": 0.02415,
+            "min_ms": 0.02222,
+            "max_ms": 0.02648
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.42847,
+              0.41472000000000003,
+              0.423441
+            ],
+            "median_ms": 0.423441,
+            "min_ms": 0.41472000000000003,
+            "max_ms": 0.42847
+          },
+          "Product": {
+            "samples_ms": [
+              3.6503680000000003,
+              3.7224210000000006,
+              3.692739
+            ],
+            "median_ms": 3.692739,
+            "min_ms": 3.6503680000000003,
+            "max_ms": 3.7224210000000006
+          },
+          "Project": {
+            "samples_ms": [
+              1.4063940000000001,
+              1.163694,
+              1.174652
+            ],
+            "median_ms": 1.174652,
+            "min_ms": 1.163694,
+            "max_ms": 1.4063940000000001
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.009809,
+              0.00974,
+              0.010499999999999999
+            ],
+            "median_ms": 0.009809,
+            "min_ms": 0.00974,
+            "max_ms": 0.010499999999999999
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.171751,
+              0.17126000000000002,
+              0.17218999999999998
+            ],
+            "median_ms": 0.171751,
+            "min_ms": 0.17126000000000002,
+            "max_ms": 0.17218999999999998
+          },
+          "Skip": {
+            "samples_ms": [
+              3.062669,
+              3.015198,
+              3.001928
+            ],
+            "median_ms": 3.015198,
+            "min_ms": 3.001928,
+            "max_ms": 3.062669
+          },
+          "Tables": {
+            "samples_ms": [
+              1.069842,
+              1.037312,
+              1.0412529999999998
+            ],
+            "median_ms": 1.0412529999999998,
+            "min_ms": 1.037312,
+            "max_ms": 1.069842
+          },
+          "Tail": {
+            "samples_ms": [
+              0.007320999999999999,
+              0.007,
+              0.006790999999999999
+            ],
+            "median_ms": 0.007,
+            "min_ms": 0.006790999999999999,
+            "max_ms": 0.007320999999999999
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.0027999999999999995,
+              0.0031290000000000003,
+              0.0028699999999999997
+            ],
+            "median_ms": 0.0028699999999999997,
+            "min_ms": 0.0027999999999999995,
+            "max_ms": 0.0031290000000000003
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              8.945803,
+              9.048703,
+              9.185563
+            ],
+            "median_ms": 9.048703,
+            "min_ms": 8.945803,
+            "max_ms": 9.185563
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              1.9606649999999999,
+              1.836675,
+              1.9073849999999999
+            ],
+            "median_ms": 1.9073849999999999,
+            "min_ms": 1.836675,
+            "max_ms": 1.9606649999999999
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              50.70064,
+              44.985434999999995,
+              44.616063999999994
+            ],
+            "median_ms": 44.985434999999995,
+            "min_ms": 44.616063999999994,
+            "max_ms": 50.70064
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              26.721299000000002,
+              26.046737,
+              26.605717000000002
+            ],
+            "median_ms": 26.605717000000002,
+            "min_ms": 26.046737,
+            "max_ms": 26.721299000000002
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              10.756197,
+              10.778137000000001,
+              10.658347000000001
+            ],
+            "median_ms": 10.756197,
+            "min_ms": 10.658347000000001,
+            "max_ms": 10.778137000000001
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              4.824722,
+              5.240014,
+              4.472872
+            ],
+            "median_ms": 4.824722,
+            "min_ms": 4.472872,
+            "max_ms": 5.240014
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              13.664015,
+              12.699551999999999,
+              13.250664
+            ],
+            "median_ms": 13.250664,
+            "min_ms": 12.699551999999999,
+            "max_ms": 13.664015
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              103.726045,
+              106.90526200000001,
+              106.90857199999999
+            ],
+            "median_ms": 106.90526200000001,
+            "min_ms": 103.726045,
+            "max_ms": 106.90857199999999
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              3.3431390000000003,
+              3.93852,
+              3.188628
+            ],
+            "median_ms": 3.3431390000000003,
+            "min_ms": 3.188628,
+            "max_ms": 3.93852
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.32655000000000006,
+              0.32816,
+              0.32453
+            ],
+            "median_ms": 0.32655000000000006,
+            "min_ms": 0.32453,
+            "max_ms": 0.32816
+          }
+        },
+        "pcs": {
+          "header_domain_words": 65536,
+          "header_word_bits": 16,
+          "initial_folding_factor": 6,
+          "lane_words": 1024,
+          "pcs_domain_words": 65536,
+          "pcs_stack_log": 16,
+          "written_lanes": 46,
+          "written_words": 47104
+        },
+        "proof_bytes": 168641
+      }
+    },
+    {
+      "copies": 4,
+      "baseline": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              229.54459599999998,
+              222.809899,
+              222.538078
+            ],
+            "median": 222.809899,
+            "min": 222.538078,
+            "max": 229.54459599999998
+          },
+          "pack_ms": {
+            "samples": [
+              0.451131,
+              0.451131,
+              0.451131
+            ],
+            "median": 0.451131,
+            "min": 0.451131,
+            "max": 0.451131
+          },
+          "verify_ms": {
+            "samples": [
+              187.76875,
+              195.88138999999998,
+              187.63902900000002
+            ],
+            "median": 187.76875,
+            "min": 187.63902900000002,
+            "max": 195.88138999999998
+          },
+          "max_rss_kib": {
+            "samples": [
+              2713884,
+              3808288,
+              3963280
+            ],
+            "median": 3808288,
+            "min": 2713884,
+            "max": 3963280
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.211203,
+              1.547984,
+              1.538973
+            ],
+            "median_ms": 1.538973,
+            "min_ms": 1.211203,
+            "max_ms": 1.547984
+          },
+          "Commit": {
+            "samples_ms": [
+              0.7902710000000001,
+              0.7345119999999999,
+              0.798762
+            ],
+            "median_ms": 0.7902710000000001,
+            "min_ms": 0.7345119999999999,
+            "max_ms": 0.798762
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.185974,
+              1.084252,
+              1.1009030000000002
+            ],
+            "median_ms": 1.1009030000000002,
+            "min_ms": 1.084252,
+            "max_ms": 1.185974
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              2.1864559999999997,
+              2.166856,
+              2.086756
+            ],
+            "median_ms": 2.166856,
+            "min_ms": 2.086756,
+            "max_ms": 2.1864559999999997
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.03052,
+              0.0315,
+              0.0327
+            ],
+            "median_ms": 0.0315,
+            "min_ms": 0.03052,
+            "max_ms": 0.0327
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              88.821456,
+              95.057102,
+              88.567586
+            ],
+            "median_ms": 88.821456,
+            "min_ms": 88.567586,
+            "max_ms": 95.057102
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.266671,
+              0.27929000000000004,
+              0.26380000000000003
+            ],
+            "median_ms": 0.266671,
+            "min_ms": 0.26380000000000003,
+            "max_ms": 0.27929000000000004
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              10.563477,
+              10.642696,
+              10.613707
+            ],
+            "median_ms": 10.613707,
+            "min_ms": 10.563477,
+            "max_ms": 10.642696
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00019999999999999998,
+              0.00019999999999999998,
+              0.00029
+            ],
+            "median_ms": 0.00019999999999999998,
+            "min_ms": 0.00019999999999999998,
+            "max_ms": 0.00029
+          },
+          "Final level": {
+            "samples_ms": [
+              0.313461,
+              0.315381,
+              0.310281
+            ],
+            "median_ms": 0.313461,
+            "min_ms": 0.310281,
+            "max_ms": 0.315381
+          },
+          "Fold round": {
+            "samples_ms": [
+              1.9414040000000001,
+              1.842595,
+              2.0545150000000003
+            ],
+            "median_ms": 1.9414040000000001,
+            "min_ms": 1.842595,
+            "max_ms": 2.0545150000000003
+          },
+          "Glue": {
+            "samples_ms": [
+              0.007269,
+              0.0077599999999999995,
+              0.00916
+            ],
+            "median_ms": 0.0077599999999999995,
+            "min_ms": 0.007269,
+            "max_ms": 0.00916
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              57.67218700000001,
+              64.567805,
+              58.264489
+            ],
+            "median_ms": 58.264489,
+            "min_ms": 57.67218700000001,
+            "max_ms": 64.567805
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              23.176499,
+              22.171236999999998,
+              22.252967
+            ],
+            "median_ms": 22.252967,
+            "min_ms": 22.171236999999998,
+            "max_ms": 23.176499
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.001302,
+              1.1362420000000002,
+              1.010403
+            ],
+            "median_ms": 1.010403,
+            "min_ms": 1.001302,
+            "max_ms": 1.1362420000000002
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.553524,
+              1.675114,
+              1.619094
+            ],
+            "median_ms": 1.619094,
+            "min_ms": 1.553524,
+            "max_ms": 1.675114
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.00155,
+              0.0019699999999999995,
+              0.0015400000000000001
+            ],
+            "median_ms": 0.00155,
+            "min_ms": 0.0015400000000000001,
+            "max_ms": 0.0019699999999999995
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.200564,
+              5.291824000000001,
+              5.211903
+            ],
+            "median_ms": 5.211903,
+            "min_ms": 5.200564,
+            "max_ms": 5.291824000000001
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.12124,
+              0.115072,
+              0.11073000000000001
+            ],
+            "median_ms": 0.115072,
+            "min_ms": 0.11073000000000001,
+            "max_ms": 0.12124
+          },
+          "Induce": {
+            "samples_ms": [
+              0.7603620000000001,
+              0.7502119999999999,
+              0.7543010000000001
+            ],
+            "median_ms": 0.7543010000000001,
+            "min_ms": 0.7502119999999999,
+            "max_ms": 0.7603620000000001
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              3.224719,
+              3.266718,
+              3.316458
+            ],
+            "median_ms": 3.266718,
+            "min_ms": 3.224719,
+            "max_ms": 3.316458
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.0079,
+              0.007710000000000001,
+              0.00761
+            ],
+            "median_ms": 0.007710000000000001,
+            "min_ms": 0.00761,
+            "max_ms": 0.0079
+          },
+          "Lift": {
+            "samples_ms": [
+              0.05949,
+              0.05928,
+              0.06862
+            ],
+            "median_ms": 0.05949,
+            "min_ms": 0.05928,
+            "max_ms": 0.06862
+          },
+          "Local": {
+            "samples_ms": [
+              23.913598999999998,
+              22.740026999999998,
+              23.1833
+            ],
+            "median_ms": 23.1833,
+            "min_ms": 22.740026999999998,
+            "max_ms": 23.913598999999998
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.001629,
+              0.0018,
+              0.00197
+            ],
+            "median_ms": 0.0018,
+            "min_ms": 0.001629,
+            "max_ms": 0.00197
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.0022800000000000003,
+              0.00258,
+              0.00274
+            ],
+            "median_ms": 0.00258,
+            "min_ms": 0.0022800000000000003,
+            "max_ms": 0.00274
+          },
+          "NTT": {
+            "samples_ms": [
+              2.722428,
+              2.662917,
+              2.6608870000000002
+            ],
+            "median_ms": 2.662917,
+            "min_ms": 2.6608870000000002,
+            "max_ms": 2.722428
+          },
+          "OOD": {
+            "samples_ms": [
+              0.019639999999999998,
+              0.01822,
+              0.018539999999999997
+            ],
+            "median_ms": 0.018539999999999997,
+            "min_ms": 0.01822,
+            "max_ms": 0.019639999999999998
+          },
+          "Open": {
+            "samples_ms": [
+              1.249124,
+              1.317203,
+              1.279914
+            ],
+            "median_ms": 1.279914,
+            "min_ms": 1.249124,
+            "max_ms": 1.317203
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.02395,
+              0.022351,
+              0.024311000000000003
+            ],
+            "median_ms": 0.02395,
+            "min_ms": 0.022351,
+            "max_ms": 0.024311000000000003
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.404039,
+              0.42013,
+              0.415133
+            ],
+            "median_ms": 0.415133,
+            "min_ms": 0.404039,
+            "max_ms": 0.42013
+          },
+          "Product": {
+            "samples_ms": [
+              3.839769000000001,
+              3.747022,
+              3.7117180000000003
+            ],
+            "median_ms": 3.747022,
+            "min_ms": 3.7117180000000003,
+            "max_ms": 3.839769000000001
+          },
+          "Project": {
+            "samples_ms": [
+              1.2187450000000002,
+              1.088703,
+              1.347464
+            ],
+            "median_ms": 1.2187450000000002,
+            "min_ms": 1.088703,
+            "max_ms": 1.347464
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.00908,
+              0.01328,
+              0.00921
+            ],
+            "median_ms": 0.00921,
+            "min_ms": 0.00908,
+            "max_ms": 0.01328
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.16213,
+              0.183291,
+              0.164661
+            ],
+            "median_ms": 0.164661,
+            "min_ms": 0.16213,
+            "max_ms": 0.183291
+          },
+          "Skip": {
+            "samples_ms": [
+              2.9420469999999996,
+              2.9886980000000003,
+              2.9431559999999997
+            ],
+            "median_ms": 2.9431559999999997,
+            "min_ms": 2.9420469999999996,
+            "max_ms": 2.9886980000000003
+          },
+          "Tables": {
+            "samples_ms": [
+              1.046324,
+              1.037792,
+              1.055232
+            ],
+            "median_ms": 1.046324,
+            "min_ms": 1.037792,
+            "max_ms": 1.055232
+          },
+          "Tail": {
+            "samples_ms": [
+              0.008048999999999999,
+              0.008029999999999999,
+              0.0086
+            ],
+            "median_ms": 0.008048999999999999,
+            "min_ms": 0.008029999999999999,
+            "max_ms": 0.0086
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.0025700000000000002,
+              0.00288,
+              0.0031000000000000003
+            ],
+            "median_ms": 0.00288,
+            "min_ms": 0.0025700000000000002,
+            "max_ms": 0.0031000000000000003
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              13.782785,
+              12.920733,
+              12.922932999999999
+            ],
+            "median_ms": 12.922932999999999,
+            "min_ms": 12.920733,
+            "max_ms": 13.782785
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              2.006625,
+              1.9973949999999998,
+              1.9256449999999998
+            ],
+            "median_ms": 1.9973949999999998,
+            "min_ms": 1.9256449999999998,
+            "max_ms": 2.006625
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              58.94456,
+              48.090962,
+              52.464294
+            ],
+            "median_ms": 52.464294,
+            "min_ms": 48.090962,
+            "max_ms": 58.94456
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              28.780143000000002,
+              26.618478,
+              27.069079
+            ],
+            "median_ms": 27.069079,
+            "min_ms": 26.618478,
+            "max_ms": 28.780143000000002
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              10.839758,
+              10.827038,
+              10.726417
+            ],
+            "median_ms": 10.827038,
+            "min_ms": 10.726417,
+            "max_ms": 10.839758
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              5.250623,
+              5.120223,
+              8.379051
+            ],
+            "median_ms": 5.250623,
+            "min_ms": 5.120223,
+            "max_ms": 8.379051
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              13.037543000000001,
+              12.880453,
+              13.117963999999999
+            ],
+            "median_ms": 13.037543000000001,
+            "min_ms": 12.880453,
+            "max_ms": 13.117963999999999
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              103.886025,
+              110.11154099999999,
+              103.495844
+            ],
+            "median_ms": 103.886025,
+            "min_ms": 103.495844,
+            "max_ms": 110.11154099999999
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              3.640369,
+              3.675879,
+              7.000698
+            ],
+            "median_ms": 3.675879,
+            "min_ms": 3.640369,
+            "max_ms": 7.000698
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.33298999999999995,
+              0.35287,
+              0.32617099999999993
+            ],
+            "median_ms": 0.33298999999999995,
+            "min_ms": 0.32617099999999993,
+            "max_ms": 0.35287
+          }
+        },
+        "pcs": {
+          "header_domain_words": 65536,
+          "header_word_bits": 16,
+          "initial_folding_factor": 6,
+          "lane_words": 1024,
+          "pcs_domain_words": 65536,
+          "pcs_stack_log": 16,
+          "written_lanes": 62,
+          "written_words": 63488
+        },
+        "proof_bytes": 198401
+      },
+      "candidate": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              216.810903,
+              214.76550799999998,
+              212.728082
+            ],
+            "median": 214.76550799999998,
+            "min": 212.728082,
+            "max": 216.810903
+          },
+          "pack_ms": {
+            "samples": [
+              0.441162,
+              0.441162,
+              0.441162
+            ],
+            "median": 0.441162,
+            "min": 0.441162,
+            "max": 0.441162
+          },
+          "verify_ms": {
+            "samples": [
+              187.04710799999998,
+              188.13793900000002,
+              185.342102
+            ],
+            "median": 187.04710799999998,
+            "min": 185.342102,
+            "max": 188.13793900000002
+          },
+          "max_rss_kib": {
+            "samples": [
+              2709372,
+              3804888,
+              3909592
+            ],
+            "median": 3804888,
+            "min": 2709372,
+            "max": 3909592
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.5326039999999999,
+              1.533964,
+              1.539234
+            ],
+            "median_ms": 1.533964,
+            "min_ms": 1.5326039999999999,
+            "max_ms": 1.539234
+          },
+          "Commit": {
+            "samples_ms": [
+              0.7515510000000001,
+              0.785763,
+              0.750823
+            ],
+            "median_ms": 0.7515510000000001,
+            "min_ms": 0.750823,
+            "max_ms": 0.785763
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.058753,
+              1.1764830000000002,
+              1.132432
+            ],
+            "median_ms": 1.132432,
+            "min_ms": 1.058753,
+            "max_ms": 1.1764830000000002
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              1.8708749999999998,
+              2.008445,
+              2.051135
+            ],
+            "median_ms": 2.008445,
+            "min_ms": 1.8708749999999998,
+            "max_ms": 2.051135
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.034131,
+              0.031180000000000003,
+              0.025301
+            ],
+            "median_ms": 0.031180000000000003,
+            "min_ms": 0.025301,
+            "max_ms": 0.034131
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              87.429483,
+              86.09533,
+              86.741301
+            ],
+            "median_ms": 86.741301,
+            "min_ms": 86.09533,
+            "max_ms": 87.429483
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.25686,
+              0.253091,
+              0.26933
+            ],
+            "median_ms": 0.25686,
+            "min_ms": 0.253091,
+            "max_ms": 0.26933
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              8.822443,
+              8.567052,
+              8.549621
+            ],
+            "median_ms": 8.567052,
+            "min_ms": 8.549621,
+            "max_ms": 8.822443
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00026,
+              0.00023,
+              0.00032
+            ],
+            "median_ms": 0.00026,
+            "min_ms": 0.00023,
+            "max_ms": 0.00032
+          },
+          "Final level": {
+            "samples_ms": [
+              0.250561,
+              0.312431,
+              0.27458099999999996
+            ],
+            "median_ms": 0.27458099999999996,
+            "min_ms": 0.250561,
+            "max_ms": 0.312431
+          },
+          "Fold round": {
+            "samples_ms": [
+              2.0760870000000002,
+              2.079145,
+              2.0193560000000006
+            ],
+            "median_ms": 2.0760870000000002,
+            "min_ms": 2.0193560000000006,
+            "max_ms": 2.079145
+          },
+          "Glue": {
+            "samples_ms": [
+              0.00608,
+              0.007769999999999999,
+              0.008780000000000001
+            ],
+            "median_ms": 0.007769999999999999,
+            "min_ms": 0.00608,
+            "max_ms": 0.008780000000000001
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              58.084297,
+              57.406376,
+              58.00602799999999
+            ],
+            "median_ms": 58.00602799999999,
+            "min_ms": 57.406376,
+            "max_ms": 58.084297
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              21.363884,
+              20.715124000000003,
+              20.763182999999998
+            ],
+            "median_ms": 20.763182999999998,
+            "min_ms": 20.715124000000003,
+            "max_ms": 21.363884
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.007102,
+              0.998292,
+              0.999683
+            ],
+            "median_ms": 0.999683,
+            "min_ms": 0.998292,
+            "max_ms": 1.007102
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.522254,
+              1.427044,
+              1.516744
+            ],
+            "median_ms": 1.516744,
+            "min_ms": 1.427044,
+            "max_ms": 1.522254
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.00183,
+              0.0015,
+              0.00143
+            ],
+            "median_ms": 0.0015,
+            "min_ms": 0.00143,
+            "max_ms": 0.00183
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.221502,
+              5.317424999999999,
+              5.226113
+            ],
+            "median_ms": 5.226113,
+            "min_ms": 5.221502,
+            "max_ms": 5.317424999999999
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.1288,
+              0.13321,
+              0.126341
+            ],
+            "median_ms": 0.1288,
+            "min_ms": 0.126341,
+            "max_ms": 0.13321
+          },
+          "Induce": {
+            "samples_ms": [
+              0.7602709999999999,
+              0.7670220000000001,
+              0.7658929999999999
+            ],
+            "median_ms": 0.7658929999999999,
+            "min_ms": 0.7602709999999999,
+            "max_ms": 0.7670220000000001
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              3.064359,
+              3.275588,
+              3.039498
+            ],
+            "median_ms": 3.064359,
+            "min_ms": 3.039498,
+            "max_ms": 3.275588
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.00848,
+              0.00876,
+              0.00846
+            ],
+            "median_ms": 0.00848,
+            "min_ms": 0.00846,
+            "max_ms": 0.00876
+          },
+          "Lift": {
+            "samples_ms": [
+              0.07869,
+              0.06996,
+              0.06975
+            ],
+            "median_ms": 0.06996,
+            "min_ms": 0.06975,
+            "max_ms": 0.07869
+          },
+          "Local": {
+            "samples_ms": [
+              23.233060000000002,
+              24.287531,
+              22.902838
+            ],
+            "median_ms": 23.233060000000002,
+            "min_ms": 22.902838,
+            "max_ms": 24.287531
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.0019299999999999999,
+              0.00251,
+              0.00196
+            ],
+            "median_ms": 0.00196,
+            "min_ms": 0.0019299999999999999,
+            "max_ms": 0.00251
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.00167,
+              0.0014500000000000001,
+              0.00161
+            ],
+            "median_ms": 0.00161,
+            "min_ms": 0.0014500000000000001,
+            "max_ms": 0.00167
+          },
+          "NTT": {
+            "samples_ms": [
+              2.613586,
+              2.706368,
+              2.674446
+            ],
+            "median_ms": 2.674446,
+            "min_ms": 2.613586,
+            "max_ms": 2.706368
+          },
+          "OOD": {
+            "samples_ms": [
+              0.017830000000000002,
+              0.018779999999999998,
+              0.02152
+            ],
+            "median_ms": 0.018779999999999998,
+            "min_ms": 0.017830000000000002,
+            "max_ms": 0.02152
+          },
+          "Open": {
+            "samples_ms": [
+              1.314374,
+              1.1141830000000001,
+              1.315913
+            ],
+            "median_ms": 1.314374,
+            "min_ms": 1.1141830000000001,
+            "max_ms": 1.315913
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.02257,
+              0.02525,
+              0.039110000000000006
+            ],
+            "median_ms": 0.02525,
+            "min_ms": 0.02257,
+            "max_ms": 0.039110000000000006
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.412822,
+              0.41481000000000007,
+              0.42371099999999995
+            ],
+            "median_ms": 0.41481000000000007,
+            "min_ms": 0.412822,
+            "max_ms": 0.42371099999999995
+          },
+          "Product": {
+            "samples_ms": [
+              3.75,
+              3.650749,
+              3.74048
+            ],
+            "median_ms": 3.74048,
+            "min_ms": 3.650749,
+            "max_ms": 3.75
+          },
+          "Project": {
+            "samples_ms": [
+              1.3906640000000001,
+              1.370753,
+              1.336833
+            ],
+            "median_ms": 1.370753,
+            "min_ms": 1.336833,
+            "max_ms": 1.3906640000000001
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.01116,
+              0.011911,
+              0.01305
+            ],
+            "median_ms": 0.011911,
+            "min_ms": 0.01116,
+            "max_ms": 0.01305
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.16354100000000002,
+              0.20178000000000001,
+              0.16723000000000002
+            ],
+            "median_ms": 0.16723000000000002,
+            "min_ms": 0.16354100000000002,
+            "max_ms": 0.20178000000000001
+          },
+          "Skip": {
+            "samples_ms": [
+              2.9924370000000002,
+              3.008758,
+              3.021768
+            ],
+            "median_ms": 3.008758,
+            "min_ms": 2.9924370000000002,
+            "max_ms": 3.021768
+          },
+          "Tables": {
+            "samples_ms": [
+              1.053792,
+              1.048374,
+              1.041833
+            ],
+            "median_ms": 1.048374,
+            "min_ms": 1.041833,
+            "max_ms": 1.053792
+          },
+          "Tail": {
+            "samples_ms": [
+              0.00874,
+              0.008158,
+              0.0074860000000000005
+            ],
+            "median_ms": 0.008158,
+            "min_ms": 0.0074860000000000005,
+            "max_ms": 0.00874
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.00329,
+              0.00309,
+              0.0029909999999999997
+            ],
+            "median_ms": 0.00309,
+            "min_ms": 0.0029909999999999997,
+            "max_ms": 0.00329
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              11.894151,
+              12.549302,
+              11.98701
+            ],
+            "median_ms": 11.98701,
+            "min_ms": 11.894151,
+            "max_ms": 12.549302
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              1.936415,
+              2.004765,
+              1.998194
+            ],
+            "median_ms": 1.998194,
+            "min_ms": 1.936415,
+            "max_ms": 2.004765
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              52.733655,
+              49.431866,
+              48.708184
+            ],
+            "median_ms": 49.431866,
+            "min_ms": 48.708184,
+            "max_ms": 52.733655
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              26.615828,
+              28.025011,
+              26.745298000000002
+            ],
+            "median_ms": 26.745298000000002,
+            "min_ms": 26.615828,
+            "max_ms": 28.025011
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              10.747326999999999,
+              10.692747,
+              10.763217000000001
+            ],
+            "median_ms": 10.747326999999999,
+            "min_ms": 10.692747,
+            "max_ms": 10.763217000000001
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              4.8650530000000005,
+              4.668672,
+              4.614542
+            ],
+            "median_ms": 4.668672,
+            "min_ms": 4.614542,
+            "max_ms": 4.8650530000000005
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              12.283832,
+              11.302189,
+              12.297461
+            ],
+            "median_ms": 12.283832,
+            "min_ms": 11.302189,
+            "max_ms": 12.297461
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              100.305396,
+              98.985203,
+              99.587614
+            ],
+            "median_ms": 99.587614,
+            "min_ms": 98.985203,
+            "max_ms": 100.305396
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              3.302939,
+              3.303638,
+              3.216018
+            ],
+            "median_ms": 3.302939,
+            "min_ms": 3.216018,
+            "max_ms": 3.303638
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.32353,
+              0.32672900000000005,
+              0.323101
+            ],
+            "median_ms": 0.32353,
+            "min_ms": 0.323101,
+            "max_ms": 0.32672900000000005
+          }
+        },
+        "pcs": {
+          "header_domain_words": 65536,
+          "header_word_bits": 16,
+          "initial_folding_factor": 6,
+          "lane_words": 1024,
+          "pcs_domain_words": 65536,
+          "pcs_stack_log": 16,
+          "written_lanes": 62,
+          "written_words": 63488
+        },
+        "proof_bytes": 198401
+      }
+    },
+    {
+      "copies": 64,
+      "baseline": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              416.90698399999997,
+              365.23091200000005,
+              381.063872
+            ],
+            "median": 381.063872,
+            "min": 365.23091200000005,
+            "max": 416.90698399999997
+          },
+          "pack_ms": {
+            "samples": [
+              3.634829,
+              3.634829,
+              3.634829
+            ],
+            "median": 3.634829,
+            "min": 3.634829,
+            "max": 3.634829
+          },
+          "verify_ms": {
+            "samples": [
+              205.644455,
+              204.25829000000002,
+              202.562676
+            ],
+            "median": 204.25829000000002,
+            "min": 202.562676,
+            "max": 205.644455
+          },
+          "max_rss_kib": {
+            "samples": [
+              2798252,
+              3808288,
+              3963280
+            ],
+            "median": 3808288,
+            "min": 2798252,
+            "max": 3963280
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.578724,
+              1.636414,
+              1.5955240000000002
+            ],
+            "median_ms": 1.5955240000000002,
+            "min_ms": 1.578724,
+            "max_ms": 1.636414
+          },
+          "Commit": {
+            "samples_ms": [
+              2.078405,
+              2.042515,
+              2.076605
+            ],
+            "median_ms": 2.076605,
+            "min_ms": 2.042515,
+            "max_ms": 2.078405
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              0.959833,
+              1.037262,
+              1.018092
+            ],
+            "median_ms": 1.018092,
+            "min_ms": 0.959833,
+            "max_ms": 1.037262
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              2.561477,
+              2.523577,
+              2.526646
+            ],
+            "median_ms": 2.526646,
+            "min_ms": 2.523577,
+            "max_ms": 2.561477
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.03404,
+              0.030970000000000004,
+              0.028419999999999997
+            ],
+            "median_ms": 0.030970000000000004,
+            "min_ms": 0.028419999999999997,
+            "max_ms": 0.03404
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              98.602142,
+              88.29860500000001,
+              87.36100300000001
+            ],
+            "median_ms": 88.29860500000001,
+            "min_ms": 87.36100300000001,
+            "max_ms": 98.602142
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.287201,
+              0.27316999999999997,
+              0.27512000000000003
+            ],
+            "median_ms": 0.27512000000000003,
+            "min_ms": 0.27316999999999997,
+            "max_ms": 0.287201
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              11.663349,
+              10.565157000000001,
+              10.486117
+            ],
+            "median_ms": 10.565157000000001,
+            "min_ms": 10.486117,
+            "max_ms": 11.663349
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00025,
+              0.00033999999999999997,
+              0.00033999999999999997
+            ],
+            "median_ms": 0.00033999999999999997,
+            "min_ms": 0.00025,
+            "max_ms": 0.00033999999999999997
+          },
+          "Final level": {
+            "samples_ms": [
+              1.4115440000000001,
+              1.2504840000000002,
+              1.373054
+            ],
+            "median_ms": 1.373054,
+            "min_ms": 1.2504840000000002,
+            "max_ms": 1.4115440000000001
+          },
+          "Fold round": {
+            "samples_ms": [
+              7.1719979999999985,
+              7.927109999999998,
+              7.717760999999998
+            ],
+            "median_ms": 7.717760999999998,
+            "min_ms": 7.1719979999999985,
+            "max_ms": 7.927109999999998
+          },
+          "Glue": {
+            "samples_ms": [
+              0.043449,
+              0.048261000000000005,
+              0.041011000000000006
+            ],
+            "median_ms": 0.043449,
+            "min_ms": 0.041011000000000006,
+            "max_ms": 0.048261000000000005
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              66.140609,
+              58.80532,
+              57.963238
+            ],
+            "median_ms": 58.80532,
+            "min_ms": 57.963238,
+            "max_ms": 66.140609
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              24.149622,
+              21.425924,
+              21.337063999999998
+            ],
+            "median_ms": 21.425924,
+            "min_ms": 21.337063999999998,
+            "max_ms": 24.149622
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.171972,
+              1.031442,
+              1.000893
+            ],
+            "median_ms": 1.031442,
+            "min_ms": 1.000893,
+            "max_ms": 1.171972
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.696785,
+              1.5075539999999998,
+              1.635274
+            ],
+            "median_ms": 1.635274,
+            "min_ms": 1.5075539999999998,
+            "max_ms": 1.696785
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.002119,
+              0.00149,
+              0.001571
+            ],
+            "median_ms": 0.001571,
+            "min_ms": 0.00149,
+            "max_ms": 0.002119
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.219124,
+              5.299033,
+              5.206353000000001
+            ],
+            "median_ms": 5.219124,
+            "min_ms": 5.206353000000001,
+            "max_ms": 5.299033
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.123331,
+              0.11759,
+              0.12359099999999999
+            ],
+            "median_ms": 0.123331,
+            "min_ms": 0.11759,
+            "max_ms": 0.12359099999999999
+          },
+          "Induce": {
+            "samples_ms": [
+              0.9806119999999999,
+              0.975482,
+              0.9836820000000001
+            ],
+            "median_ms": 0.9806119999999999,
+            "min_ms": 0.975482,
+            "max_ms": 0.9836820000000001
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              7.661879,
+              6.192525,
+              6.457766
+            ],
+            "median_ms": 6.457766,
+            "min_ms": 6.192525,
+            "max_ms": 7.661879
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.23055,
+              0.09524,
+              0.09943
+            ],
+            "median_ms": 0.09943,
+            "min_ms": 0.09524,
+            "max_ms": 0.23055
+          },
+          "Lift": {
+            "samples_ms": [
+              0.127341,
+              0.109111,
+              0.113041
+            ],
+            "median_ms": 0.113041,
+            "min_ms": 0.109111,
+            "max_ms": 0.127341
+          },
+          "Local": {
+            "samples_ms": [
+              24.652621,
+              23.11529,
+              22.703616999999998
+            ],
+            "median_ms": 23.11529,
+            "min_ms": 22.703616999999998,
+            "max_ms": 24.652621
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.00495,
+              0.004199,
+              0.0045000000000000005
+            ],
+            "median_ms": 0.0045000000000000005,
+            "min_ms": 0.004199,
+            "max_ms": 0.00495
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.00234,
+              0.0022,
+              0.00268
+            ],
+            "median_ms": 0.00234,
+            "min_ms": 0.0022,
+            "max_ms": 0.00268
+          },
+          "NTT": {
+            "samples_ms": [
+              7.643599,
+              6.414245,
+              8.428751000000002
+            ],
+            "median_ms": 7.643599,
+            "min_ms": 6.414245,
+            "max_ms": 8.428751000000002
+          },
+          "OOD": {
+            "samples_ms": [
+              0.14056,
+              0.16045,
+              0.15259099999999998
+            ],
+            "median_ms": 0.15259099999999998,
+            "min_ms": 0.14056,
+            "max_ms": 0.16045
+          },
+          "Open": {
+            "samples_ms": [
+              5.236294,
+              5.061702,
+              5.0520640000000006
+            ],
+            "median_ms": 5.061702,
+            "min_ms": 5.0520640000000006,
+            "max_ms": 5.236294
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.084061,
+              0.099011,
+              0.103341
+            ],
+            "median_ms": 0.099011,
+            "min_ms": 0.084061,
+            "max_ms": 0.103341
+          },
+          "Packed Boolean capture": {
+            "samples_ms": [
+              1.947715,
+              1.214324,
+              1.236694
+            ],
+            "median_ms": 1.236694,
+            "min_ms": 1.214324,
+            "max_ms": 1.947715
+          },
+          "Packed Boolean materialization": {
+            "samples_ms": [
+              41.594446,
+              21.833345,
+              22.845428000000002
+            ],
+            "median_ms": 22.845428000000002,
+            "min_ms": 21.833345,
+            "max_ms": 41.594446
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.6736120000000001,
+              0.644503,
+              0.641161
+            ],
+            "median_ms": 0.644503,
+            "min_ms": 0.641161,
+            "max_ms": 0.6736120000000001
+          },
+          "Product": {
+            "samples_ms": [
+              8.170931000000001,
+              7.320199000000001,
+              6.801879
+            ],
+            "median_ms": 7.320199000000001,
+            "min_ms": 6.801879,
+            "max_ms": 8.170931000000001
+          },
+          "Project": {
+            "samples_ms": [
+              6.105266,
+              6.850238,
+              6.590347000000001
+            ],
+            "median_ms": 6.590347000000001,
+            "min_ms": 6.105266,
+            "max_ms": 6.850238
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.04558,
+              0.05113,
+              0.04933
+            ],
+            "median_ms": 0.04933,
+            "min_ms": 0.04558,
+            "max_ms": 0.05113
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.27930099999999997,
+              0.26593100000000003,
+              0.26703099999999996
+            ],
+            "median_ms": 0.26703099999999996,
+            "min_ms": 0.26593100000000003,
+            "max_ms": 0.27930099999999997
+          },
+          "Skip": {
+            "samples_ms": [
+              5.8987940000000005,
+              5.9428659999999995,
+              5.718214
+            ],
+            "median_ms": 5.8987940000000005,
+            "min_ms": 5.718214,
+            "max_ms": 5.9428659999999995
+          },
+          "Tables": {
+            "samples_ms": [
+              3.3283069999999997,
+              3.4580260000000003,
+              3.274197
+            ],
+            "median_ms": 3.3283069999999997,
+            "min_ms": 3.274197,
+            "max_ms": 3.4580260000000003
+          },
+          "Tail": {
+            "samples_ms": [
+              6.211547,
+              6.533129,
+              6.371556999999999
+            ],
+            "median_ms": 6.371556999999999,
+            "min_ms": 6.211547,
+            "max_ms": 6.533129
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.00281,
+              0.0032199999999999998,
+              0.00298
+            ],
+            "median_ms": 0.00298,
+            "min_ms": 0.00281,
+            "max_ms": 0.0032199999999999998
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              21.911716000000002,
+              21.911926,
+              22.051667000000002
+            ],
+            "median_ms": 21.911926,
+            "min_ms": 21.911716000000002,
+            "max_ms": 22.051667000000002
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              5.616414,
+              4.404221,
+              6.388807
+            ],
+            "median_ms": 5.616414,
+            "min_ms": 4.404221,
+            "max_ms": 6.388807
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              205.27979399999998,
+              172.29344899999998,
+              181.323012
+            ],
+            "median_ms": 181.323012,
+            "min_ms": 172.29344899999998,
+            "max_ms": 205.27979399999998
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              41.969187,
+              42.330198,
+              40.308563
+            ],
+            "median_ms": 41.969187,
+            "min_ms": 40.308563,
+            "max_ms": 42.330198
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              23.552010000000003,
+              21.433695,
+              20.826413
+            ],
+            "median_ms": 21.433695,
+            "min_ms": 20.826413,
+            "max_ms": 23.552010000000003
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              8.590642,
+              8.580902,
+              8.702741999999999
+            ],
+            "median_ms": 8.590642,
+            "min_ms": 8.580902,
+            "max_ms": 8.702741999999999
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              13.013614,
+              13.004914,
+              12.728902999999999
+            ],
+            "median_ms": 13.004914,
+            "min_ms": 12.728902999999999,
+            "max_ms": 13.013614
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              114.961233,
+              103.567065,
+              102.51195200000001
+            ],
+            "median_ms": 103.567065,
+            "min_ms": 102.51195200000001,
+            "max_ms": 114.961233
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              6.382917,
+              6.559856,
+              6.756847
+            ],
+            "median_ms": 6.559856,
+            "min_ms": 6.382917,
+            "max_ms": 6.756847
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.37949900000000003,
+              0.34660100000000005,
+              0.365872
+            ],
+            "median_ms": 0.365872,
+            "min_ms": 0.34660100000000005,
+            "max_ms": 0.37949900000000003
+          }
+        },
+        "pcs": {
+          "header_domain_words": 1048576,
+          "header_word_bits": 20,
+          "initial_folding_factor": 6,
+          "lane_words": 16384,
+          "pcs_domain_words": 1048576,
+          "pcs_stack_log": 20,
+          "written_lanes": 62,
+          "written_words": 1015808
+        },
+        "proof_bytes": 250849
+      },
+      "candidate": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              348.161028,
+              343.976947,
+              352.060649
+            ],
+            "median": 348.161028,
+            "min": 343.976947,
+            "max": 352.060649
+          },
+          "pack_ms": {
+            "samples": [
+              3.713879,
+              3.713879,
+              3.713879
+            ],
+            "median": 3.713879,
+            "min": 3.713879,
+            "max": 3.713879
+          },
+          "verify_ms": {
+            "samples": [
+              195.589439,
+              197.539624,
+              200.464321
+            ],
+            "median": 197.539624,
+            "min": 195.589439,
+            "max": 200.464321
+          },
+          "max_rss_kib": {
+            "samples": [
+              2792904,
+              3804888,
+              3909592
+            ],
+            "median": 3804888,
+            "min": 2792904,
+            "max": 3909592
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.559814,
+              1.567564,
+              1.5703749999999999
+            ],
+            "median_ms": 1.567564,
+            "min_ms": 1.559814,
+            "max_ms": 1.5703749999999999
+          },
+          "Commit": {
+            "samples_ms": [
+              1.907075,
+              2.2102049999999998,
+              2.174336
+            ],
+            "median_ms": 2.174336,
+            "min_ms": 1.907075,
+            "max_ms": 2.2102049999999998
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              1.2137529999999999,
+              1.226313,
+              1.1352630000000001
+            ],
+            "median_ms": 1.2137529999999999,
+            "min_ms": 1.1352630000000001,
+            "max_ms": 1.226313
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              2.4991760000000003,
+              3.003817,
+              2.658627
+            ],
+            "median_ms": 2.658627,
+            "min_ms": 2.4991760000000003,
+            "max_ms": 3.003817
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.02685,
+              0.02682,
+              0.02872
+            ],
+            "median_ms": 0.02685,
+            "min_ms": 0.02682,
+            "max_ms": 0.02872
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              89.187528,
+              95.40006299999999,
+              89.439419
+            ],
+            "median_ms": 89.439419,
+            "min_ms": 89.187528,
+            "max_ms": 95.40006299999999
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.248761,
+              0.248101,
+              0.262591
+            ],
+            "median_ms": 0.248761,
+            "min_ms": 0.248101,
+            "max_ms": 0.262591
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              9.176133,
+              8.556762,
+              8.537641
+            ],
+            "median_ms": 8.556762,
+            "min_ms": 8.537641,
+            "max_ms": 9.176133
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00047999999999999996,
+              0.00032,
+              0.00026
+            ],
+            "median_ms": 0.00032,
+            "min_ms": 0.00026,
+            "max_ms": 0.00047999999999999996
+          },
+          "Final level": {
+            "samples_ms": [
+              1.183893,
+              1.368003,
+              1.3123939999999998
+            ],
+            "median_ms": 1.3123939999999998,
+            "min_ms": 1.183893,
+            "max_ms": 1.368003
+          },
+          "Fold round": {
+            "samples_ms": [
+              7.371309,
+              6.980029999999999,
+              6.924479000000001
+            ],
+            "median_ms": 6.980029999999999,
+            "min_ms": 6.924479000000001,
+            "max_ms": 7.371309
+          },
+          "Glue": {
+            "samples_ms": [
+              0.041639999999999996,
+              0.046328999999999995,
+              0.0468
+            ],
+            "median_ms": 0.046328999999999995,
+            "min_ms": 0.041639999999999996,
+            "max_ms": 0.0468
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              59.978783,
+              64.497804,
+              60.212214
+            ],
+            "median_ms": 60.212214,
+            "min_ms": 59.978783,
+            "max_ms": 64.497804
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              21.221054000000002,
+              22.678978999999998,
+              21.114964
+            ],
+            "median_ms": 21.221054000000002,
+            "min_ms": 21.114964,
+            "max_ms": 22.678978999999998
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.129903,
+              1.132952,
+              1.127183
+            ],
+            "median_ms": 1.129903,
+            "min_ms": 1.127183,
+            "max_ms": 1.132952
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.407343,
+              1.626734,
+              1.5269329999999999
+            ],
+            "median_ms": 1.5269329999999999,
+            "min_ms": 1.407343,
+            "max_ms": 1.626734
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.00148,
+              0.0016099999999999999,
+              0.002171
+            ],
+            "median_ms": 0.0016099999999999999,
+            "min_ms": 0.00148,
+            "max_ms": 0.002171
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.212074,
+              5.2295739999999995,
+              5.213094
+            ],
+            "median_ms": 5.213094,
+            "min_ms": 5.212074,
+            "max_ms": 5.2295739999999995
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.143489,
+              0.13560100000000003,
+              0.14156
+            ],
+            "median_ms": 0.14156,
+            "min_ms": 0.13560100000000003,
+            "max_ms": 0.143489
+          },
+          "Induce": {
+            "samples_ms": [
+              0.9608920000000001,
+              0.976913,
+              0.992331
+            ],
+            "median_ms": 0.976913,
+            "min_ms": 0.9608920000000001,
+            "max_ms": 0.992331
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              7.057358,
+              6.848387,
+              7.213528999999999
+            ],
+            "median_ms": 7.057358,
+            "min_ms": 6.848387,
+            "max_ms": 7.213528999999999
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.177341,
+              0.13128099999999998,
+              0.263441
+            ],
+            "median_ms": 0.177341,
+            "min_ms": 0.13128099999999998,
+            "max_ms": 0.263441
+          },
+          "Lift": {
+            "samples_ms": [
+              0.12988999999999998,
+              0.13347,
+              0.13241
+            ],
+            "median_ms": 0.13241,
+            "min_ms": 0.12988999999999998,
+            "max_ms": 0.13347
+          },
+          "Local": {
+            "samples_ms": [
+              24.383433,
+              24.169091,
+              24.486282
+            ],
+            "median_ms": 24.383433,
+            "min_ms": 24.169091,
+            "max_ms": 24.486282
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.00379,
+              0.004,
+              0.004489
+            ],
+            "median_ms": 0.004,
+            "min_ms": 0.00379,
+            "max_ms": 0.004489
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.0015999999999999999,
+              0.00165,
+              0.0022500000000000003
+            ],
+            "median_ms": 0.00165,
+            "min_ms": 0.0015999999999999999,
+            "max_ms": 0.0022500000000000003
+          },
+          "NTT": {
+            "samples_ms": [
+              7.445468999999999,
+              6.712507,
+              8.066479000000001
+            ],
+            "median_ms": 7.445468999999999,
+            "min_ms": 6.712507,
+            "max_ms": 8.066479000000001
+          },
+          "OOD": {
+            "samples_ms": [
+              0.12763100000000002,
+              0.136191,
+              0.14643
+            ],
+            "median_ms": 0.136191,
+            "min_ms": 0.12763100000000002,
+            "max_ms": 0.14643
+          },
+          "Open": {
+            "samples_ms": [
+              4.9862530000000005,
+              5.197514000000001,
+              5.063923
+            ],
+            "median_ms": 5.063923,
+            "min_ms": 4.9862530000000005,
+            "max_ms": 5.197514000000001
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.09604,
+              0.09955,
+              0.11775100000000001
+            ],
+            "median_ms": 0.09955,
+            "min_ms": 0.09604,
+            "max_ms": 0.11775100000000001
+          },
+          "Packed Boolean capture": {
+            "samples_ms": [
+              1.804455,
+              1.110822,
+              1.2874329999999998
+            ],
+            "median_ms": 1.2874329999999998,
+            "min_ms": 1.110822,
+            "max_ms": 1.804455
+          },
+          "Packed Boolean first message": {
+            "samples_ms": [
+              0.7859619999999999,
+              0.6717920000000001,
+              1.036812
+            ],
+            "median_ms": 0.7859619999999999,
+            "min_ms": 0.6717920000000001,
+            "max_ms": 1.036812
+          },
+          "Packed Boolean materialization": {
+            "samples_ms": [
+              43.778242,
+              25.800984999999997,
+              23.546020000000002
+            ],
+            "median_ms": 25.800984999999997,
+            "min_ms": 23.546020000000002,
+            "max_ms": 43.778242
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.6662720000000001,
+              0.6942219999999999,
+              0.662122
+            ],
+            "median_ms": 0.6662720000000001,
+            "min_ms": 0.662122,
+            "max_ms": 0.6942219999999999
+          },
+          "Product": {
+            "samples_ms": [
+              7.949431000000001,
+              7.528590000000001,
+              7.508299
+            ],
+            "median_ms": 7.528590000000001,
+            "min_ms": 7.508299,
+            "max_ms": 7.949431000000001
+          },
+          "Project": {
+            "samples_ms": [
+              6.407935999999999,
+              5.989425000000001,
+              5.925547
+            ],
+            "median_ms": 5.989425000000001,
+            "min_ms": 5.925547,
+            "max_ms": 6.407935999999999
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.0396,
+              0.04714,
+              0.05215
+            ],
+            "median_ms": 0.04714,
+            "min_ms": 0.0396,
+            "max_ms": 0.05215
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.267991,
+              0.262791,
+              0.287231
+            ],
+            "median_ms": 0.267991,
+            "min_ms": 0.262791,
+            "max_ms": 0.287231
+          },
+          "Skip": {
+            "samples_ms": [
+              6.091753,
+              6.135925000000001,
+              6.188596000000001
+            ],
+            "median_ms": 6.135925000000001,
+            "min_ms": 6.091753,
+            "max_ms": 6.188596000000001
+          },
+          "Tables": {
+            "samples_ms": [
+              3.564059,
+              3.5774980000000003,
+              3.5176570000000003
+            ],
+            "median_ms": 3.564059,
+            "min_ms": 3.5176570000000003,
+            "max_ms": 3.5774980000000003
+          },
+          "Tail": {
+            "samples_ms": [
+              6.193569,
+              6.9953590000000005,
+              6.9976270000000005
+            ],
+            "median_ms": 6.9953590000000005,
+            "min_ms": 6.193569,
+            "max_ms": 6.9976270000000005
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.0026000000000000003,
+              0.0026699999999999996,
+              0.00284
+            ],
+            "median_ms": 0.0026699999999999996,
+            "min_ms": 0.0026000000000000003,
+            "max_ms": 0.00284
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              20.932643000000002,
+              21.568444999999997,
+              21.431874
+            ],
+            "median_ms": 21.431874,
+            "min_ms": 20.932643000000002,
+            "max_ms": 21.568444999999997
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              5.5540140000000005,
+              4.504472,
+              5.904314
+            ],
+            "median_ms": 5.5540140000000005,
+            "min_ms": 4.504472,
+            "max_ms": 5.904314
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              149.457821,
+              141.800132,
+              147.150895
+            ],
+            "median_ms": 147.150895,
+            "min_ms": 141.800132,
+            "max_ms": 149.457821
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              43.365261000000004,
+              44.243063,
+              44.675214
+            ],
+            "median_ms": 44.243063,
+            "min_ms": 43.365261000000004,
+            "max_ms": 44.675214
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              22.672388,
+              21.969986,
+              21.837536
+            ],
+            "median_ms": 21.969986,
+            "min_ms": 21.837536,
+            "max_ms": 22.672388
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              8.563212,
+              8.448712,
+              8.133191
+            ],
+            "median_ms": 8.448712,
+            "min_ms": 8.133191,
+            "max_ms": 8.563212
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              11.81204,
+              12.730412,
+              12.047371
+            ],
+            "median_ms": 12.047371,
+            "min_ms": 11.81204,
+            "max_ms": 12.730412
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              103.182103,
+              109.315069,
+              102.90519300000001
+            ],
+            "median_ms": 103.182103,
+            "min_ms": 102.90519300000001,
+            "max_ms": 109.315069
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              6.221666,
+              6.242936,
+              6.169965
+            ],
+            "median_ms": 6.221666,
+            "min_ms": 6.169965,
+            "max_ms": 6.242936
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.365548,
+              0.35989000000000004,
+              0.36305
+            ],
+            "median_ms": 0.36305,
+            "min_ms": 0.35989000000000004,
+            "max_ms": 0.365548
+          }
+        },
+        "pcs": {
+          "header_domain_words": 1048576,
+          "header_word_bits": 20,
+          "initial_folding_factor": 6,
+          "lane_words": 16384,
+          "pcs_domain_words": 1048576,
+          "pcs_stack_log": 20,
+          "written_lanes": 62,
+          "written_words": 1015808
+        },
+        "proof_bytes": 250849
+      }
+    },
+    {
+      "copies": 512,
+      "baseline": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              1484.976608,
+              1352.2827200000002,
+              1367.370159
+            ],
+            "median": 1367.370159,
+            "min": 1352.2827200000002,
+            "max": 1484.976608
+          },
+          "pack_ms": {
+            "samples": [
+              13.311893999999999,
+              13.311893999999999,
+              13.311893999999999
+            ],
+            "median": 13.311893999999999,
+            "min": 13.311893999999999,
+            "max": 13.311893999999999
+          },
+          "verify_ms": {
+            "samples": [
+              278.967452,
+              267.970263,
+              268.808716
+            ],
+            "median": 268.808716,
+            "min": 267.970263,
+            "max": 278.967452
+          },
+          "max_rss_kib": {
+            "samples": [
+              3808288,
+              3963280,
+              3971268
+            ],
+            "median": 3963280,
+            "min": 3808288,
+            "max": 3971268
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.928715,
+              1.9026049999999999,
+              1.8793849999999999
+            ],
+            "median_ms": 1.9026049999999999,
+            "min_ms": 1.8793849999999999,
+            "max_ms": 1.928715
+          },
+          "Commit": {
+            "samples_ms": [
+              16.299830999999998,
+              16.653501000000002,
+              15.667209999999999
+            ],
+            "median_ms": 16.299830999999998,
+            "min_ms": 15.667209999999999,
+            "max_ms": 16.653501000000002
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              0.932732,
+              0.848452,
+              0.872202
+            ],
+            "median_ms": 0.872202,
+            "min_ms": 0.848452,
+            "max_ms": 0.932732
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              5.2534030000000005,
+              5.208304,
+              5.477514
+            ],
+            "median_ms": 5.2534030000000005,
+            "min_ms": 5.208304,
+            "max_ms": 5.477514
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.03208,
+              0.03613,
+              0.03324
+            ],
+            "median_ms": 0.03324,
+            "min_ms": 0.03208,
+            "max_ms": 0.03613
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              89.367028,
+              86.903512,
+              87.464393
+            ],
+            "median_ms": 87.464393,
+            "min_ms": 86.903512,
+            "max_ms": 89.367028
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.265441,
+              0.29492100000000004,
+              0.28415
+            ],
+            "median_ms": 0.28415,
+            "min_ms": 0.265441,
+            "max_ms": 0.29492100000000004
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              10.826958,
+              10.570777999999999,
+              10.729068
+            ],
+            "median_ms": 10.729068,
+            "min_ms": 10.570777999999999,
+            "max_ms": 10.826958
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.00027,
+              0.00039000000000000005,
+              0.00029
+            ],
+            "median_ms": 0.00029,
+            "min_ms": 0.00027,
+            "max_ms": 0.00039000000000000005
+          },
+          "Final level": {
+            "samples_ms": [
+              1.025103,
+              0.973543,
+              0.9977020000000001
+            ],
+            "median_ms": 0.9977020000000001,
+            "min_ms": 0.973543,
+            "max_ms": 1.025103
+          },
+          "Fold round": {
+            "samples_ms": [
+              43.20355000000001,
+              43.53433999999999,
+              44.490242
+            ],
+            "median_ms": 43.53433999999999,
+            "min_ms": 43.20355000000001,
+            "max_ms": 44.490242
+          },
+          "Glue": {
+            "samples_ms": [
+              0.18670099999999998,
+              0.1646,
+              0.14649099999999998
+            ],
+            "median_ms": 0.1646,
+            "min_ms": 0.14649099999999998,
+            "max_ms": 0.18670099999999998
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              58.220769,
+              58.251648,
+              59.088411
+            ],
+            "median_ms": 58.251648,
+            "min_ms": 58.220769,
+            "max_ms": 59.088411
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              23.149397999999998,
+              20.792383,
+              20.517523
+            ],
+            "median_ms": 20.792383,
+            "min_ms": 20.517523,
+            "max_ms": 23.149397999999998
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.009314,
+              0.9927630000000001,
+              0.988812
+            ],
+            "median_ms": 0.9927630000000001,
+            "min_ms": 0.988812,
+            "max_ms": 1.009314
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.5380340000000001,
+              1.4351340000000001,
+              1.429343
+            ],
+            "median_ms": 1.4351340000000001,
+            "min_ms": 1.429343,
+            "max_ms": 1.5380340000000001
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.0014789999999999998,
+              0.0016090000000000002,
+              0.0013800000000000002
+            ],
+            "median_ms": 0.0014789999999999998,
+            "min_ms": 0.0013800000000000002,
+            "max_ms": 0.0016090000000000002
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.230403000000001,
+              5.221993,
+              5.227353
+            ],
+            "median_ms": 5.227353,
+            "min_ms": 5.221993,
+            "max_ms": 5.230403000000001
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.12473999999999999,
+              0.113822,
+              0.117491
+            ],
+            "median_ms": 0.117491,
+            "min_ms": 0.113822,
+            "max_ms": 0.12473999999999999
+          },
+          "Induce": {
+            "samples_ms": [
+              1.4231439999999997,
+              1.3964540000000003,
+              1.386565
+            ],
+            "median_ms": 1.3964540000000003,
+            "min_ms": 1.386565,
+            "max_ms": 1.4231439999999997
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              65.496707,
+              60.800895000000004,
+              66.440679
+            ],
+            "median_ms": 65.496707,
+            "min_ms": 60.800895000000004,
+            "max_ms": 66.440679
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.16052,
+              0.181641,
+              0.16621999999999998
+            ],
+            "median_ms": 0.16621999999999998,
+            "min_ms": 0.16052,
+            "max_ms": 0.181641
+          },
+          "Lift": {
+            "samples_ms": [
+              0.24587099999999998,
+              0.34272,
+              0.242591
+            ],
+            "median_ms": 0.24587099999999998,
+            "min_ms": 0.242591,
+            "max_ms": 0.34272
+          },
+          "Local": {
+            "samples_ms": [
+              50.971019000000005,
+              53.387678,
+              72.357015
+            ],
+            "median_ms": 53.387678,
+            "min_ms": 50.971019000000005,
+            "max_ms": 72.357015
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.008089,
+              0.007481000000000001,
+              0.00851
+            ],
+            "median_ms": 0.008089,
+            "min_ms": 0.007481000000000001,
+            "max_ms": 0.00851
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.005,
+              0.0054199999999999995,
+              0.00785
+            ],
+            "median_ms": 0.0054199999999999995,
+            "min_ms": 0.005,
+            "max_ms": 0.00785
+          },
+          "NTT": {
+            "samples_ms": [
+              53.338515,
+              55.556652,
+              51.239211
+            ],
+            "median_ms": 53.338515,
+            "min_ms": 51.239211,
+            "max_ms": 55.556652
+          },
+          "OOD": {
+            "samples_ms": [
+              1.462804,
+              1.5037729999999998,
+              1.548694
+            ],
+            "median_ms": 1.5037729999999998,
+            "min_ms": 1.462804,
+            "max_ms": 1.548694
+          },
+          "Open": {
+            "samples_ms": [
+              21.540904,
+              22.271057,
+              22.814618000000003
+            ],
+            "median_ms": 22.271057,
+            "min_ms": 21.540904,
+            "max_ms": 22.814618000000003
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.138921,
+              0.08516,
+              0.08749
+            ],
+            "median_ms": 0.08749,
+            "min_ms": 0.08516,
+            "max_ms": 0.138921
+          },
+          "Packed Boolean capture": {
+            "samples_ms": [
+              21.801236000000003,
+              6.8263869999999995,
+              3.78545
+            ],
+            "median_ms": 6.8263869999999995,
+            "min_ms": 3.78545,
+            "max_ms": 21.801236000000003
+          },
+          "Packed Boolean materialization": {
+            "samples_ms": [
+              141.190971,
+              96.932367,
+              90.69245099999999
+            ],
+            "median_ms": 96.932367,
+            "min_ms": 90.69245099999999,
+            "max_ms": 141.190971
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.663663,
+              0.669084,
+              0.6582340000000001
+            ],
+            "median_ms": 0.663663,
+            "min_ms": 0.6582340000000001,
+            "max_ms": 0.669084
+          },
+          "Product": {
+            "samples_ms": [
+              12.033721,
+              12.449851000000002,
+              12.253659
+            ],
+            "median_ms": 12.253659,
+            "min_ms": 12.033721,
+            "max_ms": 12.449851000000002
+          },
+          "Project": {
+            "samples_ms": [
+              29.369326,
+              25.716525999999998,
+              29.700825
+            ],
+            "median_ms": 29.369326,
+            "min_ms": 25.716525999999998,
+            "max_ms": 29.700825
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.550051,
+              0.546281,
+              0.522401
+            ],
+            "median_ms": 0.546281,
+            "min_ms": 0.522401,
+            "max_ms": 0.550051
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.303541,
+              0.274351,
+              0.319261
+            ],
+            "median_ms": 0.303541,
+            "min_ms": 0.274351,
+            "max_ms": 0.319261
+          },
+          "Skip": {
+            "samples_ms": [
+              10.979834999999998,
+              10.942407000000001,
+              10.971977
+            ],
+            "median_ms": 10.971977,
+            "min_ms": 10.942407000000001,
+            "max_ms": 10.979834999999998
+          },
+          "Tables": {
+            "samples_ms": [
+              4.46533,
+              4.4342429999999995,
+              4.526192
+            ],
+            "median_ms": 4.46533,
+            "min_ms": 4.4342429999999995,
+            "max_ms": 4.526192
+          },
+          "Tail": {
+            "samples_ms": [
+              21.772698,
+              21.419452999999997,
+              20.665314
+            ],
+            "median_ms": 21.419452999999997,
+            "min_ms": 20.665314,
+            "max_ms": 21.772698
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.005169,
+              0.00546,
+              0.005229
+            ],
+            "median_ms": 0.005229,
+            "min_ms": 0.005169,
+            "max_ms": 0.00546
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              92.275426,
+              96.909827,
+              93.79656899999999
+            ],
+            "median_ms": 93.79656899999999,
+            "min_ms": 92.275426,
+            "max_ms": 96.909827
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              36.926125,
+              38.814139999999995,
+              35.476760000000006
+            ],
+            "median_ms": 36.926125,
+            "min_ms": 35.476760000000006,
+            "max_ms": 38.814139999999995
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              1075.447614,
+              951.8461080000001,
+              967.223198
+            ],
+            "median_ms": 967.223198,
+            "min_ms": 951.8461080000001,
+            "max_ms": 1075.447614
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              135.149315,
+              134.147572,
+              152.649739
+            ],
+            "median_ms": 135.149315,
+            "min_ms": 134.147572,
+            "max_ms": 152.649739
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              38.956289,
+              36.697404000000006,
+              36.337813
+            ],
+            "median_ms": 36.697404000000006,
+            "min_ms": 36.337813,
+            "max_ms": 38.956289
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              25.828246,
+              22.933719,
+              21.696365
+            ],
+            "median_ms": 22.933719,
+            "min_ms": 21.696365,
+            "max_ms": 25.828246
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              23.67581,
+              15.94106,
+              16.04297
+            ],
+            "median_ms": 16.04297,
+            "min_ms": 15.94106,
+            "max_ms": 23.67581
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              107.51944400000001,
+              104.708487,
+              105.707749
+            ],
+            "median_ms": 105.707749,
+            "min_ms": 104.708487,
+            "max_ms": 107.51944400000001
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              13.504324,
+              13.453984,
+              13.662105
+            ],
+            "median_ms": 13.504324,
+            "min_ms": 13.453984,
+            "max_ms": 13.662105
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.3618,
+              0.369601,
+              0.372421
+            ],
+            "median_ms": 0.369601,
+            "min_ms": 0.3618,
+            "max_ms": 0.372421
+          }
+        },
+        "pcs": {
+          "header_domain_words": 8388608,
+          "header_word_bits": 23,
+          "initial_folding_factor": 6,
+          "lane_words": 131072,
+          "pcs_domain_words": 8388608,
+          "pcs_stack_log": 23,
+          "written_lanes": 62,
+          "written_words": 8126464
+        },
+        "proof_bytes": 284353
+      },
+      "candidate": {
+        "timings": {
+          "prove_ms": {
+            "samples": [
+              1065.514118,
+              991.99751,
+              976.798592
+            ],
+            "median": 991.99751,
+            "min": 976.798592,
+            "max": 1065.514118
+          },
+          "pack_ms": {
+            "samples": [
+              9.556154000000001,
+              9.556154000000001,
+              9.556154000000001
+            ],
+            "median": 9.556154000000001,
+            "min": 9.556154000000001,
+            "max": 9.556154000000001
+          },
+          "verify_ms": {
+            "samples": [
+              275.046382,
+              261.97900899999996,
+              274.075799
+            ],
+            "median": 274.075799,
+            "min": 261.97900899999996,
+            "max": 275.046382
+          },
+          "max_rss_kib": {
+            "samples": [
+              3804888,
+              3909592,
+              3961076
+            ],
+            "median": 3909592,
+            "min": 3804888,
+            "max": 3961076
+          }
+        },
+        "phases": {
+          "Basis": {
+            "samples_ms": [
+              1.9721349999999997,
+              1.946516,
+              1.8839650000000001
+            ],
+            "median_ms": 1.946516,
+            "min_ms": 1.8839650000000001,
+            "max_ms": 1.9721349999999997
+          },
+          "Commit": {
+            "samples_ms": [
+              15.9059,
+              19.858202,
+              11.022118
+            ],
+            "median_ms": 15.9059,
+            "min_ms": 11.022118,
+            "max_ms": 19.858202
+          },
+          "Contraction active matrices": {
+            "samples_ms": [
+              0.886393,
+              0.850402,
+              0.864333
+            ],
+            "median_ms": 0.864333,
+            "min_ms": 0.850402,
+            "max_ms": 0.886393
+          },
+          "Contraction active projections": {
+            "samples_ms": [
+              4.939653,
+              5.175352999999999,
+              5.039631999999999
+            ],
+            "median_ms": 5.039631999999999,
+            "min_ms": 4.939653,
+            "max_ms": 5.175352999999999
+          },
+          "Contraction component product": {
+            "samples_ms": [
+              0.02848,
+              0.03612,
+              0.027100000000000003
+            ],
+            "median_ms": 0.02848,
+            "min_ms": 0.027100000000000003,
+            "max_ms": 0.03612
+          },
+          "Contraction inactive matrices": {
+            "samples_ms": [
+              87.14968200000001,
+              86.15137,
+              86.550491
+            ],
+            "median_ms": 86.550491,
+            "min_ms": 86.15137,
+            "max_ms": 87.14968200000001
+          },
+          "Contraction row weights": {
+            "samples_ms": [
+              0.28337,
+              0.25705100000000003,
+              0.248031
+            ],
+            "median_ms": 0.25705100000000003,
+            "min_ms": 0.248031,
+            "max_ms": 0.28337
+          },
+          "Contraction source folds": {
+            "samples_ms": [
+              8.769651999999999,
+              8.626702,
+              8.527262
+            ],
+            "median_ms": 8.626702,
+            "min_ms": 8.527262,
+            "max_ms": 8.769651999999999
+          },
+          "Contraction support ranges": {
+            "samples_ms": [
+              0.000211,
+              0.00023999999999999998,
+              0.00023
+            ],
+            "median_ms": 0.00023,
+            "min_ms": 0.000211,
+            "max_ms": 0.00023999999999999998
+          },
+          "Final level": {
+            "samples_ms": [
+              1.019703,
+              1.031072,
+              0.847702
+            ],
+            "median_ms": 1.019703,
+            "min_ms": 0.847702,
+            "max_ms": 1.031072
+          },
+          "Fold round": {
+            "samples_ms": [
+              49.22907700000001,
+              47.349610000000006,
+              41.002624999999995
+            ],
+            "median_ms": 47.349610000000006,
+            "min_ms": 41.002624999999995,
+            "max_ms": 49.22907700000001
+          },
+          "Glue": {
+            "samples_ms": [
+              0.16848999999999997,
+              0.149351,
+              0.18947999999999998
+            ],
+            "median_ms": 0.16848999999999997,
+            "min_ms": 0.149351,
+            "max_ms": 0.18947999999999998
+          },
+          "Graph node evaluation": {
+            "samples_ms": [
+              58.66275,
+              57.855238,
+              57.475976
+            ],
+            "median_ms": 57.855238,
+            "min_ms": 57.475976,
+            "max_ms": 58.66275
+          },
+          "Graph reachability": {
+            "samples_ms": [
+              20.633302,
+              20.442842,
+              21.113174
+            ],
+            "median_ms": 20.633302,
+            "min_ms": 20.442842,
+            "max_ms": 21.113174
+          },
+          "Graph root validation": {
+            "samples_ms": [
+              1.000043,
+              0.975382,
+              1.118493
+            ],
+            "median_ms": 1.000043,
+            "min_ms": 0.975382,
+            "max_ms": 1.118493
+          },
+          "Graph values allocation": {
+            "samples_ms": [
+              1.419263,
+              1.418534,
+              1.410684
+            ],
+            "median_ms": 1.418534,
+            "min_ms": 1.410684,
+            "max_ms": 1.419263
+          },
+          "Inactive graph point conversion": {
+            "samples_ms": [
+              0.0013700000000000001,
+              0.0014399999999999999,
+              0.0016000000000000003
+            ],
+            "median_ms": 0.0014399999999999999,
+            "min_ms": 0.0013700000000000001,
+            "max_ms": 0.0016000000000000003
+          },
+          "Inactive matrix aggregation": {
+            "samples_ms": [
+              5.210983,
+              5.229944000000001,
+              5.208634
+            ],
+            "median_ms": 5.210983,
+            "min_ms": 5.208634,
+            "max_ms": 5.229944000000001
+          },
+          "Inactive matrix root selection": {
+            "samples_ms": [
+              0.126001,
+              0.13771,
+              0.129141
+            ],
+            "median_ms": 0.129141,
+            "min_ms": 0.126001,
+            "max_ms": 0.13771
+          },
+          "Induce": {
+            "samples_ms": [
+              1.482063,
+              1.4360529999999998,
+              1.481464
+            ],
+            "median_ms": 1.481464,
+            "min_ms": 1.4360529999999998,
+            "max_ms": 1.482063
+          },
+          "Initial tiling": {
+            "samples_ms": [
+              49.260116,
+              45.82547700000001,
+              48.227342
+            ],
+            "median_ms": 48.227342,
+            "min_ms": 45.82547700000001,
+            "max_ms": 49.260116
+          },
+          "Lanes": {
+            "samples_ms": [
+              0.17768,
+              0.15030100000000002,
+              0.191671
+            ],
+            "median_ms": 0.17768,
+            "min_ms": 0.15030100000000002,
+            "max_ms": 0.191671
+          },
+          "Lift": {
+            "samples_ms": [
+              0.252431,
+              0.26592,
+              0.24453099999999997
+            ],
+            "median_ms": 0.252431,
+            "min_ms": 0.24453099999999997,
+            "max_ms": 0.26592
+          },
+          "Local": {
+            "samples_ms": [
+              54.101587,
+              48.994068000000006,
+              68.205746
+            ],
+            "median_ms": 54.101587,
+            "min_ms": 48.994068000000006,
+            "max_ms": 68.205746
+          },
+          "Merkle": {
+            "samples_ms": [
+              0.00631,
+              0.006789,
+              0.006
+            ],
+            "median_ms": 0.00631,
+            "min_ms": 0.006,
+            "max_ms": 0.006789
+          },
+          "Mul256 reduction": {
+            "samples_ms": [
+              0.0029000000000000002,
+              0.0036490000000000003,
+              0.00268
+            ],
+            "median_ms": 0.0029000000000000002,
+            "min_ms": 0.00268,
+            "max_ms": 0.0036490000000000003
+          },
+          "NTT": {
+            "samples_ms": [
+              51.857251999999995,
+              64.81975299999999,
+              47.70057
+            ],
+            "median_ms": 51.857251999999995,
+            "min_ms": 47.70057,
+            "max_ms": 64.81975299999999
+          },
+          "OOD": {
+            "samples_ms": [
+              1.430924,
+              1.461573,
+              1.354463
+            ],
+            "median_ms": 1.430924,
+            "min_ms": 1.354463,
+            "max_ms": 1.461573
+          },
+          "Open": {
+            "samples_ms": [
+              22.471886999999995,
+              22.960379000000003,
+              22.403287
+            ],
+            "median_ms": 22.471886999999995,
+            "min_ms": 22.403287,
+            "max_ms": 22.960379000000003
+          },
+          "Opening maps": {
+            "samples_ms": [
+              0.0992,
+              0.08847,
+              0.09090999999999999
+            ],
+            "median_ms": 0.09090999999999999,
+            "min_ms": 0.08847,
+            "max_ms": 0.0992
+          },
+          "Packed Boolean capture": {
+            "samples_ms": [
+              18.461188,
+              4.575531,
+              5.928625
+            ],
+            "median_ms": 5.928625,
+            "min_ms": 4.575531,
+            "max_ms": 18.461188
+          },
+          "Packed Boolean first message": {
+            "samples_ms": [
+              4.724162,
+              4.7339720000000005,
+              5.190093
+            ],
+            "median_ms": 4.7339720000000005,
+            "min_ms": 4.724162,
+            "max_ms": 5.190093
+          },
+          "Packed Boolean materialization": {
+            "samples_ms": [
+              147.400046,
+              100.937248,
+              79.596263
+            ],
+            "median_ms": 100.937248,
+            "min_ms": 79.596263,
+            "max_ms": 147.400046
+          },
+          "Power basis": {
+            "samples_ms": [
+              0.671581,
+              0.6570529999999999,
+              0.681814
+            ],
+            "median_ms": 0.671581,
+            "min_ms": 0.6570529999999999,
+            "max_ms": 0.681814
+          },
+          "Product": {
+            "samples_ms": [
+              12.786571000000002,
+              13.017264,
+              12.939302999999999
+            ],
+            "median_ms": 12.939302999999999,
+            "min_ms": 12.786571000000002,
+            "max_ms": 13.017264
+          },
+          "Project": {
+            "samples_ms": [
+              35.38797,
+              29.141306,
+              26.443847999999996
+            ],
+            "median_ms": 29.141306,
+            "min_ms": 26.443847999999996,
+            "max_ms": 35.38797
+          },
+          "Repeats": {
+            "samples_ms": [
+              0.596552,
+              0.570731,
+              0.505731
+            ],
+            "median_ms": 0.570731,
+            "min_ms": 0.505731,
+            "max_ms": 0.596552
+          },
+          "Ring switch": {
+            "samples_ms": [
+              0.293641,
+              0.284701,
+              0.297481
+            ],
+            "median_ms": 0.293641,
+            "min_ms": 0.284701,
+            "max_ms": 0.297481
+          },
+          "Skip": {
+            "samples_ms": [
+              10.973528000000002,
+              11.022996,
+              11.195585
+            ],
+            "median_ms": 11.022996,
+            "min_ms": 10.973528000000002,
+            "max_ms": 11.195585
+          },
+          "Tables": {
+            "samples_ms": [
+              5.761253000000001,
+              5.708327,
+              5.798847
+            ],
+            "median_ms": 5.761253000000001,
+            "min_ms": 5.708327,
+            "max_ms": 5.798847
+          },
+          "Tail": {
+            "samples_ms": [
+              22.782338999999997,
+              22.079674,
+              22.233245
+            ],
+            "median_ms": 22.233245,
+            "min_ms": 22.079674,
+            "max_ms": 22.782338999999997
+          },
+          "Tail round": {
+            "samples_ms": [
+              0.00521,
+              0.0053300000000000005,
+              0.0054
+            ],
+            "median_ms": 0.0053300000000000005,
+            "min_ms": 0.00521,
+            "max_ms": 0.0054
+          },
+          "Tiled PCS opening": {
+            "samples_ms": [
+              99.030613,
+              105.603089,
+              84.344195
+            ],
+            "median_ms": 99.030613,
+            "min_ms": 84.344195,
+            "max_ms": 105.603089
+          },
+          "Tiled commitment": {
+            "samples_ms": [
+              35.741911,
+              44.801355,
+              36.439322000000004
+            ],
+            "median_ms": 36.439322000000004,
+            "min_ms": 35.741911,
+            "max_ms": 44.801355
+          },
+          "Tiled common quadratic layer": {
+            "samples_ms": [
+              660.349295,
+              588.3173310000001,
+              602.517617
+            ],
+            "median_ms": 602.517617,
+            "min_ms": 588.3173310000001,
+            "max_ms": 660.349295
+          },
+          "Tiled packed Keccak base with R1CS": {
+            "samples_ms": [
+              130.793124,
+              125.37477999999999,
+              149.194211
+            ],
+            "median_ms": 130.793124,
+            "min_ms": 125.37477999999999,
+            "max_ms": 149.194211
+          },
+          "Tiled paired Keccak rounds 11 through 1": {
+            "samples_ms": [
+              42.90262,
+              41.620076,
+              41.388796
+            ],
+            "median_ms": 41.620076,
+            "min_ms": 41.388796,
+            "max_ms": 42.90262
+          },
+          "Tiled product preparation": {
+            "samples_ms": [
+              22.746138,
+              21.444295,
+              22.810598000000002
+            ],
+            "median_ms": 22.746138,
+            "min_ms": 21.444295,
+            "max_ms": 22.810598000000002
+          },
+          "Tiled scatter and linear maps": {
+            "samples_ms": [
+              27.51138,
+              15.85412,
+              16.517752
+            ],
+            "median_ms": 16.517752,
+            "min_ms": 15.85412,
+            "max_ms": 27.51138
+          },
+          "Tiled universal contraction": {
+            "samples_ms": [
+              102.916203,
+              102.04931,
+              102.08567000000001
+            ],
+            "median_ms": 102.08567000000001,
+            "min_ms": 102.04931,
+            "max_ms": 102.916203
+          },
+          "Tiled upper product tree": {
+            "samples_ms": [
+              12.884893,
+              12.548742,
+              12.937873000000002
+            ],
+            "median_ms": 12.884893,
+            "min_ms": 12.548742,
+            "max_ms": 12.937873000000002
+          },
+          "Transpose": {
+            "samples_ms": [
+              0.35736300000000004,
+              0.35821000000000003,
+              0.36455100000000007
+            ],
+            "median_ms": 0.35821000000000003,
+            "min_ms": 0.35736300000000004,
+            "max_ms": 0.36455100000000007
+          }
+        },
+        "pcs": {
+          "header_domain_words": 8388608,
+          "header_word_bits": 23,
+          "initial_folding_factor": 6,
+          "lane_words": 131072,
+          "pcs_domain_words": 8388608,
+          "pcs_stack_log": 23,
+          "written_lanes": 62,
+          "written_words": 8126464
+        },
+        "proof_bytes": 284353
+      }
+    }
+  ],
+  "raw_files": [
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-paired/baseline/report.json",
+      "bytes": 94062,
+      "sha256": "5df45e061c62f4a70c9659b26176a1c97fc66e8646165771df5c98150fef7c41"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/boolean-fixed-xor-paired/original-candidate/report.json",
+      "bytes": 94407,
+      "sha256": "b78e03a4db821319169c513decd1643dffc51b531b8d934fbbd016fae4bab6e1"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/boolean-fixed-xor-paired/original-root-parity.json",
+      "bytes": 2633,
+      "sha256": "5f1bd96ad61649caa381f352a7da2497fe8dc9dac0d2374f4a129fc87cd8bf74"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/boolean-fixed-xor-paired/root-manifest.json",
+      "bytes": 8731,
+      "sha256": "b01a7ffbb9c340baa6bc3ef06fb61b67750738cac10a633f41efbd4e6b072eef"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/parallel-matrix-groups-paired/root-manifest.json",
+      "bytes": 9414,
+      "sha256": "a384b6a8649ae2e796528c50284743fd4586cd9bedb4cfcc79f798788f04361f"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/current-key-topology-harness/manifest.json",
+      "bytes": 4974,
+      "sha256": "84cc98c77f5e6d68feb421d14609779c8b43cb42025677cd6afa067182eca67c"
+    },
+    {
+      "path": "/home/codex/work/evm-message-proof-artifacts/latest-runtime-profile/manifest.json",
+      "bytes": 2452,
+      "sha256": "5ff5f7a8ba97f80171297c8181a2e2206585ea3e9aadd601e72696d705c3691c"
+    }
+  ],
+  "caveat": "Reports baseline_commit is a historical harness constant, not actual runtime revision. Actual baseline e280114 runtime, candidate a787a931. Baseline e280114 to candidate base48c differs only in public visibility/comment for unchanged extend_frames body."
+}
