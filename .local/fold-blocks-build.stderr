@@ -1,0 +1,6 @@
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/word-fold-blocks/bitz)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/word-fold-blocks/witness-runtime)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/word-fold-blocks/dsl-macros)
+   Compiling evm-message-proof v0.1.0 (/home/codex/work/lean-agents/word-fold-blocks/tools/evm-message-proof)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/word-fold-blocks)
+    Finished `release` profile [optimized] target(s) in 57.56s
