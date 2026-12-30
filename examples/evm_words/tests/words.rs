@@ -1,3 +1,6 @@
+#[path = "../../common/stack.rs"]
+mod stack;
+
 use rcs::dsl::build::{BuiltComponent, BuiltProgram, Program};
 use ruint::aliases::U256;
 
@@ -95,6 +98,10 @@ fn check(p: &BuiltProgram, x: U256, y: U256) -> (&BuiltComponent, Box<[u64]>) {
 
 #[test]
 fn boundaries_and_high_limbs() {
+    stack::generated(check_boundaries);
+}
+
+fn check_boundaries() {
     let c = circuit();
     let sign = U256::ONE << 255_usize;
     let word = U256::from_limbs([
@@ -125,6 +132,10 @@ fn boundaries_and_high_limbs() {
 
 #[test]
 fn each_byte_is_independently_addressable_from_both_ends() {
+    stack::generated(check_byte_addresses);
+}
+
+fn check_byte_addresses() {
     let c = circuit();
     for i in 0..32_usize {
         // The sign of the selected byte disagrees with every other byte.
@@ -139,6 +150,10 @@ fn each_byte_is_independently_addressable_from_both_ends() {
 
 #[test]
 fn leading_zero_count_and_tamper_detection() {
+    stack::generated(check_leading_zeros);
+}
+
+fn check_leading_zeros() {
     let c = circuit();
     for bit in 0..256_usize {
         let x = U256::ONE << bit;

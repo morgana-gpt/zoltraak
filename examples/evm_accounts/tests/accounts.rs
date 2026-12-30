@@ -96,6 +96,10 @@ fn empty_program_stops() {
 
 #[test]
 fn balance_and_code_reads() {
+    checks::generated(check_account_reads);
+}
+
+fn check_account_reads() {
     let p = checks::build();
     let mut designation = vec![0xef, 1, 0];
     designation.extend([0; 19]);
@@ -262,6 +266,10 @@ fn check_copy_binding() {
 
 #[test]
 fn environment_scalars_and_index_bounds() {
+    checks::generated(check_environment);
+}
+
+fn check_environment() {
     let p = checks::build();
     let field = |v| [v, 0, 0, 1 << 63];
     for op in [0x32, 0x3a, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x48, 0x4a] {
@@ -312,6 +320,10 @@ fn ram_word(i: usize) -> u64 {
 
 #[test]
 fn logs_bind_topics_emitter_and_exact_memory() {
+    checks::generated(check_log_memory);
+}
+
+fn check_log_memory() {
     let p = checks::build();
     for n in 0..=4u64 {
         let op = [0xa0 + n as u8];

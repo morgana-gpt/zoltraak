@@ -1,5 +1,7 @@
 //! Exercise the published static declarations against the independent sparse
 //! evaluator and actual WG2 buffers, including zero-width images.
+mod stack;
+
 use rcs::dsl::build::{BuiltComponent, CustomComponent, Image, Program, vspark::IMAGES};
 use rcs::verifier::{self, Channel, Profile};
 
@@ -53,6 +55,10 @@ fn coefficients(
 
 #[test]
 fn all_images_match_sparse_and_generated_writers() {
+    stack::generated(check_images);
+}
+
+fn check_images() {
     let built = program::Target::build();
     built
         .install_extraction(&affine_kernels::extract().unwrap())

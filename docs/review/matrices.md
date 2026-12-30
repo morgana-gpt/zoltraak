@@ -48,7 +48,7 @@ sequenceDiagram
 | Step | Source | Lifetime and handoff |
 |---|---|---|
 | 8 | [emit_vspark_crates](../../src/dsl/build/vspark/export.rs#L189 "BuiltProgram::emit_vspark_crates") · [write module](../../xtask/src/codegen.rs#L137 "codegen+57") | Generated Rust survives the compiler process. |
-| 9 | [StaticProgram::load](../../src/dsl/build/vspark/export.rs#L91 "StaticProgram::load") · [test setup](../../examples/common/vspark.rs#L55 "all_images_match_sparse_and_generated_writers") | The test owns reconstructed maps alongside flat, scoped and sparse references. |
-| 10 | [generate and write](../../examples/common/vspark.rs#L66 "all_images_match_sparse_and_generated_writers+11") | Records feed allocation. The result owns the buffers used below. |
-| 11 | [expand and compare](../../examples/common/vspark.rs#L118 "all_images_match_sparse_and_generated_writers+63") · [coordinates](../../examples/common/vspark.rs#L8 "coordinates") | Expanded columns are temporary per image. This loop also covers components with zero instances. |
-| 12 | [compare image slices](../../examples/common/vspark.rs#L146 "all_images_match_sparse_and_generated_writers+91") | For each recorded instance the test borrows witness words and checks three evaluations against the writer output. |
+| 9 | [StaticProgram::load](../../src/dsl/build/vspark/export.rs#L91 "StaticProgram::load") · [test setup](../../examples/common/vspark.rs#L61 "check_images") | The test owns reconstructed maps alongside flat, scoped and sparse references. |
+| 10 | [generate and write](../../examples/common/vspark.rs#L72 "check_images+11") | Records feed allocation. The result owns the buffers used below. |
+| 11 | [expand and compare](../../examples/common/vspark.rs#L124 "check_images+63") · [coordinates](../../examples/common/vspark.rs#L10 "coordinates") | Expanded columns are temporary per image. This loop also covers components with zero instances. |
+| 12 | [compare image slices](../../examples/common/vspark.rs#L152 "check_images+91") | For each recorded instance the test borrows witness words and checks three evaluations against the writer output. |

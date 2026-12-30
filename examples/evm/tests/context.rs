@@ -6,7 +6,12 @@ use rcs::{
 use witness::{Instance, component_index};
 #[path = "../../common/evm.rs"]
 mod checks;
-use checks::{balanced, build, slot, write};
+use checks::{balanced, build, slot};
+
+// With a single worker the generated controller runs on the calling thread.
+fn write(records: &[Instance], threads: usize) -> writer::Witness {
+    checks::generated(|| checks::write(records, threads))
+}
 
 fn statement(result: &writer::Witness, [gas, extent, flag]: [u64; 3]) -> Statement {
     let target = witness::id!(program::root) as u128;
