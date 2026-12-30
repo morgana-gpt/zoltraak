@@ -1,0 +1,6 @@
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/word-keccak-adapter/bitz)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/word-keccak-adapter/witness-runtime)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/word-keccak-adapter/dsl-macros)
+   Compiling evm-message-proof v0.1.0 (/home/codex/work/lean-agents/word-keccak-adapter/tools/evm-message-proof)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/word-keccak-adapter)
+    Finished `release` profile [optimized] target(s) in 53.52s
