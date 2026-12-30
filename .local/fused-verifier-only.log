@@ -1,0 +1,85 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling autocfg v1.5.2
+   Compiling serde_core v1.0.230
+   Compiling zmij v1.0.23
+   Compiling num-traits v0.2.19
+    Checking pin-project-lite v0.2.19
+   Compiling serde v1.0.230
+    Checking tracing-core v0.1.37
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+    Checking num-integer v0.1.47
+   Compiling syn v2.0.119
+    Checking itoa v1.0.19
+    Checking keccak256 v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+    Checking memchr v2.8.4
+    Checking num-bigint v0.4.8
+    Checking verifier v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/word-fused-coefficients/dsl-macros)
+   Compiling tracing-attributes v0.1.32
+   Compiling serde_derive v1.0.230
+    Checking tracing v0.1.44
+    Checking zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/word-fused-coefficients/witness-runtime)
+    Checking rcs v0.1.0 (/home/codex/work/lean-agents/word-fused-coefficients)
+warning: unused import: `DenseChiplet`
+  --> /home/codex/work/lean-agents/word-fused-coefficients/src/word_chiplets/permutation.rs:21:42
+   |
+21 |     tiling::{ChipletId, ComponentImages, DenseChiplet, Invocation, Signature},
+   |                                          ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `DyadicChipletShape`
+ --> /home/codex/work/lean-agents/word-fused-coefficients/src/word_chiplets/protocol.rs:8:14
+  |
+8 |     dyadic::{DyadicChipletShape, WordLayout},
+  |              ^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `super::and64`
+ --> /home/codex/work/lean-agents/word-fused-coefficients/src/word_chiplets/raw_gkr.rs:6:5
+  |
+6 | use super::and64;
+  |     ^^^^^^^^^^^^
+
+warning: unused import: `PackedBits`
+ --> /home/codex/work/lean-agents/word-fused-coefficients/src/word_chiplets/raw_gkr.rs:8:49
+  |
+8 | use super::boolean_gkr::{self, NormalizedClaim, PackedBits, QuadraticLayer};
+  |                                                 ^^^^^^^^^^
+
+warning: method `at` is never used
+  --> /home/codex/work/lean-agents/word-fused-coefficients/src/word_chiplets/boolean_gkr.rs:48:8
+   |
+17 | impl LinearBits {
+   | --------------- method in this implementation
+...
+48 |     fn at(&self, words: &[Vec<u64>], pack: usize) -> u64 {
+   |        ^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `arithmetic_words` is never used
+   --> /home/codex/work/lean-agents/word-fused-coefficients/src/word_chiplets/mask64.rs:138:4
+    |
+138 | fn arithmetic_words(amount: u64, mask: u64, mode: MaskMode) -> [u64; 3] {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: field `0` is never read
+  --> /home/codex/work/lean-agents/word-fused-coefficients/src/word_chiplets/protocol.rs:77:11
+   |
+77 |     Empty(ChipletId),
+   |     ----- ^^^^^^^^^
+   |     |
+   |     field in this variant
+   |
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+   |
+77 -     Empty(ChipletId),
+77 +     Empty(()),
+   |
+
+warning: `rcs` (lib) generated 7 warnings (run `cargo fix --lib -p rcs` to apply 4 suggestions)
+    Checking evm-components v0.1.0 (/home/codex/work/lean-agents/word-fused-coefficients/tools/evm-components)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.39s
