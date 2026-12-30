@@ -20,16 +20,18 @@ serialization and verification are outside the timing interval.
 
 The repository includes block 26,709,514 and its witness. The block contains
 one transfer using 21,000 gas and 16 withdrawals. Run these commands from the
-repository root with Rustup and the pinned [nightly toolchain](rust-toolchain.toml).
-The generated crates are large. This configuration limits compiler concurrency
-on a 64 GiB Linux host. Regenerate them after changing the program.
+repository root on Linux with Rustup and the pinned [nightly toolchain](rust-toolchain.toml).
+The first build generates the witness crates and prepares the proving and
+verification keys. Use `--regenerate` after program or generator changes.
+For CLI-only edits you can omit that flag and reuse the generated files.
+The example limits compiler concurrency to one job to save memory.
 
 ```sh
 export RUSTFLAGS="-C target-cpu=native"
 export CARGO_BUILD_JOBS=1
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
-CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo xtask codegen evm_block
-cargo build --release --locked --manifest-path examples/evm_block/Cargo.toml --features proof --bin evm-block
+CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 \
+    cargo xtask inc-build evm_block --regenerate -- --features proof,generated-vspark --bin evm-block
 
 exe="$CARGO_TARGET_DIR/release/evm-block"
 data=examples/evm_block/tests/data
@@ -53,10 +55,11 @@ and [controller guide](component-libraries/evm/CONTROLLER.md).
 cargo check --locked --no-default-features
 cargo test --locked --all-features --all-targets
 cargo test --locked --manifest-path component-libraries/evm/Cargo.toml
-cargo test --release --locked --manifest-path examples/evm_block/Cargo.toml --features proof --test block -- --test-threads=1
+cargo test --release --locked --manifest-path examples/evm_block/Cargo.toml --features proof,generated-vspark --test block -- --test-threads=1
 ```
 
-The last command uses the generated crates from the block example above.
+The block tests use the generated crates and prepared keys from the quick start.
+The standard test command may rebuild dependencies after an incremental build.
 The [DSL guide](src/dsl/README.md) also walks through a smaller RAM program.
 
 ## Proof system

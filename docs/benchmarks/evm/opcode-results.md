@@ -1,7 +1,7 @@
 # Osaka performance after the opcode changes
 
 [Paired mainnet results](opcode-mainnet.csv) · [Changes by component](opcode-components.csv) ·
-[Current throughput](throughput.csv) · [Current trials](trials.csv)
+[Current throughput](throughput.csv) · [Current trials](trials.csv) · [Signed opcode workloads](opcode-workloads.md)
 
 The [same 15 mainnet blocks](inputs.csv) used **445,399,117 gas** across
 4,532 transactions. The two builds ran on the same AMD EPYC 7443P.

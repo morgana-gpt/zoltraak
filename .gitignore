@@ -9,7 +9,7 @@
 !/component-libraries/evm/CALL_HANDOFF.md
 !/docs/benchmarks/recursion-components.md
 !/docs/benchmarks/evm/README.md
-!/docs/benchmarks/evm/data-windows.md
+!/docs/benchmarks/evm/opcode-workloads.md
 !/docs/benchmarks/evm/opcode-results.md
 !/bitz/README.md
 !/docs/review/*.md
