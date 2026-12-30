@@ -1,0 +1,6 @@
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/word-fused-t2/bitz)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/word-fused-t2/witness-runtime)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/word-fused-t2/dsl-macros)
+   Compiling evm-message-proof v0.1.0 (/home/codex/work/lean-agents/word-fused-t2/tools/evm-message-proof)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/word-fused-t2)
+    Finished `release` profile [optimized] target(s) in 54.77s

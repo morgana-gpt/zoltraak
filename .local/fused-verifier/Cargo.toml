@@ -1,0 +1,7 @@
+[package]
+name = "fused-verifier-feature-check"
+version = "0.0.0"
+edition = "2024"
+[workspace]
+[dependencies]
+rcs = { path = "../..", default-features = false, features = ["word-chiplets"] }
