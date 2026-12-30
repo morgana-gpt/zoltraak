@@ -1,0 +1,262 @@
+cyclic-and jemalloc ordinary 18318 {'prove_ms': 389.27, 'verify_ms': 4.66, 'common_ms': 320.32, 'residual_ms': 3.12}
+cyclic-and jemalloc ordinary 73274 {'prove_ms': 1524.16, 'verify_ms': 5.26, 'common_ms': 1314.16, 'residual_ms': 13.25}
+cyclic-and jemalloc rmfe16 18318 {'prove_ms': 157.45, 'verify_ms': 4.71, 'common_ms': 94.34, 'residual_ms': 3.01}
+cyclic-and jemalloc rmfe16 73274 {'prove_ms': 597.81, 'verify_ms': 5.26, 'common_ms': 395.92, 'residual_ms': 13.95}
+cyclic-and jemalloc rs64 18318 {'prove_ms': 92.73, 'verify_ms': 4.76, 'common_ms': 30.35, 'residual_ms': 2.78}
+cyclic-and jemalloc rs64 73274 {'prove_ms': 312.31, 'verify_ms': 5.36, 'common_ms': 118.94, 'residual_ms': 13.48}
+cyclic-and system ordinary 18318 {'prove_ms': 436.32, 'verify_ms': 4.68, 'common_ms': 332.6, 'residual_ms': 7.58}
+cyclic-and system ordinary 73274 {'prove_ms': 2272.15, 'verify_ms': 5.3, 'common_ms': 1735.72, 'residual_ms': 51.18}
+cyclic-and system rmfe16 18318 {'prove_ms': 222.69, 'verify_ms': 4.7, 'common_ms': 97.17, 'residual_ms': 4.34}
+cyclic-and system rmfe16 73274 {'prove_ms': 1064.91, 'verify_ms': 5.31, 'common_ms': 530.25, 'residual_ms': 73.96}
+cyclic-and system rs64 18318 {'prove_ms': 174.53, 'verify_ms': 4.74, 'common_ms': 37.62, 'residual_ms': 3.66}
+cyclic-and system rs64 73274 {'prove_ms': 538.01, 'verify_ms': 5.35, 'common_ms': 107.37, 'residual_ms': 4.0}
+mixer-bare jemalloc ordinary 65536 {'prove_ms': 319.82, 'verify_ms': 4.53, 'common_ms': 275.24, 'residual_ms': 3.45}
+mixer-bare jemalloc rmfe16 65536 {'prove_ms': 126.97, 'verify_ms': 4.51, 'common_ms': 81.13, 'residual_ms': 3.42}
+mixer-bare jemalloc rs64 65536 {'prove_ms': 77.58, 'verify_ms': 4.61, 'common_ms': 26.26, 'residual_ms': 3.17}
+mixer-bare system ordinary 65536 {'prove_ms': 436.24, 'verify_ms': 4.57, 'common_ms': 350.73, 'residual_ms': 4.38}
+mixer-bare system rmfe16 65536 {'prove_ms': 160.52, 'verify_ms': 4.59, 'common_ms': 86.59, 'residual_ms': 13.05}
+mixer-bare system rs64 65536 {'prove_ms': 113.47, 'verify_ms': 4.66, 'common_ms': 30.56, 'residual_ms': 12.69}
+mixer-public jemalloc ordinary 65536 {'prove_ms': 340.91, 'verify_ms': 22.96, 'common_ms': 289.04, 'residual_ms': 6.26}
+mixer-public jemalloc rmfe16 65536 {'prove_ms': 138.23, 'verify_ms': 22.03, 'common_ms': 86.81, 'residual_ms': 6.49}
+mixer-public jemalloc rs64 65536 {'prove_ms': 88.51, 'verify_ms': 21.87, 'common_ms': 30.69, 'residual_ms': 6.48}
+mixer-public system ordinary 65536 {'prove_ms': 456.46, 'verify_ms': 22.36, 'common_ms': 370.26, 'residual_ms': 15.29}
+mixer-public system rmfe16 65536 {'prove_ms': 157.89, 'verify_ms': 22.52, 'common_ms': 86.38, 'residual_ms': 15.98}
+mixer-public system rs64 65536 {'prove_ms': 128.85, 'verify_ms': 22.36, 'common_ms': 38.03, 'residual_ms': 16.27}
+kernel {
+  "system": [
+    {
+      "mode": "rs64",
+      "samples": 3,
+      "from_abc_ms": {
+        "median": 120.274671,
+        "min": 120.115362,
+        "max": 123.82015
+      },
+      "from_w_ms": {
+        "median": 188.821641,
+        "min": 188.803332,
+        "max": 193.28875299999999
+      },
+      "phase_medians": {
+        "binds_ms": 20.78348799999999,
+        "bit_linear_maps_ms": 9.078141,
+        "constraint_rows_ms": 0.6665310000000001,
+        "construction_ms": 57.387985,
+        "low_y_ms": 0.00011999999999999999,
+        "messages_ms": 30.165431,
+        "normalization_ms": 9.935234,
+        "regroup_ms": 2.425736,
+        "rs64_field_fold_ms": 17.306171,
+        "rs64_interpolation_ms": 0.05806,
+        "rs64_message_ms": 39.811923,
+        "rs64_setup_ms": 0.19066,
+        "scatter_ms": 59.609829000000005
+      },
+      "main_rounds": 24,
+      "normalization_rounds": 6
+    },
+    {
+      "mode": "rmfe16",
+      "samples": 3,
+      "from_abc_ms": {
+        "median": 570.510784,
+        "min": 561.3637930000001,
+        "max": 593.82624
+      },
+      "from_w_ms": {
+        "median": 642.820443,
+        "min": 634.0550330000001,
+        "max": 661.97398
+      },
+      "phase_medians": {
+        "abc_encoding_ms": 16.676360000000003,
+        "binds_ms": 70.978786,
+        "bit_linear_maps_ms": 9.100462,
+        "constraint_rows_ms": 0.6659320000000001,
+        "construction_ms": 185.266794,
+        "field_table_ms": 71.93396800000001,
+        "low_y_ms": 0.00047999999999999996,
+        "messages_ms": 115.76810900000001,
+        "normalization_ms": 14.207213999999999,
+        "product_projection_ms": 96.595156,
+        "regroup_ms": 184.89811300000002,
+        "scatter_ms": 62.976867000000006
+      },
+      "main_rounds": 26,
+      "normalization_rounds": 4
+    },
+    {
+      "mode": "ordinary-current",
+      "samples": 3,
+      "from_abc_ms": {
+        "median": 1629.0572719999998,
+        "min": 1613.552416,
+        "max": 1646.697933
+      },
+      "from_w_ms": {
+        "median": 1700.6382599999997,
+        "min": 1683.257719,
+        "max": 1717.812369
+      },
+      "phase_medians": {
+        "binds_ms": 285.152646,
+        "bit_linear_maps_ms": 9.223662000000001,
+        "constraint_rows_ms": 0.666712,
+        "construction_ms": 9.745483,
+        "low_y_ms": 0.000351,
+        "messages_ms": 993.693797,
+        "normalization_ms": 0.00035,
+        "regroup_ms": 338.49609000000004,
+        "scatter_ms": 61.779174
+      },
+      "main_rounds": 30,
+      "normalization_rounds": 0
+    },
+    {
+      "mode": "ordinary",
+      "samples": 3,
+      "from_abc_ms": {
+        "median": 1745.764635,
+        "min": 1744.5258319999998,
+        "max": 1760.403169
+      },
+      "from_w_ms": {
+        "median": 1814.357116,
+        "min": 1814.142805,
+        "max": 1830.533193
+      },
+      "phase_medians": {
+        "binds_ms": 332.673345,
+        "bit_linear_maps_ms": 9.240942,
+        "construction_ms": 68.45983,
+        "low_y_ms": 0.00504,
+        "messages_ms": 979.5682820000004,
+        "normalization_ms": 0.00039000000000000005,
+        "ordinary_delayed_materialization": true,
+        "regroup_ms": 367.58317,
+        "scatter_ms": 60.590342,
+        "shared_high_y_ms": 2.1531350000000002
+      },
+      "main_rounds": 30,
+      "normalization_rounds": 0
+    }
+  ],
+  "jemalloc": [
+    {
+      "mode": "rs64",
+      "samples": 3,
+      "from_abc_ms": {
+        "median": 103.565332,
+        "min": 101.842158,
+        "max": 114.572379
+      },
+      "from_w_ms": {
+        "median": 243.97879999999998,
+        "min": 242.519267,
+        "max": 255.87790900000005
+      },
+      "phase_medians": {
+        "binds_ms": 20.10485499999999,
+        "bit_linear_maps_ms": 10.150174,
+        "constraint_rows_ms": 0.649372,
+        "construction_ms": 41.578967,
+        "low_y_ms": 0.00011,
+        "messages_ms": 29.291749000000003,
+        "normalization_ms": 8.172808999999999,
+        "regroup_ms": 4.692992,
+        "rs64_field_fold_ms": 14.728294,
+        "rs64_interpolation_ms": 0.06411,
+        "rs64_message_ms": 26.621792,
+        "rs64_setup_ms": 0.16424000000000002,
+        "scatter_ms": 130.273224
+      },
+      "main_rounds": 24,
+      "normalization_rounds": 6
+    },
+    {
+      "mode": "rmfe16",
+      "samples": 3,
+      "from_abc_ms": {
+        "median": 362.546158,
+        "min": 354.293459,
+        "max": 411.257242
+      },
+      "from_w_ms": {
+        "median": 503.920799,
+        "min": 494.063545,
+        "max": 555.071688
+      },
+      "phase_medians": {
+        "abc_encoding_ms": 14.589564,
+        "binds_ms": 70.99510700000002,
+        "bit_linear_maps_ms": 11.146125999999999,
+        "constraint_rows_ms": 0.6232120000000001,
+        "construction_ms": 161.649508,
+        "field_table_ms": 55.237919000000005,
+        "low_y_ms": 0.00010899999999999999,
+        "messages_ms": 113.261665,
+        "normalization_ms": 11.511367,
+        "product_projection_ms": 91.690434,
+        "regroup_ms": 5.080800999999999,
+        "scatter_ms": 130.228515
+      },
+      "main_rounds": 26,
+      "normalization_rounds": 4
+    },
+    {
+      "mode": "ordinary-current",
+      "samples": 3,
+      "from_abc_ms": {
+        "median": 1204.98526,
+        "min": 1190.021234,
+        "max": 1276.0541560000001
+      },
+      "from_w_ms": {
+        "median": 1344.7715369999999,
+        "min": 1331.750086,
+        "max": 1417.1357460000002
+      },
+      "phase_medians": {
+        "binds_ms": 238.98985899999994,
+        "bit_linear_maps_ms": 11.281206000000001,
+        "constraint_rows_ms": 0.6188819999999999,
+        "construction_ms": 45.167176000000005,
+        "low_y_ms": 0.00011,
+        "messages_ms": 916.2772080000001,
+        "normalization_ms": 0.00032,
+        "regroup_ms": 5.713463,
+        "scatter_ms": 129.80038399999998
+      },
+      "main_rounds": 30,
+      "normalization_rounds": 0
+    },
+    {
+      "mode": "ordinary",
+      "samples": 3,
+      "from_abc_ms": {
+        "median": 1925.811447,
+        "min": 1861.350196,
+        "max": 2166.208239
+      },
+      "from_w_ms": {
+        "median": 2066.406205,
+        "min": 2001.878285,
+        "max": 2306.9216380000003
+      },
+      "phase_medians": {
+        "binds_ms": 841.6722559999997,
+        "bit_linear_maps_ms": 10.162034,
+        "construction_ms": 109.841287,
+        "low_y_ms": 0.0035,
+        "messages_ms": 895.5488669999999,
+        "normalization_ms": 0.00019999999999999998,
+        "ordinary_delayed_materialization": true,
+        "regroup_ms": 56.126501999999995,
+        "scatter_ms": 130.438295,
+        "shared_high_y_ms": 1.9536950000000002
+      },
+      "main_rounds": 30,
+      "normalization_rounds": 0
+    }
+  ]
+}
