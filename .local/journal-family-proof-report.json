@@ -1,0 +1,13 @@
+{
+  "common_time_abi": "Every declaration/append/rollback producer must visit all three journal cells at one timestamp. Their matched tuples bind that obligation; per-key provider promises alone do not imply it.",
+  "linked_done_visits": 1,
+  "linked_proof_bytes": 66920,
+  "linked_restore_visits": 2,
+  "local_proof_bytes": 72008,
+  "local_visits": 65,
+  "native_guard_cases": 1593,
+  "rejected_linked_controls": 2,
+  "restored_images": 52,
+  "restored_primary_words": 36,
+  "scope": "Two-entry rollback of one KV key with header/key/saved triples, exact cursor completion and independent pre/post-rollback public snapshot tuples. Actual initial zero declarations and append producers, generic provider authenticity and complete EVM execution are outside this fragment check."
+}

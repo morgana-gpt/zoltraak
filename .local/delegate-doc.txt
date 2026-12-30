@@ -1,0 +1,42 @@
+## DELEGATECALL and inherited context
+
+A **zero-explicit-value packet** has `explicitValue = 0`. CALL/CALLCODE use this packet when their actual value argument is zero. DELEGATECALL and STATICCALL have no value argument, so their packet field is also zero. DELEGATECALL's inherited CALLVALUE is independent of this field and may be nonzero. It causes neither a new value transfer nor a 2300-gas stipend.
+
+The [shared six-argument preparation](https://github.com/morgana-gpt/zoltraak/blob/f5c20aed574a09eb5c94669e8e3bfcc7a26238e4/ZoltraakEVM/ZkEvm/WordDsl/CallPrepareZero.lean#L67-L72) explicitly checks that the opcode is DELEGATECALL (0xF4) or STATICCALL (0xFA). Both use requested gas, target, input offset/length and output offset/capacity. Immediate memory charging, result reservation, full gas-view construction and completed-next-fault handling remain shared.
+
+The [specialized entry](https://github.com/morgana-gpt/zoltraak/blob/f5c20aed574a09eb5c94669e8e3bfcc7a26238e4/ZoltraakEVM/ZkEvm/WordDsl/CallEntryZero.lean#L82-L131) consumes the same resolved packet shape and initializes the same thirteen-key cold profile. It additionally [reads the parent's actual CALLER/CALLVALUE histories](https://github.com/morgana-gpt/zoltraak/blob/f5c20aed574a09eb5c94669e8e3bfcc7a26238e4/ZoltraakEVM/ZkEvm/WordDsl/CallEntryZero.lean#L187-L206), strictly advances their timestamps, and preserves their parent payloads. The inherited values are reused directly in child initialization; they are not guessed as independent child values.
+
+| Child field | DELEGATECALL source |
+| --- | --- |
+| ADDRESS / storage owner | Parent storage owner from the admitted packed context. |
+| CALLER | Actual parent field 0x33: 160-bit address with a literal-zero fourth limb. |
+| CALLVALUE | Actual parent field 0x34: all four 64-bit limbs. |
+| Persistent epoch | Parent's full 64-bit epoch, independently of recipient/code metadata. |
+| Static flag / transaction scope | Parent's actual one-bit static flag and 31-bit transaction scope. |
+| Executed code | Resolved target code owner and complete code size. |
+
+This preserves the distinction between storage owner, caller, code owner, persistent epoch and transaction scope. In particular, inherited CALLVALUE can be nonzero in an inherited static context because this operation transfers no new value. No cold key, CALL packet coordinate, channel or hot field is added. The specialized body directly uses parent owner/epoch/static views instead of the ordinary entry's conditional muxes.
+
+| Current source | Committed primary words | Arithmetic port-image words |
+| --- | ---: | ---: |
+| Shared DELEGATECALL/STATICCALL preparation, within | 95 | 251 |
+| Shared DELEGATECALL/STATICCALL preparation, grow | 98 | 257 |
+| Shared DELEGATECALL/STATICCALL preparation, next fault | 100 | 263 |
+| Specialized DELEGATECALL entry | 83 | 155 |
+
+The ordinary entry remains 80 / 166. The shared preparation adds one opcode carrier, one checked field power and its membership assertion relative to the former STATICCALL-only bodies. These are geometry measurements; no end-to-end speed claim is made.
+
+### Intentional source-key replacements
+
+For exactly the suffixes `within`, `grow` and `completed_next_fault`, the canonical source key prefix changes from `opcode_STATICCALL_0xFA_prepare_` to `opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_`. These three former literal-STATICCALL objects are replaced, rather than retained alongside the shared family. Their fixtures must now supply the actual `source_opcode` field, including 0xFA. The exact replacement map is retained with the new replay and published result metadata. Earlier artifacts keep their original source keys, dimensions and commit provenance.
+
+All three CALL/CALLCODE preparation objects and the ordinary CALL/CALLCODE/STATICCALL entry object remain byte-for-byte unchanged. `CallPrepareZero.components` still has six bodies; `CallEntryZero.components` now has the ordinary body and the specialized DELEGATECALL body.
+
+### Connected inherited-context validation
+
+Eight complete WHIR proofs pass: the five prior ordinary opcode traces under the explicit key migration, plus three inherited-context traces covering warm lookup, cold lookup with real memory growth, and a completed parent next-fault. Each DELEGATECALL child executes actual CALLER and CALLVALUE getter components into genuinely declared stack cells before STOP and packed return. The trace therefore closes the reads and stack writes as well as the cold initialization promises.
+
+The parent caller differs from both storage owner and target; the inherited CALLVALUE is nonzero; parent epoch is 2⁶⁴−2 while original recipient epoch is 2⁶⁴−1. Inherited static mode and transaction scope are preserved. Thirty-nine fresh forged inheritance/state/helper/provider or missing-history proofs reject; 208 source guards reject. Ordinary source records stay unchanged except for the three named replacements. Retained replay, replacement map and exact runtime provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-delegate-v1`.
+
+Account/code authentication, root admission/coverage, global allocator authority, settlement, successful nonzero explicit-value calls, low/native/empty/delegated targets and soft entry failures remain separate work.
+

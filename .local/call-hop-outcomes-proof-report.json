@@ -1,0 +1,144 @@
+{
+  "fresh_false_proof_controls_rejected": 12,
+  "geometry": [
+    {
+      "arithmetic_images": 44,
+      "primary_words": 37,
+      "source": "call_resolve_delegated_zero_value_warm_native_destination_empty_code"
+    },
+    {
+      "arithmetic_images": 24,
+      "primary_words": 35,
+      "source": "call_resolve_delegated_zero_value_account_access_gas_fault"
+    }
+  ],
+  "preserved_prior_source_records": 52,
+  "proofs": [
+    {
+      "actual_warm": null,
+      "first_cold": false,
+      "kind": "native_success",
+      "native_address": [
+        1,
+        0,
+        0
+      ],
+      "opcode": 241,
+      "parent_depth": 0,
+      "parent_next_fault": false,
+      "proof_bytes": 93320,
+      "remaining_gas": null
+    },
+    {
+      "actual_warm": null,
+      "first_cold": true,
+      "kind": "native_success",
+      "native_address": [
+        17,
+        0,
+        0
+      ],
+      "opcode": 242,
+      "parent_depth": 0,
+      "parent_next_fault": false,
+      "proof_bytes": 118520,
+      "remaining_gas": null
+    },
+    {
+      "actual_warm": null,
+      "first_cold": false,
+      "kind": "native_success",
+      "native_address": [
+        256,
+        0,
+        0
+      ],
+      "opcode": 244,
+      "parent_depth": 0,
+      "parent_next_fault": false,
+      "proof_bytes": 93136,
+      "remaining_gas": null
+    },
+    {
+      "actual_warm": null,
+      "first_cold": true,
+      "kind": "native_success",
+      "native_address": [
+        17,
+        0,
+        0
+      ],
+      "opcode": 250,
+      "parent_depth": 0,
+      "parent_next_fault": false,
+      "proof_bytes": 119040,
+      "remaining_gas": null
+    },
+    {
+      "actual_warm": null,
+      "first_cold": false,
+      "kind": "native_success",
+      "native_address": [
+        1,
+        0,
+        0
+      ],
+      "opcode": 244,
+      "parent_depth": 1023,
+      "parent_next_fault": true,
+      "proof_bytes": 93072,
+      "remaining_gas": null
+    },
+    {
+      "actual_warm": null,
+      "first_cold": false,
+      "kind": "native_success",
+      "native_address": [
+        256,
+        0,
+        0
+      ],
+      "opcode": 241,
+      "parent_depth": 1024,
+      "parent_next_fault": false,
+      "proof_bytes": 92288,
+      "remaining_gas": null
+    },
+    {
+      "actual_warm": 1,
+      "first_cold": false,
+      "kind": "access_gas_fault",
+      "native_address": null,
+      "opcode": 241,
+      "parent_depth": 0,
+      "parent_next_fault": false,
+      "proof_bytes": 93800,
+      "remaining_gas": 99
+    },
+    {
+      "actual_warm": 0,
+      "first_cold": true,
+      "kind": "access_gas_fault",
+      "native_address": null,
+      "opcode": 250,
+      "parent_depth": 0,
+      "parent_next_fault": false,
+      "proof_bytes": 117792,
+      "remaining_gas": 2599
+    },
+    {
+      "actual_warm": 1,
+      "first_cold": false,
+      "kind": "access_gas_fault",
+      "native_address": null,
+      "opcode": 241,
+      "parent_depth": 0,
+      "parent_next_fault": false,
+      "proof_bytes": 92480,
+      "remaining_gas": 99
+    }
+  ],
+  "scope": "Warm-only delegated native destination emits ordinary empty execution after actual warm access. Exact full address, actual literal warmth, existing empty/depth completion and genuine first-property producer are linked. Pooled delegated-access OOG preserves actual warmth and emits exceptional parent halt without second metadata/journal/allocation. Warm-set/account/code-root admission, actual hash accelerator and enclosing rollback remain outside this checkpoint.",
+  "source_guard_rejections": 60,
+  "valid_complete_proofs": 9
+}

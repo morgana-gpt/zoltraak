@@ -1,0 +1,19 @@
+extern crate rcs;
+use rcs::{dsl::word,word_chiplets::protocol::WordProgram};
+use serde_json::json;
+fn profile(op:u64)->Option<(u64,u64,u64)>{Some(match op{0x01|0x03|0x10..=0x14|0x16..=0x18|0x1a..=0x1d=>(3,2,1024),0x15|0x19=>(3,1,1024),0x02|0x0b=>(5,2,1024),0x1e=>(5,1,1024),0x30|0x32|0x33|0x34|0x36|0x38|0x3a|0x3d|0x41..=0x46|0x48|0x4a|0x58..=0x5a|0x5f=>(2,0,1023),0x60..=0x7f=>(3,0,1023),0x80..=0x8f=>(3,op-0x80+1,1023),0x90..=0x9f=>(3,op-0x90+2,1024),0x56=>(8,1,1024),0x57=>(10,2,1024),0x40=>(20,1,1024),0x49=>(3,1,1024),0x50=>(2,1,1024),0x5b=>(1,0,1024),_=>return None})}
+fn members(name:&str)->Vec<u64>{if name.starts_with("opcode_family_ADD_"){vec![1,3,0x10,0x11,0x12,0x13,0x14,0x16,0x17,0x18,0x1a,0x1b,0x1c,0x1d]}else if name.contains("ISZERO_"){vec![0x15,0x19]}else if name.contains("MUL_"){vec![2,0x0b,0x1e]}else if name.contains("ADDRESS_"){vec![0x30,0x32,0x33,0x34,0x36,0x38,0x3a,0x3d,0x41,0x42,0x43,0x44,0x45,0x46,0x48,0x4a,0x58,0x59,0x5a,0x5f]}else if name.contains("PUSH1_"){(0x60..=0x7f).collect()}else if name.contains("DUP1_"){(0x80..=0x9f).collect()}else if name.contains("JUMP_"){vec![0x56,0x57]}else if name.contains("BLOCKHASH_"){vec![0x40,0x49]}else if name.contains("POP_"){vec![0x50,0x5b]}else{panic!("name {name}")}}
+fn input(p:&word::Compiled,op:u64,gas:u64,height:u64,clock:u64,pc:u64)->Vec<u64>{p.source().inputs.iter().map(|w|match w.name.as_str(){"run"=>3,"frame"=>5,"code"=>7,"clock"=>clock,"pc"=>pc,"hot"=>gas|(height<<32)|(7<<43),"code_size"=>4096,"source_opcode"=>op,_=>panic!("input {}",w.name)}).collect()}
+fn main()->Result<(),Box<dyn std::error::Error>>{
+ let all=word::compile_library(&std::fs::read_to_string(".local/word-dsl-v2-source-faults.json")?,&std::collections::BTreeMap::new())?;assert_eq!(all.len(),9);let mut report=Vec::new();
+ for p in &all{let allowed=members(&p.source().name);let mut frames=Vec::new();
+  for i in 0u64..65{let op=allowed[i as usize%allowed.len()];let clock=i+1;let height=i%18;let pc=if i%2==0{u64::MAX}else{i};let e=p.generate(&input(p,op,0,height,clock,pc))?;
+   assert_eq!(e.receives,vec![vec![2,op,3,clock,5,7,pc,(height<<32)|(7<<43),4096]]);assert_eq!(e.sends,vec![vec![2,65536,3,clock+1,5,7,pc,(height<<32)|(7<<43),4096]]);assert!(e.outputs.is_empty());frames.push(e.frame);}
+  let mut membership=0;for op in (0u64..256).chain([1u64<<32,1u64<<63,u64::MAX]){assert_eq!(p.evaluate(&input(p,op,0,0,1,0))?.admitted,allowed.contains(&op));membership+=1;}
+  let mut cases=0;for &op in &allowed{let(cost,min,max)=profile(op).unwrap();for gas in [0u64,1,2,3,4,5,7,8,9,10,19,20,u32::MAX as u64]{for height in [0u64,1,2,15,16,17,1023,1024,1025,2047]{let expected=gas<cost||height<min||height>max;assert_eq!(p.evaluate(&input(p,op,gas,height,1,u64::MAX))?.admitted,expected,"op={op:x} gas={gas} height={height}");cases+=1;}}}
+  for clock in [0,u64::MAX]{assert!(!p.evaluate(&input(p,allowed[0],0,0,clock,0))?.admitted);cases+=1;}
+  let image=p.images()?;println!("{} words={} images={}",p.source().name,p.witness_words(),image.matrix.rows.len());let program=WordProgram::new(vec![image],vec![65])?;let proof=program.prove(&[frames.clone()])?;assert!(program.verify(&proof));let position=p.layout().iter().position(|w|w.name.as_deref()==Some("gas_failed")).unwrap();let mut changed=frames;changed[0][position]^=1;let rejected=match program.prove(&[changed]){Ok(p)=>!program.verify(&p),Err(_)=>true};assert!(rejected);
+  report.push(json!({"source":p.source().name,"opcodes":allowed,"local_visits":65,"native_guard_cases":cases,"opcode_membership_cases":membership,"physical_words":p.witness_words(),"raw_image_words":p.images()?.matrix.rows.len(),"proof_bytes":proof.len(),"malformed_fault_flag_rejected":rejected}));
+ }
+ std::fs::write(".local/source-fault-proof-report.json",serde_json::to_vec_pretty(&report)?)?;println!("{}",serde_json::to_string(&report)?);Ok(())
+}

@@ -1,0 +1,25 @@
+{
+  "accepted_full_proofs": 1,
+  "connected_fault_cases": 32,
+  "fresh_forged_quote_missing_helper_or_status_controls_rejected": 4,
+  "geometry": [
+    {
+      "arithmetic_images": 47,
+      "primary_words": 19,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_source_fault"
+    },
+    {
+      "arithmetic_images": 56,
+      "primary_words": 32,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_output_memory_fault"
+    },
+    {
+      "arithmetic_images": 76,
+      "primary_words": 48,
+      "source": "opcode_family_CALL_0xF1__CALLCODE_0xF2__DELEGATECALL_0xF4__STATICCALL_0xFA_input_memory_fault"
+    }
+  ],
+  "proof_bytes": 95984,
+  "scope": "Actual stack underflow/invalid height and stack-valid failed memory quotes for all four CALL-family bytes. Output failure reads only its range; input failure follows a real successful output quote. No speculative quote on stack failure, no result reservation or account lookup. Root/whole-EVM admission remains external.",
+  "source_guard_rejections": 240
+}

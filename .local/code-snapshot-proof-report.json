@@ -1,0 +1,22 @@
+{
+  "active_source_names": [
+    "code_load_scan_only_snapshot",
+    "code_load_after_copy",
+    "code_scan_snapshot_partial",
+    "code_scan_only_done",
+    "copy_resource_fragment_separate_source_0_target_0",
+    "copy_resource_dispatch_fragment_forward",
+    "copy_resource_slice_next",
+    "copy_resource_slice_done"
+  ],
+  "bitmap": 17,
+  "code_size": 7,
+  "copy_completion_clock": 12,
+  "engine_visits": 4,
+  "forged_consistent_rom_and_wrong_copy_ticket_rejected": 2,
+  "next_skip": 31,
+  "proof_bytes": 75032,
+  "ready_clock": 14,
+  "scope": "One actual scan-only RAM snapshot through the shared copy engine, genuine whole completion, loader continuation, partial scanner and finalizer. Public boundary supplies independent initial/final source and fresh-zero RAM histories and receives the real scratch declaration demand; that declaration provider and initial source authentication are not claimed here. No external copy completion, cursor or bitmap fact is supplied.",
+  "source_address": 5
+}

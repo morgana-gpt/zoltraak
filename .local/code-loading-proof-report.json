@@ -1,0 +1,118 @@
+{
+  "allocation_snapshot_guards": 8,
+  "geometry": [
+    {
+      "arithmetic_images": 0,
+      "name": "code_empty_anchor",
+      "primary_words": 1
+    },
+    {
+      "arithmetic_images": 3,
+      "name": "code_load_empty",
+      "primary_words": 6
+    },
+    {
+      "arithmetic_images": 0,
+      "name": "code_load_scan_only_empty",
+      "primary_words": 5
+    },
+    {
+      "arithmetic_images": 15,
+      "name": "code_load_direct",
+      "primary_words": 8
+    },
+    {
+      "arithmetic_images": 53,
+      "name": "code_load_snapshot",
+      "primary_words": 17
+    },
+    {
+      "arithmetic_images": 53,
+      "name": "code_load_scan_only_snapshot",
+      "primary_words": 17
+    },
+    {
+      "arithmetic_images": 5,
+      "name": "code_load_after_copy",
+      "primary_words": 8
+    },
+    {
+      "arithmetic_images": 318,
+      "name": "code_scan_direct_full",
+      "primary_words": 98
+    },
+    {
+      "arithmetic_images": 392,
+      "name": "code_scan_direct_partial",
+      "primary_words": 116
+    },
+    {
+      "arithmetic_images": 323,
+      "name": "code_scan_snapshot_full",
+      "primary_words": 101
+    },
+    {
+      "arithmetic_images": 397,
+      "name": "code_scan_snapshot_partial",
+      "primary_words": 119
+    },
+    {
+      "arithmetic_images": 72,
+      "name": "code_scan_done",
+      "primary_words": 36
+    },
+    {
+      "arithmetic_images": 69,
+      "name": "code_scan_only_done",
+      "primary_words": 35
+    },
+    {
+      "arithmetic_images": 5,
+      "name": "code_load_hash_complete",
+      "primary_words": 12
+    }
+  ],
+  "linked_direct_cases": [
+    {
+      "carried_final_skip": 32,
+      "code_size": 23,
+      "delegation_property": [
+        2459565876494606975,
+        2459566121307742754,
+        4867629602,
+        0
+      ],
+      "jump_target": 10,
+      "proof_bytes": 75280,
+      "semantic_words": 1
+    },
+    {
+      "carried_final_skip": 32,
+      "code_size": 32,
+      "delegation_property": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "jump_target": 0,
+      "proof_bytes": 72024,
+      "semantic_words": 1
+    },
+    {
+      "carried_final_skip": 32,
+      "code_size": 70,
+      "delegation_property": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "jump_target": 33,
+      "proof_bytes": 74576,
+      "semantic_words": 3
+    }
+  ],
+  "locally_valid_or_public_tuple_controls_rejected": 3,
+  "scope": "Actual direct fresh-owner allocation, scan cursor loop, ROM/bitmap/property/tail declarations, hash-completion adapter and a real JUMP connected by the resource permutation. The hash request/completion pair is an explicit external accelerator boundary, not a proof of Keccak or expected account-code authentication. Snapshot start/source images compile; connected snapshot-copy and empty authorization paths are a separate next checkpoint."
+}

@@ -1,0 +1,20 @@
+{
+  "accepted_full_proofs": 1,
+  "connected_fault_cases": 8,
+  "fresh_forged_warmth_context_value_opcode_or_missing_authority_rejected": 6,
+  "geometry": [
+    {
+      "arithmetic_images": 60,
+      "primary_words": 31,
+      "source": "opcode_CALL_0xF1_static_value_fault"
+    },
+    {
+      "arithmetic_images": 24,
+      "primary_words": 29,
+      "source": "call_resolve_zero_value_account_access_gas_fault"
+    }
+  ],
+  "proof_bytes": 115512,
+  "scope": "Actual CALL-only nonzero-value/static-context failure, plus zero-explicit-value Prepared access-gas failure linked to actual opcode preparation and warmth authority. Static failure reads only the relevant value/context with complete stack bounds; access failure preserves actual warmth and makes no metadata/journal/allocation effect. Root admission and account authentication remain external.",
+  "source_guard_rejections": 56
+}

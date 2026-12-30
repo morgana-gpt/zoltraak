@@ -1,0 +1,10 @@
+{
+  "artifact_manifest": "/home/codex/work/lean-agents/word-chiplets/.local/word-single-add-build.jsonl",
+  "artifacts": {
+    "serde": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde-a9a5c9b911a1ce38.rlib",
+    "serde_json": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "rcs": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib"
+  },
+  "frozen_rcs": ".local/single-add-native-core/librcs-263a2de857d38033.rlib",
+  "frozen_rcs_sha256": "29827ffb6d3d239c159ff3131f8cc193d2d4f22a2e1ad3a1564ffb02f55fb49e"
+}

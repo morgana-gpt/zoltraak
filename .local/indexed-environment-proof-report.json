@@ -1,0 +1,20 @@
+[
+  {
+    "local_visits": 65,
+    "malformed_result_rejected": true,
+    "native_boundary_cases": 2160,
+    "physical_words": 60,
+    "proof_bytes": 92464,
+    "raw_image_words": 148,
+    "source": "opcode_BLOCKHASH_0x40_variant_1"
+  },
+  {
+    "local_visits": 65,
+    "malformed_result_rejected": true,
+    "native_boundary_cases": 2160,
+    "physical_words": 49,
+    "proof_bytes": 92416,
+    "raw_image_words": 102,
+    "source": "opcode_BLOBHASH_0x49_variant_1"
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "local_visits": 65,
+    "malformed_bitmap_bit_rejected": true,
+    "native_boundary_cases": 1730,
+    "physical_words": 26,
+    "proof_bytes": 73344,
+    "raw_image_words": 65,
+    "source": "opcode_JUMP_0x56_variant_1"
+  },
+  {
+    "local_visits": 65,
+    "malformed_bitmap_bit_rejected": true,
+    "native_boundary_cases": 1730,
+    "physical_words": 45,
+    "proof_bytes": 93704,
+    "raw_image_words": 108,
+    "source": "opcode_JUMPI_0x57_variant_1"
+  }
+]

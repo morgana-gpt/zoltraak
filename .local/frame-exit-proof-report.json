@@ -1,0 +1,33 @@
+{
+  "empty_offset": "No offset input or resource tuple exists on the empty path; only a literal-zero length stack tuple is authenticated.",
+  "forged_locally_valid_advice_rejected": true,
+  "linked_memory_growth_proof_bytes": 93824,
+  "local_proofs": [
+    {
+      "arithmetic_images": 32,
+      "local_visits": 65,
+      "malformed_clock_rejected": true,
+      "primary_words": 16,
+      "proof_bytes": 68464,
+      "source": "opcode_family_RETURN_0xF3__REVERT_0xFD_empty"
+    },
+    {
+      "arithmetic_images": 92,
+      "local_visits": 65,
+      "malformed_clock_rejected": true,
+      "primary_words": 33,
+      "proof_bytes": 71832,
+      "source": "opcode_family_RETURN_0xF3__REVERT_0xFD_within"
+    },
+    {
+      "arithmetic_images": 50,
+      "local_visits": 65,
+      "malformed_clock_rejected": true,
+      "primary_words": 31,
+      "proof_bytes": 71632,
+      "source": "opcode_family_RETURN_0xF3__REVERT_0xFD_grow"
+    }
+  ],
+  "native_guard_cases": 174,
+  "scope": "Three successful pooled RETURN/REVERT bodies; local constraints plus one growth path linked to actual memory_grow arithmetic. Exceptional quote paths and complete frame execution remain outside this check."
+}

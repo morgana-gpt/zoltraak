@@ -1,0 +1,21 @@
+extern crate rcs;
+use rcs::{dsl::word::{self,link::{self,Boundary}},word_chiplets::protocol::WordProgram};
+use serde_json::{Value,json};
+use std::collections::BTreeMap;
+fn reject(p:&WordProgram,f:&[Vec<Vec<u64>>])->bool{match p.prove(f){Ok(x)=>!p.verify(&x),Err(_)=>true}}
+fn main()->Result<(),Box<dyn std::error::Error>>{
+let mut sj:Vec<Value>=serde_json::from_str(&std::fs::read_to_string(".local/word-dsl-v2-call-entry.json")?)?;
+let engine:Vec<Value>=serde_json::from_str(&std::fs::read_to_string("/home/codex/work/evm-message-proof-artifacts/word-chiplets/memory-resources-terminals-v3/memory-resource-sources.json")?)?;
+for n in["copy_resource_slice_done","copy_resource_resume"]{sj.push(engine.iter().find(|s|s["name"]==n).unwrap().clone());}
+let all=word::compile_library(&serde_json::to_string(&sj)?,&BTreeMap::new())?;
+let cases:Vec<Value>=serde_json::from_str(&std::fs::read_to_string(".local/call-entry-fixtures.json")?)?;
+let mut reports=vec![];let mut controls=0;
+for case in cases{
+let mut frames=BTreeMap::<String,Vec<Vec<u64>>>::new();let mut ledger=BTreeMap::<Vec<u64>,i32>::new();
+for visit in case["visits"].as_array().unwrap(){let name=visit["name"].as_str().unwrap();let p=all.iter().find(|p|p.source().name==name).unwrap();let inputs=p.source().inputs.iter().map(|w|visit["inputs"][&w.name].as_u64().unwrap_or_else(||panic!("missing {} for {}",w.name,name))).collect::<Vec<_>>();let e=p.generate(&inputs)?;for t in&e.receives{*ledger.entry(t.clone()).or_default()-=1}for t in&e.sends{*ledger.entry(t.clone()).or_default()+=1}frames.entry(name.to_string()).or_default().push(e.frame);}
+let boundary:Boundary=serde_json::from_value(case["boundary"].clone())?;let mut expected=BTreeMap::<Vec<u64>,i32>::new();for t in&boundary.resources.sends{*expected.entry(t.clone()).or_default()-=1}for t in&boundary.resources.receives{*expected.entry(t.clone()).or_default()+=1}ledger.retain(|_,n|*n!=0);expected.retain(|_,n|*n!=0);assert_eq!(ledger,expected,"unclosed entry/initialization/return records");
+let sources=frames.keys().map(|n|all.iter().find(|p|p.source().name==*n).unwrap().clone()).collect::<Vec<_>>();let fs=frames.values().cloned().collect::<Vec<_>>();let counts=fs.iter().map(|f|f.len()as u32).collect::<Vec<_>>();let program=link::program(&sources,&counts,&boundary)?;let proof=program.prove(&fs)?;assert!(program.verify(&proof));
+if case["opcode"]==0xf2{let i=sources.iter().position(|p|p.source().name=="declare_cold_frame_profile").unwrap();for field in["storage_context_final_value_2","storage_context_final_value_3"]{let mut input=sources[i].source().inputs.iter().map(|w|fs[i][0][sources[i].layout().iter().find(|v|v.name.as_deref()==Some(&w.name)).unwrap().column as usize]).collect::<Vec<_>>();let col=sources[i].source().inputs.iter().position(|w|w.name==field).unwrap();input[col]^=if field.ends_with("_2"){1<<33}else{1};let mut bad=fs.clone();bad[i][0]=sources[i].generate(&input)?.frame;assert!(reject(&program,&bad));controls+=1;}let mut cs=counts.clone();cs[i]=0;let missing=link::program(&sources,&cs,&boundary)?;let mut bad=fs.clone();bad[i].clear();assert!(reject(&missing,&bad));controls+=1;}
+reports.push(json!({"opcode":case["opcode"],"parent_static":case["parent_static"],"undefined_child_opcode":case["fault"],"expected_child_epoch":case["child_epoch"],"proof_bytes":proof.len()}));}
+let geometry=all.iter().filter(|p|p.source().name.contains("entry_zero_value")||p.source().name=="declare_cold_frame_profile").map(|p|json!({"source":p.source().name,"primary_words":p.witness_words(),"arithmetic_images":p.images().unwrap().matrix.rows.len()})).collect::<Vec<_>>();
+let report=json!({"scope":"Assumes a valid externally supplied resolved packet, existing parent snapshots, first-code history and owned allocator/journal endpoints. Proves allocation within that authorized stream, thirteen inline cold writes behind demand 113, zero-size RAM/stack anchors, real child STOP/shared fault, return/copy/rollback completion and parent STOP. Does not prove account resolution, root/transaction admission, settlement or cross-run freshness.","proofs":reports,"forged_scope_epoch_or_missing_cold_provider_rejected":controls,"geometry":geometry});std::fs::write(".local/call-entry-proof-report.json",serde_json::to_vec_pretty(&report)?)?;println!("{report}");Ok(())}

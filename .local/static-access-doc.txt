@@ -1,0 +1,15 @@
+### Static-value and access-gas failures
+
+The [static-value source](https://github.com/morgana-gpt/zoltraak/blob/4b92a142e1db55cee94aa5571ce84add0db9c00e/ZoltraakEVM/ZkEvm/WordDsl/CallFault.lean#L132-L180) applies only to CALL (0xF1). It checks the complete seven-argument stack bounds, reads the actual third-from-top value and actual cold field 0x102, and requires a nonzero full 256-bit amount with static bit one. An exact OR across all four limbs prevents repeated nonzero limbs from cancelling. The other six unchanged arguments are not read. It preserves the two read payloads, advances their real timestamps and enters shared fault with zero gas before any memory quote, code fetch or account effect. CALLCODE is excluded from this static-value rule in the selected semantics.
+
+The [access-gas source](https://github.com/morgana-gpt/zoltraak/blob/4b92a142e1db55cee94aa5571ce84add0db9c00e/ZoltraakEVM/ZkEvm/WordDsl/CallAccessFault.lean#L14-L42) consumes the exact valid zero-explicit-value prepared packet. One checked slice obtains its transaction scope. It reads the target's actual canonical warmth bit and proves gas < 100 when warm or gas < 2600 when cold. The read strictly advances the prior timestamp and preserves the warmth payload; using an unchanged timestamp would let the alleged read cancel as a free tuple self-loop. No metadata/code read, warming update, journal append or allocation occurs. The source directly emits exceptional frame halt at the next clock.
+
+| Source | Committed primary words | Arithmetic port-image words |
+| --- | ---: | ---: |
+| CALL-only static-value failure | 31 | 60 |
+| Zero-transfer account-access gas failure | 29 | 24 |
+
+One complete 115,512-byte proof connects eight cases: four static-value failures and four actual opcode-preparation/memory-growth-to-access-failure chains with the typed warmth provider. Cases include a nonzero top value bit, identical nonzero value limbs, maximum valid stack height/scope, zero gas, and gas immediately below the warm/cold threshold. Cold warmth stays zero. Six fresh forged warmth/context/value/opcode or missing-authority proofs reject; fifty-six source guards reject. The three prior fault source objects remain byte-for-byte unchanged. Retained replay/provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-static-access-fault-v1`.
+
+Successful nonzero-value transfer, DELEGATECALL's inherited caller/value, the other resolution/entry domains, root admission/coverage, code/account authentication and settlement remain separate work. The access-failure source does not claim the nonzero explicit-value pricing rules.
+

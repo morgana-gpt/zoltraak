@@ -1,0 +1,42 @@
+[
+  {
+    "malformed_result_rejected": true,
+    "metadata_only": false,
+    "name": "opcode_POP_0x50_variant_1",
+    "native_boundary_cases": 180,
+    "physical_words": 19,
+    "proof_bytes": 86560,
+    "raw_image_words": 38,
+    "visits": 65
+  },
+  {
+    "malformed_result_rejected": true,
+    "metadata_only": false,
+    "name": "opcode_JUMPDEST_0x5B_variant_1",
+    "native_boundary_cases": 180,
+    "physical_words": 20,
+    "proof_bytes": 87568,
+    "raw_image_words": 40,
+    "visits": 65
+  },
+  {
+    "malformed_result_rejected": true,
+    "metadata_only": false,
+    "name": "opcode_STOP_0x00_variant_1",
+    "native_boundary_cases": 0,
+    "physical_words": 8,
+    "proof_bytes": 58744,
+    "raw_image_words": 3,
+    "visits": 65
+  },
+  {
+    "malformed_result_rejected": false,
+    "metadata_only": true,
+    "name": "shared_fault",
+    "native_boundary_cases": 0,
+    "physical_words": 7,
+    "proof_bytes": 58136,
+    "raw_image_words": 0,
+    "visits": 65
+  }
+]

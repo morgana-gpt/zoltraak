@@ -1,0 +1,5 @@
+{
+  "opcode_STATICCALL_0xFA_prepare_within": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_within",
+  "opcode_STATICCALL_0xFA_prepare_grow": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_grow",
+  "opcode_STATICCALL_0xFA_prepare_completed_next_fault": "opcode_family_DELEGATECALL_0xF4__STATICCALL_0xFA_prepare_completed_next_fault"
+}

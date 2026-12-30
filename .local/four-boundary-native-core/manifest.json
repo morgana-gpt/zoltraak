@@ -1,0 +1,10 @@
+{
+  "artifact_manifest": "/home/codex/work/lean-agents/word-chiplets/.local/word-canonical-set-build.jsonl",
+  "artifacts": {
+    "serde_json": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "serde": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/libserde-a9a5c9b911a1ce38.rlib",
+    "rcs": "/home/codex/work/lean-agents/word-chiplets/.local/word-target/release/deps/librcs-263a2de857d38033.rlib"
+  },
+  "frozen_rcs": ".local/four-boundary-native-core/librcs-263a2de857d38033.rlib",
+  "frozen_rcs_sha256": "b8a05939cabd05b61f17070072c7957d76681833c6b05156672c5724a5a554bd"
+}

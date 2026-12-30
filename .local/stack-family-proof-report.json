@@ -1,0 +1,20 @@
+[
+  {
+    "malformed_result_rejected": true,
+    "native_boundary_cases": 200,
+    "physical_words": 35,
+    "proof_bytes": 88880,
+    "raw_image_words": 66,
+    "source": "opcode_family_DUP1_0x80_to_DUP16_0x8F_variant_1",
+    "visits": 65
+  },
+  {
+    "malformed_result_rejected": true,
+    "native_boundary_cases": 200,
+    "physical_words": 36,
+    "proof_bytes": 89440,
+    "raw_image_words": 71,
+    "source": "opcode_family_SWAP1_0x90_to_SWAP16_0x9F_variant_1",
+    "visits": 65
+  }
+]

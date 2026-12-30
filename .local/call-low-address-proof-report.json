@@ -1,0 +1,170 @@
+{
+  "fresh_forged_inheritance_state_helper_provider_or_missing_history_rejected": 48,
+  "geometry": [
+    {
+      "arithmetic_images": 74,
+      "primary_words": 49,
+      "source": "call_resolve_zero_value_warm_code_high_address"
+    },
+    {
+      "arithmetic_images": 89,
+      "primary_words": 55,
+      "source": "call_resolve_zero_value_cold_code_high_address"
+    },
+    {
+      "arithmetic_images": 89,
+      "primary_words": 51,
+      "source": "call_resolve_zero_value_warm_code_low_address"
+    },
+    {
+      "arithmetic_images": 104,
+      "primary_words": 57,
+      "source": "call_resolve_zero_value_cold_code_low_address"
+    }
+  ],
+  "ignored_high_operand_native_conversions_rejected": 2,
+  "proofs": [
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90688,
+      "target_address": 0,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": true,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 114176,
+      "target_address": 0,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": false,
+      "opcode": 242,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90744,
+      "target_address": 18,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": true,
+      "opcode": 242,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 115624,
+      "target_address": 18,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 250,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 88880,
+      "target_address": 255,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": true,
+      "opcode": 250,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 115984,
+      "target_address": 255,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": true,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": false,
+      "opcode": 244,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90688,
+      "target_address": 257,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": true,
+      "expected_child_epoch": 18446744073709551614,
+      "memory_growth": true,
+      "opcode": 244,
+      "parent_next_fault": false,
+      "parent_static": 1,
+      "proof_bytes": 116600,
+      "target_address": 257,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": false,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": false,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 90400,
+      "target_address": 18446744073709551615,
+      "undefined_child_opcode": false
+    },
+    {
+      "cold_account": true,
+      "delegate": false,
+      "expected_child_epoch": 18446744073709551615,
+      "memory_growth": true,
+      "opcode": 241,
+      "parent_next_fault": false,
+      "parent_static": 0,
+      "proof_bytes": 116360,
+      "target_address": 18446744073709551615,
+      "undefined_child_opcode": false
+    }
+  ],
+  "scope": "Zero-explicit-value ordinary nonempty/nonnative low-address targets, with upper address limbs literally zero. The exact selected native set is 1 through 17 and 256; (low < 18) = (low = 0), together with low != 256, excludes precisely that set. Full original operands retain discarded bits above the 160-bit address. Real preparation, account/warmth/journal providers, unchanged entry and child/return flows are connected. Account/code/root authentication and allocator authority remain external.",
+  "selected_native_set": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    256
+  ],
+  "source_guard_rejections": 272
+}

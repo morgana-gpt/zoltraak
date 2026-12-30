@@ -1,0 +1,14 @@
+### Exact low-address native exclusion
+
+The selected semantic registry is explicit: [nativeAddress](https://github.com/morgana-gpt/zoltraak/blob/6080ee46b8d0868abe1bff278476c38be2fbeec1/ZoltraakEVM/ZkEvm/EVM/Frames.lean#L6-L7) is true exactly at addresses 1 through 17 and 256. This is the declared semantic set, independently of which accelerators are implemented. The [older circuit matcher](https://github.com/morgana-gpt/zoltraak/blob/6080ee46b8d0868abe1bff278476c38be2fbeec1/ZoltraakEVM/ZkEvm/Circuit/CallResolution.lean#L22-L28) agrees.
+
+A **low address** has zero upper 96 bits in its actual 160-bit EVM address. The remaining low word a is a full unsigned 64-bit value. For that domain, nonmembership is exactly (a < 18) = (a = 0), together with a ≠ 256. The [rare classifier](https://github.com/morgana-gpt/zoltraak/blob/9bf34e9166541ef267e03bfb556007040f16e8f7/ZoltraakEVM/ZkEvm/WordDsl/CallResolutionZero.lean#L52-L62) uses the existing unsigned comparison and exact zero tests. Its [two assertions](https://github.com/morgana-gpt/zoltraak/blob/9bf34e9166541ef267e03bfb556007040f16e8f7/ZoltraakEVM/ZkEvm/WordDsl/CallResolutionZero.lean#L111-L127) enforce that condition. Zero is therefore allowed; native 17 and 256 are excluded.
+
+The upper two address coordinates are literal zero in the incoming/outgoing packet and account/journal tuples, so the rare caller allocates no unused upper-address advice or duplicate high-word range check. Bits 160 through 255 of the original stack operand remain authenticated at preparation and are discarded by the actual address conversion. Those discarded bits cannot turn a native address into an ordinary high address.
+
+Both original high-address source objects remain byte-for-byte unchanged. The low variants reuse the same metadata/code-property reads, immediate account charge, return-data clearing, warmth update and pre-child cold journal append. No native execution, empty-code/touch case, permission primitive, channel or packet shape is added.
+
+Ten complete WHIR proofs connect warm/cold low targets 0, 18, 255, 257 and 2⁶⁴−1 through real preparation, typed account/warmth/journal providers, ordinary or DELEGATECALL entry, actual child execution and packed return. All original operands contain nonzero discarded high bits. Every declared native address rejects; separate discarded-high-bit inputs for 17 and 256 still decode to native addresses and reject. Forty-eight false proofs reject, including flipped computed membership flags while the resource statement stays unchanged; 272 source guards reject. Retained replay, exact native set and runtime provenance: `/home/codex/work/evm-message-proof-artifacts/word-chiplets/call-low-address-v1`.
+
+The account/code authentication and root/allocator authority boundaries remain unchanged. Empty-code and touch/lifecycle behavior require their separate reference-based boundary before implementation.
+
