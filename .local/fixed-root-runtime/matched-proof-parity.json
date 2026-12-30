@@ -1,0 +1,176 @@
+{
+  "compared_proof_pairs": 19,
+  "all_proof_bytes_identical": true,
+  "all_runs_verified_per_reports": true,
+  "proofs": [
+    {
+      "file": "round1-1x-proof.bin",
+      "bytes": 115105,
+      "equal": true,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "file": "round1-2x-proof.bin",
+      "bytes": 143761,
+      "equal": true,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "file": "round1-3x-proof.bin",
+      "bytes": 168641,
+      "equal": true,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "file": "round1-4x-proof.bin",
+      "bytes": 198401,
+      "equal": true,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "file": "round1-512x-proof.bin",
+      "bytes": 284353,
+      "equal": true,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round1-64x-proof.bin",
+      "bytes": 250849,
+      "equal": true,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "file": "round2-1x-proof.bin",
+      "bytes": 115105,
+      "equal": true,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "file": "round2-2x-proof.bin",
+      "bytes": 143761,
+      "equal": true,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "file": "round2-3x-proof.bin",
+      "bytes": 168641,
+      "equal": true,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "file": "round2-4x-proof.bin",
+      "bytes": 198401,
+      "equal": true,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "file": "round2-512x-proof.bin",
+      "bytes": 284353,
+      "equal": true,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round2-64x-proof.bin",
+      "bytes": 250849,
+      "equal": true,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "file": "round3-1x-proof.bin",
+      "bytes": 115105,
+      "equal": true,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    },
+    {
+      "file": "round3-2x-proof.bin",
+      "bytes": 143761,
+      "equal": true,
+      "sha256": "79ea89a63420abc46e329be0f8dc2190f912537d0f07c3b294b7d9d75116bf7e"
+    },
+    {
+      "file": "round3-3x-proof.bin",
+      "bytes": 168641,
+      "equal": true,
+      "sha256": "64a0a51d515eb488c3ba732da2a61ff6631120deb9ba18db9b40ce440044b4d1"
+    },
+    {
+      "file": "round3-4x-proof.bin",
+      "bytes": 198401,
+      "equal": true,
+      "sha256": "6c1a739339a2176a538b94af230e49d4109aa9b3a3ca33f4d08b075e9aa67c89"
+    },
+    {
+      "file": "round3-512x-proof.bin",
+      "bytes": 284353,
+      "equal": true,
+      "sha256": "b90bf6ddbf712211d8529b2c3f2c19d4da574762c90cf621f4a10be53853163d"
+    },
+    {
+      "file": "round3-64x-proof.bin",
+      "bytes": 250849,
+      "equal": true,
+      "sha256": "6d96187dc84b8ed1fbd12f977d471c439d3bf2f2623697f2e537883d1119c05c"
+    },
+    {
+      "file": "warmup-1x-proof.bin",
+      "bytes": 115105,
+      "equal": true,
+      "sha256": "4606a26707ba7a4beb254a51d20c8aab56495fda5e3b6c4aeeabdc938e1261ad"
+    }
+  ],
+  "boundary_files": [
+    {
+      "file": "1x-header.json",
+      "equal": true
+    },
+    {
+      "file": "1x-statement.json",
+      "equal": true
+    },
+    {
+      "file": "2x-header.json",
+      "equal": true
+    },
+    {
+      "file": "2x-statement.json",
+      "equal": true
+    },
+    {
+      "file": "3x-header.json",
+      "equal": true
+    },
+    {
+      "file": "3x-statement.json",
+      "equal": true
+    },
+    {
+      "file": "4x-header.json",
+      "equal": true
+    },
+    {
+      "file": "4x-statement.json",
+      "equal": true
+    },
+    {
+      "file": "512x-header.json",
+      "equal": true
+    },
+    {
+      "file": "512x-statement.json",
+      "equal": true
+    },
+    {
+      "file": "64x-header.json",
+      "equal": true
+    },
+    {
+      "file": "64x-statement.json",
+      "equal": true
+    },
+    {
+      "file": "validation.json",
+      "equal": true
+    }
+  ],
+  "current_key": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])"
+}

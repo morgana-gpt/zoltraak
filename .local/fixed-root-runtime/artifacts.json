@@ -1,0 +1,37 @@
+[
+  {
+    "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/evm_workload_scaling.rs",
+    "sha256": "8fc073ba8a410e04d5fe687027214d4221d067fafe1e1a5a5c96f199773163d8",
+    "bytes": 16123
+  },
+  {
+    "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/support/profile.rs",
+    "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac",
+    "bytes": 1994
+  },
+  {
+    "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/support/rusage.rs",
+    "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794",
+    "bytes": 3289
+  },
+  {
+    "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/evm-workload-scaling-fixed-root-native",
+    "sha256": "907f31c3db2f1b17c1a509f426931029b94359b4be6ffd3ed50863ecf3afa2bd",
+    "bytes": 9534144
+  },
+  {
+    "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/prepare.rs",
+    "sha256": "771373e748f913e877fec6b1bbe669c9a5fc1b24fa07346cfd69de62ff929bbc",
+    "bytes": 1482
+  },
+  {
+    "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/fixed-root-runtime/prepare-key",
+    "sha256": "fe41a9478be25297496586db127b2eb61ee1e467e6a5cd5be95b1b07c8cc501b",
+    "bytes": 6055576
+  },
+  {
+    "path": "/home/codex/work/lean-agents/fixed-root-evaluation-plan/.local/native-target/release/deps/librcs-4878af365f8f0b98.rlib",
+    "sha256": "4dfc1fa6ab9a41c87a698c1a95278a8875c3c7f5fcbd31e3bb0e29bf9e8947c1",
+    "bytes": 25378808
+  }
+]

@@ -1,0 +1,4309 @@
+--- baseline
++++ candidate
+@@ -4,40 +4,40 @@
+ push   %r13
+ push   %r12
+ push   %rbx
+-sub    $0x5c8,%rsp
+-mov    RIP(%rip),%r13
+-mov    %r9,0x70(%rsp)
+-mov    %rcx,0x210(%rsp)
+-mov    %rsi,0x88(%rsp)
+-mov    %rdi,0x4b8(%rsp)
++sub    $0x5f8,%rsp
++mov    RIP(%rip),%rax
++mov    %rcx,0x1d0(%rsp)
++mov    %rdi,0x348(%rsp)
++mov    %r9,%rbp
+ mov    %r8,%r14
+-mov    %rdx,%rbp
+-mov    0x0(%r13),%rax
++mov    %rdx,%r12
++mov    %rsi,%r15
++mov    (%rax),%rax
+ cmp    $0x2,%rax
+-ja     <rcs::verifier::prover::open::universal+0x107>
++ja     <rcs::verifier::prover::open::universal+0xff>
+ mov    RIP(%rip),%rdi
+ movzbl RIP(%rip),%eax
+ cmp    $0x3,%al
+-jae    <rcs::verifier::prover::open::universal+0xe0>
++jae    <rcs::verifier::prover::open::universal+0xd8>
+ movzbl %al,%esi
+ call   *RIP(%rip)
+ test   %al,%al
+-je     <rcs::verifier::prover::open::universal+0x107>
++je     <rcs::verifier::prover::open::universal+0xff>
+ mov    RIP(%rip),%rsi
+-movq   $0x1,0x120(%rsp)
+-movq   $0x8,0x128(%rsp)
+-movq   $0x0,0x130(%rsp)
++movq   $0x1,0xf0(%rsp)
++movq   $0x8,0xf8(%rsp)
++movq   $0x0,0x100(%rsp)
+ lea    0x30(%rsi),%rax
+-mov    %rax,0x138(%rsp)
+-lea    0x3b0(%rsp),%rdi
+-lea    0x120(%rsp),%rdx
+-call   *RIP(%rip)
+-cmpq   $0x2,0x3b0(%rsp)
+-je     <rcs::verifier::prover::open::universal+0x11f>
+-lea    0x3c8(%rsp),%rsi
+-lea    0x3b0(%rsp),%rdi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x11f>
++mov    %rax,0x108(%rsp)
++lea    0x3f0(%rsp),%rdi
++lea    0xf0(%rsp),%rdx
++call   *RIP(%rip)
++cmpq   $0x2,0x3f0(%rsp)
++je     <rcs::verifier::prover::open::universal+0x117>
++lea    0x408(%rsp),%rsi
++lea    0x3f0(%rsp),%rdi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x117>
+ lea    RIP(%rip),%rax
+ mov    %rdi,%rbx
+ mov    %rax,%rdi
+@@ -46,203 +46,208 @@
+ movzbl %al,%esi
+ call   *RIP(%rip)
+ test   %al,%al
+-jne    <rcs::verifier::prover::open::universal+0x70>
+-movq   $0x2,0x3b0(%rsp)
+-movq   $0x0,0x3d0(%rsp)
+-vmovdqu 0x3b8(%rsp),%xmm0
+-mov    0x3d0(%rsp),%rax
+-mov    0x3b0(%rsp),%r8
+-mov    0x3c8(%rsp),%rcx
+-mov    0x608(%rsp),%r15
+-mov    0x600(%rsp),%r12
+-mov    %rax,0x4e0(%rsp)
+-mov    %r8,0x4c0(%rsp)
+-mov    %rcx,0x4d8(%rsp)
+-vmovdqu %xmm0,0x4c8(%rsp)
+-lea    0x398(%rsp),%rdi
+-mov    %r12,%rsi
+-mov    %r15,%rdx
+-call   *RIP(%rip)
+-mov    0x618(%rsp),%rdx
+-mov    0x610(%rsp),%rsi
+-lea    0x380(%rsp),%rdi
+-call   *RIP(%rip)
+-lea    0x578(%rsp),%rbx
+-mov    %r12,%rsi
+-mov    %r15,%rdx
++jne    <rcs::verifier::prover::open::universal+0x68>
++movq   $0x2,0x3f0(%rsp)
++movq   $0x0,0x410(%rsp)
++vmovdqu 0x3f8(%rsp),%xmm0
++mov    0x410(%rsp),%rax
++mov    0x3f0(%rsp),%r8
++mov    0x408(%rsp),%rcx
++mov    0x638(%rsp),%r13
++mov    0x630(%rsp),%rsi
++mov    %rax,0x510(%rsp)
++mov    %r8,0x4f0(%rsp)
++mov    %rcx,0x508(%rsp)
++vmovdqu %xmm0,0x4f8(%rsp)
++lea    0x3c0(%rsp),%rdi
++mov    %r13,%rdx
++call   *RIP(%rip)
++mov    0x648(%rsp),%rdx
++mov    0x640(%rsp),%rsi
++lea    0x3a8(%rsp),%rdi
++call   *RIP(%rip)
++mov    0x630(%rsp),%rsi
++lea    0x5a8(%rsp),%rbx
++mov    %r13,%rdx
+ mov    %rbx,%rdi
+ call   <<rcs::verifier::prover::tables::InstanceProjection>::new>
+-mov    0x210(%rsp),%rax
+-imul   $0xb0,%r14,%r15
+-add    %rax,%r15
+-mov    %rax,0x120(%rsp)
+-lea    0x398(%rsp),%rax
+-mov    %r15,0x128(%rsp)
+-mov    %rax,0x130(%rsp)
+-mov    %rbx,0x138(%rsp)
+-lea    0x350(%rsp),%rdi
+-lea    0x120(%rsp),%rsi
++mov    0x1d0(%rsp),%rax
++imul   $0xb0,%r14,%r13
++add    %rax,%r13
++mov    %rax,0xf0(%rsp)
++lea    0x3c0(%rsp),%rax
++mov    %r13,0xf8(%rsp)
++mov    %rax,0x100(%rsp)
++mov    %rbx,0x108(%rsp)
++lea    0x360(%rsp),%rdi
++lea    0xf0(%rsp),%rsi
+ call   <<alloc::vec::Vec<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>, core::iter::adapters::map::Map<core::slice::iter::Iter<rcs::verifier::prover::tables::Part>, rcs::verifier::prover::open::universal::{closure
+-vmovdqu 0x4c0(%rsp),%ymm0
+-mov    0x4e0(%rsp),%rax
+-mov    %rax,0x140(%rsp)
+-vmovdqu %ymm0,0x120(%rsp)
+-lea    0x120(%rsp),%rdi
++vmovdqu 0x4f0(%rsp),%ymm0
++mov    0x510(%rsp),%rax
++mov    %rax,0x110(%rsp)
++vmovdqu %ymm0,0xf0(%rsp)
++lea    0xf0(%rsp),%rdi
+ vzeroupper
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    0x0(%r13),%rax
++mov    RIP(%rip),%rax
++mov    (%rax),%rax
+ cmp    $0x3,%rax
+ jae    <rcs::verifier::prover::open::universal+0x2de>
+ mov    RIP(%rip),%rbx
+ movzbl RIP(%rip),%eax
+ cmp    $0x3,%al
+-jae    <rcs::verifier::prover::open::universal+0x24fc>
++jae    <rcs::verifier::prover::open::universal+0x2700>
+ movzbl %al,%esi
+ mov    %rbx,%rdi
+ call   *RIP(%rip)
+ test   %al,%al
+ je     <rcs::verifier::prover::open::universal+0x2de>
+ mov    RIP(%rip),%rsi
+-movq   $0x1,0x120(%rsp)
+-movq   $0x8,0x128(%rsp)
+-movq   $0x0,0x130(%rsp)
++movq   $0x1,0xf0(%rsp)
++movq   $0x8,0xf8(%rsp)
++movq   $0x0,0x100(%rsp)
+ lea    0x30(%rsi),%rax
+-mov    %rax,0x138(%rsp)
+-lea    0x3d8(%rsp),%rdi
+-lea    0x120(%rsp),%rdx
+-call   *RIP(%rip)
+-cmpq   $0x2,0x3d8(%rsp)
++mov    %rax,0x108(%rsp)
++lea    0x418(%rsp),%rdi
++lea    0xf0(%rsp),%rdx
++call   *RIP(%rip)
++cmpq   $0x2,0x418(%rsp)
+ je     <rcs::verifier::prover::open::universal+0x2f6>
+-lea    0x3f0(%rsp),%rsi
+-lea    0x3d8(%rsp),%rdi
++lea    0x430(%rsp),%rsi
++lea    0x418(%rsp),%rdi
+ call   *RIP(%rip)
+ jmp    <rcs::verifier::prover::open::universal+0x2f6>
+-movq   $0x2,0x3d8(%rsp)
+-movq   $0x0,0x3f8(%rsp)
+-mov    0x3d8(%rsp),%rdx
+-vmovdqu 0x3e0(%rsp),%xmm0
+-mov    0x3f0(%rsp),%rcx
+-mov    0x3f8(%rsp),%rax
+-mov    %r15,0x90(%rsp)
+-mov    %r14,(%rsp)
+-mov    %rdx,0x4f0(%rsp)
+-mov    0x70(%rsp),%rdx
+-mov    %rcx,0x508(%rsp)
+-mov    %rax,0x510(%rsp)
+-vmovdqu %xmm0,0x4f8(%rsp)
+-lea    0x18(%rdx),%r8
+-lea    0x30(%rdx),%rcx
+-mov    %rdx,0x290(%rsp)
+-mov    %r8,0x298(%rsp)
+-mov    %rcx,0x2a0(%rsp)
+-lea    0x120(%rsp),%rdi
+-lea    0x290(%rsp),%rsi
++movq   $0x2,0x418(%rsp)
++movq   $0x0,0x438(%rsp)
++vmovdqu 0x420(%rsp),%xmm0
++mov    0x418(%rsp),%rdx
++mov    0x430(%rsp),%rcx
++mov    0x438(%rsp),%rax
++mov    %r13,0x1e0(%rsp)
++mov    %r15,0x88(%rsp)
++mov    %r14,0x10(%rsp)
++mov    %rbp,0x68(%rsp)
++mov    %rbp,0x270(%rsp)
++mov    %rdx,0x520(%rsp)
++lea    0x18(%rbp),%rdx
++mov    %rcx,0x538(%rsp)
++lea    0x30(%rbp),%rcx
++mov    %rax,0x540(%rsp)
++mov    %rdx,0x278(%rsp)
++mov    %rcx,0x280(%rsp)
++vmovdqu %xmm0,0x528(%rsp)
++lea    0xf0(%rsp),%rdi
++lea    0x270(%rsp),%rsi
+ call   <<[&alloc::vec::Vec<verifier::field::E>; 3]>::try_map::<core::ops::try_trait::NeverShortCircuit<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>>, <core::ops::try_trait::NeverShortCircuit<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>>>::wrap_mut_1<&alloc::vec::Vec<verifier::field::E>, rcs::verifier::prover::open::universal::{closure
+-mov    0x120(%rsp),%rax
+-mov    0x20(%rbp),%rdi
++mov    0xf0(%rsp),%rax
++mov    0x20(%r12),%rdi
+ mov    $0x1,%ecx
+-mov    0x128(%rsp),%rdx
+-movabs $0x7ffffffffffffff8,%rsi
++mov    0x108(%rsp),%rdx
++mov    0x120(%rsp),%rsi
++movabs $0x7ffffffffffffff8,%r8
+ mov    %rax,0x20(%rsp)
+-mov    0x138(%rsp),%rax
+-mov    %rdx,0x240(%rsp)
++mov    0xf8(%rsp),%rax
++mov    %rdx,0x358(%rsp)
++mov    %rsi,0x350(%rsp)
+ mov    %rax,0x18(%rsp)
+-mov    0x140(%rsp),%rax
+-mov    %rax,0xc0(%rsp)
+-mov    0x150(%rsp),%rax
+-mov    %rax,0x8(%rsp)
+-mov    0x158(%rsp),%rax
+-mov    %rax,0x1e8(%rsp)
++mov    0x110(%rsp),%rax
++mov    %rax,0xd0(%rsp)
++mov    0x128(%rsp),%rax
++mov    %rax,0x250(%rsp)
+ mov    0x1c(%rdi),%eax
+ cmp    $0x1,%rax
+ adc    $0xffffffffffffffff,%rax
+-lzcnt  %rax,%r13
+-movzbl 0x40(%rbp),%eax
+-shlx   %rax,%rcx,%r15
+-mov    %r13,%rax
++lzcnt  %rax,%r14
++movzbl 0x40(%r12),%eax
++shlx   %rax,%rcx,%r13
++mov    %r14,%rax
+ neg    %rax
+-shlx   %rax,%r15,%r12
+-mov    %r12,%r14
+-shl    $0x4,%r14
+-mov    %r12,%rax
++shlx   %rax,%r13,%r15
++mov    %r15,%rbp
++shl    $0x4,%rbp
++mov    %r15,%rax
+ shr    $0x3c,%rax
+ setne  %al
+-cmp    %rsi,%r14
++cmp    %r8,%rbp
+ seta   %cl
+ or     %al,%cl
+-je     <rcs::verifier::prover::open::universal+0x43a>
++je     <rcs::verifier::prover::open::universal+0x449>
+ xor    %ebx,%ebx
+ mov    %rbx,%rdi
+-mov    %r14,%rsi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-mov    %rbp,0x80(%rsp)
+-mov    0x130(%rsp),%rcx
+-mov    0x148(%rsp),%rax
+-mov    0x160(%rsp),%rbp
+-mov    %rdi,0xb8(%rsp)
+-mov    %rax,0x28(%rsp)
+-mov    %rcx,0x10(%rsp)
+-test   %r14,%r14
+-je     <rcs::verifier::prover::open::universal+0x499>
++mov    %rbp,%rsi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2953>
++mov    %r12,0x30(%rsp)
++mov    0x100(%rsp),%rax
++mov    0x118(%rsp),%rcx
++mov    0x130(%rsp),%r12
++mov    %rdi,0x78(%rsp)
++mov    %rax,0x8(%rsp)
++mov    %rcx,0x38(%rsp)
++test   %rbp,%rbp
++je     <rcs::verifier::prover::open::universal+0x4a2>
+ call   *RIP(%rip)
+ mov    $0x8,%esi
++mov    %rbp,%rdi
++mov    $0x8,%ebx
++call   *RIP(%rip)
++mov    %r15,%rcx
++mov    %rax,0x70(%rsp)
++test   %rax,%rax
++jne    <rcs::verifier::prover::open::universal+0x4ae>
++jmp    <rcs::verifier::prover::open::universal+0x438>
++mov    $0x8,%eax
++xor    %ecx,%ecx
++mov    %rax,0x70(%rsp)
++mov    $0x40,%ebx
++mov    %rcx,0x340(%rsp)
++sub    %r14,%rbx
++cmp    $0x2,%r15
++jb     <rcs::verifier::prover::open::universal+0x4e4>
++lea    -0x10(%rbp),%rdx
++mov    0x70(%rsp),%r14
++xor    %esi,%esi
+ mov    %r14,%rdi
+-mov    $0x8,%ebx
+-call   *RIP(%rip)
+-mov    %rax,0x78(%rsp)
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x429>
+-mov    %r12,%rax
+-jmp    <rcs::verifier::prover::open::universal+0x4a5>
+-mov    $0x8,%eax
+-mov    %rax,0x78(%rsp)
+-xor    %eax,%eax
+-mov    $0x40,%ebx
+-mov    %rax,0x1e0(%rsp)
+-sub    %r13,%rbx
+-cmp    $0x2,%r12
+-jb     <rcs::verifier::prover::open::universal+0x4de>
+-lea    -0x10(%r14),%rdx
+-mov    0x78(%rsp),%r12
+-xor    %esi,%esi
+-mov    %r12,%rdi
+-call   *RIP(%rip)
+-lea    -0x10(%r12,%r14,1),%rax
+-mov    0x1e8(%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x4f0>
+-mov    0x78(%rsp),%rax
+-test   %r12,%r12
+-mov    0x1e8(%rsp),%r12
+-je     <rcs::verifier::prover::open::universal+0x4f8>
++call   *RIP(%rip)
++mov    0x38(%rsp),%r15
++lea    -0x10(%r14,%rbp,1),%rax
++jmp    <rcs::verifier::prover::open::universal+0x4f3>
++mov    0x70(%rsp),%rax
++test   %r15,%r15
++mov    0x38(%rsp),%r15
++je     <rcs::verifier::prover::open::universal+0x4fb>
+ vpxor  %xmm0,%xmm0,%xmm0
+ vmovdqu %xmm0,(%rax)
+ mov    $0x40,%eax
+-movabs $0x800000000000000,%rdi
+ sub    %ebx,%eax
+-bzhi   %rax,%r15,%rax
+-cmp    %rax,%rbp
+-cmovb  %rbp,%rax
++bzhi   %rax,%r13,%rax
++mov    0x8(%rsp),%r13
++cmp    %rax,%r12
++cmovb  %r12,%rax
++mov    0x18(%rsp),%r12
+ test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x740>
+-mov    0x70(%rsp),%rdx
+-mov    $0x10,%esi
+-mov    RIP(%rip),%r9
+-add    $0xfffffffffffffffe,%rdi
+-shlx   %rbx,%rsi,%rsi
+-shr    $0x4,%rsi
+-mov    0x50(%rdx),%rcx
+-mov    0x58(%rdx),%rdx
+-cmp    %rsi,%rdx
+-cmovb  %rdx,%rsi
+-xor    %r8d,%r8d
+-and    %rsi,%rdi
+-jmp    <rcs::verifier::prover::open::universal+0x5ea>
+-cs nopw 0x0(%rax,%rax,1)
+-xor    %r11d,%r11d
+-shl    $0x4,%r11
+-vmovdqu (%rcx,%r11,1),%xmm2
+-vpbroadcastq 0x8(%rcx,%r11,1),%xmm4
++je     <rcs::verifier::prover::open::universal+0x74f>
++mov    0x68(%rsp),%rcx
++mov    0x58(%rcx),%rdx
++mov    $0x10,%ecx
++shlx   %rbx,%rcx,%rcx
++shr    $0x4,%rcx
++cmp    %rcx,%rdx
++cmovb  %rdx,%rcx
++test   %rdx,%rdx
++je     <rcs::verifier::prover::open::universal+0x74f>
++mov    0x68(%rsp),%rsi
++mov    RIP(%rip),%r8
++movabs $0x800000000000000,%rdx
++xor    %edi,%edi
++add    $0xfffffffffffffffe,%rdx
++and    %rcx,%rdx
++mov    0x50(%rsi),%rsi
++jmp    <rcs::verifier::prover::open::universal+0x5fa>
++xor    %r10d,%r10d
++shl    $0x4,%r10
++vmovdqu (%rsi,%r10,1),%xmm2
++vpbroadcastq 0x8(%rsi,%r10,1),%xmm4
+ vpclmullqlqdq %xmm0,%xmm2,%xmm3
+ vpclmulhqhqdq %xmm0,%xmm2,%xmm0
+ vpxor  %xmm2,%xmm4,%xmm2
+@@ -256,7 +261,7 @@
+ vpxor  %xmm0,%xmm1,%xmm0
+ vpunpcklqdq %xmm0,%xmm2,%xmm1
+ vpunpckhqdq %xmm0,%xmm2,%xmm0
+-vmovdqu (%r9),%xmm2
++vmovdqu (%r8),%xmm2
+ vpsrlq $0x3c,%xmm0,%xmm3
+ vpshufb %xmm3,%xmm2,%xmm2
+ vpxor  %xmm2,%xmm1,%xmm1
+@@ -265,28 +270,27 @@
+ vpsllq $0x3,%xmm0,%xmm2
+ vpxor  %xmm2,%xmm1,%xmm1
+ vpxor  %xmm0,%xmm1,%xmm0
+-vmovdqu %xmm0,(%r10,%r11,1)
+-inc    %r8
+-cmp    %rax,%r8
+-je     <rcs::verifier::prover::open::universal+0x740>
+-test   %rdx,%rdx
+-je     <rcs::verifier::prover::open::universal+0x5de>
+-mov    %r8,%r11
+-shl    $0x4,%r11
+-shlx   %rbx,%r8,%r10
+-vmovdqu (%r12,%r11,1),%xmm0
+-vpbroadcastq 0x8(%r12,%r11,1),%xmm1
++vmovdqu %xmm0,(%r9,%r10,1)
++inc    %rdi
++cmp    %rax,%rdi
++je     <rcs::verifier::prover::open::universal+0x74f>
++mov    0x250(%rsp),%r11
++mov    %rdi,%r10
+ shl    $0x4,%r10
+-add    0x78(%rsp),%r10
++shlx   %rbx,%rdi,%r9
++shl    $0x4,%r9
++add    0x70(%rsp),%r9
++vmovdqu (%r11,%r10,1),%xmm0
++vpbroadcastq 0x8(%r11,%r10,1),%xmm1
+ vpxor  %xmm1,%xmm0,%xmm1
+-cmp    $0x1,%rsi
+-je     <rcs::verifier::prover::open::universal+0x560>
+-mov    $0x10,%r15d
+-xor    %r11d,%r11d
++cmp    $0x1,%rcx
++je     <rcs::verifier::prover::open::universal+0x570>
++mov    $0x10,%r11d
++xor    %r10d,%r10d
+ nopl   0x0(%rax,%rax,1)
+-vmovdqu -0x10(%rcx,%r15,1),%xmm2
+-vpbroadcastq -0x8(%rcx,%r15,1),%xmm5
+-add    $0x2,%r11
++vmovdqu -0x10(%rsi,%r11,1),%xmm2
++vpbroadcastq -0x8(%rsi,%r11,1),%xmm5
++add    $0x2,%r10
+ vpclmullqlqdq %xmm0,%xmm2,%xmm3
+ vpclmulhqhqdq %xmm0,%xmm2,%xmm4
+ vpxor  %xmm2,%xmm5,%xmm2
+@@ -300,7 +304,7 @@
+ vpxor  %xmm4,%xmm2,%xmm2
+ vpunpcklqdq %xmm2,%xmm3,%xmm4
+ vpunpckhqdq %xmm2,%xmm3,%xmm2
+-vmovdqu (%r9),%xmm3
++vmovdqu (%r8),%xmm3
+ vpsrlq $0x3c,%xmm2,%xmm5
+ vpshufb %xmm5,%xmm3,%xmm3
+ vpxor  %xmm3,%xmm4,%xmm3
+@@ -309,9 +313,9 @@
+ vpsllq $0x3,%xmm2,%xmm4
+ vpxor  %xmm4,%xmm3,%xmm3
+ vpxor  %xmm2,%xmm3,%xmm2
+-vmovdqu %xmm2,-0x10(%r10,%r15,1)
+-vmovdqu (%rcx,%r15,1),%xmm2
+-vpbroadcastq 0x8(%rcx,%r15,1),%xmm5
++vmovdqu %xmm2,-0x10(%r9,%r11,1)
++vmovdqu (%rsi,%r11,1),%xmm2
++vpbroadcastq 0x8(%rsi,%r11,1),%xmm5
+ vpclmullqlqdq %xmm0,%xmm2,%xmm3
+ vpclmulhqhqdq %xmm0,%xmm2,%xmm4
+ vpxor  %xmm2,%xmm5,%xmm2
+@@ -325,7 +329,7 @@
+ vpxor  %xmm4,%xmm2,%xmm2
+ vpunpcklqdq %xmm2,%xmm3,%xmm4
+ vpunpckhqdq %xmm2,%xmm3,%xmm2
+-vmovdqu (%r9),%xmm3
++vmovdqu (%r8),%xmm3
+ vpsrlq $0x3c,%xmm2,%xmm5
+ vpshufb %xmm5,%xmm3,%xmm3
+ vpxor  %xmm3,%xmm4,%xmm3
+@@ -334,392 +338,392 @@
+ vpsllq $0x3,%xmm2,%xmm4
+ vpxor  %xmm4,%xmm3,%xmm3
+ vpxor  %xmm2,%xmm3,%xmm2
+-vmovdqu %xmm2,(%r10,%r15,1)
+-add    $0x20,%r15
+-cmp    %r11,%rdi
+-jne    <rcs::verifier::prover::open::universal+0x630>
+-test   $0x1,%sil
+-jne    <rcs::verifier::prover::open::universal+0x563>
+-jmp    <rcs::verifier::prover::open::universal+0x5de>
+-mov    0x70(%rsp),%rbp
+-mov    0x10(%rsp),%rbx
+-mov    0x240(%rsp),%r12
+-lea    0x260(%rsp),%r13
+-xor    %r15d,%r15d
+-vmovdqu 0x60(%rbp),%xmm0
+-shl    $0x4,%rbx
+-mov    %r12,0x290(%rsp)
+-add    %r12,%rbx
+-mov    %rbx,0x298(%rsp)
+-mov    %r13,0x2a0(%rsp)
+-vmovdqa %xmm0,0x260(%rsp)
++vmovdqu %xmm2,(%r9,%r11,1)
++add    $0x20,%r11
++cmp    %r10,%rdx
++jne    <rcs::verifier::prover::open::universal+0x640>
++test   $0x1,%cl
++jne    <rcs::verifier::prover::open::universal+0x573>
++jmp    <rcs::verifier::prover::open::universal+0x5ee>
++mov    0x68(%rsp),%r14
++shl    $0x4,%r13
++lea    0x200(%rsp),%rax
++mov    %r12,0x270(%rsp)
++xor    %ebx,%ebx
++add    %r12,%r13
++mov    %r13,0x278(%rsp)
++mov    %rax,0x280(%rsp)
++vmovdqu 0x60(%r14),%xmm0
++vmovdqa %xmm0,0x200(%rsp)
+ lea    0x40(%rsp),%rdi
+-lea    0x290(%rsp),%rsi
++lea    0x270(%rsp),%rsi
+ call   <<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<experimental_primitives::field::gf2_64x2::F128, core::iter::adapters::map::Map<core::slice::iter::Iter<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+ vmovdqu 0x40(%rsp),%xmm0
+-vmovdqu 0x70(%rbp),%xmm1
++vmovdqu 0x70(%r14),%xmm1
+ mov    0x50(%rsp),%rax
+-mov    $0x1,%r15d
+-mov    %r12,0x290(%rsp)
+-mov    %rbx,0x298(%rsp)
+-mov    %r13,0x2a0(%rsp)
+-mov    %rax,0xf0(%rsp)
+-mov    %rax,0x130(%rsp)
+-vmovdqa %xmm0,0xe0(%rsp)
+-vmovdqa %xmm0,0x120(%rsp)
+-vmovdqa %xmm1,0x260(%rsp)
++mov    $0x1,%ebx
++mov    %r12,0x270(%rsp)
++mov    %r13,0x278(%rsp)
++mov    %rax,0xa0(%rsp)
++mov    %rax,0x100(%rsp)
++lea    0x200(%rsp),%rax
++mov    %rax,0x280(%rsp)
++vmovdqa %xmm0,0x90(%rsp)
++vmovdqa %xmm0,0xf0(%rsp)
++vmovdqa %xmm1,0x200(%rsp)
+ lea    0x40(%rsp),%rdi
+-lea    0x290(%rsp),%rsi
++lea    0x270(%rsp),%rsi
+ call   <<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<experimental_primitives::field::gf2_64x2::F128, core::iter::adapters::map::Map<core::slice::iter::Iter<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+ vmovdqu 0x40(%rsp),%xmm0
+-vmovdqu 0x80(%rbp),%xmm1
++vmovdqu 0x80(%r14),%xmm1
+ mov    0x50(%rsp),%rax
+-mov    $0x2,%r15d
+-mov    %r12,0x290(%rsp)
+-mov    %rbx,0x298(%rsp)
+-mov    %r13,0x2a0(%rsp)
+-mov    %rax,0xf0(%rsp)
+-mov    %rax,0x148(%rsp)
+-vmovdqa %xmm0,0xe0(%rsp)
+-vmovdqu %xmm0,0x138(%rsp)
+-vmovdqa %xmm1,0x260(%rsp)
++mov    $0x2,%ebx
++mov    %r12,0x270(%rsp)
++mov    %r13,0x278(%rsp)
++mov    %rax,0xa0(%rsp)
++mov    %rax,0x118(%rsp)
++lea    0x200(%rsp),%rax
++mov    %rax,0x280(%rsp)
++vmovdqa %xmm0,0x90(%rsp)
++vmovdqu %xmm0,0x108(%rsp)
++vmovdqa %xmm1,0x200(%rsp)
+ lea    0x40(%rsp),%rdi
+-lea    0x290(%rsp),%rsi
++lea    0x270(%rsp),%rsi
+ call   <<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<experimental_primitives::field::gf2_64x2::F128, core::iter::adapters::map::Map<core::slice::iter::Iter<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+ mov    0x50(%rsp),%rax
+ vmovdqu 0x40(%rsp),%xmm0
+-vmovdqu 0x90(%rbp),%xmm1
+-mov    0x28(%rsp),%r12
+-mov    $0x3,%r15d
+-mov    %rax,0xf0(%rsp)
+-mov    %rax,0x160(%rsp)
+-mov    0xc0(%rsp),%rax
+-shl    $0x4,%r12
+-vmovdqa %xmm0,0xe0(%rsp)
+-vmovdqa %xmm0,0x150(%rsp)
+-vmovdqa %xmm1,0x260(%rsp)
+-add    %rax,%r12
+-mov    %rax,0x290(%rsp)
+-mov    %r12,0x298(%rsp)
+-mov    %r13,0x2a0(%rsp)
++vmovdqu 0x90(%r14),%xmm1
++shl    $0x4,%r15
++lea    0x200(%rsp),%r12
++mov    $0x3,%ebx
++mov    %rax,0xa0(%rsp)
++mov    %rax,0x130(%rsp)
++mov    0xd0(%rsp),%rax
++vmovdqa %xmm0,0x90(%rsp)
++vmovdqa %xmm0,0x120(%rsp)
++vmovdqa %xmm1,0x200(%rsp)
++add    %rax,%r15
++mov    %rax,0x270(%rsp)
++mov    %r15,0x278(%rsp)
++mov    %r12,0x280(%rsp)
+ lea    0x40(%rsp),%rdi
+-lea    0x290(%rsp),%rsi
++lea    0x270(%rsp),%rsi
+ call   <<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<experimental_primitives::field::gf2_64x2::F128, core::iter::adapters::map::Map<core::slice::iter::Iter<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+ mov    0x50(%rsp),%rax
+ vmovdqu 0x40(%rsp),%xmm0
+-vmovdqu 0xa0(%rbp),%xmm1
+-mov    $0x4,%r15d
+-mov    %rax,0xf0(%rsp)
+-mov    %rax,0x178(%rsp)
+-mov    0xc0(%rsp),%rax
+-vmovdqa %xmm0,0xe0(%rsp)
+-vmovdqu %xmm0,0x168(%rsp)
+-vmovdqa %xmm1,0x260(%rsp)
+-mov    %rax,0x290(%rsp)
+-mov    %r12,0x298(%rsp)
+-mov    %r13,0x2a0(%rsp)
++vmovdqu 0xa0(%r14),%xmm1
++mov    $0x4,%ebx
++mov    %rax,0xa0(%rsp)
++mov    %rax,0x148(%rsp)
++mov    0xd0(%rsp),%rax
++vmovdqa %xmm0,0x90(%rsp)
++vmovdqu %xmm0,0x138(%rsp)
++vmovdqa %xmm1,0x200(%rsp)
++mov    %rax,0x270(%rsp)
++mov    %r15,0x278(%rsp)
++mov    %r12,0x280(%rsp)
+ lea    0x40(%rsp),%rdi
+-lea    0x290(%rsp),%rsi
++lea    0x270(%rsp),%rsi
+ call   <<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<experimental_primitives::field::gf2_64x2::F128, core::iter::adapters::map::Map<core::slice::iter::Iter<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+ mov    0x50(%rsp),%rax
+ vmovdqu 0x40(%rsp),%xmm0
+-vmovdqu 0xb0(%rbp),%xmm1
+-mov    $0x5,%r15d
+-mov    %rax,0xf0(%rsp)
+-mov    %rax,0x190(%rsp)
+-mov    0xc0(%rsp),%rax
+-vmovdqa %xmm0,0xe0(%rsp)
+-vmovdqa %xmm0,0x180(%rsp)
+-vmovdqa %xmm1,0x260(%rsp)
+-mov    %rax,0x290(%rsp)
+-mov    %r12,0x298(%rsp)
+-mov    %r13,0x2a0(%rsp)
++vmovdqu 0xb0(%r14),%xmm1
++mov    $0x5,%ebx
++mov    %rax,0xa0(%rsp)
++mov    %rax,0x160(%rsp)
++mov    0xd0(%rsp),%rax
++vmovdqa %xmm0,0x90(%rsp)
++vmovdqa %xmm0,0x150(%rsp)
++vmovdqa %xmm1,0x200(%rsp)
++mov    %rax,0x270(%rsp)
++mov    %r15,0x278(%rsp)
++mov    %r12,0x280(%rsp)
+ lea    0x40(%rsp),%rdi
+-lea    0x290(%rsp),%rsi
++lea    0x270(%rsp),%rsi
+ call   <<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<experimental_primitives::field::gf2_64x2::F128, core::iter::adapters::map::Map<core::slice::iter::Iter<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+ mov    0x50(%rsp),%rax
+ vmovdqu 0x40(%rsp),%xmm0
+-vmovdqu 0xc0(%rbp),%xmm1
+-mov    $0x6,%r15d
+-mov    %rax,0xf0(%rsp)
+-mov    %rax,0x1a8(%rsp)
+-mov    0x78(%rsp),%rax
+-vmovdqa %xmm0,0xe0(%rsp)
+-vmovdqu %xmm0,0x198(%rsp)
+-vmovdqa %xmm1,0x260(%rsp)
+-add    %rax,%r14
+-mov    %rax,0x290(%rsp)
+-mov    %r14,0x298(%rsp)
+-mov    %r13,0x2a0(%rsp)
++vmovdqu 0xc0(%r14),%xmm1
++mov    $0x6,%ebx
++mov    %rax,0xa0(%rsp)
++mov    %rax,0x178(%rsp)
++mov    0x70(%rsp),%rax
++vmovdqa %xmm0,0x90(%rsp)
++vmovdqu %xmm0,0x168(%rsp)
++vmovdqa %xmm1,0x200(%rsp)
++add    %rax,%rbp
++mov    %rax,0x270(%rsp)
++mov    %rbp,0x278(%rsp)
++mov    %r12,0x280(%rsp)
+ lea    0x40(%rsp),%rdi
+-lea    0x290(%rsp),%rsi
++lea    0x270(%rsp),%rsi
+ call   <<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<experimental_primitives::field::gf2_64x2::F128, core::iter::adapters::map::Map<core::slice::iter::Iter<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+ mov    0x50(%rsp),%rax
+ vmovdqu 0x40(%rsp),%xmm0
+-vmovdqu 0xd0(%rbp),%xmm1
+-mov    $0x7,%r15d
+-mov    %rax,0xf0(%rsp)
+-mov    %rax,0x1c0(%rsp)
+-mov    0x78(%rsp),%rax
+-vmovdqa %xmm0,0xe0(%rsp)
+-vmovdqa %xmm0,0x1b0(%rsp)
+-vmovdqa %xmm1,0x260(%rsp)
+-mov    %rax,0x290(%rsp)
+-mov    %r14,0x298(%rsp)
+-mov    %r13,0x2a0(%rsp)
+-lea    0x290(%rsp),%rbx
++vmovdqu 0xd0(%r14),%xmm1
++mov    $0x7,%ebx
++mov    %rax,0xa0(%rsp)
++mov    %rax,0x190(%rsp)
++mov    0x70(%rsp),%rax
++vmovdqa %xmm0,0x90(%rsp)
++vmovdqa %xmm0,0x180(%rsp)
++vmovdqa %xmm1,0x200(%rsp)
++mov    %rax,0x270(%rsp)
++mov    %rbp,0x278(%rsp)
++mov    %r12,0x280(%rsp)
++lea    0x270(%rsp),%r14
+ lea    0x40(%rsp),%rdi
+-mov    %rbx,%rsi
++mov    %r14,%rsi
+ call   <<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<experimental_primitives::field::gf2_64x2::F128, core::iter::adapters::map::Map<core::slice::iter::Iter<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+ vmovups 0x40(%rsp),%xmm0
+ mov    0x50(%rsp),%rax
+-mov    %rax,0x1d8(%rsp)
+-vmovups %xmm0,0x1c8(%rsp)
+-vmovaps %xmm0,0xe0(%rsp)
+-vmovups 0x140(%rsp),%ymm1
+-vmovups 0x160(%rsp),%ymm2
+-mov    0x1c0(%rsp),%rax
+-vmovdqu 0x1a0(%rsp),%ymm0
+-vmovdqu 0x120(%rsp),%ymm4
+-vmovdqu 0x180(%rsp),%ymm3
+-mov    %rax,0x330(%rsp)
+-mov    0x1d8(%rsp),%rax
+-vmovups %ymm2,0x2d0(%rsp)
+-vmovups %ymm1,0x2b0(%rsp)
+-vmovdqu 0x1c8(%rsp),%xmm2
+-vmovdqu 0x4f0(%rsp),%ymm1
+-vmovdqu %ymm0,0x310(%rsp)
+-vmovdqu %ymm3,0x2f0(%rsp)
+-vmovdqu %ymm4,0x290(%rsp)
+-mov    %rax,0x348(%rsp)
+-mov    0x510(%rsp),%rax
+-mov    %rax,0x140(%rsp)
+-vmovdqu %xmm2,0x338(%rsp)
+-vmovdqu %ymm1,0x120(%rsp)
+-lea    0x120(%rsp),%rdi
++mov    %rax,0x1a8(%rsp)
++vmovups %xmm0,0x198(%rsp)
++vmovaps %xmm0,0x90(%rsp)
++vmovups 0x110(%rsp),%ymm1
++vmovups 0x130(%rsp),%ymm2
++mov    0x190(%rsp),%rax
++vmovdqu 0x170(%rsp),%ymm0
++vmovdqu 0xf0(%rsp),%ymm4
++vmovdqu 0x150(%rsp),%ymm3
++mov    %rax,0x310(%rsp)
++mov    0x1a8(%rsp),%rax
++vmovups %ymm2,0x2b0(%rsp)
++vmovups %ymm1,0x290(%rsp)
++vmovdqu 0x198(%rsp),%xmm2
++vmovdqu 0x520(%rsp),%ymm1
++vmovdqu %ymm0,0x2f0(%rsp)
++vmovdqu %ymm3,0x2d0(%rsp)
++vmovdqu %ymm4,0x270(%rsp)
++mov    %rax,0x328(%rsp)
++mov    0x540(%rsp),%rax
++mov    %rax,0x110(%rsp)
++vmovdqu %xmm2,0x318(%rsp)
++vmovdqu %ymm1,0xf0(%rsp)
++lea    0xf0(%rsp),%rdi
+ vzeroupper
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    (%rsp),%r12
++mov    0x10(%rsp),%r13
+ mov    0x88(%rsp),%rbp
+-mov    0x80(%rsp),%r15
+ mov    RIP(%rip),%rax
+ mov    (%rax),%rax
+ cmp    $0x3,%rax
+-jae    <rcs::verifier::prover::open::universal+0xc70>
+-mov    RIP(%rip),%r14
++jae    <rcs::verifier::prover::open::universal+0xc7e>
++mov    RIP(%rip),%rbx
+ movzbl RIP(%rip),%eax
+ cmp    $0x3,%al
+-jae    <rcs::verifier::prover::open::universal+0x2cb7>
++jae    <rcs::verifier::prover::open::universal+0x2712>
+ movzbl %al,%esi
+-mov    %r14,%rdi
++mov    %rbx,%rdi
+ call   *RIP(%rip)
+ test   %al,%al
+-je     <rcs::verifier::prover::open::universal+0xc70>
++je     <rcs::verifier::prover::open::universal+0xc7e>
+ mov    RIP(%rip),%rsi
+-movq   $0x1,0x120(%rsp)
+-movq   $0x8,0x128(%rsp)
+-movq   $0x0,0x130(%rsp)
++movq   $0x1,0xf0(%rsp)
++movq   $0x8,0xf8(%rsp)
++movq   $0x0,0x100(%rsp)
+ lea    0x30(%rsi),%rax
+-mov    %rax,0x138(%rsp)
+-lea    0x400(%rsp),%rdi
+-lea    0x120(%rsp),%rdx
+-call   *RIP(%rip)
+-cmpq   $0x2,0x400(%rsp)
+-je     <rcs::verifier::prover::open::universal+0xc88>
+-lea    0x418(%rsp),%rsi
+-lea    0x400(%rsp),%rdi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0xc88>
+-movq   $0x2,0x400(%rsp)
+-movq   $0x0,0x420(%rsp)
+-mov    0x420(%rsp),%rax
+-vmovdqu 0x408(%rsp),%xmm0
+-mov    0x400(%rsp),%rcx
+-mov    0x18(%r15),%r13
+-mov    %rax,0x280(%rsp)
+-mov    0x418(%rsp),%rax
+-mov    %rcx,0x260(%rsp)
+-lea    0x108(%r13),%r15
+-vmovdqu %xmm0,0x268(%rsp)
+-mov    %rax,0x278(%rsp)
+-mov    0x138(%r13),%eax
++mov    %rax,0x108(%rsp)
++lea    0x440(%rsp),%rdi
++lea    0xf0(%rsp),%rdx
++call   *RIP(%rip)
++cmpq   $0x2,0x440(%rsp)
++je     <rcs::verifier::prover::open::universal+0xc96>
++lea    0x458(%rsp),%rsi
++lea    0x440(%rsp),%rdi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0xc96>
++movq   $0x2,0x440(%rsp)
++movq   $0x0,0x460(%rsp)
++mov    0x440(%rsp),%rcx
++mov    0x460(%rsp),%rax
++vmovdqu 0x448(%rsp),%xmm0
++mov    0x458(%rsp),%rdx
++mov    %rcx,0x200(%rsp)
++mov    0x30(%rsp),%rcx
++mov    %rax,0x220(%rsp)
++mov    %rdx,0x218(%rsp)
++vmovdqu %xmm0,0x208(%rsp)
++mov    0x18(%rcx),%rax
++mov    %rax,0x338(%rsp)
++lea    0x1a0(%rax),%rbx
++mov    0x1d0(%rax),%eax
+ test   %eax,%eax
+-jne    <rcs::verifier::prover::open::universal+0x16d5>
+-vmovdqu 0x268(%rsp),%xmm0
+-mov    0x280(%rsp),%rax
+-mov    0x260(%rsp),%rdx
+-mov    0x278(%rsp),%rcx
+-mov    %rax,0x140(%rsp)
+-mov    %rdx,0x120(%rsp)
+-mov    %rcx,0x138(%rsp)
+-vmovdqu %xmm0,0x128(%rsp)
+-lea    0x120(%rsp),%rdi
++jne    <rcs::verifier::prover::open::universal+0x16dc>
++vmovdqu 0x208(%rsp),%xmm0
++mov    0x220(%rsp),%rax
++mov    0x200(%rsp),%rdx
++mov    0x218(%rsp),%rcx
++mov    %rax,0x110(%rsp)
++mov    %rdx,0xf0(%rsp)
++mov    %rcx,0x108(%rsp)
++vmovdqu %xmm0,0xf8(%rsp)
++lea    0xf0(%rsp),%rdi
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+ mov    RIP(%rip),%rax
+ mov    (%rax),%rax
+ cmp    $0x3,%rax
+-jae    <rcs::verifier::prover::open::universal+0xddd>
+-mov    RIP(%rip),%r14
++jae    <rcs::verifier::prover::open::universal+0xdf7>
++mov    RIP(%rip),%r15
+ movzbl RIP(%rip),%eax
+ cmp    $0x3,%al
+-jae    <rcs::verifier::prover::open::universal+0x2cc9>
++jae    <rcs::verifier::prover::open::universal+0x2724>
+ movzbl %al,%esi
+-mov    %r14,%rdi
++mov    %r15,%rdi
+ call   *RIP(%rip)
+ test   %al,%al
+-je     <rcs::verifier::prover::open::universal+0xddd>
++je     <rcs::verifier::prover::open::universal+0xdf7>
+ mov    RIP(%rip),%rsi
+-movq   $0x1,0x120(%rsp)
+-movq   $0x8,0x128(%rsp)
+-movq   $0x0,0x130(%rsp)
++movq   $0x1,0xf0(%rsp)
++movq   $0x8,0xf8(%rsp)
++movq   $0x0,0x100(%rsp)
+ lea    0x30(%rsi),%rax
+-mov    %rax,0x138(%rsp)
+-lea    0x428(%rsp),%rdi
+-lea    0x120(%rsp),%rdx
+-call   *RIP(%rip)
+-cmpq   $0x2,0x428(%rsp)
+-je     <rcs::verifier::prover::open::universal+0xdf5>
+-lea    0x440(%rsp),%rsi
+-lea    0x428(%rsp),%rdi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0xdf5>
+-movq   $0x2,0x428(%rsp)
+-movq   $0x0,0x448(%rsp)
+-mov    0x428(%rsp),%r8
+-vmovdqu 0x430(%rsp),%xmm0
+-mov    0x440(%rsp),%rcx
+-mov    0x448(%rsp),%rax
+-mov    %r8,0x520(%rsp)
+-mov    0x210(%rsp),%r8
+-mov    %rcx,0x538(%rsp)
+-lea    0x380(%rsp),%rcx
+-mov    %rax,0x540(%rsp)
+-vmovdqu %xmm0,0x528(%rsp)
+-mov    %r8,0x120(%rsp)
+-mov    %r12,0x128(%rsp)
+-mov    %r15,0x130(%rsp)
+-mov    %rbx,0x138(%rsp)
+-mov    %rcx,0x140(%rsp)
+-lea    0x368(%rsp),%rdi
+-lea    0x120(%rsp),%rdx
+-mov    %r12,%rsi
++mov    %rax,0x108(%rsp)
++lea    0x468(%rsp),%rdi
++lea    0xf0(%rsp),%rdx
++call   *RIP(%rip)
++cmpq   $0x2,0x468(%rsp)
++je     <rcs::verifier::prover::open::universal+0xe0f>
++lea    0x480(%rsp),%rsi
++lea    0x468(%rsp),%rdi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0xe0f>
++movq   $0x2,0x468(%rsp)
++movq   $0x0,0x488(%rsp)
++mov    0x468(%rsp),%r8
++vmovdqu 0x470(%rsp),%xmm0
++mov    0x480(%rsp),%rcx
++mov    0x488(%rsp),%rax
++mov    %r8,0x550(%rsp)
++mov    0x1d0(%rsp),%r8
++mov    %rcx,0x568(%rsp)
++lea    0x3a8(%rsp),%rcx
++mov    %rax,0x570(%rsp)
++vmovdqu %xmm0,0x558(%rsp)
++mov    %r8,0xf0(%rsp)
++mov    %r13,0xf8(%rsp)
++mov    %rbx,0x100(%rsp)
++mov    %r14,0x108(%rsp)
++mov    %rcx,0x110(%rsp)
++lea    0x378(%rsp),%rdi
++lea    0xf0(%rsp),%rdx
++mov    %r13,%rsi
+ call   <experimental_parallel::map_collect::<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>, rcs::verifier::prover::open::universal::{closure
+-vmovdqu 0x520(%rsp),%ymm0
+-mov    0x540(%rsp),%rax
+-mov    %rax,0x140(%rsp)
+-vmovdqu %ymm0,0x120(%rsp)
+-lea    0x120(%rsp),%rdi
++vmovdqu 0x550(%rsp),%ymm0
++mov    0x570(%rsp),%rax
++mov    %rax,0x110(%rsp)
++vmovdqu %ymm0,0xf0(%rsp)
++lea    0xf0(%rsp),%rdi
+ vzeroupper
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    0x90(%rsp),%r14
++mov    0x78(%rsp),%r14
++mov    0x1e0(%rsp),%r15
+ mov    RIP(%rip),%rax
+ mov    (%rax),%rax
+ cmp    $0x3,%rax
+-jae    <rcs::verifier::prover::open::universal+0xf6b>
++jae    <rcs::verifier::prover::open::universal+0xf8a>
+ mov    RIP(%rip),%rbx
+ movzbl RIP(%rip),%eax
+ cmp    $0x3,%al
+-jae    <rcs::verifier::prover::open::universal+0x2cdb>
++jae    <rcs::verifier::prover::open::universal+0x2736>
+ movzbl %al,%esi
+ mov    %rbx,%rdi
+ call   *RIP(%rip)
+ test   %al,%al
+-je     <rcs::verifier::prover::open::universal+0xf6b>
++je     <rcs::verifier::prover::open::universal+0xf8a>
+ mov    RIP(%rip),%rsi
+-movq   $0x1,0x120(%rsp)
+-movq   $0x8,0x128(%rsp)
+-movq   $0x0,0x130(%rsp)
++movq   $0x1,0xf0(%rsp)
++movq   $0x8,0xf8(%rsp)
++movq   $0x0,0x100(%rsp)
+ lea    0x30(%rsi),%rax
+-mov    %rax,0x138(%rsp)
+-lea    0x450(%rsp),%rdi
+-lea    0x120(%rsp),%rdx
+-call   *RIP(%rip)
+-cmpq   $0x2,0x450(%rsp)
+-je     <rcs::verifier::prover::open::universal+0xf83>
+-lea    0x468(%rsp),%rsi
+-lea    0x450(%rsp),%rdi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0xf83>
+-movq   $0x2,0x450(%rsp)
+-movq   $0x0,0x470(%rsp)
+-mov    0x450(%rsp),%rdx
+-mov    0x468(%rsp),%rcx
+-vmovdqu 0x458(%rsp),%xmm0
+-mov    0x368(%rsp),%r8
+-mov    0x360(%rsp),%rdi
+-mov    0x358(%rsp),%rsi
+-mov    0x470(%rsp),%rax
+-mov    %r13,0x4a0(%rsp)
+-mov    %rdx,0x550(%rsp)
+-mov    0x378(%rsp),%rdx
+-mov    %rcx,0x568(%rsp)
+-mov    0x370(%rsp),%rcx
++mov    %rax,0x108(%rsp)
++lea    0x490(%rsp),%rdi
++lea    0xf0(%rsp),%rdx
++call   *RIP(%rip)
++cmpq   $0x2,0x490(%rsp)
++je     <rcs::verifier::prover::open::universal+0xfa2>
++lea    0x4a8(%rsp),%rsi
++lea    0x490(%rsp),%rdi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0xfa2>
++movq   $0x2,0x490(%rsp)
++movq   $0x0,0x4b0(%rsp)
++mov    0x490(%rsp),%rdx
++mov    0x4a8(%rsp),%rcx
++vmovdqu 0x498(%rsp),%xmm0
++mov    0x378(%rsp),%r8
++mov    0x370(%rsp),%rdi
++mov    0x368(%rsp),%rsi
++mov    0x4b0(%rsp),%rax
++mov    %rdx,0x580(%rsp)
++mov    0x388(%rsp),%rdx
++mov    %rcx,0x598(%rsp)
++mov    0x380(%rsp),%rcx
+ lea    (%rdi,%rdi,2),%rdi
+-mov    %rax,0x570(%rsp)
++mov    %rax,0x5a0(%rsp)
+ lea    (%rsi,%rdi,8),%rdi
+-vmovdqu %xmm0,0x558(%rsp)
++vmovdqu %xmm0,0x588(%rsp)
+ vpxor  %xmm0,%xmm0,%xmm0
+-vmovdqu %xmm0,0x150(%rsp)
+-vmovdqu %xmm0,0x170(%rsp)
++vmovdqu %xmm0,0x120(%rsp)
++vmovdqu %xmm0,0x140(%rsp)
+ lea    (%rdx,%rdx,2),%rdx
+-mov    %rcx,0x120(%rsp)
+-mov    %rcx,0x128(%rsp)
+-mov    %r8,0x130(%rsp)
++mov    %rcx,0xf0(%rsp)
++mov    %rcx,0xf8(%rsp)
++mov    %r8,0x100(%rsp)
+ lea    (%rcx,%rdx,8),%rdx
+-lea    0x398(%rsp),%rcx
+-mov    %rdx,0x138(%rsp)
+-mov    0x210(%rsp),%rdx
+-mov    %rsi,0x140(%rsp)
+-mov    %rdi,0x148(%rsp)
+-mov    %rdx,0x160(%rsp)
+-mov    %r14,0x168(%rsp)
+-mov    %rcx,0x180(%rsp)
+-lea    0x248(%rsp),%rdi
+-lea    0x120(%rsp),%rsi
++lea    0x3c0(%rsp),%rcx
++mov    %rdx,0x108(%rsp)
++mov    0x1d0(%rsp),%rdx
++mov    %rsi,0x110(%rsp)
++mov    %rdi,0x118(%rsp)
++mov    %rdx,0x130(%rsp)
++mov    %r15,0x138(%rsp)
++mov    %rcx,0x150(%rsp)
++lea    0x258(%rsp),%rdi
++lea    0xf0(%rsp),%rsi
+ call   <<alloc::vec::Vec<core::option::Option<(alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>, alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>)>> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<core::option::Option<(alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>, alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>)>, core::iter::adapters::map::Map<core::iter::adapters::zip::Zip<core::iter::adapters::zip::Zip<alloc::vec::into_iter::IntoIter<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>>, core::slice::iter::Iter<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>>>, core::slice::iter::Iter<rcs::verifier::prover::tables::Part>>, rcs::verifier::prover::open::universal::{closure
+-mov    0xb8(%rsp),%rax
+-movq   $0x0,0xc8(%rsp)
+-movq   $0x8,0xd0(%rsp)
+ movq   $0x0,0xd8(%rsp)
+-mov    0x250(%rsp),%rbx
++movq   $0x8,0xe0(%rsp)
++movq   $0x0,0xe8(%rsp)
++mov    0x260(%rsp),%rbx
+ mov    RIP(%rip),%r13
+ vpxor  %xmm0,%xmm0,%xmm0
+-movzbl 0x25(%rax),%eax
++movzbl 0x25(%r14),%eax
+ lea    0x18(%rbx),%rcx
+-mov    %rbx,0x28(%rsp)
+-mov    %rax,0x4b0(%rsp)
+-mov    0x258(%rsp),%rax
+-mov    %rcx,0x4a8(%rsp)
++mov    %rbx,0x38(%rsp)
++mov    %rax,0x4e8(%rsp)
++mov    0x268(%rsp),%rax
++mov    %rcx,0x4e0(%rsp)
+ shl    $0x4,%rax
+ lea    (%rax,%rax,2),%r12
+ xor    %eax,%eax
+-mov    %r12,0x10(%rsp)
+-vmovdqu %ymm0,0xf0(%rsp)
+-vmovdqu %ymm0,0xe0(%rsp)
+-mov    %rax,0x80(%rsp)
++mov    %r12,0xc8(%rsp)
++vmovdqu %ymm0,0xa0(%rsp)
++vmovdqu %ymm0,0x90(%rsp)
++mov    %rax,0x30(%rsp)
+ inc    %rax
+ mov    %rcx,%rbx
+-vmovdqa 0x100(%rsp),%xmm0
+-mov    %rax,0x238(%rsp)
+-jmp    <rcs::verifier::prover::open::universal+0x1138>
++vmovdqa 0xb0(%rsp),%xmm0
++mov    %rax,0x248(%rsp)
++jmp    <rcs::verifier::prover::open::universal+0x1148>
+ xchg   %ax,%ax
+ add    $0x30,%rbx
+ add    $0xffffffffffffffd0,%r12
+ test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x1220>
++je     <rcs::verifier::prover::open::universal+0x1230>
+ lea    -0x18(%rbx),%rdi
+ mov    (%rdi),%rax
+ cmp    $0xffffffffffffffff,%rax
+-je     <rcs::verifier::prover::open::universal+0x1130>
++je     <rcs::verifier::prover::open::universal+0x1140>
+ mov    -0x8(%rbx),%r14
+-vmovdqa %xmm0,0x90(%rsp)
++vmovdqa %xmm0,0x1e0(%rsp)
+ test   $0x1,%r14b
+-jne    <rcs::verifier::prover::open::universal+0x1170>
++jne    <rcs::verifier::prover::open::universal+0x1180>
+ mov    0x10(%rbx),%r15
+-jmp    <rcs::verifier::prover::open::universal+0x11cd>
++jmp    <rcs::verifier::prover::open::universal+0x11dd>
+ nopw   0x0(%rax,%rax,1)
+ cmp    %rax,%r14
+-jne    <rcs::verifier::prover::open::universal+0x117e>
++jne    <rcs::verifier::prover::open::universal+0x118e>
+ vzeroupper
+ call   *RIP(%rip)
+ mov    -0x10(%rbx),%rax
+@@ -731,7 +735,7 @@
+ mov    %r14,-0x8(%rbx)
+ mov    0x10(%rbx),%r15
+ cmp    (%rbx),%r15
+-jne    <rcs::verifier::prover::open::universal+0x11ae>
++jne    <rcs::verifier::prover::open::universal+0x11be>
+ mov    %rbx,%rdi
+ vzeroupper
+ call   *RIP(%rip)
+@@ -745,278 +749,276 @@
+ mov    -0x8(%rbx),%r14
+ mov    -0x10(%rbx),%rsi
+ mov    0x8(%rbx),%rcx
+-lea    0x120(%rsp),%rdi
++lea    0xf0(%rsp),%rdi
+ mov    %r14,%rdx
+ mov    %r15,%r8
+ vzeroupper
+ call   <rcs::kernels::sumcheck::product_round>
+-vmovaps 0xe0(%rsp),%xmm0
+-vxorps 0x120(%rsp),%xmm0,%xmm0
+-vmovaps %xmm0,0xe0(%rsp)
+-vmovdqa 0x90(%rsp),%xmm0
+-vpxor  0x140(%rsp),%xmm0,%xmm0
+-jmp    <rcs::verifier::prover::open::universal+0x1130>
++vmovaps 0x90(%rsp),%xmm0
++vxorps 0xf0(%rsp),%xmm0,%xmm0
++vmovaps %xmm0,0x90(%rsp)
++vmovdqa 0x1e0(%rsp),%xmm0
++vpxor  0x110(%rsp),%xmm0,%xmm0
++jmp    <rcs::verifier::prover::open::universal+0x1140>
+ nopl   (%rax)
+-vmovdqa %xmm0,0x100(%rsp)
++vmovdqa %xmm0,0xb0(%rsp)
+ mov    $0x3,%edx
+-lea    0xe0(%rsp),%rsi
++lea    0x90(%rsp),%rsi
+ mov    %rbp,%rdi
+ xor    %ecx,%ecx
+ vzeroupper
+ call   <<fiat_shamir_prover::transcript::ProverState<experimental_primitives::field::gf2_64x2::F128, experimental_primitives::transcript::Pool>>::add_round_poly>
+-movabs $0x7ffffffffffffff8,%r12
+-mov    0x8(%rbp),%r15
++mov    0xc8(%rsp),%r12
++mov    0x8(%rbp),%rax
+ mov    0x10(%rbp),%r14
+ testb  $0x1,0x0(%rbp)
+ movq   $0x0,0x0(%rbp)
+-jne    <rcs::verifier::prover::open::universal+0x1271>
++mov    %rax,0x1e0(%rsp)
++jne    <rcs::verifier::prover::open::universal+0x128c>
+ mov    %rbp,%rdi
+ call   <<fiat_shamir_prover::FiatShamirState<experimental_primitives::field::gf2_64x2::F128>>::duplex>
+-mov    %rax,%r15
+ mov    %rdx,%r14
+-mov    0xd8(%rsp),%rbx
+-cmp    0xc8(%rsp),%rbx
+-jne    <rcs::verifier::prover::open::universal+0x1291>
+-lea    0xc8(%rsp),%rdi
+-call   *RIP(%rip)
+-mov    0xd0(%rsp),%rax
++mov    %rax,0x1e0(%rsp)
++mov    0xe8(%rsp),%rbx
++cmp    0xd8(%rsp),%rbx
++jne    <rcs::verifier::prover::open::universal+0x12ac>
++lea    0xd8(%rsp),%rdi
++call   *RIP(%rip)
++mov    0xe0(%rsp),%rax
++mov    0x1e0(%rsp),%rdx
+ mov    %rbx,%rcx
+ shl    $0x4,%rcx
+ inc    %rbx
+ xor    %edi,%edi
+ vpxor  %xmm0,%xmm0,%xmm0
+-mov    %r15,0xb0(%rsp)
+-mov    %r14,0x30(%rsp)
+-mov    %r15,(%rax,%rcx,1)
++mov    %r14,0x80(%rsp)
++mov    %rdx,(%rax,%rcx,1)
+ mov    %r14,0x8(%rax,%rcx,1)
+-mov    %rbx,0xd8(%rsp)
+-mov    0x28(%rsp),%rbx
+-mov    0x80(%rsp),%rcx
++mov    %rbx,0xe8(%rsp)
++mov    0x38(%rsp),%rbx
++mov    0x30(%rsp),%rcx
+ movabs $0xfffffffffffffff,%rax
+-cmp    %rdi,0x10(%rsp)
+-je     <rcs::verifier::prover::open::universal+0x159f>
++cmp    %rdi,%r12
++je     <rcs::verifier::prover::open::universal+0x15b1>
+ cmpq   $0xffffffffffffffff,(%rbx,%rdi,1)
+-je     <rcs::verifier::prover::open::universal+0x13b0>
+-mov    0x10(%rbx,%rdi,1),%rbx
+-mov    %rbx,%r15
+-shr    $1,%r15
+-mov    %rbx,%rbp
+-sub    %r15,%rbp
+-mov    %rbp,%r14
+-shl    $0x4,%r14
++je     <rcs::verifier::prover::open::universal+0x13d0>
++mov    0x10(%rbx,%rdi,1),%r14
++movabs $0x7ffffffffffffff8,%rcx
++mov    %r14,%rbx
++shr    $1,%rbx
++mov    %r14,%rbp
++sub    %rbx,%rbp
++mov    %rbp,%r12
++shl    $0x4,%r12
+ cmp    %rax,%rbp
+ seta   %al
+-cmp    %r12,%r14
++cmp    %rcx,%r12
+ seta   %cl
+ or     %al,%cl
+-jne    <rcs::verifier::prover::open::universal+0x1698>
+-mov    %rdi,0x90(%rsp)
++jne    <rcs::verifier::prover::open::universal+0x16a4>
++mov    %rdi,0x8(%rsp)
+ test   %rbp,%rbp
+-je     <rcs::verifier::prover::open::universal+0x13b9>
++je     <rcs::verifier::prover::open::universal+0x13d9>
+ vzeroupper
+ call   *RIP(%rip)
+ mov    $0x8,%esi
+-mov    %r14,%rdi
+-mov    $0x8,%r12d
++mov    %r12,%rdi
++mov    $0x8,%r15d
+ call   *RIP(%rip)
+ test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x169b>
++je     <rcs::verifier::prover::open::universal+0x16a7>
+ mov    $0x1,%edx
+ mov    %rax,%rcx
+ cmp    $0x1,%rbp
+-je     <rcs::verifier::prover::open::universal+0x1392>
+-mov    %r15,%rdx
++je     <rcs::verifier::prover::open::universal+0x13b2>
++mov    %rbx,%rdx
++not    %rdx
++add    %r14,%rdx
++shl    $0x4,%rdx
++mov    %rax,%rdi
++xor    %esi,%esi
++mov    %rax,%r15
++call   *RIP(%rip)
++sub    %rbx,%r14
++mov    %r15,%rax
++mov    %rbp,%rdx
++shl    $0x4,%r14
++lea    -0x10(%r15,%r14,1),%rcx
++mov    0x8(%rsp),%rdi
++vpxor  %xmm0,%xmm0,%xmm0
++mov    %rdx,0x28(%rsp)
++vmovdqu %xmm0,(%rcx)
++jmp    <rcs::verifier::prover::open::universal+0x13e7>
++cs nopw 0x0(%rax,%rax,1)
++add    $0x30,%rdi
++jmp    <rcs::verifier::prover::open::universal+0x12f9>
++mov    $0x8,%eax
++movq   $0x0,0x28(%rsp)
++mov    0x38(%rsp),%rbx
++mov    0x8(%rbx,%rdi,1),%rdx
++mov    0x10(%rbx,%rdi,1),%rcx
++mov    0x1e0(%rsp),%r8
++mov    0x80(%rsp),%r9
++mov    %rdi,%r14
++mov    %rax,%r15
++mov    %rax,%rdi
++mov    %rbp,%rsi
++vzeroupper
++call   <rcs::kernels::sumcheck::fold_adjacent>
++mov    (%rbx,%r14,1),%rsi
++mov    %r14,%rdi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x1441>
++mov    0x8(%rsp),%rax
++shl    $0x4,%rsi
++mov    0x8(%rbx,%rax,1),%rdi
++mov    $0x8,%edx
++call   *%r13
++mov    0x8(%rsp),%rdi
++mov    0x28(%rsp),%rax
++movabs $0x7ffffffffffffff8,%rcx
++mov    %rax,(%rbx,%rdi,1)
++mov    %r15,0x8(%rbx,%rdi,1)
++mov    %rbp,0x10(%rbx,%rdi,1)
++movabs $0xfffffffffffffff,%rax
++mov    0x28(%rbx,%rdi,1),%rbx
++mov    %rbx,%r14
++shr    $1,%r14
++mov    %rbx,%rbp
++sub    %r14,%rbp
++mov    %rbp,%r12
++shl    $0x4,%r12
++cmp    %rax,%rbp
++seta   %al
++cmp    %rcx,%r12
++seta   %cl
++or     %al,%cl
++jne    <rcs::verifier::prover::open::universal+0x16a4>
++test   %rbp,%rbp
++je     <rcs::verifier::prover::open::universal+0x150b>
++call   *RIP(%rip)
++mov    $0x8,%esi
++mov    %r12,%rdi
++mov    $0x8,%r15d
++call   *RIP(%rip)
++test   %rax,%rax
++je     <rcs::verifier::prover::open::universal+0x16a7>
++mov    $0x1,%edx
++mov    %rax,%rcx
++cmp    $0x1,%rbp
++je     <rcs::verifier::prover::open::universal+0x14f7>
++mov    %r14,%rdx
+ not    %rdx
+ add    %rbx,%rdx
+ shl    $0x4,%rdx
+ mov    %rax,%rdi
+ xor    %esi,%esi
+-mov    %rax,%r14
+-call   *RIP(%rip)
+-sub    %r15,%rbx
+-mov    %r14,%rax
++mov    %rax,%r15
++call   *RIP(%rip)
++sub    %r14,%rbx
++mov    %r15,%rax
+ mov    %rbp,%rdx
+ shl    $0x4,%rbx
+-lea    -0x10(%r14,%rbx,1),%rcx
+-mov    0x90(%rsp),%rdi
++lea    -0x10(%r15,%rbx,1),%rcx
++mov    0x8(%rsp),%rdi
+ vpxor  %xmm0,%xmm0,%xmm0
+-mov    %rdx,0x38(%rsp)
++mov    %rdx,0x28(%rsp)
+ vmovdqu %xmm0,(%rcx)
+-jmp    <rcs::verifier::prover::open::universal+0x13c7>
+-nopl   0x0(%rax)
+-add    $0x30,%rdi
+-jmp    <rcs::verifier::prover::open::universal+0x12de>
++jmp    <rcs::verifier::prover::open::universal+0x1519>
+ mov    $0x8,%eax
+-movq   $0x0,0x38(%rsp)
+-mov    0x28(%rsp),%rbx
+-mov    0x8(%rbx,%rdi,1),%rdx
+-mov    0x10(%rbx,%rdi,1),%rcx
+-mov    0xb0(%rsp),%r8
+-mov    0x30(%rsp),%r9
+-mov    %rdi,%r15
+-mov    %rax,%r12
+-mov    %rax,%rdi
+-mov    %rbp,%rsi
+-vzeroupper
+-call   <rcs::kernels::sumcheck::fold_adjacent>
+-mov    (%rbx,%r15,1),%rsi
+-mov    %r15,%rdi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x1424>
+-mov    0x90(%rsp),%rax
+-shl    $0x4,%rsi
+-mov    0x8(%rbx,%rax,1),%rdi
+-mov    $0x8,%edx
+-call   *%r13
+-mov    0x90(%rsp),%rdi
+-mov    0x38(%rsp),%rax
+-movabs $0x7ffffffffffffff8,%rcx
+-mov    %rax,(%rbx,%rdi,1)
+-mov    %r12,0x8(%rbx,%rdi,1)
+-mov    %rbp,0x10(%rbx,%rdi,1)
+-movabs $0xfffffffffffffff,%rax
+-mov    0x28(%rbx,%rdi,1),%r15
+-mov    %r15,%rbx
+-shr    $1,%rbx
+-mov    %r15,%rbp
+-sub    %rbx,%rbp
+-mov    %rbp,%r14
+-shl    $0x4,%r14
+-cmp    %rax,%rbp
+-seta   %al
+-cmp    %rcx,%r14
+-seta   %cl
+-or     %al,%cl
+-jne    <rcs::verifier::prover::open::universal+0x1698>
+-test   %rbp,%rbp
+-je     <rcs::verifier::prover::open::universal+0x14f1>
+-call   *RIP(%rip)
+-mov    $0x8,%esi
+-mov    %r14,%rdi
+-mov    $0x8,%r12d
+-call   *RIP(%rip)
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x169b>
+-mov    $0x1,%edx
+-mov    %rax,%rcx
+-cmp    $0x1,%rbp
+-je     <rcs::verifier::prover::open::universal+0x14da>
+-mov    %rbx,%rdx
+-not    %rdx
+-add    %r15,%rdx
+-shl    $0x4,%rdx
+-mov    %rax,%rdi
+-xor    %esi,%esi
+-mov    %rax,%r14
+-call   *RIP(%rip)
+-sub    %rbx,%r15
+-mov    %r14,%rax
+-mov    %rbp,%rdx
+-shl    $0x4,%r15
+-lea    -0x10(%r14,%r15,1),%rcx
+-mov    0x90(%rsp),%rdi
+-vpxor  %xmm0,%xmm0,%xmm0
+-mov    %rdx,0x38(%rsp)
+-vmovdqu %xmm0,(%rcx)
+-jmp    <rcs::verifier::prover::open::universal+0x14ff>
+-mov    $0x8,%eax
+-movq   $0x0,0x38(%rsp)
+-mov    0x28(%rsp),%rbx
++movq   $0x0,0x28(%rsp)
++mov    0x38(%rsp),%rbx
+ mov    0x20(%rbx,%rdi,1),%rdx
+ mov    0x28(%rbx,%rdi,1),%rcx
+-mov    0xb0(%rsp),%r8
+-mov    0x30(%rsp),%r9
+-mov    %rdi,%r14
+-mov    %rax,%r12
++mov    0x1e0(%rsp),%r8
++mov    0x80(%rsp),%r9
++mov    %rdi,%r12
++mov    %rax,%r15
+ mov    %rax,%rdi
+ mov    %rbp,%rsi
+ call   <rcs::kernels::sumcheck::fold_adjacent>
+-mov    0x18(%rbx,%r14,1),%rsi
+-mov    %r14,%rdi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x155a>
+-mov    0x90(%rsp),%rax
++mov    0x18(%rbx,%r12,1),%rsi
++mov    %r12,%rdi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x1571>
++mov    0x8(%rsp),%rax
+ shl    $0x4,%rsi
+ mov    0x20(%rbx,%rax,1),%rdi
+ mov    $0x8,%edx
+ call   *%r13
+-mov    0x90(%rsp),%rdi
+-mov    0x38(%rsp),%rax
+-mov    0x80(%rsp),%rcx
++mov    0x8(%rsp),%rdi
++mov    0x28(%rsp),%rax
++mov    0xc8(%rsp),%r12
++mov    0x30(%rsp),%rcx
+ vpxor  %xmm0,%xmm0,%xmm0
+ mov    %rax,0x18(%rbx,%rdi,1)
+-mov    %r12,0x20(%rbx,%rdi,1)
++mov    %r15,0x20(%rbx,%rdi,1)
+ mov    %rbp,0x28(%rbx,%rdi,1)
+ mov    0x88(%rsp),%rbp
+ movabs $0xfffffffffffffff,%rax
+-movabs $0x7ffffffffffffff8,%r12
+ add    $0x30,%rdi
+-jmp    <rcs::verifier::prover::open::universal+0x12de>
+-mov    0x238(%rsp),%rax
+-mov    0x10(%rsp),%r12
+-cmp    0x4b0(%rsp),%rcx
+-mov    0x4a8(%rsp),%rcx
+-jne    <rcs::verifier::prover::open::universal+0x10fb>
+-vmovdqu 0x550(%rsp),%ymm0
+-mov    0x570(%rsp),%rax
+-mov    %rax,0x140(%rsp)
+-vmovdqu %ymm0,0x120(%rsp)
+-lea    0x120(%rsp),%rdi
++jmp    <rcs::verifier::prover::open::universal+0x12f9>
++mov    0x248(%rsp),%rax
++cmp    0x4e8(%rsp),%rcx
++mov    0x4e0(%rsp),%rcx
++jne    <rcs::verifier::prover::open::universal+0x110e>
++vmovdqu 0x580(%rsp),%ymm0
++mov    0x5a0(%rsp),%rax
++mov    %rax,0x110(%rsp)
++vmovdqu %ymm0,0xf0(%rsp)
++lea    0xf0(%rsp),%rdi
+ vzeroupper
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    0x258(%rsp),%rax
+-mov    0x250(%rsp),%rsi
++mov    0x268(%rsp),%rax
++mov    0x260(%rsp),%rsi
+ lea    (%rax,%rax,2),%rdx
+ shl    $0x4,%rdx
+ add    %rsi,%rdx
+-lea    0x120(%rsp),%rdi
++lea    0xf0(%rsp),%rdi
+ call   <<core::iter::adapters::map::Map<core::slice::iter::Iter<core::option::Option<(alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>, alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>)>>, rcs::verifier::prover::open::universal::{closure
+-mov    0x130(%rsp),%rax
+-vmovdqu 0x120(%rsp),%xmm0
+-vmovdqu 0x138(%rsp),%xmm1
+-mov    (%rsp),%r12
+-mov    %rax,0x200(%rsp)
+-mov    0x148(%rsp),%rax
+-vmovdqa %xmm0,0x1f0(%rsp)
+-vmovdqa %xmm1,0x220(%rsp)
+-mov    %rax,0x230(%rsp)
+-test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x16af>
++mov    0x100(%rsp),%rax
++vmovdqu 0xf0(%rsp),%xmm0
++vmovdqu 0x108(%rsp),%xmm1
++mov    0x10(%rsp),%rbx
++mov    %rax,0x1c0(%rsp)
++mov    0x118(%rsp),%rax
++vmovdqa %xmm0,0x1b0(%rsp)
++vmovdqa %xmm1,0x230(%rsp)
++mov    %rax,0x240(%rsp)
++test   %rbx,%rbx
++je     <rcs::verifier::prover::open::universal+0x16bb>
+ call   *RIP(%rip)
+ mov    $0x1,%esi
+-mov    %r12,%rdi
+-call   *RIP(%rip)
+-mov    %rax,0x10(%rsp)
++mov    %rbx,%rdi
++call   *RIP(%rip)
+ test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x2eab>
+-cmp    $0x4,%r12
+-jae    <rcs::verifier::prover::open::universal+0x16be>
+-xor    %eax,%eax
+-jmp    <rcs::verifier::prover::open::universal+0x18fb>
+-xor    %r12d,%r12d
+-mov    %r12,%rdi
+-mov    %r14,%rsi
+-vzeroupper
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-mov    $0x1,%eax
+-mov    %rax,0x10(%rsp)
+-jmp    <rcs::verifier::prover::open::universal+0x192e>
++je     <rcs::verifier::prover::open::universal+0x2903>
++mov    %rax,%rdi
++cmp    $0x4,%rbx
++jae    <rcs::verifier::prover::open::universal+0x16c5>
++xor    %ebx,%ebx
++jmp    <rcs::verifier::prover::open::universal+0x1901>
++xor    %r15d,%r15d
++mov    %r15,%rdi
++mov    %r12,%rsi
++vzeroupper
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2953>
++mov    $0x1,%edi
++jmp    <rcs::verifier::prover::open::universal+0x1934>
+ movabs $0xfffffffffffff0,%rcx
+-cmp    $0x10,%r12
+-jae    <rcs::verifier::prover::open::universal+0x16e5>
+-xor    %eax,%eax
+-jmp    <rcs::verifier::prover::open::universal+0x1866>
+-mov    %r15,%rdi
+-mov    %r13,%rsi
++cmp    $0x10,%rbx
++jae    <rcs::verifier::prover::open::universal+0x16f1>
++xor    %ebx,%ebx
++jmp    <rcs::verifier::prover::open::universal+0x186d>
++mov    0x338(%rsp),%rsi
++mov    %rbx,%rdi
+ call   <<std::sync::once_lock::OnceLock<rcs::verifier::entries::ProverSupport>>::initialize::<<std::sync::once_lock::OnceLock<rcs::verifier::entries::ProverSupport>>::get_or_init<<rcs::verifier::Verifier>::prover_support::{closure
+-jmp    <rcs::verifier::prover::open::universal+0xce4>
++jmp    <rcs::verifier::prover::open::universal+0xcfe>
+ vpbroadcastd -RIP(%rip),%xmm1
+ vpbroadcastd -RIP(%rip),%xmm2
+-mov    0x210(%rsp),%rdx
+-mov    0x10(%rsp),%rdi
+-mov    %r12,%rax
+-and    %rcx,%rax
++mov    0x1d0(%rsp),%rdx
++and    %rcx,%rbx
+ xor    %esi,%esi
+ vpxor  %xmm0,%xmm0,%xmm0
+ add    $0xa8,%rdx
+@@ -1074,22 +1076,21 @@
+ vpand  %xmm2,%xmm3,%xmm3
+ vmovdqu %xmm3,(%rdi,%rsi,1)
+ add    $0x10,%rsi
+-cmp    %rsi,%rax
+-jne    <rcs::verifier::prover::open::universal+0x1717>
+-cmp    %rax,%r12
+-je     <rcs::verifier::prover::open::universal+0x192e>
+-test   $0xc,%r12b
+-je     <rcs::verifier::prover::open::universal+0x18fb>
+-mov    0x210(%rsp),%rsi
++cmp    %rsi,%rbx
++jne    <rcs::verifier::prover::open::universal+0x171b>
++cmp    %rbx,0x10(%rsp)
++je     <rcs::verifier::prover::open::universal+0x1934>
++testb  $0xc,0x10(%rsp)
++je     <rcs::verifier::prover::open::universal+0x1901>
++vpbroadcastb -RIP(%rip),%xmm1
++mov    0x1d0(%rsp),%rsi
+ add    $0xc,%rcx
+-mov    %rax,%rdx
+-vpbroadcastb -RIP(%rip),%xmm1
++mov    %rbx,%rdx
+ vpxor  %xmm0,%xmm0,%xmm0
+-mov    %rcx,%rax
++mov    %rcx,%rbx
+ imul   $0xb0,%rdx,%rcx
+-and    %r12,%rax
++and    0x10(%rsp),%rbx
+ lea    0x2b8(%rcx,%rsi,1),%rcx
+-mov    0x10(%rsp),%rsi
+ vmovq  (%rcx),%xmm2
+ vmovq  -0xb0(%rcx),%xmm3
+ vmovq  -0x210(%rcx),%xmm4
+@@ -1104,186 +1105,134 @@
+ vpackssdw %xmm2,%xmm2,%xmm2
+ vpacksswb %xmm2,%xmm2,%xmm2
+ vpand  %xmm1,%xmm2,%xmm2
+-vmovd  %xmm2,(%rsi,%rdx,1)
++vmovd  %xmm2,(%rdi,%rdx,1)
+ add    $0x4,%rdx
+-cmp    %rdx,%rax
+-jne    <rcs::verifier::prover::open::universal+0x189c>
+-cmp    %rax,%r12
+-je     <rcs::verifier::prover::open::universal+0x192e>
+-mov    0x210(%rsp),%rdx
+-imul   $0xb0,%rax,%rcx
++cmp    %rdx,%rbx
++jne    <rcs::verifier::prover::open::universal+0x18a0>
++cmp    %rbx,0x10(%rsp)
++je     <rcs::verifier::prover::open::universal+0x1934>
++mov    0x1d0(%rsp),%rdx
++imul   $0xb0,%rbx,%rcx
+ lea    0xa8(%rcx,%rdx,1),%rcx
+ mov    0x10(%rsp),%rdx
+ cmpq   $0x0,(%rcx)
+-sete   (%rdx,%rax,1)
+-inc    %rax
++sete   (%rdi,%rbx,1)
++inc    %rbx
+ add    $0xb0,%rcx
+-cmp    %rax,%r12
+-jne    <rcs::verifier::prover::open::universal+0x1917>
+-mov    0x10(%rsp),%rcx
++cmp    %rbx,%rdx
++jne    <rcs::verifier::prover::open::universal+0x191d>
+ xor    %eax,%eax
+-cmp    %rax,%r12
+-je     <rcs::verifier::prover::open::universal+0x1d49>
+-cmpb   $0x0,(%rcx,%rax,1)
++mov    %rdi,0x8(%rsp)
++cmp    %rax,0x10(%rsp)
++je     <rcs::verifier::prover::open::universal+0x1c3f>
++cmpb   $0x0,(%rdi,%rax,1)
+ lea    0x1(%rax),%rax
+-je     <rcs::verifier::prover::open::universal+0x1935>
++je     <rcs::verifier::prover::open::universal+0x193b>
+ mov    RIP(%rip),%rax
+ mov    (%rax),%rax
+ cmp    $0x3,%rax
+-jae    <rcs::verifier::prover::open::universal+0x19f5>
++jae    <rcs::verifier::prover::open::universal+0x19fd>
+ mov    RIP(%rip),%rbx
+ movzbl RIP(%rip),%eax
+ cmp    $0x3,%al
+-jae    <rcs::verifier::prover::open::universal+0x2e80>
++jae    <rcs::verifier::prover::open::universal+0x28d1>
+ movzbl %al,%esi
+ mov    %rbx,%rdi
+ vzeroupper
+ call   *RIP(%rip)
+ test   %al,%al
+-je     <rcs::verifier::prover::open::universal+0x19f5>
++je     <rcs::verifier::prover::open::universal+0x19fd>
+ mov    RIP(%rip),%rsi
+-movq   $0x1,0x120(%rsp)
+-movq   $0x8,0x128(%rsp)
+-movq   $0x0,0x130(%rsp)
++movq   $0x1,0xf0(%rsp)
++movq   $0x8,0xf8(%rsp)
++movq   $0x0,0x100(%rsp)
+ lea    0x30(%rsi),%rax
+-mov    %rax,0x138(%rsp)
+-lea    0x478(%rsp),%rdi
+-lea    0x120(%rsp),%rdx
+-call   *RIP(%rip)
+-cmpq   $0x2,0x478(%rsp)
+-je     <rcs::verifier::prover::open::universal+0x1a0d>
+-lea    0x490(%rsp),%rsi
+-lea    0x478(%rsp),%rdi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x1a0d>
+-movq   $0x2,0x478(%rsp)
+-movq   $0x0,0x498(%rsp)
+-vmovdqu 0x480(%rsp),%xmm0
+-mov    0xd8(%rsp),%r12
+-mov    0x498(%rsp),%rax
+-mov    0x478(%rsp),%rdx
+-mov    0x490(%rsp),%rcx
+-mov    %r12,%r15
+-shl    $0x4,%r15
++mov    %rax,0x108(%rsp)
++lea    0x4b8(%rsp),%rdi
++lea    0xf0(%rsp),%rdx
++call   *RIP(%rip)
++cmpq   $0x2,0x4b8(%rsp)
++je     <rcs::verifier::prover::open::universal+0x1a15>
++lea    0x4d0(%rsp),%rsi
++lea    0x4b8(%rsp),%rdi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x1a15>
++movq   $0x2,0x4b8(%rsp)
++movq   $0x0,0x4d8(%rsp)
++mov    0x4b8(%rsp),%rdx
++vmovdqu 0x4c0(%rsp),%xmm0
++mov    0xe0(%rsp),%rsi
++mov    0x4d8(%rsp),%rax
++mov    0x4d0(%rsp),%rcx
++mov    %rdx,0x40(%rsp)
++mov    0xe8(%rsp),%rdx
+ mov    %rax,0x60(%rsp)
+-mov    %rdx,0x40(%rsp)
+ mov    %rcx,0x58(%rsp)
+ vmovdqu %xmm0,0x48(%rsp)
+-test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x1b6c>
+-mov    0xd0(%rsp),%rbx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    $0x8,%esi
+-mov    %r15,%rdi
+-call   *RIP(%rip)
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x2efd>
+-mov    %rax,%rbp
+-cmp    $0x8,%r12
+-jb     <rcs::verifier::prover::open::universal+0x1aa9>
+-lea    (%rbx,%r15,1),%rcx
+-lea    0x0(%rbp,%r15,1),%rax
+-cmp    %rcx,%rbp
+-setb   %cl
+-cmp    %rax,%rbx
+-setb   %al
+-test   %al,%cl
+-je     <rcs::verifier::prover::open::universal+0x250e>
+-xor    %eax,%eax
+-mov    %r12,%rdx
+-and    $0x7,%rdx
+-mov    %rax,%rcx
+-je     <rcs::verifier::prover::open::universal+0x1aea>
+-mov    %rax,%rcx
+-shl    $0x4,%rcx
+-mov    %edx,%edi
+-mov    %rbp,%rsi
+-shl    $0x4,%edi
+-add    %rax,%rdx
+-xor    %r8d,%r8d
+-add    %rcx,%rsi
+-add    %rbx,%rcx
+-vmovdqu (%rcx,%r8,1),%xmm0
+-vmovdqu %xmm0,(%rsi,%r8,1)
+-add    $0x10,%r8
+-cmp    %r8,%rdi
+-jne    <rcs::verifier::prover::open::universal+0x1ad2>
+-mov    %rdx,%rcx
+-sub    %r12,%rax
+-cmp    $0xfffffffffffffff8,%rax
+-ja     <rcs::verifier::prover::open::universal+0x1b71>
+-mov    %r12,%rax
+-sub    %rcx,%rax
+-shl    $0x4,%rcx
+-add    $0x70,%rcx
+-vmovups -0x70(%rbx,%rcx,1),%xmm0
+-vmovups %xmm0,-0x70(%rbp,%rcx,1)
+-vmovups -0x60(%rbx,%rcx,1),%xmm0
+-vmovups %xmm0,-0x60(%rbp,%rcx,1)
+-vmovups -0x50(%rbx,%rcx,1),%xmm0
+-vmovups %xmm0,-0x50(%rbp,%rcx,1)
+-vmovups -0x40(%rbx,%rcx,1),%xmm0
+-vmovups %xmm0,-0x40(%rbp,%rcx,1)
+-vmovups -0x30(%rbx,%rcx,1),%xmm0
+-vmovups %xmm0,-0x30(%rbp,%rcx,1)
+-vmovups -0x20(%rbx,%rcx,1),%xmm0
+-vmovups %xmm0,-0x20(%rbp,%rcx,1)
+-vmovups -0x10(%rbx,%rcx,1),%xmm0
+-vmovups %xmm0,-0x10(%rbp,%rcx,1)
+-vmovdqu (%rbx,%rcx,1),%xmm0
+-vmovdqu %xmm0,0x0(%rbp,%rcx,1)
+-sub    $0xffffffffffffff80,%rcx
+-add    $0xfffffffffffffff8,%rax
+-jne    <rcs::verifier::prover::open::universal+0x1b01>
+-jmp    <rcs::verifier::prover::open::universal+0x1b71>
+-mov    $0x8,%ebp
+-mov    0x4a0(%rsp),%rsi
++shl    $0x4,%rdx
++add    %rsi,%rdx
++lea    0x390(%rsp),%rdi
++vzeroupper
++call   <<alloc::vec::Vec<verifier::field::E> as alloc::vec::spec_from_iter::SpecFromIter<verifier::field::E, core::iter::adapters::map::Map<core::slice::iter::Iter<verifier::field::E>, verifier::multilinear::multilinear_eval<verifier::field::E>::{closure
++mov    0x338(%rsp),%rsi
++mov    0x398(%rsp),%r12
++mov    0x3a0(%rsp),%r9
+ add    $0x28,%rsi
+-mov    0xb8(%rsp),%rdx
+-mov    0x70(%rsp),%rcx
+-lea    0xe0(%rsp),%rdi
+-mov    %rbp,%r8
+-mov    %r12,%r9
+-push   (%rsp)
+-push   0x18(%rsp)
+-vzeroupper
++mov    0x78(%rsp),%rdx
++mov    0x68(%rsp),%rcx
++lea    0x90(%rsp),%rdi
++mov    %r12,%r8
++push   0x10(%rsp)
++push   0x10(%rsp)
+ call   <<rcs::verifier::matrices::Matrices>::source_contractions>
+ add    $0x10,%rsp
+-cmpq   $0xfffffffffffffffe,0xe0(%rsp)
+-jne    <rcs::verifier::prover::open::universal+0x2ebb>
+-mov    0xf0(%rsp),%rax
+-mov    0xe8(%rsp),%r14
+-mov    0xf8(%rsp),%rbx
+-mov    %rax,0x90(%rsp)
+-test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x1bf0>
+-mov    $0x8,%edx
+-mov    %rbp,%rdi
+-mov    %r15,%rsi
+-call   *RIP(%rip)
+-mov    (%rsp),%r12
+-mov    0x88(%rsp),%rbp
+-test   %rbx,%rbx
+-je     <rcs::verifier::prover::open::universal+0x1d20>
+-mov    0x90(%rsp),%r11
+-mov    0x1f8(%rsp),%rcx
+-mov    0x200(%rsp),%rax
++cmpq   $0xfffffffffffffffe,0x90(%rsp)
++jne    <rcs::verifier::prover::open::universal+0x2913>
++mov    0x98(%rsp),%rbx
++mov    0xa0(%rsp),%r15
++mov    0xa8(%rsp),%r14
++mov    0x390(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x1afa>
++shl    $0x4,%rsi
++mov    $0x8,%edx
++mov    %r12,%rdi
++call   *RIP(%rip)
++mov    0x8(%rsp),%rsi
++test   %r14,%r14
++je     <rcs::verifier::prover::open::universal+0x1c1b>
++mov    0x1b8(%rsp),%rcx
++mov    0x1c0(%rsp),%rax
+ mov    RIP(%rip),%r10
+-shl    $0x4,%rbx
++shl    $0x4,%r14
+ lea    RIP(%rip),%rdx
+ lea    RIP(%rip),%r8
+ lea    RIP(%rip),%r9
+ xor    %edi,%edi
+-add    %r11,%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x1ce7>
+-mov    0x388(%rsp),%rsi
+-mov    %rdi,%r15
+-shl    $0x4,%r15
++mov    %r15,%r11
++add    %r15,%r14
++jmp    <rcs::verifier::prover::open::universal+0x1b52>
++add    $0x10,%r11
++inc    %rdi
++cmp    %r14,%r11
++je     <rcs::verifier::prover::open::universal+0x1c1b>
++cmp    0x10(%rsp),%rdi
++je     <rcs::verifier::prover::open::universal+0x28e6>
++cmpb   $0x0,(%rsi,%rdi,1)
++je     <rcs::verifier::prover::open::universal+0x1b42>
++mov    0x3b8(%rsp),%rsi
++cmp    %rsi,%rdi
++jae    <rcs::verifier::prover::open::universal+0x28f0>
++cmp    %rax,%rdi
++jae    <rcs::verifier::prover::open::universal+0x28f5>
++mov    0x3b0(%rsp),%rsi
++mov    %rdi,%r12
++shl    $0x4,%r12
+ vmovdqu (%r11),%xmm0
+ vmovdqu (%r10),%xmm4
+-vmovdqu (%rsi,%r15,1),%xmm2
+-vpbroadcastq 0x8(%rsi,%r15,1),%xmm3
++vmovdqu (%rsi,%r12,1),%xmm2
++vpbroadcastq 0x8(%rsi,%r12,1),%xmm3
++mov    0x8(%rsp),%rsi
+ vpshufd $0xee,%xmm0,%xmm1
+ vpxor  %xmm0,%xmm1,%xmm1
+ vpclmulhqhqdq %xmm2,%xmm0,%xmm7
+@@ -1307,35 +1256,19 @@
+ vpsllq $0x3,%xmm0,%xmm2
+ vpxor  %xmm2,%xmm1,%xmm1
+ vpxor  %xmm0,%xmm1,%xmm0
+-vmovdqu %xmm0,(%rcx,%r15,1)
+-add    $0x10,%r11
+-inc    %rdi
+-cmp    %rbx,%r11
+-je     <rcs::verifier::prover::open::universal+0x1d20>
+-cmp    %r12,%rdi
+-je     <rcs::verifier::prover::open::universal+0x2e95>
+-mov    0x10(%rsp),%rsi
+-cmpb   $0x0,(%rsi,%rdi,1)
+-je     <rcs::verifier::prover::open::universal+0x1cdb>
+-mov    0x390(%rsp),%rsi
+-cmp    %rsi,%rdi
+-jae    <rcs::verifier::prover::open::universal+0x2e9d>
+-cmp    %rax,%rdi
+-jb     <rcs::verifier::prover::open::universal+0x1c47>
+-mov    %rax,%rsi
+-mov    %r9,%rdx
+-jmp    <rcs::verifier::prover::open::universal+0x2ea0>
+-test   %r14,%r14
+-je     <rcs::verifier::prover::open::universal+0x1d3f>
+-shl    $0x4,%r14
+-mov    0x90(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r14,%rsi
++vmovdqu %xmm0,(%rcx,%r12,1)
++jmp    <rcs::verifier::prover::open::universal+0x1b42>
++test   %rbx,%rbx
++je     <rcs::verifier::prover::open::universal+0x1c35>
++shl    $0x4,%rbx
++mov    $0x8,%edx
++mov    %r15,%rdi
++mov    %rbx,%rsi
+ call   *RIP(%rip)
+ lea    0x40(%rsp),%rdi
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    0xb8(%rsp),%rax
+-mov    0x200(%rsp),%r14
++mov    0x78(%rsp),%rax
++mov    0x1c0(%rsp),%r14
+ mov    $0x1,%ecx
+ mov    0x10(%rax),%rax
+ cmp    $0x1,%rax
+@@ -1345,18 +1278,18 @@
+ shlx   %rax,%rcx,%r15
+ mov    %r15,%rbx
+ sub    %r14,%rbx
+-jbe    <rcs::verifier::prover::open::universal+0x1df7>
+-mov    0x1f0(%rsp),%rax
++jbe    <rcs::verifier::prover::open::universal+0x1ce6>
++mov    0x1b0(%rsp),%rax
+ mov    %r14,%r12
+ sub    %r14,%rax
+ cmp    %rax,%rbx
+-ja     <rcs::verifier::prover::open::universal+0x2e07>
+-mov    0x1f8(%rsp),%rbp
++ja     <rcs::verifier::prover::open::universal+0x2860>
++mov    0x1b8(%rsp),%rbp
+ mov    %r12,%rdi
+ shl    $0x4,%rdi
+ add    %rbp,%rdi
+ cmp    $0x2,%rbx
+-jb     <rcs::verifier::prover::open::universal+0x1ddd>
++jb     <rcs::verifier::prover::open::universal+0x1cd0>
+ mov    %r14,%rdx
+ not    %rdx
+ add    %r15,%rdx
+@@ -1370,28 +1303,27 @@
+ shl    $0x4,%r15
+ sub    %r14,%r15
+ lea    -0x10(%r15,%rbp,1),%rdi
++mov    0x88(%rsp),%rbp
+ inc    %r12
+-mov    0x88(%rsp),%rbp
+ vpxor  %xmm0,%xmm0,%xmm0
+ vmovdqu %xmm0,(%rdi)
+ mov    %r12,%r15
+-mov    (%rsp),%r12
+-mov    0x230(%rsp),%r14
++mov    0x240(%rsp),%r14
+ mov    %r15,%rbx
+-mov    %r15,0x200(%rsp)
++mov    %r15,0x1c0(%rsp)
+ sub    %r14,%rbx
+-jbe    <rcs::verifier::prover::open::universal+0x1e88>
+-mov    0x220(%rsp),%rax
++jbe    <rcs::verifier::prover::open::universal+0x1d73>
++mov    0x230(%rsp),%rax
+ mov    %r14,%r12
+ sub    %r14,%rax
+ cmp    %rax,%rbx
+-ja     <rcs::verifier::prover::open::universal+0x2e39>
+-mov    0x228(%rsp),%rbp
++ja     <rcs::verifier::prover::open::universal+0x288e>
++mov    0x238(%rsp),%rbp
+ mov    %r12,%rdi
+ shl    $0x4,%rdi
+ add    %rbp,%rdi
+ cmp    $0x2,%rbx
+-jb     <rcs::verifier::prover::open::universal+0x1e6e>
++jb     <rcs::verifier::prover::open::universal+0x1d5d>
+ mov    %r14,%rdx
+ not    %rdx
+ add    %r15,%rdx
+@@ -1405,159 +1337,158 @@
+ shl    $0x4,%r15
+ sub    %r14,%r15
+ lea    -0x10(%r15,%rbp,1),%rdi
++mov    0x88(%rsp),%rbp
+ inc    %r12
+-mov    0x88(%rsp),%rbp
+ vpxor  %xmm0,%xmm0,%xmm0
+ vmovdqu %xmm0,(%rdi)
+ mov    %r12,%r15
+-mov    (%rsp),%r12
+ mov    RIP(%rip),%rax
+-mov    %r15,0x230(%rsp)
++mov    %r15,0x240(%rsp)
+ mov    (%rax),%rax
+ cmp    $0x3,%rax
+-jae    <rcs::verifier::prover::open::universal+0x1f15>
++jae    <rcs::verifier::prover::open::universal+0x1e00>
+ mov    RIP(%rip),%rbx
+ movzbl RIP(%rip),%eax
+ cmp    $0x3,%al
+-jae    <rcs::verifier::prover::open::universal+0x2e6b>
++jae    <rcs::verifier::prover::open::universal+0x28bc>
+ movzbl %al,%esi
+ mov    %rbx,%rdi
+ vzeroupper
+ call   *RIP(%rip)
+ test   %al,%al
+-je     <rcs::verifier::prover::open::universal+0x1f15>
++je     <rcs::verifier::prover::open::universal+0x1e00>
+ mov    RIP(%rip),%rsi
+-movq   $0x1,0x120(%rsp)
+-movq   $0x8,0x128(%rsp)
+-movq   $0x0,0x130(%rsp)
++movq   $0x1,0xf0(%rsp)
++movq   $0x8,0xf8(%rsp)
++movq   $0x0,0x100(%rsp)
+ lea    0x30(%rsi),%rax
+-mov    %rax,0x138(%rsp)
++mov    %rax,0x108(%rsp)
+ lea    0x40(%rsp),%rdi
+-lea    0x120(%rsp),%rdx
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x1f27>
++lea    0xf0(%rsp),%rdx
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x1e12>
+ movq   $0x2,0x40(%rsp)
+ movq   $0x0,0x60(%rsp)
+-mov    0x200(%rsp),%rax
+-vmovdqa 0x1f0(%rsp),%xmm0
+-vmovdqa 0x220(%rsp),%xmm1
+-mov    %rbp,0x150(%rsp)
+-mov    %rax,0x130(%rsp)
+-mov    0x230(%rsp),%rax
+-vmovdqa %xmm0,0x120(%rsp)
+-vmovdqu %xmm1,0x138(%rsp)
+-mov    %rax,0x148(%rsp)
+-lea    0xe0(%rsp),%rdi
++mov    0x1c0(%rsp),%rax
++vmovdqa 0x1b0(%rsp),%xmm0
++vmovdqa 0x230(%rsp),%xmm1
++mov    %rbp,0x120(%rsp)
++mov    %rax,0x100(%rsp)
++mov    0x240(%rsp),%rax
++vmovdqa %xmm0,0xf0(%rsp)
++vmovdqu %xmm1,0x108(%rsp)
++mov    %rax,0x118(%rsp)
++lea    0x90(%rsp),%rdi
+ lea    0x40(%rsp),%rsi
+-lea    0x120(%rsp),%rdx
++lea    0xf0(%rsp),%rdx
+ vzeroupper
+ call   <<tracing::span::Span>::in_scope::<rcs::verifier::prover::open::universal::{closure
+-vmovdqu 0xf8(%rsp),%ymm0
+-mov    0xe0(%rsp),%rax
+-mov    0xe8(%rsp),%rdx
+-mov    0xf0(%rsp),%rcx
+-mov    0x100(%rsp),%r14
+-mov    0xf8(%rsp),%r15
+-mov    0x40(%rsp),%rbx
+-mov    %rax,0x30(%rsp)
+-mov    %rdx,0x28(%rsp)
+-mov    %rcx,0x80(%rsp)
+-vmovdqu %ymm0,0x90(%rsp)
+-cmp    $0x2,%rbx
+-je     <rcs::verifier::prover::open::universal+0x2015>
++vmovdqu 0xa8(%rsp),%ymm0
++mov    0x90(%rsp),%rax
++mov    0x98(%rsp),%rdx
++mov    0xa0(%rsp),%rcx
++mov    0xb0(%rsp),%rbx
++mov    0xa8(%rsp),%r15
++mov    0x40(%rsp),%r14
++mov    %rax,0x80(%rsp)
++mov    %rdx,0x30(%rsp)
++mov    %rcx,0xc8(%rsp)
++vmovdqu %ymm0,0x1e0(%rsp)
++cmp    $0x2,%r14
++je     <rcs::verifier::prover::open::universal+0x1f03>
+ mov    0x58(%rsp),%rsi
+ lea    0x40(%rsp),%rdi
+ vzeroupper
+ call   *RIP(%rip)
+-test   %rbx,%rbx
+-je     <rcs::verifier::prover::open::universal+0x2015>
++test   %r14,%r14
++je     <rcs::verifier::prover::open::universal+0x1f03>
+ mov    0x48(%rsp),%rax
+ lock decq (%rax)
+-jne    <rcs::verifier::prover::open::universal+0x2015>
++jne    <rcs::verifier::prover::open::universal+0x1f03>
+ lea    0x48(%rsp),%rdi
+ call   *RIP(%rip)
+ cmpq   $0x0,0x0(%rbp)
+-jne    <rcs::verifier::prover::open::universal+0x2d3d>
++jne    <rcs::verifier::prover::open::universal+0x279a>
+ mov    0xe0(%rbp),%rdi
+ cmp    $0x4,%rdi
+-jne    <rcs::verifier::prover::open::universal+0x203f>
++jne    <rcs::verifier::prover::open::universal+0x1f2d>
+ mov    %rbp,%rdi
+ vzeroupper
+ call   <<fiat_shamir_prover::FiatShamirState<experimental_primitives::field::gf2_64x2::F128>>::duplex>
+ mov    0xe0(%rbp),%rdi
+ shl    $0x2,%rdi
+ cmp    $0x16,%rdi
+-jae    <rcs::verifier::prover::open::universal+0x2d04>
+-vmovdqu 0x90(%rsp),%ymm0
++jae    <rcs::verifier::prover::open::universal+0x2761>
++vmovdqu 0x1e0(%rsp),%ymm0
+ vpblendd $0xf0,-RIP(%rip),%ymm0,%ymm0
+ vmovdqu %ymm0,0x18(%rbp,%rdi,8)
+ incq   0xe0(%rbp)
+-lea    0x130(%rsp),%rdi
++lea    0x100(%rsp),%rdi
+ mov    %r15,%rsi
+-mov    %r14,%rdx
++mov    %rbx,%rdx
+ vzeroupper
+ call   *RIP(%rip)
+ mov    0xe8(%rbp),%rcx
+ mov    0xf8(%rbp),%rsi
+ lea    0xe8(%rbp),%rax
+-movq   $0x0,0x120(%rsp)
+-mov    %rax,0x238(%rsp)
++movq   $0x0,0xf0(%rsp)
++mov    %rax,0x248(%rsp)
+ sub    %rsi,%rcx
+ cmp    $0xf,%rcx
+-jbe    <rcs::verifier::prover::open::universal+0x2d5e>
+-lea    0x130(%rsp),%rcx
++jbe    <rcs::verifier::prover::open::universal+0x27bb>
++lea    0x100(%rsp),%rcx
+ mov    0xf0(%rbp),%rax
+ vmovdqu (%rcx),%xmm0
+ vmovdqu %xmm0,(%rax,%rsi,1)
+ add    $0x10,%rsi
+-mov    0xd8(%rsp),%rdx
++mov    0xe8(%rsp),%rdx
+ mov    %rsi,0xf8(%rbp)
+ test   %rdx,%rdx
+-je     <rcs::verifier::prover::open::universal+0x2d86>
+-mov    0xd0(%rsp),%rsi
++je     <rcs::verifier::prover::open::universal+0x27e3>
++mov    0xe0(%rsp),%rsi
+ dec    %rdx
+ add    $0x10,%rsi
+-lea    0x40(%rsp),%rdi
+-call   *RIP(%rip)
+-mov    0x28(%rsp),%rsi
+-mov    0x80(%rsp),%rdx
+-lea    0xe0(%rsp),%rdi
+-call   *RIP(%rip)
+-mov    0x360(%rsp),%rcx
+-mov    0xf0(%rsp),%rbx
+-mov    0x358(%rsp),%rax
+-mov    0xe0(%rsp),%rdx
+-mov    0xe8(%rsp),%rsi
+-cmp    %rcx,%rbx
+-mov    %rdx,0xb0(%rsp)
+-mov    %rsi,0x70(%rsp)
+-mov    %rcx,0x38(%rsp)
+-mov    %rax,0xb8(%rsp)
+-cmovae %rcx,%rbx
++lea    0x3d8(%rsp),%rdi
++call   *RIP(%rip)
++mov    0x30(%rsp),%rsi
++mov    0xc8(%rsp),%rdx
++lea    0x390(%rsp),%rdi
++call   *RIP(%rip)
++mov    0x370(%rsp),%r14
++mov    0x3a0(%rsp),%rbx
++mov    0x368(%rsp),%rax
++mov    0x390(%rsp),%rcx
++mov    0x398(%rsp),%rdx
++cmp    %r14,%rbx
++mov    %rcx,0x78(%rsp)
++mov    %rdx,0x68(%rsp)
++mov    %rax,0x28(%rsp)
++cmovae %r14,%rbx
+ test   %rbx,%rbx
+-je     <rcs::verifier::prover::open::universal+0x227b>
+-mov    0x48(%rsp),%rbp
+-mov    0x50(%rsp),%r15
+-lea    0x10(%rax),%r12
++je     <rcs::verifier::prover::open::universal+0x216a>
++mov    0x3e8(%rsp),%rcx
++mov    0x3e0(%rsp),%r12
++lea    0x10(%rax),%r15
+ shl    $0x4,%rbx
+ vpxor  %xmm0,%xmm0,%xmm0
+-xor    %r14d,%r14d
+-vmovdqa %xmm0,0x90(%rsp)
+-mov    (%r12),%rsi
+-cmp    %r15,%rsi
+-ja     <rcs::verifier::prover::open::universal+0x2ced>
+-mov    0x70(%rsp),%rax
+-mov    -0x8(%r12),%rdx
+-vmovups (%rax,%r14,1),%xmm0
+-vmovaps %xmm0,0x210(%rsp)
+-mov    %rbp,%rdi
++xor    %ebp,%ebp
++vmovdqa %xmm0,0x1e0(%rsp)
++mov    %rcx,0x38(%rsp)
++mov    (%r15),%rsi
++cmp    0x38(%rsp),%rsi
++ja     <rcs::verifier::prover::open::universal+0x2748>
++mov    0x68(%rsp),%rax
++mov    -0x8(%r15),%rdx
++vmovups (%rax,%rbp,1),%xmm0
++vmovaps %xmm0,0x1d0(%rsp)
++mov    %r12,%rdi
+ mov    %rsi,%rcx
+ call   <rcs::verifier::prover::poly::dot>
+-vmovdqa 0x210(%rsp),%xmm3
++vmovdqa 0x1d0(%rsp),%xmm3
+ vmovq  %rdx,%xmm0
+ xor    %rax,%rdx
+-add    $0x18,%r12
+-add    $0x10,%r14
++add    $0x18,%r15
++add    $0x10,%rbp
+ vmovq  %rdx,%xmm2
+ vpshufd $0xee,%xmm3,%xmm1
+ vpxor  %xmm3,%xmm1,%xmm1
+@@ -1583,1203 +1514,901 @@
+ vpaddq %xmm0,%xmm0,%xmm2
+ vpxor  %xmm0,%xmm2,%xmm0
+ vpsllq $0x3,%xmm0,%xmm2
+-vpxor  0x90(%rsp),%xmm0,%xmm0
++vpxor  0x1e0(%rsp),%xmm0,%xmm0
+ vpxor  %xmm2,%xmm1,%xmm1
+ vpxor  %xmm0,%xmm1,%xmm0
+-vmovdqa %xmm0,0x90(%rsp)
+-cmp    %r14,%rbx
+-jne    <rcs::verifier::prover::open::universal+0x2197>
+-jmp    <rcs::verifier::prover::open::universal+0x2288>
++vmovdqa %xmm0,0x1e0(%rsp)
++cmp    %rbp,%rbx
++jne    <rcs::verifier::prover::open::universal+0x2087>
++jmp    <rcs::verifier::prover::open::universal+0x2177>
+ vpxor  %xmm0,%xmm0,%xmm0
+-vmovdqa %xmm0,0x90(%rsp)
+-mov    0xb0(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x22a9>
+-shl    $0x4,%rsi
+-mov    0x70(%rsp),%rdi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x88(%rsp),%rbx
+-mov    (%rsp),%r12
+-cmpq   $0x0,(%rbx)
+-jne    <rcs::verifier::prover::open::universal+0x2da1>
+-mov    0xe0(%rbx),%rdi
++vmovdqa %xmm0,0x1e0(%rsp)
++mov    0x78(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2195>
++shl    $0x4,%rsi
++mov    0x68(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x88(%rsp),%r15
++mov    0x348(%rsp),%rbx
++mov    0x8(%rsp),%r12
++cmpq   $0x0,(%r15)
++jne    <rcs::verifier::prover::open::universal+0x27fe>
++mov    0xe0(%r15),%rdi
+ cmp    $0x4,%rdi
+-jne    <rcs::verifier::prover::open::universal+0x22db>
+-mov    %rbx,%rdi
++jne    <rcs::verifier::prover::open::universal+0x21d0>
++mov    %r15,%rdi
+ call   <<fiat_shamir_prover::FiatShamirState<experimental_primitives::field::gf2_64x2::F128>>::duplex>
+-mov    0xe0(%rbx),%rdi
++mov    0xe0(%r15),%rdi
+ shl    $0x2,%rdi
+ cmp    $0x16,%rdi
+-jae    <rcs::verifier::prover::open::universal+0x2d22>
+-vmovdqa 0x90(%rsp),%xmm0
+-vmovdqu %xmm0,0x18(%rbx,%rdi,8)
+-movq   $0x0,0x28(%rbx,%rdi,8)
+-movq   $0x1,0x30(%rbx,%rdi,8)
+-incq   0xe0(%rbx)
++jae    <rcs::verifier::prover::open::universal+0x277f>
++vmovdqa 0x1e0(%rsp),%xmm0
++vmovdqu %xmm0,0x18(%r15,%rdi,8)
++movq   $0x0,0x28(%r15,%rdi,8)
++movq   $0x1,0x30(%r15,%rdi,8)
++incq   0xe0(%r15)
+ vpextrq $0x1,%xmm0,%rdx
+ vmovq  %xmm0,%rsi
+-lea    0x130(%rsp),%rdi
+-call   *RIP(%rip)
+-mov    0xe8(%rbx),%rax
+-mov    0xf8(%rbx),%rsi
+-movq   $0x0,0x120(%rsp)
++lea    0x100(%rsp),%rdi
++call   *RIP(%rip)
++mov    0xe8(%r15),%rax
++mov    0xf8(%r15),%rsi
++movq   $0x0,0xf0(%rsp)
+ sub    %rsi,%rax
+ cmp    $0xf,%rax
+-jbe    <rcs::verifier::prover::open::universal+0x2dbf>
+-lea    0x130(%rsp),%rcx
+-mov    0xf0(%rbx),%rax
++jbe    <rcs::verifier::prover::open::universal+0x281c>
++lea    0x100(%rsp),%rcx
++mov    0xf0(%r15),%rax
+ vmovdqu (%rcx),%xmm0
+ vmovdqu %xmm0,(%rax,%rsi,1)
+ add    $0x10,%rsi
+-mov    0xd8(%rsp),%r12
+-mov    %rsi,0xf8(%rbx)
+-test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x2de8>
+-shl    $0x4,%r12
+-movabs $0x7ffffffffffffff8,%rax
+-lea    -0x10(%r12),%rbx
+-cmp    %rax,%rbx
+-jbe    <rcs::verifier::prover::open::universal+0x23b1>
+-xor    %edi,%edi
+-mov    (%rsp),%r12
+-mov    %rbx,%rsi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-mov    $0x8,%ebp
+-cmp    $0x10,%r12
+-jne    <rcs::verifier::prover::open::universal+0x23ca>
+-xor    %r11d,%r11d
+-mov    $0x8,%r14d
+-jmp    <rcs::verifier::prover::open::universal+0x25c2>
+-mov    0xd0(%rsp),%r15
+-call   *RIP(%rip)
+-mov    $0x8,%esi
+-mov    %rbx,%rdi
+-call   *RIP(%rip)
+-mov    $0x8,%edi
++mov    0xe8(%rsp),%rdx
++mov    %rsi,0xf8(%r15)
++test   %rdx,%rdx
++je     <rcs::verifier::prover::open::universal+0x2845>
++mov    0xe0(%rsp),%rax
++shl    $0x4,%rdx
++add    %rax,%rdx
++lea    0x10(%rax),%rsi
++lea    0x40(%rsp),%rdi
++call   <<alloc::vec::Vec<verifier::field::E> as alloc::vec::spec_from_iter::SpecFromIter<verifier::field::E, core::iter::adapters::map::Map<core::slice::iter::Iter<verifier::field::E>, verifier::multilinear::multilinear_eval<verifier::field::E>::{closure
++mov    0x638(%rsp),%rdx
++mov    0x630(%rsp),%rsi
++shl    $0x4,%rdx
++add    %rsi,%rdx
++lea    0x90(%rsp),%rdi
++call   <<alloc::vec::Vec<verifier::field::E> as alloc::vec::spec_from_iter::SpecFromIter<verifier::field::E, core::iter::adapters::map::Map<core::slice::iter::Iter<verifier::field::E>, verifier::multilinear::multilinear_eval<verifier::field::E>::{closure
++mov    0xc8(%rsp),%rdx
++mov    0x30(%rsp),%rsi
++shl    $0x4,%rdx
++add    %rsi,%rdx
++lea    0xf0(%rsp),%rdi
++call   <<alloc::vec::Vec<verifier::field::E> as alloc::vec::spec_from_iter::SpecFromIter<verifier::field::E, core::iter::adapters::map::Map<core::slice::iter::Iter<verifier::field::E>, verifier::multilinear::multilinear_eval<verifier::field::E>::{closure
++mov    0x50(%rsp),%rax
++vmovups 0x40(%rsp),%xmm0
++vmovups 0x90(%rsp),%xmm2
++vmovups 0xf0(%rsp),%xmm1
++mov    0x3d8(%rsp),%rsi
++mov    %rax,0x10(%rbx)
++mov    0xa0(%rsp),%rax
++vmovups %xmm0,(%rbx)
++vmovups %xmm2,0x18(%rbx)
++mov    %rax,0x28(%rbx)
++mov    0x100(%rsp),%rax
++vmovups %xmm1,0x30(%rbx)
++mov    %rax,0x40(%rbx)
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2348>
++mov    0x3e0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x80(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2369>
++shl    $0x4,%rsi
++mov    0x30(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x10(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2381>
++mov    $0x1,%edx
++mov    %r12,%rdi
++call   *RIP(%rip)
++mov    0xd8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x23a5>
++mov    0xe0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x260(%rsp),%rbx
++mov    0x268(%rsp),%r15
++test   %r15,%r15
++je     <rcs::verifier::prover::open::universal+0x2406>
++lea    0x20(%rbx),%r12
++jmp    <rcs::verifier::prover::open::universal+0x23c9>
++add    $0x30,%r12
++dec    %r15
++je     <rcs::verifier::prover::open::universal+0x2406>
++mov    -0x20(%r12),%rsi
++cmp    $0xffffffffffffffff,%rsi
++je     <rcs::verifier::prover::open::universal+0x23c0>
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x23ea>
++mov    -0x18(%r12),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *%r13
++mov    -0x8(%r12),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x23c0>
++mov    (%r12),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *%r13
++jmp    <rcs::verifier::prover::open::universal+0x23c0>
++mov    0x258(%rsp),%rax
+ test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x239f>
+-mov    %rbx,%r11
+-shr    $0x4,%r11
+-mov    %rax,%r14
+-cmp    $0x80,%rbx
+-jb     <rcs::verifier::prover::open::universal+0x2421>
+-add    %r15,%r12
+-add    %r14,%rbx
+-lea    0x10(%r15),%rcx
+-cmp    %r12,%r14
+-setb   %al
+-cmp    %rbx,%rcx
+-setb   %dl
+-test   %dl,%al
+-je     <rcs::verifier::prover::open::universal+0x2564>
+-xor    %eax,%eax
+-mov    %r11,%rdx
+-and    $0x7,%rdx
+-mov    %rax,%rcx
+-je     <rcs::verifier::prover::open::universal+0x2464>
+-mov    %rax,%rsi
+-shl    $0x4,%rsi
+-mov    %r14,%rcx
+-mov    %edx,%edi
+-shl    $0x4,%edi
+-add    %rax,%rdx
+-xor    %r8d,%r8d
+-add    %rsi,%rcx
+-lea    0x10(%rsi,%r15,1),%rsi
+-vmovdqu (%rsi,%r8,1),%xmm0
+-vmovdqu %xmm0,(%rcx,%r8,1)
+-add    $0x10,%r8
+-cmp    %r8,%rdi
+-jne    <rcs::verifier::prover::open::universal+0x244c>
+-mov    %rdx,%rcx
+-sub    %r11,%rax
+-cmp    $0xfffffffffffffff8,%rax
+-ja     <rcs::verifier::prover::open::universal+0x25c2>
+-mov    %r11,%rax
+-sub    %rcx,%rax
+-shl    $0x4,%rcx
+-vmovups 0x10(%r15,%rcx,1),%xmm0
+-vmovups %xmm0,(%r14,%rcx,1)
+-vmovups 0x20(%r15,%rcx,1),%xmm0
+-vmovups %xmm0,0x10(%r14,%rcx,1)
+-vmovups 0x30(%r15,%rcx,1),%xmm0
+-vmovups %xmm0,0x20(%r14,%rcx,1)
+-vmovups 0x40(%r15,%rcx,1),%xmm0
+-vmovups %xmm0,0x30(%r14,%rcx,1)
+-vmovups 0x50(%r15,%rcx,1),%xmm0
+-vmovups %xmm0,0x40(%r14,%rcx,1)
+-vmovups 0x60(%r15,%rcx,1),%xmm0
+-vmovups %xmm0,0x50(%r14,%rcx,1)
+-vmovups 0x70(%r15,%rcx,1),%xmm0
+-vmovups %xmm0,0x60(%r14,%rcx,1)
+-vmovdqu 0x80(%r15,%rcx,1),%xmm0
+-vmovdqu %xmm0,0x70(%r14,%rcx,1)
+-sub    $0xffffffffffffff80,%rcx
+-add    $0xfffffffffffffff8,%rax
+-jne    <rcs::verifier::prover::open::universal+0x247b>
+-jmp    <rcs::verifier::prover::open::universal+0x25c2>
+-lea    RIP(%rip),%rdi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x25e>
+-mov    %r12,%rax
+-and    $0xfffffffffffffff8,%rax
+-mov    $0x40,%ecx
+-mov    %rax,%rdx
+-vmovdqu -0x40(%rbx,%rcx,1),%ymm0
+-vmovdqu -0x20(%rbx,%rcx,1),%ymm1
+-vmovdqu (%rbx,%rcx,1),%ymm2
+-vmovdqu 0x20(%rbx,%rcx,1),%ymm3
+-vmovdqu %ymm0,-0x40(%rbp,%rcx,1)
+-vmovdqu %ymm1,-0x20(%rbp,%rcx,1)
+-vmovdqu %ymm2,0x0(%rbp,%rcx,1)
+-vmovdqu %ymm3,0x20(%rbp,%rcx,1)
+-sub    $0xffffffffffffff80,%rcx
+-add    $0xfffffffffffffff8,%rdx
+-jne    <rcs::verifier::prover::open::universal+0x251d>
+-cmp    %rax,%r12
+-je     <rcs::verifier::prover::open::universal+0x1b71>
+-jmp    <rcs::verifier::prover::open::universal+0x1aab>
+-movabs $0x800000000000000,%rax
+-mov    $0x40,%edx
+-add    $0xfffffffffffffff8,%rax
+-and    %r11,%rax
+-mov    %rax,%rsi
+-vmovdqu -0x40(%rcx,%rdx,1),%ymm0
+-vmovdqu -0x20(%rcx,%rdx,1),%ymm1
+-vmovdqu (%rcx,%rdx,1),%ymm2
+-vmovdqu 0x20(%rcx,%rdx,1),%ymm3
+-vmovdqu %ymm0,-0x40(%r14,%rdx,1)
+-vmovdqu %ymm1,-0x20(%r14,%rdx,1)
+-vmovdqu %ymm2,(%r14,%rdx,1)
+-vmovdqu %ymm3,0x20(%r14,%rdx,1)
+-sub    $0xffffffffffffff80,%rdx
+-add    $0xfffffffffffffff8,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x257d>
+-cmp    %rax,%r11
+-jne    <rcs::verifier::prover::open::universal+0x2423>
+-mov    0x608(%rsp),%rax
+-mov    0x8(%rsp),%r12
+-mov    %r11,0x90(%rsp)
+-mov    %rax,%r15
+-shl    $0x4,%r15
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x26b7>
+-vzeroupper
+-call   *RIP(%rip)
+-mov    $0x8,%esi
+-mov    %r15,%rdi
+-call   *RIP(%rip)
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x2f0d>
+-mov    %rax,%rbp
+-mov    0x608(%rsp),%rax
+-mov    0x90(%rsp),%r11
+-cmp    $0x8,%rax
+-jae    <rcs::verifier::prover::open::universal+0x2624>
+-xor    %edx,%edx
+-jmp    <rcs::verifier::prover::open::universal+0x268c>
+-mov    0x600(%rsp),%rdx
+-movabs $0x800000000000000,%rsi
+-xor    %ecx,%ecx
+-add    $0xfffffffffffffff8,%rsi
+-and    %rax,%rsi
+-shr    $0x3,%rax
+-shl    $0x7,%rax
+-vmovdqu (%rdx,%rcx,1),%ymm0
+-vmovdqu 0x20(%rdx,%rcx,1),%ymm1
+-vmovdqu 0x40(%rdx,%rcx,1),%ymm2
+-vmovdqu 0x60(%rdx,%rcx,1),%ymm3
+-vmovdqu %ymm0,0x0(%rbp,%rcx,1)
+-vmovdqu %ymm1,0x20(%rbp,%rcx,1)
+-vmovdqu %ymm2,0x40(%rbp,%rcx,1)
+-vmovdqu %ymm3,0x60(%rbp,%rcx,1)
+-sub    $0xffffffffffffff80,%rcx
+-cmp    %rcx,%rax
+-jne    <rcs::verifier::prover::open::universal+0x2647>
+-mov    %rsi,%rdx
+-cmp    %rsi,0x608(%rsp)
+-je     <rcs::verifier::prover::open::universal+0x26b7>
+-mov    0x608(%rsp),%rax
+-mov    0x600(%rsp),%rcx
+-sub    %rdx,%rax
+-shl    $0x4,%rdx
+-vmovdqu (%rcx,%rdx,1),%xmm0
+-vmovdqu %xmm0,0x0(%rbp,%rdx,1)
+-add    $0x10,%rdx
+-dec    %rax
+-jne    <rcs::verifier::prover::open::universal+0x26a3>
+-mov    0x80(%rsp),%rbx
+-test   %rbx,%rbx
+-je     <rcs::verifier::prover::open::universal+0x27f6>
+-mov    %rbx,%r12
+-shl    $0x4,%r12
+-vzeroupper
+-call   *RIP(%rip)
+-mov    $0x8,%esi
+-mov    %r12,%rdi
+-call   *RIP(%rip)
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x2f1d>
+-cmp    $0x8,%rbx
+-jb     <rcs::verifier::prover::open::universal+0x2715>
+-mov    0x28(%rsp),%rdi
+-lea    (%rax,%r12,1),%rcx
+-add    %rdi,%r12
+-cmp    %r12,%rax
+-setb   %dl
+-cmp    %rcx,%rdi
+-setb   %cl
+-test   %cl,%dl
+-je     <rcs::verifier::prover::open::universal+0x2c50>
+-mov    0x30(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-mov    0x90(%rsp),%r11
+-xor    %ecx,%ecx
+-mov    %rbx,%rsi
+-and    $0x7,%rsi
+-mov    %rcx,%rdx
+-je     <rcs::verifier::prover::open::universal+0x276c>
+-mov    %rcx,%rdx
+-shl    $0x4,%rdx
+-mov    %rax,%rdi
+-mov    %esi,%r8d
+-shl    $0x4,%r8d
+-add    %rcx,%rsi
+-xor    %r9d,%r9d
+-add    %rdx,%rdi
+-add    0x28(%rsp),%rdx
+-vmovdqu (%rdx,%r9,1),%xmm0
+-vmovdqu %xmm0,(%rdi,%r9,1)
+-add    $0x10,%r9
+-cmp    %r9,%r8
+-jne    <rcs::verifier::prover::open::universal+0x2754>
+-mov    %rsi,%rdx
+-sub    %rbx,%rcx
+-cmp    $0xfffffffffffffff8,%rcx
+-ja     <rcs::verifier::prover::open::universal+0x2800>
+-mov    0x28(%rsp),%rsi
+-mov    %rbx,%rcx
+-sub    %rdx,%rcx
+-shl    $0x4,%rdx
+-add    $0x70,%rdx
+-vmovups -0x70(%rsi,%rdx,1),%xmm0
+-vmovups %xmm0,-0x70(%rax,%rdx,1)
+-vmovups -0x60(%rsi,%rdx,1),%xmm0
+-vmovups %xmm0,-0x60(%rax,%rdx,1)
+-vmovups -0x50(%rsi,%rdx,1),%xmm0
+-vmovups %xmm0,-0x50(%rax,%rdx,1)
+-vmovups -0x40(%rsi,%rdx,1),%xmm0
+-vmovups %xmm0,-0x40(%rax,%rdx,1)
+-vmovups -0x30(%rsi,%rdx,1),%xmm0
+-vmovups %xmm0,-0x30(%rax,%rdx,1)
+-vmovups -0x20(%rsi,%rdx,1),%xmm0
+-vmovups %xmm0,-0x20(%rax,%rdx,1)
+-vmovups -0x10(%rsi,%rdx,1),%xmm0
+-vmovups %xmm0,-0x10(%rax,%rdx,1)
+-vmovdqu (%rsi,%rdx,1),%xmm0
+-vmovdqu %xmm0,(%rax,%rdx,1)
+-sub    $0xffffffffffffff80,%rdx
+-add    $0xfffffffffffffff8,%rcx
+-jne    <rcs::verifier::prover::open::universal+0x278c>
+-jmp    <rcs::verifier::prover::open::universal+0x2800>
+-mov    0x30(%rsp),%r15
+-mov    $0x8,%eax
+-mov    0x4b8(%rsp),%rcx
+-mov    0x608(%rsp),%rdx
+-mov    0x40(%rsp),%rsi
+-mov    %r11,(%rcx)
+-mov    %r14,0x8(%rcx)
+-mov    %r11,0x10(%rcx)
+-mov    %rdx,0x18(%rcx)
+-mov    %rbp,0x20(%rcx)
+-mov    %rdx,0x28(%rcx)
+-mov    %rbx,0x30(%rcx)
+-mov    %rax,0x38(%rcx)
+-mov    %rcx,%rbp
+-mov    %rbx,0x40(%rcx)
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2857>
+-mov    0x48(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-test   %r15,%r15
+-je     <rcs::verifier::prover::open::universal+0x2876>
+-shl    $0x4,%r15
+-mov    0x28(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r15,%rsi
+-vzeroupper
+-call   *RIP(%rip)
+-mov    (%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2892>
+-mov    0x10(%rsp),%rdi
+-mov    $0x1,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0xc8(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x28b9>
+-mov    0xd0(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x250(%rsp),%rbx
+-mov    0x258(%rsp),%r14
+-test   %r14,%r14
+-je     <rcs::verifier::prover::open::universal+0x291c>
+-lea    0x20(%rbx),%r15
+-jmp    <rcs::verifier::prover::open::universal+0x28dd>
+-add    $0x30,%r15
+-dec    %r14
+-je     <rcs::verifier::prover::open::universal+0x291c>
+-mov    -0x20(%r15),%rsi
+-cmp    $0xffffffffffffffff,%rsi
+-je     <rcs::verifier::prover::open::universal+0x28d4>
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x28ff>
+-mov    -0x18(%r15),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *%r13
+-mov    -0x8(%r15),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x28d4>
+-mov    (%r15),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *%r13
+-jmp    <rcs::verifier::prover::open::universal+0x28d4>
+-mov    0x248(%rsp),%rax
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x2942>
++je     <rcs::verifier::prover::open::universal+0x2429>
+ shl    $0x4,%rax
+ lea    (%rax,%rax,2),%rsi
+ mov    $0x8,%edx
+ mov    %rbx,%rdi
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x290(%rsp),%rsi
++call   *RIP(%rip)
++mov    0x270(%rsp),%rsi
+ mov    0x20(%rsp),%rbx
+-mov    0x18(%rsp),%r14
+-mov    0x38(%rsp),%r15
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2978>
+-mov    0x298(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x2a8(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x299f>
+-mov    0x2b0(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x2c0(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x29c6>
+-mov    0x2c8(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x2d8(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x29ed>
+-mov    0x2e0(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x2f0(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2a14>
+-mov    0x2f8(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x308(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2a3b>
+-mov    0x310(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x320(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2a62>
+-mov    0x328(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x338(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2a89>
+-mov    0x340(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x1e0(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2aad>
+-shl    $0x4,%rsi
+-mov    0x78(%rsp),%rdi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x2acf>
+-shl    $0x4,%r12
+-mov    0x1e8(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r12,%rsi
+-vzeroupper
+-call   *RIP(%rip)
++mov    0x18(%rsp),%r15
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2457>
++mov    0x278(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x288(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x247b>
++mov    0x290(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x2a0(%rsp),%rsi
++mov    0x348(%rsp),%r12
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x24a7>
++mov    0x2a8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x2b8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x24cb>
++mov    0x2c0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x2d0(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x24ef>
++mov    0x2d8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x2e8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2513>
++mov    0x2f0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x300(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2537>
++mov    0x308(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x318(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x255b>
++mov    0x320(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x340(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x257c>
++shl    $0x4,%rsi
++mov    0x70(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x350(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x25a0>
++shl    $0x4,%rsi
++mov    0x250(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x358(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x25c4>
++shl    $0x4,%rsi
++mov    0xd0(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++test   %rbx,%rbx
++je     <rcs::verifier::prover::open::universal+0x25de>
++shl    $0x4,%rbx
++mov    $0x8,%edx
++mov    %r15,%rdi
++mov    %rbx,%rsi
++call   *RIP(%rip)
++mov    0x28(%rsp),%r15
+ test   %r14,%r14
+-je     <rcs::verifier::prover::open::universal+0x2af1>
+-shl    $0x4,%r14
+-mov    0xc0(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r14,%rsi
+-vzeroupper
+-call   *RIP(%rip)
+-test   %rbx,%rbx
+-je     <rcs::verifier::prover::open::universal+0x2b13>
+-shl    $0x4,%rbx
+-mov    0x240(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %rbx,%rsi
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0xb8(%rsp),%r14
+-test   %r15,%r15
+-je     <rcs::verifier::prover::open::universal+0x2b4c>
+-lea    0x8(%r14),%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x2b2f>
++je     <rcs::verifier::prover::open::universal+0x2611>
++lea    0x8(%r15),%rbx
++jmp    <rcs::verifier::prover::open::universal+0x25f7>
+ add    $0x18,%rbx
+-dec    %r15
+-je     <rcs::verifier::prover::open::universal+0x2b4c>
++dec    %r14
++je     <rcs::verifier::prover::open::universal+0x2611>
+ mov    -0x8(%rbx),%rsi
+ test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2b26>
++je     <rcs::verifier::prover::open::universal+0x25ee>
+ mov    (%rbx),%rdi
+ shl    $0x4,%rsi
+ mov    $0x8,%edx
+-vzeroupper
+ call   *%r13
+-jmp    <rcs::verifier::prover::open::universal+0x2b26>
+-mov    0x350(%rsp),%rax
++jmp    <rcs::verifier::prover::open::universal+0x25ee>
++mov    0x360(%rsp),%rax
+ test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x2b72>
++je     <rcs::verifier::prover::open::universal+0x2634>
+ shl    $0x3,%rax
+ lea    (%rax,%rax,2),%rsi
+ mov    $0x8,%edx
+-mov    %r14,%rdi
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x578(%rsp),%rax
++mov    %r15,%rdi
++call   *RIP(%rip)
++mov    0x5a8(%rsp),%rax
+ test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x2b9c>
+-mov    0x580(%rsp),%rdi
++je     <rcs::verifier::prover::open::universal+0x265b>
++mov    0x5b0(%rsp),%rdi
+ imul   $0x1040,%rax,%rsi
+ mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x590(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2bc3>
+-mov    0x598(%rsp),%rdi
++call   *RIP(%rip)
++mov    0x5c0(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x267f>
++mov    0x5c8(%rsp),%rdi
+ shl    $0x6,%rsi
+ mov    $0x1,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x5b0(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2bea>
+-mov    0x5b8(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x380(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2c11>
+-mov    0x388(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    0x398(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x2c38>
+-mov    0x3a0(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-vzeroupper
+-call   *RIP(%rip)
+-mov    %rbp,%rax
+-add    $0x5c8,%rsp
++call   *RIP(%rip)
++mov    0x5e0(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x26a3>
++mov    0x5e8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x3a8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x26c7>
++mov    0x3b0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x3c0(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x26eb>
++mov    0x3c8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    %r12,%rax
++add    $0x5f8,%rsp
+ pop    %rbx
+ pop    %r12
+ pop    %r13
+ pop    %r14
+ pop    %r15
+ pop    %rbp
+-vzeroupper
+ ret
+-mov    %rbx,%rcx
+-and    $0xfffffffffffffff8,%rcx
+-mov    $0x40,%edx
+-mov    %rcx,%rsi
+-vmovdqu -0x40(%rdi,%rdx,1),%ymm0
+-vmovdqu -0x20(%rdi,%rdx,1),%ymm1
+-vmovdqu (%rdi,%rdx,1),%ymm2
+-vmovdqu 0x20(%rdi,%rdx,1),%ymm3
+-vmovdqu %ymm0,-0x40(%rax,%rdx,1)
+-vmovdqu %ymm1,-0x20(%rax,%rdx,1)
+-vmovdqu %ymm2,(%rax,%rdx,1)
+-vmovdqu %ymm3,0x20(%rax,%rdx,1)
+-sub    $0xffffffffffffff80,%rdx
+-add    $0xfffffffffffffff8,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x2c5f>
+-mov    0x30(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-mov    0x90(%rsp),%r11
+-cmp    %rcx,%rbx
+-jne    <rcs::verifier::prover::open::universal+0x2729>
+-jmp    <rcs::verifier::prover::open::universal+0x2800>
+ lea    RIP(%rip),%rdi
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0xbf0>
++jmp    <rcs::verifier::prover::open::universal+0x25e>
+ lea    RIP(%rip),%rdi
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0xd5d>
++jmp    <rcs::verifier::prover::open::universal+0xbfe>
+ lea    RIP(%rip),%rdi
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0xeeb>
++jmp    <rcs::verifier::prover::open::universal+0xd77>
++lea    RIP(%rip),%rdi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0xf0a>
++mov    0x38(%rsp),%rdx
+ lea    RIP(%rip),%rcx
+ xor    %edi,%edi
+-mov    %r15,%rdx
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2953>
+ lea    0x4(%rdi),%rsi
+ lea    RIP(%rip),%rcx
+ mov    $0x19,%edx
+ vzeroupper
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
++jmp    <rcs::verifier::prover::open::universal+0x2953>
+ lea    0x4(%rdi),%rsi
+ lea    RIP(%rip),%rcx
+ mov    $0x19,%edx
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
++jmp    <rcs::verifier::prover::open::universal+0x2953>
+ lea    -RIP(%rip),%rdi
+ lea    RIP(%rip),%rdx
+ mov    $0x45,%esi
+ vzeroupper
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
++jmp    <rcs::verifier::prover::open::universal+0x2953>
+ mov    $0x10,%edx
+ mov    $0x1,%ecx
+ mov    $0x1,%r8d
+ lea    0xe8(%rbp),%rdi
+ call   <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>
+ mov    0xf8(%rbp),%rsi
+-jmp    <rcs::verifier::prover::open::universal+0x20ba>
++jmp    <rcs::verifier::prover::open::universal+0x1fa8>
+ lea    RIP(%rip),%rcx
+ mov    $0x1,%edi
+ xor    %esi,%esi
+ xor    %edx,%edx
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
++jmp    <rcs::verifier::prover::open::universal+0x2953>
+ lea    -RIP(%rip),%rdi
+ lea    RIP(%rip),%rdx
+ mov    $0x45,%esi
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-mov    0x238(%rsp),%rdi
++jmp    <rcs::verifier::prover::open::universal+0x2953>
++mov    0x248(%rsp),%rdi
+ mov    $0x10,%edx
+ mov    $0x1,%ecx
+ mov    $0x1,%r8d
+ call   <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>
+-mov    0xf8(%rbx),%rsi
+-jmp    <rcs::verifier::prover::open::universal+0x2351>
+-mov    (%rsp),%r12
++mov    0xf8(%r15),%rsi
++jmp    <rcs::verifier::prover::open::universal+0x2247>
+ lea    RIP(%rip),%rcx
+ mov    $0x1,%edi
+ xor    %esi,%esi
+ xor    %edx,%edx
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-mov    (%rsp),%r12
+-lea    0x1f0(%rsp),%rdi
++jmp    <rcs::verifier::prover::open::universal+0x2953>
++lea    0x1b0(%rsp),%rdi
+ mov    $0x8,%ecx
+ mov    $0x10,%r8d
+ mov    %r14,%rsi
+ mov    %rbx,%rdx
+ vzeroupper
+ call   <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>
+-mov    0x200(%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x1d95>
+-mov    (%rsp),%r12
+-lea    0x220(%rsp),%rdi
++mov    0x1c0(%rsp),%r12
++jmp    <rcs::verifier::prover::open::universal+0x1c88>
++lea    0x230(%rsp),%rdi
+ mov    $0x8,%ecx
+ mov    $0x10,%r8d
+ mov    %r14,%rsi
+ mov    %rbx,%rdx
+ vzeroupper
+ call   <<alloc::raw_vec::RawVecInner<_>>::reserve::do_reserve_and_handle::<alloc::alloc::Global>>
+-mov    0x230(%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x1e26>
++mov    0x240(%rsp),%r12
++jmp    <rcs::verifier::prover::open::universal+0x1d15>
+ lea    RIP(%rip),%rdi
+ vzeroupper
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x1eb6>
++jmp    <rcs::verifier::prover::open::universal+0x1da1>
+ lea    RIP(%rip),%rdi
+ vzeroupper
+ call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x1972>
+-mov    %r12,%rdi
+-mov    %r12,%rsi
+-jmp    <rcs::verifier::prover::open::universal+0x2ea0>
++jmp    <rcs::verifier::prover::open::universal+0x197a>
++mov    0x10(%rsp),%rsi
++mov    %rsi,%rdi
++jmp    <rcs::verifier::prover::open::universal+0x28fb>
+ mov    %r8,%rdx
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
++jmp    <rcs::verifier::prover::open::universal+0x28fb>
++mov    %rax,%rsi
++mov    %r9,%rdx
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2953>
+ mov    $0x1,%edi
+-mov    %r12,%rsi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-vmovdqu 0xf0(%rsp),%ymm1
+-vmovdqu 0xe0(%rsp),%ymm0
+-vmovdqu %ymm1,0x130(%rsp)
+-vmovdqu %ymm0,0x120(%rsp)
++mov    %rbx,%rsi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2953>
++vmovdqu 0xa0(%rsp),%ymm1
++vmovdqu 0x90(%rsp),%ymm0
++vmovdqu %ymm1,0x100(%rsp)
++vmovdqu %ymm0,0xf0(%rsp)
+ lea    RIP(%rip),%rdx
+-lea    0x120(%rsp),%rsi
++lea    0xf0(%rsp),%rsi
+ mov    $0x4,%edi
+ vzeroupper
+ call   <rcs::error::must_not_happen::<rcs::error::Error>>
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-mov    $0x8,%edi
+-mov    %r15,%rsi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-mov    $0x8,%edi
+-mov    %r15,%rsi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f2b>
+-mov    $0x8,%edi
+-mov    %r12,%rsi
+-call   *RIP(%rip)
+ ud2
+-mov    %rax,%rbx
+-lea    0x478(%rsp),%rdi
++mov    %rax,%r14
++lea    0x4b8(%rsp),%rdi
+ call   <core::ptr::drop_glue::<tracing::span::Span>>
+-jmp    <rcs::verifier::prover::open::universal+0x3057>
+-call   *RIP(%rip)
+-mov    %rax,%rbx
+-lea    0x260(%rsp),%rdi
++jmp    <rcs::verifier::prover::open::universal+0x2a73>
++call   *RIP(%rip)
++mov    %rax,%r14
++lea    0x200(%rsp),%rdi
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    0x20(%rsp),%r14
+-mov    0x18(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x3401>
+-cmpq   $0x0,0x608(%rsp)
+-mov    %rax,%rbx
+-je     <rcs::verifier::prover::open::universal+0x2f90>
+-mov    $0x8,%edx
+-mov    %rbp,%rdi
+-mov    %r15,%rsi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x2f90>
+-mov    %rax,%rbx
+-cmpq   $0x0,0x90(%rsp)
+-je     <rcs::verifier::prover::open::universal+0x32a0>
+-mov    0x90(%rsp),%rsi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-mov    %r14,%rdi
+-jmp    <rcs::verifier::prover::open::universal+0x32bc>
+-mov    %rax,%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x304d>
+-mov    %rax,%rbx
++mov    0x20(%rsp),%r15
++mov    0x18(%rsp),%r12
++jmp    <rcs::verifier::prover::open::universal+0x2dee>
++mov    %rax,%r14
+ lea    0x40(%rsp),%rdi
+ call   <core::ptr::drop_glue::<core::option::Option<tracing::span::Inner>>>
+-mov    (%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x323c>
+-call   *RIP(%rip)
+-mov    %rax,%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x332a>
+-mov    %rax,%rbx
+-test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x304d>
+-mov    $0x8,%edx
+-mov    %rbp,%rdi
+-mov    %r15,%rsi
+-jmp    <rcs::verifier::prover::open::universal+0x3047>
+-mov    %rax,%rbx
++jmp    <rcs::verifier::prover::open::universal+0x2cd2>
++call   *RIP(%rip)
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x2a69>
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x2d1c>
++mov    0x390(%rsp),%rsi
++mov    %rax,%r14
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2a69>
++shl    $0x4,%rsi
++mov    $0x8,%edx
++mov    %r12,%rdi
++jmp    <rcs::verifier::prover::open::universal+0x2a63>
++mov    0x90(%rsp),%rsi
++mov    %rax,%r14
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2a08>
++mov    0x98(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2a08>
++mov    %rax,%r14
++mov    0x40(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2cae>
++mov    0x48(%rsp),%rdi
++shl    $0x4,%rsi
++jmp    <rcs::verifier::prover::open::universal+0x2ca3>
++mov    %rax,%r14
+ lea    0x40(%rsp),%rdi
+ call   <core::ptr::drop_glue::<tracing::span::Span>>
+-mov    (%rsp),%r12
+-mov    $0x1,%bpl
+-jmp    <rcs::verifier::prover::open::universal+0x330d>
+-mov    %rax,%rbx
++mov    $0x1,%bl
++jmp    <rcs::verifier::prover::open::universal+0x2cfb>
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x2a73>
++mov    %rax,%r14
+ xor    %ebp,%ebp
+-jmp    <rcs::verifier::prover::open::universal+0x330d>
+-mov    %rax,%rbx
+-xor    %ebp,%ebp
+-jmp    <rcs::verifier::prover::open::universal+0x3380>
+-jmp    <rcs::verifier::prover::open::universal+0x3292>
+-mov    %rax,%rbx
+-test   %r14,%r14
+-je     <rcs::verifier::prover::open::universal+0x304d>
+-shl    $0x4,%r14
+-mov    0x90(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r14,%rsi
++jmp    <rcs::verifier::prover::open::universal+0x2d72>
++jmp    <rcs::verifier::prover::open::universal+0x2c8a>
++mov    %rax,%r14
++test   %rbx,%rbx
++je     <rcs::verifier::prover::open::universal+0x2a69>
++shl    $0x4,%rbx
++mov    $0x8,%edx
++mov    %r15,%rdi
++mov    %rbx,%rsi
+ call   *RIP(%rip)
+ lea    0x40(%rsp),%rdi
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    (%rsp),%r12
++xor    %ebx,%ebx
++jmp    <rcs::verifier::prover::open::universal+0x2cfb>
++mov    %rax,%r14
++lea    0x490(%rsp),%rdi
++call   <core::ptr::drop_glue::<tracing::span::Span>>
++jmp    <rcs::verifier::prover::open::universal+0x2b68>
++call   *RIP(%rip)
++mov    %rax,%r14
++lea    0x468(%rsp),%rdi
++call   <core::ptr::drop_glue::<tracing::span::Span>>
++jmp    <rcs::verifier::prover::open::universal+0x2bd6>
++call   *RIP(%rip)
++mov    %rax,%r14
++lea    0x440(%rsp),%rdi
++call   <core::ptr::drop_glue::<tracing::span::Span>>
++jmp    <rcs::verifier::prover::open::universal+0x2bd6>
++call   *RIP(%rip)
++mov    %rax,%r14
++lea    0x418(%rsp),%rdi
++call   <core::ptr::drop_glue::<tracing::span::Span>>
++jmp    <rcs::verifier::prover::open::universal+0x30e5>
++call   *RIP(%rip)
++mov    %rax,%r14
++lea    0x3f0(%rsp),%rdi
++call   <core::ptr::drop_glue::<tracing::span::Span>>
++jmp    <rcs::verifier::prover::open::universal+0x320b>
++call   *RIP(%rip)
++cmpq   $0x0,0x28(%rsp)
++mov    $0x1,%bpl
++mov    %rax,%r14
++je     <rcs::verifier::prover::open::universal+0x2d72>
++mov    0x28(%rsp),%rsi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++mov    %r15,%rdi
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2d72>
++mov    0x20(%rsp),%r15
++mov    0x18(%rsp),%r12
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x2de1>
++mov    %rax,%r14
++lea    0x550(%rsp),%rdi
++call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
++mov    0x20(%rsp),%r15
++mov    0x18(%rsp),%r12
++jmp    <rcs::verifier::prover::open::universal+0x2dee>
++jmp    <rcs::verifier::prover::open::universal+0x2d6c>
++mov    %rax,%r14
++lea    0x378(%rsp),%rdi
++call   <<alloc::vec::Vec<alloc::vec::Vec<verifier::field::E>> as core::ops::drop::Drop>::drop>
++mov    0x378(%rsp),%rax
++test   %rax,%rax
++je     <rcs::verifier::prover::open::universal+0x2bd6>
++mov    0x380(%rsp),%rdi
++shl    $0x3,%rax
++lea    (%rax,%rax,2),%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2bd6>
++mov    0x378(%rsp),%rax
++test   %rax,%rax
++je     <rcs::verifier::prover::open::universal+0x3268>
++mov    0x380(%rsp),%rdi
++shl    $0x3,%rax
++lea    (%rax,%rax,2),%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++call   *RIP(%rip)
++jmp    <rcs::verifier::prover::open::universal+0x2bd3>
++mov    %rax,%r14
++mov    0x20(%rsp),%r15
++mov    0x18(%rsp),%r12
++jmp    <rcs::verifier::prover::open::universal+0x2dee>
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x30d8>
++mov    $0x1,%bl
++mov    %rax,%r14
++mov    0x5a8(%rsp),%rax
++test   %rax,%rax
++jne    <rcs::verifier::prover::open::universal+0x317a>
++jmp    <rcs::verifier::prover::open::universal+0x3194>
++mov    $0x1,%bl
++mov    %rax,%r14
++mov    0x3a8(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x31bf>
++jmp    <rcs::verifier::prover::open::universal+0x31d6>
++mov    $0x1,%bl
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x31d6>
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x31fe>
++jmp    <rcs::verifier::prover::open::universal+0x2c4c>
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x30e5>
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x2cae>
++mov    %rax,%r14
++jmp    <rcs::verifier::prover::open::universal+0x2cd2>
++mov    %rax,%r14
++lea    0xf0(%rsp),%rdi
++mov    %rbx,%rsi
++call   <core::ptr::drop_glue::<core::array::Guard<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>>>>
++mov    0x20(%rsp),%r15
++mov    0x18(%rsp),%r12
++mov    $0x1,%bl
++jmp    <rcs::verifier::prover::open::universal+0x2e8b>
++vmovdqa 0x1e0(%rsp),%xmm0
++mov    %rax,%r14
++vmovdqa %xmm0,0xb0(%rsp)
++jmp    <rcs::verifier::prover::open::universal+0x2d6f>
++cmpq   $0x0,0x78(%rsp)
++mov    %rax,%r14
++je     <rcs::verifier::prover::open::universal+0x2cae>
++mov    0x78(%rsp),%rsi
++shl    $0x4,%rsi
++mov    0x68(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x3d8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2cd2>
++mov    0x3e0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++cmpq   $0x0,0x80(%rsp)
++mov    $0x1,%bl
++je     <rcs::verifier::prover::open::universal+0x2cfb>
++mov    0x80(%rsp),%rsi
++shl    $0x4,%rsi
++mov    0x30(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++cmpq   $0x0,0x10(%rsp)
++je     <rcs::verifier::prover::open::universal+0x2d18>
++mov    0x8(%rsp),%rdi
++mov    0x10(%rsp),%rsi
++mov    $0x1,%edx
++call   *RIP(%rip)
++test   %bl,%bl
++jne    <rcs::verifier::prover::open::universal+0x2d4d>
++mov    0x230(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2d40>
++mov    0x238(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x1b0(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x2d51>
+ xor    %ebp,%ebp
+-jmp    <rcs::verifier::prover::open::universal+0x330d>
+-mov    %rax,%rbx
+-lea    0x450(%rsp),%rdi
+-call   <core::ptr::drop_glue::<tracing::span::Span>>
+-jmp    <rcs::verifier::prover::open::universal+0x315a>
+-call   *RIP(%rip)
+-mov    %rax,%rbx
+-lea    0x428(%rsp),%rdi
+-call   <core::ptr::drop_glue::<tracing::span::Span>>
+-jmp    <rcs::verifier::prover::open::universal+0x31c8>
+-call   *RIP(%rip)
+-mov    %rax,%rbx
+-lea    0x400(%rsp),%rdi
+-call   <core::ptr::drop_glue::<tracing::span::Span>>
+-jmp    <rcs::verifier::prover::open::universal+0x31c8>
+-call   *RIP(%rip)
+-mov    %rax,%rbx
+-lea    0x3d8(%rsp),%rdi
+-call   <core::ptr::drop_glue::<tracing::span::Span>>
+-jmp    <rcs::verifier::prover::open::universal+0x36e7>
+-call   *RIP(%rip)
+-mov    %rax,%rbx
+-lea    0x3b0(%rsp),%rdi
+-call   <core::ptr::drop_glue::<tracing::span::Span>>
+-jmp    <rcs::verifier::prover::open::universal+0x380c>
+-call   *RIP(%rip)
+-cmpq   $0x0,0x38(%rsp)
++jmp    <rcs::verifier::prover::open::universal+0x2d72>
++mov    0x1b8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++xor    %ebp,%ebp
++jmp    <rcs::verifier::prover::open::universal+0x2d72>
++mov    %rax,%r14
+ mov    $0x1,%bpl
+-mov    %rax,%rbx
+-je     <rcs::verifier::prover::open::universal+0x3380>
+-mov    0x38(%rsp),%rsi
+-shl    $0x4,%rsi
++mov    0xd8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2d96>
++mov    0xe0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x260(%rsp),%rbx
++mov    0x268(%rsp),%r15
++test   %r15,%r15
++jne    <rcs::verifier::prover::open::universal+0x2ee4>
++mov    0x258(%rsp),%rax
++test   %rax,%rax
++je     <rcs::verifier::prover::open::universal+0x2dd2>
++shl    $0x4,%rax
++lea    (%rax,%rax,2),%rsi
++mov    $0x8,%edx
++mov    %rbx,%rdi
++call   *RIP(%rip)
++mov    0x20(%rsp),%r15
++mov    0x18(%rsp),%r12
++test   %bpl,%bpl
++je     <rcs::verifier::prover::open::universal+0x2dee>
++lea    0x580(%rsp),%rdi
++call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
++mov    0x270(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x2f3a>
++mov    0x288(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x2f62>
++mov    0x2a0(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x2f8a>
++mov    0x2b8(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x2fb2>
++mov    0x2d0(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x2fda>
++mov    0x2e8(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x3002>
++mov    0x300(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x302a>
++mov    0x318(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2e89>
++mov    0x320(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++xor    %ebx,%ebx
++mov    0x340(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2eac>
++shl    $0x4,%rsi
++mov    0x70(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x350(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x3077>
++mov    0x358(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x309f>
++test   %r15,%r15
++jne    <rcs::verifier::prover::open::universal+0x30bf>
++test   %bl,%bl
++jne    <rcs::verifier::prover::open::universal+0x30d8>
++jmp    <rcs::verifier::prover::open::universal+0x30e5>
++lea    0x20(%rbx),%r12
++jmp    <rcs::verifier::prover::open::universal+0x2efd>
++nopw   0x0(%rax,%rax,1)
++add    $0x30,%r12
++dec    %r15
++je     <rcs::verifier::prover::open::universal+0x2daf>
++mov    -0x20(%r12),%rsi
++cmp    $0xffffffffffffffff,%rsi
++je     <rcs::verifier::prover::open::universal+0x2ef0>
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2f1e>
++mov    -0x18(%r12),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *%r13
++mov    -0x8(%r12),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2ef0>
++mov    (%r12),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *%r13
++jmp    <rcs::verifier::prover::open::universal+0x2ef0>
++mov    0x278(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x288(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2e10>
++mov    0x290(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x2a0(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2e21>
++mov    0x2a8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x2b8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2e32>
++mov    0x2c0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x2d0(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2e43>
++mov    0x2d8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x2e8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2e54>
++mov    0x2f0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x300(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2e65>
++mov    0x308(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x318(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x2e72>
++jmp    <rcs::verifier::prover::open::universal+0x2e89>
++mov    0x20(%rsp),%r15
++mov    0x18(%rsp),%r12
++mov    $0x1,%bl
++mov    %rax,%r14
++mov    0x350(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2ebd>
++shl    $0x4,%rsi
++mov    0x250(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x358(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x2ece>
++shl    $0x4,%rsi
++mov    0xd0(%rsp),%rdi
++mov    $0x8,%edx
++call   *RIP(%rip)
++test   %r15,%r15
++je     <rcs::verifier::prover::open::universal+0x2ed7>
++shl    $0x4,%r15
+ mov    $0x8,%edx
+ mov    %r12,%rdi
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x3380>
+-mov    0x20(%rsp),%r14
+-mov    0x18(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-mov    %rax,%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x33f4>
+-mov    %rax,%rbx
++mov    %r15,%rsi
++call   *RIP(%rip)
++test   %bl,%bl
++je     <rcs::verifier::prover::open::universal+0x30e5>
+ lea    0x520(%rsp),%rdi
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    0x20(%rsp),%r14
+-mov    0x18(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x3401>
+-jmp    <rcs::verifier::prover::open::universal+0x337a>
+-mov    %rax,%rbx
+-lea    0x368(%rsp),%rdi
+-call   <<alloc::vec::Vec<alloc::vec::Vec<rcs::dsl::Word>> as core::ops::drop::Drop>::drop>
+-mov    0x368(%rsp),%rax
++mov    0x368(%rsp),%rbx
++mov    0x370(%rsp),%r15
++test   %r15,%r15
++jne    <rcs::verifier::prover::open::universal+0x3118>
++mov    0x360(%rsp),%rax
+ test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x31c8>
+-mov    0x370(%rsp),%rdi
++jne    <rcs::verifier::prover::open::universal+0x3155>
++xor    %ebx,%ebx
++mov    0x5a8(%rsp),%rax
++test   %rax,%rax
++jne    <rcs::verifier::prover::open::universal+0x317a>
++jmp    <rcs::verifier::prover::open::universal+0x3194>
++mov    RIP(%rip),%r13
++lea    0x8(%rbx),%r12
++jmp    <rcs::verifier::prover::open::universal+0x3139>
++data16 cs nopw 0x0(%rax,%rax,1)
++add    $0x18,%r12
++dec    %r15
++je     <rcs::verifier::prover::open::universal+0x30fa>
++mov    -0x8(%r12),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x3130>
++mov    (%r12),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *%r13
++jmp    <rcs::verifier::prover::open::universal+0x3130>
+ shl    $0x3,%rax
+ lea    (%rax,%rax,2),%rsi
+ mov    $0x8,%edx
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x31c8>
+-mov    0x368(%rsp),%rax
++mov    %rbx,%rdi
++call   *RIP(%rip)
++xor    %ebx,%ebx
++mov    0x5a8(%rsp),%rax
+ test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x3869>
+-mov    0x370(%rsp),%rdi
+-shl    $0x3,%rax
+-lea    (%rax,%rax,2),%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-call   *RIP(%rip)
+-jmp    <rcs::verifier::prover::open::universal+0x31c5>
+-mov    %rax,%rbx
+-mov    0x20(%rsp),%r14
+-mov    0x18(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x3401>
+-mov    %rax,%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x36da>
+-mov    $0x1,%bpl
+-mov    %rax,%rbx
+-mov    0x578(%rsp),%rax
+-test   %rax,%rax
+-jne    <rcs::verifier::prover::open::universal+0x377a>
+-jmp    <rcs::verifier::prover::open::universal+0x3794>
+-mov    $0x1,%bpl
+-mov    %rax,%rbx
+-mov    0x380(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x37bf>
+-jmp    <rcs::verifier::prover::open::universal+0x37d6>
+-mov    $0x1,%bpl
+-mov    %rax,%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x37d6>
+-mov    %rax,%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x37ff>
+-jmp    <rcs::verifier::prover::open::universal+0x3246>
+-mov    %rax,%rbx
+-jmp    <rcs::verifier::prover::open::universal+0x36e7>
+-mov    %rax,%rbx
+-mov    0x30(%rsp),%r14
+-jmp    <rcs::verifier::prover::open::universal+0x32ee>
+-mov    %rax,%rbx
+-lea    0x120(%rsp),%rdi
+-mov    %r15,%rsi
+-call   <core::ptr::drop_glue::<core::array::Guard<alloc::vec::Vec<experimental_primitives::field::gf2_64x2::F128>>>>
+-mov    0x20(%rsp),%r14
+-mov    0x18(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-mov    0x1e0(%rsp),%rsi
+-mov    $0x1,%bpl
+-jmp    <rcs::verifier::prover::open::universal+0x34a6>
+-vmovdqa 0x90(%rsp),%xmm0
+-mov    %rax,%rbx
+-vmovdqa %xmm0,0x100(%rsp)
+-jmp    <rcs::verifier::prover::open::universal+0x337d>
+-cmpq   $0x0,0xb0(%rsp)
+-mov    %rax,%rbx
+-jne    <rcs::verifier::prover::open::universal+0x32a6>
+-mov    (%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x32cb>
+-mov    0xb0(%rsp),%rsi
+-shl    $0x4,%rsi
+-mov    0x70(%rsp),%rdi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    (%rsp),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x32cb>
+-mov    %rax,%rbx
+-mov    0x40(%rsp),%rsi
+-mov    0x30(%rsp),%r14
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x32ee>
+-mov    0x48(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    $0x1,%bpl
+-test   %r14,%r14
+-je     <rcs::verifier::prover::open::universal+0x330d>
+-shl    $0x4,%r14
+-mov    0x28(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r14,%rsi
+-call   *RIP(%rip)
+-test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x3325>
+-mov    0x10(%rsp),%rdi
+-mov    $0x1,%edx
+-mov    %r12,%rsi
+-call   *RIP(%rip)
+-test   %bpl,%bpl
+-jne    <rcs::verifier::prover::open::universal+0x335b>
+-mov    0x220(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x334e>
+-mov    0x228(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x1f0(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x335f>
+-xor    %ebp,%ebp
+-jmp    <rcs::verifier::prover::open::universal+0x3380>
+-mov    0x1f8(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-xor    %ebp,%ebp
+-jmp    <rcs::verifier::prover::open::universal+0x3380>
+-mov    %rax,%rbx
+-mov    $0x1,%bpl
+-mov    0xc8(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x33a4>
+-mov    0xd0(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x250(%rsp),%r14
+-mov    0x258(%rsp),%r15
+-test   %r15,%r15
+-jne    <rcs::verifier::prover::open::universal+0x34e8>
+-mov    0x248(%rsp),%rax
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x33e0>
+-shl    $0x4,%rax
+-lea    (%rax,%rax,2),%rsi
+-mov    $0x8,%edx
+-mov    %r14,%rdi
+-call   *RIP(%rip)
+-mov    0x20(%rsp),%r14
+-mov    0x18(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-test   %bpl,%bpl
+-je     <rcs::verifier::prover::open::universal+0x3401>
+-lea    0x550(%rsp),%rdi
+-call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    0x290(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x353a>
+-mov    0x2a8(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x3562>
+-mov    0x2c0(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x358a>
+-mov    0x2d8(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x35b2>
+-mov    0x2f0(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x35da>
+-mov    0x308(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x3602>
+-mov    0x320(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x362a>
+-mov    0x338(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x349c>
+-mov    0x340(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x1e0(%rsp),%rsi
+-xor    %ebp,%ebp
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x34bf>
+-shl    $0x4,%rsi
+-mov    0x78(%rsp),%rdi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-test   %r12,%r12
+-jne    <rcs::verifier::prover::open::universal+0x3675>
+-test   %r15,%r15
+-jne    <rcs::verifier::prover::open::universal+0x3698>
+-test   %r14,%r14
+-jne    <rcs::verifier::prover::open::universal+0x36bb>
+-test   %bpl,%bpl
+-jne    <rcs::verifier::prover::open::universal+0x36da>
+-jmp    <rcs::verifier::prover::open::universal+0x36e7>
+-lea    0x20(%r14),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x34fd>
+-xchg   %ax,%ax
+-add    $0x30,%r12
+-dec    %r15
+-je     <rcs::verifier::prover::open::universal+0x33bd>
+-mov    -0x20(%r12),%rsi
+-cmp    $0xffffffffffffffff,%rsi
+-je     <rcs::verifier::prover::open::universal+0x34f0>
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x351e>
+-mov    -0x18(%r12),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *%r13
+-mov    -0x8(%r12),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x34f0>
+-mov    (%r12),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *%r13
+-jmp    <rcs::verifier::prover::open::universal+0x34f0>
+-mov    0x298(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x2a8(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x3423>
+-mov    0x2b0(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x2c0(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x3434>
+-mov    0x2c8(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x2d8(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x3445>
+-mov    0x2e0(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x2f0(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x3456>
+-mov    0x2f8(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x308(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x3467>
+-mov    0x310(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x320(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x3478>
+-mov    0x328(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x338(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x3485>
+-jmp    <rcs::verifier::prover::open::universal+0x349c>
+-mov    0x20(%rsp),%r14
+-mov    0x18(%rsp),%r15
+-mov    0x8(%rsp),%r12
+-mov    $0x1,%bpl
+-mov    %rax,%rbx
+-test   %r12,%r12
+-je     <rcs::verifier::prover::open::universal+0x34c8>
+-shl    $0x4,%r12
+-mov    0x1e8(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r12,%rsi
+-call   *RIP(%rip)
+-test   %r15,%r15
+-je     <rcs::verifier::prover::open::universal+0x34d1>
+-shl    $0x4,%r15
+-mov    0xc0(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r15,%rsi
+-call   *RIP(%rip)
+-test   %r14,%r14
+-je     <rcs::verifier::prover::open::universal+0x34da>
+-shl    $0x4,%r14
+-mov    0x240(%rsp),%rdi
+-mov    $0x8,%edx
+-mov    %r14,%rsi
+-call   *RIP(%rip)
+-test   %bpl,%bpl
+-je     <rcs::verifier::prover::open::universal+0x36e7>
++je     <rcs::verifier::prover::open::universal+0x3194>
++mov    0x5b0(%rsp),%rdi
++imul   $0x1040,%rax,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x5c0(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x3213>
++mov    0x5e0(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x323b>
++mov    0x3a8(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x31d6>
++mov    0x3b0(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x3c0(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x31fa>
++mov    0x3c8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++test   %bl,%bl
++je     <rcs::verifier::prover::open::universal+0x320b>
+ lea    0x4f0(%rsp),%rdi
+ call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    0x358(%rsp),%r14
+-mov    0x360(%rsp),%r15
+-test   %r15,%r15
+-jne    <rcs::verifier::prover::open::universal+0x371a>
+-mov    0x350(%rsp),%rax
+-test   %rax,%rax
+-jne    <rcs::verifier::prover::open::universal+0x3755>
+-xor    %ebp,%ebp
+-mov    0x578(%rsp),%rax
+-test   %rax,%rax
+-jne    <rcs::verifier::prover::open::universal+0x377a>
+-jmp    <rcs::verifier::prover::open::universal+0x3794>
+-mov    RIP(%rip),%r13
+-lea    0x8(%r14),%r12
+-jmp    <rcs::verifier::prover::open::universal+0x3739>
+-nopw   0x0(%rax,%rax,1)
+-add    $0x18,%r12
+-dec    %r15
+-je     <rcs::verifier::prover::open::universal+0x36fc>
+-mov    -0x8(%r12),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x3730>
+-mov    (%r12),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *%r13
+-jmp    <rcs::verifier::prover::open::universal+0x3730>
+-shl    $0x3,%rax
+-lea    (%rax,%rax,2),%rsi
+-mov    $0x8,%edx
+ mov    %r14,%rdi
+-call   *RIP(%rip)
+-xor    %ebp,%ebp
+-mov    0x578(%rsp),%rax
+-test   %rax,%rax
+-je     <rcs::verifier::prover::open::universal+0x3794>
+-mov    0x580(%rsp),%rdi
+-imul   $0x1040,%rax,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x590(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x3814>
+-mov    0x5b0(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x383c>
+-mov    0x380(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x37d6>
+-mov    0x388(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x398(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x37fa>
+-mov    0x3a0(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-test   %bpl,%bpl
+-je     <rcs::verifier::prover::open::universal+0x380c>
+-lea    0x4c0(%rsp),%rdi
+-call   <core::ptr::drop_glue::<tracing::span::EnteredSpan>>
+-mov    %rbx,%rdi
+ call   <_Unwind_Resume@plt>
+-mov    0x598(%rsp),%rdi
++mov    0x5c8(%rsp),%rdi
+ shl    $0x6,%rsi
+ mov    $0x1,%edx
+ call   *RIP(%rip)
+-mov    0x5b0(%rsp),%rsi
+-test   %rsi,%rsi
+-je     <rcs::verifier::prover::open::universal+0x37b2>
+-mov    0x5b8(%rsp),%rdi
+-shl    $0x4,%rsi
+-mov    $0x8,%edx
+-call   *RIP(%rip)
+-mov    0x380(%rsp),%rsi
+-test   %rsi,%rsi
+-jne    <rcs::verifier::prover::open::universal+0x37bf>
+-jmp    <rcs::verifier::prover::open::universal+0x37d6>
+-call   *RIP(%rip)
++mov    0x5e0(%rsp),%rsi
++test   %rsi,%rsi
++je     <rcs::verifier::prover::open::universal+0x31b2>
++mov    0x5e8(%rsp),%rdi
++shl    $0x4,%rsi
++mov    $0x8,%edx
++call   *RIP(%rip)
++mov    0x3a8(%rsp),%rsi
++test   %rsi,%rsi
++jne    <rcs::verifier::prover::open::universal+0x31bf>
++jmp    <rcs::verifier::prover::open::universal+0x31d6>
++call   *RIP(%rip)

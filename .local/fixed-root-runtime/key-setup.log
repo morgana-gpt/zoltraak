@@ -1,0 +1,42 @@
+{
+  "compile_ms": 5353.544596,
+  "components": 998,
+  "key_setup_ms": 20309.435671,
+  "program_id": "Digest([64, 70, 39, 235, 30, 12, 163, 169, 210, 166, 45, 195, 253, 74, 23, 217, 21, 200, 190, 167, 78, 213, 232, 235, 181, 124, 221, 89, 138, 109, 145, 31])",
+  "scope": "One native tool-profile key setup, no evaluation/oracle/proof; these setup spans are inclusive and not a matched benchmark.",
+  "setup_phases": {
+    "Matrix graph compilation": [
+      1,
+      17834.302345
+    ],
+    "Matrix graph validation and identity": [
+      1,
+      1206.000374
+    ],
+    "Prepare Boolean graph plan": [
+      1,
+      16.705014000000002
+    ],
+    "Prepare all-root graph plans": [
+      1,
+      21.705617
+    ],
+    "Prepare native graph plan": [
+      1,
+      0.0007199999999999999
+    ],
+    "Prepare port graph plan": [
+      1,
+      4.991713
+    ],
+    "Sparse component range indexing": [
+      1,
+      18.631890000000002
+    ],
+    "Sparse support normalization": [
+      1,
+      773.558619
+    ]
+  },
+  "source_components": 985
+}

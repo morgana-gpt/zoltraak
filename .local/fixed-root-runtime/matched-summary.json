@@ -1,0 +1,610 @@
+{
+  "scope": "Actual current 985/998 closed PermCS repetitions, not a transaction batch. Parent ran both serial arms; child independently compared files/reports. Three rotated rounds per size; warmup retained separately in raw reports. Not adopted pending unchanged-source-fold regression audit.",
+  "rows": [
+    {
+      "copies": 1,
+      "arms": {
+        "baseline": {
+          "samples_ms": [
+            214.9686,
+            207.223589,
+            197.35155300000002
+          ],
+          "median_ms": 207.223589,
+          "range_ms": [
+            197.35155300000002,
+            214.9686
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 10.574848,
+            "Contraction inactive matrices": 94.283459,
+            "Graph reachability": 21.431567,
+            "Graph node evaluation": 64.609812,
+            "Graph values allocation": 1.681926,
+            "Inactive matrix aggregation": 5.212375,
+            "Tiled universal contraction": 109.048278,
+            "Tiled common quadratic layer": 31.685044,
+            "Tiled scatter and linear maps": 12.416972
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 1,
+            "major_faults": 0,
+            "minor_faults": 0,
+            "system_ms": 10.049,
+            "user_ms": 852.61,
+            "voluntary_context_switches": 695
+          },
+          "proof_bytes": 115105,
+          "pcs": {
+            "header_domain_words": 16384,
+            "header_word_bits": 14,
+            "initial_folding_factor": 6,
+            "lane_words": 1024,
+            "pcs_domain_words": 65536,
+            "pcs_stack_log": 16,
+            "written_lanes": 16,
+            "written_words": 16384
+          }
+        },
+        "candidate": {
+          "samples_ms": [
+            201.099163,
+            193.043812,
+            191.023386
+          ],
+          "median_ms": 193.043812,
+          "range_ms": [
+            191.023386,
+            201.099163
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 16.248223,
+            "Contraction inactive matrices": 77.399855,
+            "Graph reachability": 0,
+            "Graph node evaluation": 68.988483,
+            "Graph values allocation": 1.8925850000000002,
+            "Inactive matrix aggregation": 5.178854,
+            "Tiled universal contraction": 98.06761999999999,
+            "Tiled common quadratic layer": 31.822064999999995,
+            "Tiled scatter and linear maps": 11.471541
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 4,
+            "major_faults": 0,
+            "minor_faults": 0,
+            "system_ms": 5.122,
+            "user_ms": 862.037,
+            "voluntary_context_switches": 774
+          },
+          "proof_bytes": 115105,
+          "pcs": {
+            "header_domain_words": 16384,
+            "header_word_bits": 14,
+            "initial_folding_factor": 6,
+            "lane_words": 1024,
+            "pcs_domain_words": 65536,
+            "pcs_stack_log": 16,
+            "written_lanes": 16,
+            "written_words": 16384
+          }
+        }
+      },
+      "median_change_ms": -14.179777000000001
+    },
+    {
+      "copies": 2,
+      "arms": {
+        "baseline": {
+          "samples_ms": [
+            218.748429,
+            212.642843,
+            224.633795
+          ],
+          "median_ms": 218.748429,
+          "range_ms": [
+            212.642843,
+            224.633795
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 10.578268,
+            "Contraction inactive matrices": 93.478407,
+            "Graph reachability": 21.116756,
+            "Graph node evaluation": 64.15771099999999,
+            "Graph values allocation": 1.6562540000000001,
+            "Inactive matrix aggregation": 5.220214,
+            "Tiled universal contraction": 108.41948699999999,
+            "Tiled common quadratic layer": 38.603972999999996,
+            "Tiled scatter and linear maps": 13.640806
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 9,
+            "major_faults": 0,
+            "minor_faults": 0,
+            "system_ms": 12.119,
+            "user_ms": 1094.654,
+            "voluntary_context_switches": 756
+          },
+          "proof_bytes": 143761,
+          "pcs": {
+            "header_domain_words": 32768,
+            "header_word_bits": 15,
+            "initial_folding_factor": 6,
+            "lane_words": 1024,
+            "pcs_domain_words": 65536,
+            "pcs_stack_log": 16,
+            "written_lanes": 31,
+            "written_words": 31744
+          }
+        },
+        "candidate": {
+          "samples_ms": [
+            225.228337,
+            207.810271,
+            212.05656100000002
+          ],
+          "median_ms": 212.05656100000002,
+          "range_ms": [
+            207.810271,
+            225.228337
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 16.155693,
+            "Contraction inactive matrices": 82.074837,
+            "Graph reachability": 0,
+            "Graph node evaluation": 73.70918499999999,
+            "Graph values allocation": 1.7552949999999998,
+            "Inactive matrix aggregation": 5.171613,
+            "Tiled universal contraction": 102.669382,
+            "Tiled common quadratic layer": 38.739213,
+            "Tiled scatter and linear maps": 13.278585000000001
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 4,
+            "major_faults": 0,
+            "minor_faults": 0,
+            "system_ms": 0.186,
+            "user_ms": 1134.401,
+            "voluntary_context_switches": 867
+          },
+          "proof_bytes": 143761,
+          "pcs": {
+            "header_domain_words": 32768,
+            "header_word_bits": 15,
+            "initial_folding_factor": 6,
+            "lane_words": 1024,
+            "pcs_domain_words": 65536,
+            "pcs_stack_log": 16,
+            "written_lanes": 31,
+            "written_words": 31744
+          }
+        }
+      },
+      "median_change_ms": -6.691867999999971
+    },
+    {
+      "copies": 3,
+      "arms": {
+        "baseline": {
+          "samples_ms": [
+            219.32553099999998,
+            216.752704,
+            221.184956
+          ],
+          "median_ms": 219.32553099999998,
+          "range_ms": [
+            216.752704,
+            221.184956
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 10.523518000000001,
+            "Contraction inactive matrices": 87.065011,
+            "Graph reachability": 20.838546,
+            "Graph node evaluation": 58.515585,
+            "Graph values allocation": 1.4990139999999998,
+            "Inactive matrix aggregation": 5.218973999999999,
+            "Tiled universal contraction": 102.40419100000001,
+            "Tiled common quadratic layer": 46.505603,
+            "Tiled scatter and linear maps": 13.242386
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 4,
+            "major_faults": 0,
+            "minor_faults": 0,
+            "system_ms": 8.073,
+            "user_ms": 1061.737,
+            "voluntary_context_switches": 876
+          },
+          "proof_bytes": 168641,
+          "pcs": {
+            "header_domain_words": 65536,
+            "header_word_bits": 16,
+            "initial_folding_factor": 6,
+            "lane_words": 1024,
+            "pcs_domain_words": 65536,
+            "pcs_stack_log": 16,
+            "written_lanes": 46,
+            "written_words": 47104
+          }
+        },
+        "candidate": {
+          "samples_ms": [
+            217.07808400000002,
+            211.258849,
+            220.614014
+          ],
+          "median_ms": 217.07808400000002,
+          "range_ms": [
+            211.258849,
+            220.614014
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 16.159063,
+            "Contraction inactive matrices": 82.056657,
+            "Graph reachability": 0,
+            "Graph node evaluation": 73.858535,
+            "Graph values allocation": 1.6629450000000001,
+            "Inactive matrix aggregation": 5.187674,
+            "Tiled universal contraction": 103.149463,
+            "Tiled common quadratic layer": 46.357903,
+            "Tiled scatter and linear maps": 13.072464
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 10,
+            "major_faults": 0,
+            "minor_faults": 155,
+            "system_ms": 12.444,
+            "user_ms": 1080.182,
+            "voluntary_context_switches": 998
+          },
+          "proof_bytes": 168641,
+          "pcs": {
+            "header_domain_words": 65536,
+            "header_word_bits": 16,
+            "initial_folding_factor": 6,
+            "lane_words": 1024,
+            "pcs_domain_words": 65536,
+            "pcs_stack_log": 16,
+            "written_lanes": 46,
+            "written_words": 47104
+          }
+        }
+      },
+      "median_change_ms": -2.2474469999999656
+    },
+    {
+      "copies": 4,
+      "arms": {
+        "baseline": {
+          "samples_ms": [
+            231.071932,
+            215.704711,
+            215.34168
+          ],
+          "median_ms": 215.704711,
+          "range_ms": [
+            215.34168,
+            231.071932
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 10.565708,
+            "Contraction inactive matrices": 88.117773,
+            "Graph reachability": 21.257306999999997,
+            "Graph node evaluation": 58.865005,
+            "Graph values allocation": 1.630374,
+            "Inactive matrix aggregation": 5.226654,
+            "Tiled universal contraction": 102.837402,
+            "Tiled common quadratic layer": 48.399488,
+            "Tiled scatter and linear maps": 13.566786
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 3,
+            "major_faults": 0,
+            "minor_faults": 0,
+            "system_ms": 2.683,
+            "user_ms": 1189.31,
+            "voluntary_context_switches": 847
+          },
+          "proof_bytes": 198401,
+          "pcs": {
+            "header_domain_words": 65536,
+            "header_word_bits": 16,
+            "initial_folding_factor": 6,
+            "lane_words": 1024,
+            "pcs_domain_words": 65536,
+            "pcs_stack_log": 16,
+            "written_lanes": 62,
+            "written_words": 63488
+          }
+        },
+        "candidate": {
+          "samples_ms": [
+            228.433845,
+            222.94123,
+            219.296931
+          ],
+          "median_ms": 222.94123,
+          "range_ms": [
+            219.296931,
+            228.433845
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 16.170133,
+            "Contraction inactive matrices": 83.25327,
+            "Graph reachability": 0,
+            "Graph node evaluation": 75.03921,
+            "Graph values allocation": 1.6403750000000001,
+            "Inactive matrix aggregation": 5.185703,
+            "Tiled universal contraction": 103.84918499999999,
+            "Tiled common quadratic layer": 49.077639999999995,
+            "Tiled scatter and linear maps": 12.873354
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 6,
+            "major_faults": 0,
+            "minor_faults": 0,
+            "system_ms": 3.895,
+            "user_ms": 1225.846,
+            "voluntary_context_switches": 976
+          },
+          "proof_bytes": 198401,
+          "pcs": {
+            "header_domain_words": 65536,
+            "header_word_bits": 16,
+            "initial_folding_factor": 6,
+            "lane_words": 1024,
+            "pcs_domain_words": 65536,
+            "pcs_stack_log": 16,
+            "written_lanes": 62,
+            "written_words": 63488
+          }
+        }
+      },
+      "median_change_ms": 7.236518999999987
+    },
+    {
+      "copies": 64,
+      "arms": {
+        "baseline": {
+          "samples_ms": [
+            419.56936099999996,
+            375.587314,
+            390.247323
+          ],
+          "median_ms": 390.247323,
+          "range_ms": [
+            375.587314,
+            419.56936099999996
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 10.505677,
+            "Contraction inactive matrices": 95.653933,
+            "Graph reachability": 21.919119000000002,
+            "Graph node evaluation": 65.517014,
+            "Graph values allocation": 1.6356739999999999,
+            "Inactive matrix aggregation": 5.207274,
+            "Tiled universal contraction": 110.795843,
+            "Tiled common quadratic layer": 182.67681299999998,
+            "Tiled scatter and linear maps": 13.259665
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 14,
+            "major_faults": 0,
+            "minor_faults": 6238,
+            "system_ms": 41.106,
+            "user_ms": 3184.793,
+            "voluntary_context_switches": 2050
+          },
+          "proof_bytes": 250849,
+          "pcs": {
+            "header_domain_words": 1048576,
+            "header_word_bits": 20,
+            "initial_folding_factor": 6,
+            "lane_words": 16384,
+            "pcs_domain_words": 1048576,
+            "pcs_stack_log": 20,
+            "written_lanes": 62,
+            "written_words": 1015808
+          }
+        },
+        "candidate": {
+          "samples_ms": [
+            405.669065,
+            378.817814,
+            383.250355
+          ],
+          "median_ms": 383.250355,
+          "range_ms": [
+            378.817814,
+            405.669065
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 16.266713,
+            "Contraction inactive matrices": 81.754947,
+            "Graph reachability": 0,
+            "Graph node evaluation": 73.585595,
+            "Graph values allocation": 1.5458539999999998,
+            "Inactive matrix aggregation": 5.167084,
+            "Tiled universal contraction": 103.411144,
+            "Tiled common quadratic layer": 186.25060299999998,
+            "Tiled scatter and linear maps": 13.650087
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 26,
+            "major_faults": 0,
+            "minor_faults": 7084,
+            "system_ms": 64.236,
+            "user_ms": 3432.597,
+            "voluntary_context_switches": 2259
+          },
+          "proof_bytes": 250849,
+          "pcs": {
+            "header_domain_words": 1048576,
+            "header_word_bits": 20,
+            "initial_folding_factor": 6,
+            "lane_words": 16384,
+            "pcs_domain_words": 1048576,
+            "pcs_stack_log": 20,
+            "written_lanes": 62,
+            "written_words": 1015808
+          }
+        }
+      },
+      "median_change_ms": -6.996967999999981
+    },
+    {
+      "copies": 512,
+      "arms": {
+        "baseline": {
+          "samples_ms": [
+            1343.0433269999999,
+            1287.860251,
+            1267.219167
+          ],
+          "median_ms": 1287.860251,
+          "range_ms": [
+            1267.219167,
+            1343.0433269999999
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 10.651669,
+            "Contraction inactive matrices": 87.70433299999999,
+            "Graph reachability": 20.739554999999996,
+            "Graph node evaluation": 58.686986,
+            "Graph values allocation": 1.419753,
+            "Inactive matrix aggregation": 5.222474,
+            "Tiled universal contraction": 105.47677,
+            "Tiled common quadratic layer": 907.854815,
+            "Tiled scatter and linear maps": 16.677144000000002
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 49,
+            "major_faults": 0,
+            "minor_faults": 198240,
+            "system_ms": 923.2,
+            "user_ms": 14117.508,
+            "voluntary_context_switches": 3163
+          },
+          "proof_bytes": 284353,
+          "pcs": {
+            "header_domain_words": 8388608,
+            "header_word_bits": 23,
+            "initial_folding_factor": 6,
+            "lane_words": 131072,
+            "pcs_domain_words": 8388608,
+            "pcs_stack_log": 23,
+            "written_lanes": 62,
+            "written_words": 8126464
+          }
+        },
+        "candidate": {
+          "samples_ms": [
+            1452.741018,
+            1329.070411,
+            1344.21522
+          ],
+          "median_ms": 1344.21522,
+          "range_ms": [
+            1329.070411,
+            1452.741018
+          ],
+          "phase_medians_ms": {
+            "Contraction source folds": 16.373344000000003,
+            "Contraction inactive matrices": 81.82265699999999,
+            "Graph reachability": 0,
+            "Graph node evaluation": 73.654405,
+            "Graph values allocation": 1.540854,
+            "Inactive matrix aggregation": 5.167574,
+            "Tiled universal contraction": 105.731291,
+            "Tiled common quadratic layer": 962.73691,
+            "Tiled scatter and linear maps": 15.957142000000001
+          },
+          "rusage_medians": {
+            "involuntary_context_switches": 57,
+            "major_faults": 0,
+            "minor_faults": 206298,
+            "system_ms": 921.79,
+            "user_ms": 16380.663,
+            "voluntary_context_switches": 3321
+          },
+          "proof_bytes": 284353,
+          "pcs": {
+            "header_domain_words": 8388608,
+            "header_word_bits": 23,
+            "initial_folding_factor": 6,
+            "lane_words": 131072,
+            "pcs_domain_words": 8388608,
+            "pcs_stack_log": 23,
+            "written_lanes": 62,
+            "written_words": 8126464
+          }
+        }
+      },
+      "median_change_ms": 56.35496899999998
+    }
+  ],
+  "setup": {
+    "baseline": {
+      "compile_ms": 5258.556087,
+      "key_prepare_ms": 20078.115928,
+      "phases": {
+        "Matrix graph compilation": [
+          1,
+          17636.900191999997
+        ],
+        "Matrix graph validation and identity": [
+          1,
+          1175.645294
+        ],
+        "Sparse component range indexing": [
+          1,
+          18.692050000000002
+        ],
+        "Sparse support normalization": [
+          1,
+          773.6593
+        ]
+      },
+      "peak_rss_kib": 4006156
+    },
+    "candidate": {
+      "compile_ms": 5300.442309,
+      "key_prepare_ms": 20022.536131999997,
+      "phases": {
+        "Matrix graph compilation": [
+          1,
+          17582.888
+        ],
+        "Matrix graph validation and identity": [
+          1,
+          1176.951478
+        ],
+        "Prepare Boolean graph plan": [
+          1,
+          16.160983
+        ],
+        "Prepare all-root graph plans": [
+          1,
+          20.756665
+        ],
+        "Prepare native graph plan": [
+          1,
+          0.00062
+        ],
+        "Prepare port graph plan": [
+          1,
+          4.588022
+        ],
+        "Sparse component range indexing": [
+          1,
+          18.542619
+        ],
+        "Sparse support normalization": [
+          1,
+          772.684566
+        ]
+      },
+      "peak_rss_kib": 4043864
+    }
+  },
+  "parity_report": "fixed-root-topology-proof-parity.json"
+}
