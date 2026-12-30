@@ -1,13 +1,10 @@
 //! Immutable execution inputs. The surrounding runner authenticates the header,
 //! its parent history, the transaction fields and the versioned hash vector.
-//! Slot histories prove that every frame reads the published words unchanged.
-use crate::{
-    Context, Wire, boundary::close_history, bytes::is_zero, channels::*, hints,
-    storage::DOMAIN_BITS,
-};
+//! A separate history binds each owner and index to its published word.
+use crate::{Context, Wire, bytes::is_zero, channels::*, hints, storage::DOMAIN_BITS};
 use rcs::dsl::build::{
     Builder, Config, Dag,
-    helpers::{broadcast, overflowing_sub, select},
+    helpers::{broadcast, overflowing_sub},
     primitives::{join, split, zero_ext_high},
 };
 
@@ -50,28 +47,39 @@ pub struct TxEnvironment {
 }
 
 // Persistent slot space 3 has no public Kv write operation. Owner zero is
-// the block and nonzero owners are transaction ordinals. Scalar indices
-// are opcode bytes. Vector indices have a separate high bit.
-fn domain(b: &mut Builder<impl Config>) -> Wire {
-    b.constant(DOMAIN_BITS, &[3 << 24])
-}
-
+// the block and nonzero owners are transaction ordinals. A vector key
+// has bit 32 set, so even a full u32 index cannot alias a scalar.
 fn scalar(b: &mut Builder<impl Config>, field: u8) -> Wire {
-    b.constant(256, &[field as u64, 0, 0, 0])
+    b.constant(33, &[field as u64])
 }
 
 fn vector(b: &mut Builder<impl Config>, i: Wire) -> Wire {
     let tag = b.constant(1, &[1]);
-    let key = b.apply(join, (width(i, 32), tag));
-    b.apply(zero_ext_high, (key, 256))
+    b.apply(join, (width(i, 32), tag))
+}
+
+// Keep the coordinator's slot key unchanged. The dedicated permutation
+// channel needs only the owner and index, with no domain or high zeroes.
+fn slot(b: &mut Builder<impl Config>, owner: Wire, index: Wire) -> [Wire; 3] {
+    let domain = b.constant(DOMAIN_BITS, &[3 << 24]);
+    let owner = b.apply(zero_ext_high, (width(owner, 24), 160));
+    let index = b.apply(zero_ext_high, (width(index, 33), 256));
+    [domain, owner, index]
 }
 
 fn publish(b: &mut Builder<impl Config>, owner: Wire, index: Wire, value: Wire) {
-    let domain = domain(b);
+    let [domain, account, key] = slot(b, owner, index);
     let value = width(value, 256);
-    hints::open_slot::apply(b, [domain, owner, index, value]);
+    hints::open_slot::apply(b, [domain, account, key, value]);
     let start = zero(b, 64);
-    Channel::Slot.send(b, &[domain, owner, index, start, value]);
+    Channel::Environment.send(b, &[owner, index, start, value]);
+}
+
+fn close(b: &mut Builder<impl Config>, owner: Wire, index: Wire) -> Wire {
+    let key = slot(b, owner, index);
+    let [time, value] = hints::close_slot::apply(b, key).map(|v| b.to_wtns(v));
+    Channel::Environment.receive(b, &[owner, index, time, value]);
+    value
 }
 
 const BLOCK: [BlockField; 8] = [
@@ -91,7 +99,7 @@ impl BlockEnvironment {
     /// program, in strictly increasing distance order. Zero is the parent and
     /// 255 is the oldest possible lookup. An omitted in-range read cannot prove.
     pub fn open(self, b: &mut Builder<impl Config>, ancestors: &[(u8, Wire)]) {
-        let owner = zero(b, 160);
+        let owner = zero(b, 24);
         let miner = b.apply(zero_ext_high, (width(self.coinbase, 160), 256));
         let fields = [
             miner,
@@ -116,27 +124,25 @@ impl BlockEnvironment {
     }
 
     pub fn close(b: &mut Builder<impl Config>, ancestors: &[u8]) {
-        let owner = zero(b, 160);
-        let domain = domain(b);
+        let owner = zero(b, 24);
         for field in BLOCK {
             let index = scalar(b, field as u8);
-            close_history(b, domain, owner, index);
+            close(b, owner, index);
         }
         for &i in ancestors {
             let offset = b.constant(32, &[i as u64]);
             let index = vector(b, offset);
-            close_history(b, domain, owner, index);
+            close(b, owner, index);
         }
     }
 
     pub(crate) fn ancestor(b: &mut Builder<impl Config>, offset: Wire, hash: Option<Wire>) {
-        let owner = zero(b, 160);
+        let owner = zero(b, 24);
         let index = vector(b, offset);
         if let Some(hash) = hash {
             publish(b, owner, index, hash);
         } else {
-            let table = domain(b);
-            close_history(b, table, owner, index);
+            close(b, owner, index);
         }
     }
 }
@@ -144,7 +150,7 @@ impl BlockEnvironment {
 fn tx_owner(b: &mut Builder<impl Config>, tx: Wire) -> Wire {
     let reserved = zero(b, 24);
     before(b, reserved, width(tx, 24));
-    b.apply(zero_ext_high, (tx, 160))
+    tx
 }
 
 impl TxEnvironment {
@@ -166,21 +172,20 @@ impl TxEnvironment {
 
     pub fn close(b: &mut Builder<impl Config>, tx: Wire, blobs: usize) {
         let owner = tx_owner(b, tx);
-        let domain = domain(b);
         for field in TX {
             let index = scalar(b, field);
-            close_history(b, domain, owner, index);
+            close(b, owner, index);
         }
         for i in 0..blobs {
             let offset = b.constant(32, &[i as u64]);
             let index = vector(b, offset);
-            close_history(b, domain, owner, index);
+            close(b, owner, index);
         }
     }
 }
 
 // Immutable runner words use scalar keys below the first environmental
-// opcode. They share the normal slot history and transaction owner.
+// opcode. They share the environment history and transaction owner.
 pub(crate) fn publish_aux(b: &mut Builder<impl Config>, tx: Wire, index: u8, word: Wire) {
     assert!(index < 0x30);
     let owner = tx_owner(b, tx);
@@ -209,14 +214,29 @@ impl<C: Config> Context<'_, '_, C> {
         assert!(index < 0x30);
         let owner = tx_owner(self.b, self.hot.transaction());
         let key = scalar(self.b, index);
-        let table = domain(self.b);
-        close_history(self.b, table, owner, key)
+        close(self.b, owner, key)
     }
 
     fn env_word(&mut self, tx: Wire, index: Wire) -> Wire {
-        let domain = domain(self.b);
-        let owner = self.b.apply(zero_ext_high, (width(tx, 24), 160));
-        self.read_key(domain, owner, index)
+        self.tick();
+        self.env_at_current_step(tx, index)
+    }
+
+    pub(crate) fn meta_at_dispatch(&mut self) -> Wire {
+        let key = scalar(self.b, 0);
+        self.env_at_current_step(self.hot.transaction(), key)
+    }
+
+    fn env_at_current_step(&mut self, tx: Wire, index: Wire) -> Wire {
+        let b = &mut *self.b;
+        let time = self.hot.clock.full(b);
+        let [domain, account, key] = slot(b, tx, index);
+        let [prev, word] =
+            hints::read_slot::apply(b, [domain, account, key, time]).map(|v| b.to_wtns(v));
+        before(b, prev, time);
+        Channel::Environment.receive(b, &[tx, index, prev, word]);
+        Channel::Environment.send(b, &[tx, index, time, word]);
+        word
     }
 
     pub fn block_field(&mut self, field: BlockField) -> Wire {
@@ -235,10 +255,13 @@ impl<C: Config> Context<'_, '_, C> {
     pub(crate) fn environment_word(&mut self) -> Wire {
         let opcode = self.hot.opcode();
         let is_block = self.b.apply(broadcast, (opcode, 6, 1));
-        let block = zero(self.b, 24);
-        let owner = select(self.b, is_block, block, self.hot.transaction());
-        let index = self.b.apply(zero_ext_high, (opcode, 256));
-        self.env_word(owner, index)
+        let owner = if self.b.branch(is_block) {
+            zero(self.b, 24)
+        } else {
+            self.hot.transaction()
+        };
+        let index = self.b.apply(zero_ext_high, (opcode, 33));
+        self.env_at_current_step(owner, index)
     }
 
     pub fn block_hash(&mut self, number: Wire) -> Wire {

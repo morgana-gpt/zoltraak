@@ -275,7 +275,7 @@ pub fn open_frame<S: EvmState>(
     }
     state.frames.push(Frame {
         born,
-        accessed: born & LOCAL_MASK,
+        accessed: [born & LOCAL_MASK; 3],
         parent_accessed: born & LOCAL_MASK,
         child_accessed: born & LOCAL_MASK,
         account,
@@ -291,20 +291,29 @@ pub fn frame_info<S: EvmState>(
     s: &mut S,
     born: u64,
     step: U<40>,
-    retire: bool,
-) -> (U<40>, Address, Address, U<256>) {
+    fields: U<3>,
+) -> (U<40>, U<40>, U<40>, Address, Address, U<256>) {
+    // A zero mask retires all three histories. Otherwise update just
+    // the fields observed by this read, preserving the other predecessors.
     let frames = &mut s.evm().frames;
-    let frame = if retire {
+    let frame = if fields.words()[0] == 0 {
         frames.pop().unwrap()
     } else {
         let last = frames.last_mut().unwrap();
         let old = *last;
-        last.accessed = step.words()[0];
+        for (i, time) in last.accessed.iter_mut().enumerate() {
+            if fields.bit(i) {
+                *time = step.words()[0];
+            }
+        }
         old
     };
     assert_eq!(born, frame.born);
+    let [account, caller, value] = frame.accessed.map(|t| U::from_words([t]));
     (
-        U::from_words([frame.accessed]),
+        account,
+        caller,
+        value,
         frame.account,
         frame.caller,
         U::from_words(frame.value),

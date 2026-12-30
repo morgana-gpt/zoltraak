@@ -105,7 +105,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
         if self.b.branch(bad) {
             return false;
         }
-        let owner = self.frame_info().account;
+        let owner = self.frame_account();
         self.update(owner, 3, image.digest);
         true
     }
@@ -138,7 +138,7 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, salted: bool) -> Handoff {
         return ctx.exit(Outcome::Fault);
     };
     let init = ctx.load_memory_code(range);
-    let owner = ctx.frame_info().account;
+    let owner = ctx.frame_account();
     let sender = ctx.account(owner);
     let ok = eligible(
         ctx.b,

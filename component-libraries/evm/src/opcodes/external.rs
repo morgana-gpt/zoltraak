@@ -59,7 +59,7 @@ pub fn selfbalance(mut ctx: Context) -> Handoff {
     if ctx.b.branch(overflow) || !charge(&mut ctx, 5) {
         return ctx.exit(Outcome::Fault);
     }
-    let owner = ctx.frame_info().account;
+    let owner = ctx.frame_account();
     let balance = ctx.field(owner, 2);
     ctx.push(balance);
     ctx.next()

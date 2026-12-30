@@ -49,6 +49,14 @@ pub trait OpcodeRunner: CallConvention {
         ctx.frame_bounds(kind)
     }
 
+    /// Authenticated length for CALLDATASIZE or RETURNDATASIZE, in 32 bits.
+    /// Called once at dispatch, before any stack or backing store access.
+    fn data_size(ctx: &mut Context<Self>, kind: DataKind) -> Wire {
+        let (base, len) = Self::data_bounds(ctx, kind);
+        rcs::dsl::build::helpers::checked_add(ctx.b, base, len);
+        len
+    }
+
     /// Resolve bounds and the source of a read or copy together. The default
     /// retains the runner's data_bounds and data_word conventions.
     /// Keep these hooks stack-neutral. CALLDATALOAD reuses its popped

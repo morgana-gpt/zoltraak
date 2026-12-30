@@ -50,6 +50,36 @@ fn word(value: u64) -> U<256> {
 }
 
 #[test]
+fn frame_fields_keep_independent_predecessors_until_retirement() {
+    let mut s = Coordinator::default();
+    let born = (1_u64 << 40) | 4;
+    let account = U::from_words([77, 1, 0]);
+    let caller = U::from_words([88, 2, 0]);
+    begin(&mut s, U::from_words([1]));
+    open_frame(
+        &mut s,
+        born,
+        account,
+        caller,
+        word(99),
+        U::from_words([0, 0]),
+    );
+    let mut read = |step, mask| {
+        let (a, c, v, addr, from, value) =
+            frame_info(&mut s, born, U::from_words([step]), U::from_words([mask]));
+        assert_eq!((addr, from, value), (account, caller, word(99)));
+        [a, c, v].map(|t| t.words()[0])
+    };
+    assert_eq!(read(5, 1), [4, 4, 4]);
+    assert_eq!(read(6, 4), [5, 4, 4]);
+    assert_eq!(read(7, 2), [5, 4, 6]);
+    assert_eq!(read(8, 7), [5, 7, 6]);
+    assert_eq!(read(9, 1), [8, 8, 8]);
+    assert_eq!(read(10, 0), [9, 8, 8]);
+    assert!(s.frames.is_empty());
+}
+
+#[test]
 fn undo_records_follow_mutations_across_domains_and_reads() {
     let mut r = Recorder::default();
     let storage = U::from_words([0]);
@@ -205,7 +235,7 @@ fn signed_transactions_replay_independently_in_reverse_order() {
             write_scratch(r, 0, U::from_words([11]), word(tx)),
             (U::from_words([0]), word(0))
         );
-        frame_info(r, t + 1, U::from_words([12]), true);
+        frame_info(r, t + 1, U::from_words([12]), U::from_words([0]));
         for tree in [0, 1] {
             plan::record(r, tree, i, word(tx), 32);
         }

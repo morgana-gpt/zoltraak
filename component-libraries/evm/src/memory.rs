@@ -126,8 +126,28 @@ impl<C: Config> Context<'_, '_, C> {
         success
     }
 
+    // A fresh dispatch can share its step with one write to an untouched
+    // stack slot. Getter reads use other histories. The usual strict
+    // predecessor check still applies to the destination slot.
+    pub(crate) fn push_at_current_step(&mut self, value: Wire) {
+        let index = self.grow_stack();
+        self.write_at_current_step(Bank::Stack, index, value);
+    }
+
+    fn grow_stack(&mut self) -> Wire {
+        let index = self.hot.height;
+        self.check_push(index);
+        self.hot.height = bump(self.b, index);
+        index
+    }
+
     fn write_cell(&mut self, bank: Bank, index: Wire, value: Wire) {
-        let time = self.tick();
+        self.tick();
+        self.write_at_current_step(bank, index, value);
+    }
+
+    fn write_at_current_step(&mut self, bank: Bank, index: Wire, value: Wire) {
+        let time = self.hot.clock;
         let b = &mut *self.b;
         let addr = bank.address(b, self.hot.depth, index);
         let [prev, old] = hints::write_scratch::apply(b, [addr, time.step, width(value, 256)])
@@ -185,9 +205,7 @@ impl<C: Config> Context<'_, '_, C> {
 
 impl<C: Config> Stack for Context<'_, '_, C> {
     fn push(&mut self, value: Wire) {
-        let index = self.hot.height;
-        self.check_push(index);
-        self.hot.height = bump(self.b, index);
+        let index = self.grow_stack();
         self.write_cell(Bank::Stack, index, value);
     }
 

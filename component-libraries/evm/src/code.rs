@@ -493,6 +493,12 @@ impl<C: Config> bytes::WordSource<C> for ImageWords {
 }
 
 impl<C: Config> Context<'_, '_, C> {
+    pub(crate) fn code_size_at_dispatch(&mut self) -> Wire {
+        let header = zero(self.b, 32);
+        let time = self.hot.clock.full(self.b);
+        history::get_at(self.b, self.hot.code, header, time).1
+    }
+
     pub fn code_size(&mut self) -> Wire {
         let size = self.code_len(self.hot.code);
         self.b.apply(zero_ext_high, (size, 256))

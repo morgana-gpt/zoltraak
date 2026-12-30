@@ -249,3 +249,16 @@ compiler pooling. The full block can share definitions with other families.
 | 4 | 64 | 1,717 | 37 | 192,160 | 2,797 |
 | 3 | 112 | 1,462 | 33 | 363,336 | 5,987 |
 | 2 | 208 | 1,207 | 29 | 536,450 | 8,330 |
+
+The getter rows include successful stack writes. CALLDATASIZE includes
+the baseline bounds helper. Nested calls read the length from the input
+view. Root calls use the transaction range, with zero length for creation.
+RETURNDATASIZE reads the output view. Each scalar environment opcode
+selects one of two shared paths, for transaction or block fields.
+
+Storage rows include the whole successful handler. The CALL-family
+examples enter ordinary bytecode without a value transfer. Only
+DELEGATECALL needs the parent account, caller and value together. Its
+entry adds 66 Boolean bits and three witness words. The successful
+child return saves 65 bits and adds one word. The combined example
+counts those two rows and excludes the child program and any copy work.

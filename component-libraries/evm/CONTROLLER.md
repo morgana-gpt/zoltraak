@@ -254,10 +254,11 @@ up both records using `(tx, 7)`. On return A recovers its own birth from
 the saved fourth word and keeps the advancing clock. A sibling can reuse
 B's depth and RAM bank. Its later birth distinguishes the two frames.
 
-WG1 keeps frames and saved parents on stacks. Each frame opens three
-histories under the same frame ID. Channel 4 holds the account, caller and
-value. Channel 20 holds the input view and channel 21 holds the latest
-return view. Each view packs the backing frame's birth, paid word count,
+WG1 keeps frames and saved parents on stacks. Each frame opens five
+histories under the same frame ID. The account, caller and value use
+channels 4, 23 and 24 respectively. They start at the same birth tick
+and advance independently. Channel 20 holds the input view and channel
+21 holds the latest return view. Each view packs the backing frame's birth, paid word count,
 byte offset and byte length in 113 bits. The saved parent also carries
 the output destination and return policy.
 
@@ -265,6 +266,12 @@ A read consumes the selected history's tuple, checks its previous step
 and emits the same payload at the current step. A return replaces only
 the output view. Retirement consumes the last tuple of each history at
 one final step before WG1 pops the frame.
+
+Channel 22 binds immutable environment words to a 24-bit owner and a
+33-bit index. Owner zero means the whole block. Other owners are transaction
+ordinals. Scalar indices fit in a byte and vector elements set bit 32.
+The access time uses all 64 bits because the same block word can be read
+in several transactions.
 
 ## Single-use messages
 
@@ -470,8 +477,10 @@ The hot transfer is 251 bits in four WG1 words. Fields below run low to high.
 | 2 | gas 32, stack height 11, paid memory words 21 |
 | 3 | frame start tick 40, depth 10, opcode 8, read-only 1 |
 
-A transaction starts at tick zero. Each resource operation including each undo
-uses a fresh timestamp. Checked increments prevent a carry into the transaction
+A transaction starts at tick zero. Each history advances strictly on every
+read or write, including undo. Independent histories can share one timestamp.
+A getter can read an environment word and write a new stack slot at its
+incoming dispatch tick. Checked increments prevent a carry into the transaction
 prefix. Multiple accesses can belong to one instruction. Gas is below 2³².
 Memory growth charges the difference in C(w) = 3w + floor(w² / 512), computed
 in 34 bits. At maximum gas, memory alone can pay for 1,482,142 words.

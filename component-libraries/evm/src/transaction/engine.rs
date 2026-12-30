@@ -208,7 +208,7 @@ where
     C: TransactionRunner,
 {
     let mut ctx = Context::receive(b);
-    let info = ctx.frame_info();
+    let info = ctx.initial_frame_info();
     let to = ctx.account(info.account);
     let target = ctx
         .resolve_code(to, false)
@@ -238,7 +238,7 @@ where
     C: TransactionRunner,
 {
     let mut ctx = Context::receive(b);
-    let address = ctx.frame_info().account;
+    let address = ctx.account_at_current_step();
     let to = ctx.account(address);
     let available = to.deployable(ctx.b);
     if ctx.b.branch(available) {
@@ -301,6 +301,21 @@ impl<C: TransactionRunner> OpcodeRunner for C {
         let [_, a, c, d] = ctx.hot.pack(ctx.b);
         let [base, len] = ctx.call_clocked(id!(input_bounds), &[a, c, d], [32, 32]);
         (base, len)
+    }
+    fn data_size(ctx: &mut Context<Self>, kind: DataKind) -> Wire {
+        if kind == DataKind::Calldata {
+            let root = is_zero(ctx.b, ctx.hot.depth);
+            if ctx.b.branch(root) {
+                // Root creation gets empty calldata. Signed transactions and
+                // system calls both authenticate the byte range in metadata.
+                let entry = ctx.meta_at_dispatch();
+                let meta = Meta::decode(ctx.b, entry);
+                let len = meta.data().len(ctx.b);
+                let blank = zero(ctx.b, 32);
+                return select(ctx.b, meta.creation, blank, len);
+            }
+        }
+        ctx.frame_size_at_dispatch(kind)
     }
     fn data_window(ctx: &mut Context<Self>, kind: DataKind) -> DataWindow {
         if kind == DataKind::Calldata {

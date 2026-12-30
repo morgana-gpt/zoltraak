@@ -14,7 +14,7 @@ pub fn scalar(mut ctx: Context) -> Handoff {
         return ctx.exit(Outcome::Fault);
     }
     let value = ctx.environment_word();
-    ctx.push(value);
+    ctx.push_at_current_step(value);
     ctx.next()
 }
 

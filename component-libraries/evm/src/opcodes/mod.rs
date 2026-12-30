@@ -286,12 +286,10 @@ pub fn read(mut ctx: Context) -> Handoff {
         &mut ctx,
         &[0x30, 0x33, 0x34, 0x36, 0x38, 0x3d, 0x58, 0x59, 0x5a, 0x5f],
     ) {
-        0x30 => ctx.frame_info().account,
-        0x33 => ctx.frame_info().caller,
-        0x34 => ctx.frame_info().value,
-        0x36 => ctx.calldata().byte_len(),
-        0x38 => ctx.code_size(),
-        0x3d => ctx.returndata().byte_len(),
+        op @ (0x30 | 0x33 | 0x34) => ctx.frame_getter(op),
+        0x36 => OpcodeRunner::data_size(&mut ctx, DataKind::Calldata),
+        0x38 => ctx.code_size_at_dispatch(),
+        0x3d => OpcodeRunner::data_size(&mut ctx, DataKind::Returndata),
         0x58 => ctx.hot().pc(),
         0x59 => {
             let words = ctx.hot().memory_words();
@@ -303,7 +301,7 @@ pub fn read(mut ctx: Context) -> Handoff {
         _ => unreachable!(),
     };
     let value = stack_word(ctx.b, value);
-    ctx.push(value);
+    ctx.push_at_current_step(value);
     ctx.next()
 }
 
@@ -426,7 +424,7 @@ pub fn sload(mut ctx: Context) -> Handoff {
     let Some([index]) = operands(&mut ctx, 0) else {
         return ctx.exit(Outcome::Fault);
     };
-    let owner = ctx.frame_info().account;
+    let owner = ctx.frame_account();
     let warm = ctx.touch_slot(owner, index);
     let fee = gas::sload(ctx.b, warm);
     if !ctx.try_charge(fee) {
@@ -449,7 +447,7 @@ pub fn sstore(mut ctx: Context) -> Handoff {
     let Some([index, new]) = operands(&mut ctx, 0) else {
         return ctx.exit(Outcome::Fault);
     };
-    let owner = ctx.frame_info().account;
+    let owner = ctx.frame_account();
     let warm = ctx.touch_slot(owner, index);
     let (original, current) = ctx.storage_values(owner, index);
     let (fee, delta) = gas::sstore(ctx.b, original, current, new, warm);
@@ -466,7 +464,7 @@ pub fn tload(mut ctx: Context) -> Handoff {
     let Some([key]) = operands(&mut ctx, 100) else {
         return ctx.exit(Outcome::Fault);
     };
-    let slot = Table::Transient.at(ctx.frame_info().account, key);
+    let slot = Table::Transient.at(ctx.frame_account(), key);
     let value = ctx.get(slot);
     ctx.push(value);
     ctx.next()
@@ -480,7 +478,7 @@ pub fn tstore(mut ctx: Context) -> Handoff {
     let Some([key, value]) = operands(&mut ctx, 100) else {
         return ctx.exit(Outcome::Fault);
     };
-    let slot = Table::Transient.at(ctx.frame_info().account, key);
+    let slot = Table::Transient.at(ctx.frame_account(), key);
     ctx.set(slot, value);
     ctx.next()
 }

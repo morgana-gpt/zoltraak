@@ -972,7 +972,9 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
 fn environment_reads_only_index_in_bounds() {
     use opcodes::environment::{blobhash, blockhash, scalar};
     faults(scalar::ID);
-    path(scalar::ID, &[false, false], NEXT, (3, 3));
+    for block in [false, true] {
+        path(scalar::ID, &[false, false, block], NEXT, (3, 3));
+    }
     for id in [blockhash::ID, blobhash::ID] {
         faults(id);
         path(id, &[false, false, false], NEXT, (4, 4));

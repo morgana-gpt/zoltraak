@@ -7,12 +7,12 @@ IDENTITY setup,base fee fails,identity/T,identity/T,1,1,33,33,0,0,288,288,5,5,2,
 IDENTITY setup,nested word fee fails,identity/FF+1*input_bounds/F,identity/FFT,2,1,689,308,0,0,1566,705,26,12,8,4,2226,1148,38,20
 IDENTITY setup,nested empty,identity/FTT+2*input_bounds/F,identity/FFFT,3,1,1993,477,0,0,2594,737,43,12,14,4,3754,1148,64,20
 IDENTITY setup,nested nonempty,identity/FTF+2*input_bounds/F,identity/FFFF,3,1,2057,557,0,0,2722,881,45,14,16,6,4371,1720,74,30
-IDENTITY setup,root ROM word fee fails,identity/FF+1*input_bounds/T,identity/FTFT,2,1,817,501,0,0,1805,1008,29,16,8,4,3318,2240,56,38
-IDENTITY setup,root ROM empty,identity/FTT+2*input_bounds/T,identity/FTFFT,3,1,2249,670,0,0,3072,1040,49,17,14,4,5938,2240,100,38
-IDENTITY setup,root ROM nonempty,identity/FTF+2*input_bounds/T,identity/FTFFF,3,1,2313,734,0,0,3200,1168,51,19,16,6,6555,2773,110,47
-IDENTITY setup,root system word fee fails,identity/FF+1*input_bounds/T,identity/FTTT,2,1,817,501,0,0,1805,1008,29,16,8,4,3318,2240,56,38
-IDENTITY setup,root system empty,identity/FTT+2*input_bounds/T,identity/FTTFT,3,1,2249,670,0,0,3072,1040,49,17,14,4,5938,2240,100,38
-IDENTITY setup,root system nonempty,identity/FTF+2*input_bounds/T,identity/FTTFF,3,1,2313,734,0,0,3200,1168,51,19,16,6,6555,2857,110,48
+IDENTITY setup,root ROM word fee fails,identity/FF+1*input_bounds/T,identity/FTFT,2,1,817,501,0,0,1805,1008,29,16,8,4,3318,1468,56,26
+IDENTITY setup,root ROM empty,identity/FTT+2*input_bounds/T,identity/FTFFT,3,1,2249,670,0,0,3072,1040,49,17,14,4,5938,1468,100,26
+IDENTITY setup,root ROM nonempty,identity/FTF+2*input_bounds/T,identity/FTFFF,3,1,2313,734,0,0,3200,1168,51,19,16,6,6555,2001,110,35
+IDENTITY setup,root system word fee fails,identity/FF+1*input_bounds/T,identity/FTTT,2,1,817,501,0,0,1805,1008,29,16,8,4,3318,1468,56,26
+IDENTITY setup,root system empty,identity/FTT+2*input_bounds/T,identity/FTTFT,3,1,2249,670,0,0,3072,1040,49,17,14,4,5938,1468,100,26
+IDENTITY setup,root system nonempty,identity/FTF+2*input_bounds/T,identity/FTTFF,3,1,2313,734,0,0,3200,1168,51,19,16,6,6555,2085,110,36
 IDENTITY input,nested 32 bytes lane 0,calldata_step/TTTFT+1*input_word/F,frame_step/TTTFT,2,1,1708,1446,0,0,3650,2549,58,40,12,6,4426,2360,74,40
 IDENTITY input,root ROM 32 bytes lane 0,calldata_step/TTTFT+1*input_word/TF,rom_step/TTTFT,2,1,1388,1037,0,0,3457,2101,55,33,12,6,5582,2346,94,40
 IDENTITY input,nested 32 bytes lane 1,calldata_step/TTTFFF+2*input_word/F,frame_step/TTTFFF,3,1,3577,3081,0,0,6667,4493,106,71,20,8,7122,3080,120,52
@@ -136,4 +136,37 @@ AND,binary stack update,arithmetic::binary/FFTFTTF,arithmetic::binary/FFTFTTF,1,
 OR,binary stack update,arithmetic::binary/FFTFTTT,arithmetic::binary/FFTFTTT,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
 XOR,binary stack update,arithmetic::binary/FFTTFF,arithmetic::binary/FFTTFF,1,1,586,441,0,0,1788,1324,28,21,8,6,2806,2086,48,36
 BYTE,binary stack update,arithmetic::binary/FFTTFTF,arithmetic::binary/FFTTFTF,1,1,1093,948,0,0,2295,1831,36,29,8,6,2806,2086,48,36
-Block registry,one of every path,all,all,1384,1489,5599903,5693907,0,0,11740803,11896839,184184,186680,19375,19965,17627190,17836326,286783,290393
+ADDRESS,success,opcodes::read/FFFFFF,opcodes::read/FFFFFF,1,1,431,303,0,0,1633,1089,26,18,6,6,2742,1910,46,34
+CALLER,success,opcodes::read/FFFFFT,opcodes::read/FFFFFT,1,1,431,303,0,0,1633,1089,26,18,6,6,2742,1910,46,34
+CALLVALUE,success,opcodes::read/FFFFTF,opcodes::read/FFFFTF,1,1,431,303,0,0,1633,1185,26,19,6,6,2742,2102,46,36
+CALLDATASIZE,nested,opcodes::read/FFFFTT+input_bounds/F,opcodes::read/FFFFTTF,2,1,544,320,0,0,1730,1058,29,17,10,6,2894,1816,50,32
+CALLDATASIZE,root,opcodes::read/FFFFTT+input_bounds/T,opcodes::read/FFFFTTT,2,1,672,416,0,0,1969,1265,32,20,10,6,3986,2136,68,38
+CODESIZE,success,opcodes::read/FFFTF,opcodes::read/FFFTF,1,1,431,303,0,0,1345,1217,22,20,6,6,2214,2214,38,38
+RETURNDATASIZE,success,opcodes::read/FFFTT,opcodes::read/FFFTT,1,1,463,303,0,0,1202,1042,19,17,6,6,1816,1816,32,32
+PC,success,opcodes::read/FFTFFF,opcodes::read/FFTFFF,1,1,302,238,0,0,865,801,14,13,4,4,1366,1366,24,24
+MSIZE,success,opcodes::read/FFTFFT,opcodes::read/FFTFFT,1,1,302,238,0,0,865,801,14,13,4,4,1366,1366,24,24
+GAS,success,opcodes::read/FFTFT,opcodes::read/FFTFT,1,1,302,238,0,0,865,801,14,13,4,4,1366,1366,24,24
+PUSH0,success,opcodes::read/FFTT,opcodes::read/FFTT,1,1,302,238,0,0,865,801,14,13,4,4,1366,1366,24,24
+ORIGIN,transaction field,environment::scalar/FF,environment::scalar/FFF,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+GASPRICE,transaction field,environment::scalar/FF,environment::scalar/FFF,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+COINBASE,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+TIMESTAMP,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+NUMBER,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+PREVRANDAO,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+GASLIMIT,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+CHAINID,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+BASEFEE,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+BLOBBASEFEE,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
+SLOAD,storage owner on success,opcodes::sload/FF,opcodes::sload/FF,1,1,1329,1329,0,0,3648,3232,57,51,17,17,9123,8291,153,141
+SSTORE,storage owner on success,opcodes::sstore/FFFF,opcodes::sstore/FFFF,1,1,5738,5738,0,0,11009,10593,173,166,47,47,27141,26309,455,443
+TLOAD,storage owner on success,opcodes::tload/FF,opcodes::tload/FF,1,1,742,742,0,0,2528,2112,40,33,10,10,5004,4172,84,72
+TSTORE,storage owner on success,opcodes::tstore/FFF,opcodes::tstore/FFF,1,1,808,808,0,0,2720,2304,43,36,13,13,6039,5207,101,89
+CALL,enter direct bytecode without transfer,message::call/FFTFFFFFTF,message::call/FFTFFFFFTF,1,1,8360,8296,0,0,12881,12401,202,194,44,46,21294,20686,356,349
+CALLCODE,enter direct bytecode without transfer,message::callcode/FTFFFFFT,message::callcode/FTFFFFFT,1,1,7585,7521,0,0,12108,11628,190,182,44,46,21294,20686,356,349
+DELEGATECALL,enter direct bytecode without transfer,message::delegatecall/FTFFFFT,message::delegatecall/FTFFFFT,1,1,7278,7344,0,0,11164,11356,175,178,40,46,19032,19704,318,333
+DELEGATECALL,entry plus successful child return,message::delegatecall/FTFFFFT+engine::success/FF,message::delegatecall/FTFFFFT+engine::success/FF,2,2,8344,8345,0,0,14271,14527,224,228,52,60,22831,23727,382,402
+STATICCALL,enter direct bytecode without transfer,message::staticcall/FTFFFFT,message::staticcall/FTFFFFT,1,1,7278,7214,0,0,11164,10684,175,167,40,42,19032,18424,318,311
+Call return,success,engine::success/FF,engine::success/FF,1,1,1066,1001,0,0,3107,3171,49,50,12,14,3799,4023,64,69
+Call return,fault,engine::fault/FF,engine::fault/FF,1,1,1003,938,0,0,3235,3299,51,52,14,16,3847,4071,66,71
+Call return,revert,engine::revert/FF,engine::revert/FF,1,1,1323,1258,0,0,3619,3683,57,58,16,18,4327,4551,74,79
+Block registry,one of every path,all,all,1384,1491,5599903,5687542,0,0,11740803,11853018,184184,185994,19375,20293,17627190,17253937,286783,281684

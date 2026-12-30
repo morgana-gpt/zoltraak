@@ -378,7 +378,7 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         }
     }
 
-    // Keep the shared reader for precompiles and size queries. Inlining the
+    // Keep the shared reader for the precompiles that need it. Inlining the
     // backing-store decisions there would duplicate the rest of each handler.
     pub fn calldata(&mut self) -> ByteView<'_, 'a, 'cfg, C> {
         let kind = DataKind::Calldata;

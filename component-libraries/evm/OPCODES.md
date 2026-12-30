@@ -514,7 +514,7 @@ Read [`ctx.hot()`](src/hot.rs#L177) for registers. Import `evm::Frames` to use
 Import `evm::Kv` for `ctx.get(slot)` and `ctx.set(slot, value)`. Check static
 restrictions and charge gas first. The controller journals writes.
 
-Use `ctx.frame_info().account` as the storage owner even under DELEGATECALL.
+Use `ctx.frame_account()` to read just the storage owner, including under DELEGATECALL.
 Both handlers check stack depth before touching a slot. Pricing uses [the gas helpers](src/opcodes/gas.rs).
 
 - [**SLOAD**](src/opcodes/mod.rs#L425) gets `warm = ctx.touch_slot(owner, index)`, charges
