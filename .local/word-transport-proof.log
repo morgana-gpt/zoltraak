@@ -1,0 +1,1 @@
+{"accepted":true,"committed_words":6,"dense_live_invocations":6,"dense_padded_invocations":8,"proof_bytes":56760,"prove_ms":27.809687,"scope":"complete proof of word-linear transport only; chiplet relations not yet proved","unvisited_chiplet_zero":true,"verify_ms":2.8139570000000003,"wrong_target_domain_weight_witness_padding_and_trailing_bytes_rejected":true}
