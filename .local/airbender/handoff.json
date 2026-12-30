@@ -1,0 +1,57 @@
+{
+  "branch": "evm-airbender-review",
+  "worktree": "/home/codex/work/lean-agents/airbender-review",
+  "base": "4669f5deee5767ee69829e270dacf8a819136a2d",
+  "head": "9f4e4ffa5404b651c1fa6a92e90124672c5f5a2c",
+  "commits": [
+    "a7c029083e6bf86821434e8f13aff3629e0f0a4c Expose checked sparse Keccak packing at zero tile price",
+    "1484d0f9a466019dffc211289749b0c33361e14b Record component widths for the public packing count model",
+    "f4be2d614ebc76642639f02fdd70fdeba2adaf7b Report verified frozen-baseline sparse XMSS packing measurements",
+    "9f4e4ffa5404b651c1fa6a92e90124672c5f5a2c Measure the small sparse-packing domain crossing"
+  ],
+  "publication": "local only; root publishes separately",
+  "scope": "frozen protocol14 standalone XMSS; no EVM/v-spark performance claim",
+  "full_verified_pairs": [
+    1,
+    5,
+    44,
+    45,
+    64
+  ],
+  "honest_proofs_accepted": 10,
+  "changed_claims_rejected": 10,
+  "actual_nonzero_omission_proof_rejected": {
+    "all_outputs_and_midpoints_preserved": true,
+    "full_call_frames_preserved": true,
+    "host_checked_policy_rejected": true,
+    "memory": {
+      "peak_rss_kib": 28192,
+      "rss_kib": 28192
+    },
+    "nonzero_selected_frames": 1,
+    "proof_bytes": 105697,
+    "proof_generated": true,
+    "prove_ms": 2003.3353470000002,
+    "verifier_rejected": true,
+    "verify_ms": 0.057460000000000004
+  },
+  "checks": [
+    "cargo check --locked --features bench",
+    "cargo build --release --locked --features bench --example xmss_packing -j 2",
+    "focused existing compact_hash_blocks_follow_public_counts_and_preserve_whole_calls check",
+    "all10 full existing-verifier positive proofs plus claim negatives",
+    "actual full prover/verifier nonzero-omission negative",
+    "public count model checked against all measured layouts",
+    "Python source compile, changed docs links and git diff checks"
+  ],
+  "files": [
+    "IRs/Airbender-optimization-review.md",
+    "IRs/Airbender-xmss-packing.csv",
+    "IRs/Airbender-xmss-packing.json",
+    "scripts/model_xmss_packing.py",
+    "examples/xmss_packing.rs"
+  ],
+  "large_counts": "model only; no large proof run",
+  "proof_slot": "released to self_wrap after n5",
+  "artifacts_dir": "/home/codex/work/lean-agents/airbender-review/.local/airbender"
+}
