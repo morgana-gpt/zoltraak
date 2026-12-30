@@ -1,0 +1,18 @@
+[
+  "rustc",
+  "--edition=2024",
+  "-O",
+  "--cfg",
+  "feature=\"prover\"",
+  ".local/check_bit_bridge.rs",
+  "--extern",
+  "rcs=/home/codex/work/evm-message-proof-artifacts/rs64-audit/measured/runtime/system/librcs-55b22b78c7c3c767.rlib",
+  "--extern",
+  "leanvm_verifier=/home/codex/work/lean-agents/rs64-benchmark-audit/.local/system-target/release/deps/libverifier-1df672ea22ae240d.rlib",
+  "--extern",
+  "primitives=/home/codex/work/lean-agents/rs64-benchmark-audit/.local/system-target/release/deps/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+  "-L",
+  "dependency=/home/codex/work/lean-agents/rs64-benchmark-audit/.local/system-target/release/deps",
+  "-o",
+  ".local/check_bit_bridge"
+]
