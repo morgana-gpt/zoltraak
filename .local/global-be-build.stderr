@@ -1,0 +1,6 @@
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/word-fused-global-blocks-be/bitz)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/word-fused-global-blocks-be/witness-runtime)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/word-fused-global-blocks-be/dsl-macros)
+   Compiling evm-message-proof v0.1.0 (/home/codex/work/lean-agents/word-fused-global-blocks-be/tools/evm-message-proof)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/word-fused-global-blocks-be)
+    Finished `release` profile [optimized] target(s) in 55.24s
