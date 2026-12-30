@@ -11,7 +11,7 @@ Follow the objects across four reviews. Time runs down each sequence diagram. Th
 | [Witness generation](witness.md) | State and root inputs | Records, then a witness containing ranges and images |
 | [Proving and verification](proof.md) | Key, public statement and packed execution | Proof bytes, then a decision using the key, statement and header |
 
-Key setup and witness generation can proceed independently. They meet at proving. For the generated-image path, [packing](../../src/verifier/prover/pack.rs#L75 "pack_wg2") creates a header and a new vector. [Proving](../../src/verifier/prover/mod.rs#L50 "Verifier::prove_wg2") takes that vector and borrows images. [Verification](../../src/verifier/mod.rs#L108 "Verifier::verify") needs the header alongside the proof and statement. A separate verifier can construct a matching key.
+Key setup and witness generation can proceed independently. They meet at proving. For the generated-image path, [packing](../../src/verifier/prover/pack.rs#L75 "pack_wg2") creates a header and a new vector. [Proving](../../src/verifier/prover/mod.rs#L102 "Verifier::prove_wg2") takes that vector and borrows images. [Verification](../../src/verifier/mod.rs#L132 "Verifier::verify") needs the header alongside the proof and statement. A separate verifier can construct a matching key.
 
 ## Clickable edition
 
@@ -39,7 +39,7 @@ the review Markdown and rebuilds the field tables from Rust declarations.
 Edit the descriptions in [fields.md](fields.md). The generator reports
 missing or obsolete descriptions when a documented type changes.
 
-The title in a link such as `[Build](../../src/dsl/build/program.rs#L36 "BuildPass::run")`
+The title in a link such as `[Build](../../src/dsl/build/program.rs#L115 "BuildPass::run")`
 identifies the Rust symbol. A suffix such as `+2` selects a line inside it.
 Check those offsets after editing a function body. Rerun the command after
 committing to pin the HTML links to the new revision.

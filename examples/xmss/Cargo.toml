@@ -5,9 +5,10 @@ edition = "2024"
 publish = false
 
 [dependencies]
+prepared = { package = "zoltraak-prepared", path = "../../.local/xmss-vspark", optional = true }
 allocator = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314", optional = true }
 tracing-subscriber = { version = "0.3.23", optional = true, default-features = false, features = ["fmt"] }
-rcs = { path = "../.." }
+rcs = { path = "../..", default-features = false, features = ["prover", "rs64-gfni"] }
 program = { package = "xmss-program", path = "program" }
 wg1 = { package = "zoltraak-wg1-witness", path = "../../.local/xmss-wg1-witness" }
 wg2 = { package = "zoltraak-wg2-witness", path = "../../.local/xmss-wg2-witness" }
@@ -20,8 +21,13 @@ lto = "thin"
 codegen-units = 1
 
 [features]
+generated-vspark = ["rcs/generated-vspark", "dep:prepared", "prepared/prover"]
 xmss-root = ["rcs/xmss-root", "dep:allocator"]
 
 [[example]]
 name = "root"
 required-features = ["xmss-root"]
+
+[[example]]
+name = "key_cost"
+required-features = ["generated-vspark"]

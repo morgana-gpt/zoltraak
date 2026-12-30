@@ -3,23 +3,23 @@
     ["ExecutionPlan", "add_word.ir.txt", "ExecutionPlan {"],
     ["Applications", "add_word.ir.txt", "applications: ["],
     ["Gate row", "add_word.ir.txt", "rows: ["],
-    ["Formulas", "arithmetic-wg1-witness/src/matrices.rs", "program::add_word"],
-    ["Dictionary", "arithmetic-wg1-witness/src/vspark.rs", "// Matrix 3"],
-    ["Kernel", "arithmetic-affine-kernels", "pub fn kernel_0("],
-    ["WG1", "arithmetic-wg1-witness", "fn visit_0("],
-    ["WG2", "arithmetic-wg2-witness", "fn write_0("]
+    ["Formulas", "arithmetic-matrices/matrices_program__add_word", "program::add_word"],
+    ["Dictionary", "arithmetic-vspark", "// Matrix 3"],
+    ["Kernel", "arithmetic-affine-kernels/kernel_rcs__dsl__build__helpers__carry_terms", "pub fn apply_"],
+    ["WG1", "arithmetic-wg1-witness/wg1_program__add_word", "fn visit<"],
+    ["WG2", "arithmetic-wg2-witness/wg2_program__add_word", "fn write("]
   ],
   "kernels": [
-    ["Split wrapper", "left_shift-affine-kernels", "pub fn kernel_0("],
-    ["Broadcast wrapper", "left_shift-affine-kernels", "pub fn kernel_1("],
-    ["Writer", "left_shift-wg2-witness", "kernel_0(&v11)"]
+    ["Split wrapper", "left_shift-affine-kernels/kernel_rcs__dsl__build__primitives__split", "pub fn apply_u64_"],
+    ["Broadcast wrapper", "left_shift-affine-kernels/kernel_rcs__dsl__build__helpers__broadcast", "pub fn apply_u64_c5_"],
+    ["Writer", "left_shift-wg2-witness/wg2_program__left_shift", "split::apply_u64_"]
   ],
   "wg1": [
-    ["RAM visitor", "ram-wg1-witness", "fn visit_1("],
-    ["XMSS visitor", "xmss-wg1-witness", "fn visit_0("]
+    ["RAM visitor", "ram-wg1-witness/wg1_program__ram", "fn visit<"],
+    ["XMSS visitor", "xmss-wg1-witness/wg1_program__chain_0", "fn visit<"]
   ],
   "wg2": [
-    ["Writer signature", "arithmetic-wg2-witness", "fn write_3("],
-    ["Packed word", "arithmetic-wg2-witness", "w[0].write(v0[0] & 7u64 | ((v1[0] & 7u64) << 4) | ((v19"]
+    ["Writer signature", "arithmetic-wg2-witness/wg2_program__checked_sum", "fn write("],
+    ["Packed word", "arithmetic-wg2-witness/wg2_program__checked_sum", "w[0].write(v0[0] & 7u64 | ((v1[0] & 7u64) << 4) | ((v19"]
   ]
 }

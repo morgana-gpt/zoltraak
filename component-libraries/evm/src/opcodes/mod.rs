@@ -2,7 +2,7 @@
 //! OpcodeRunner and the controller resources. Keep non-opcode IDs above 255.
 //! Only unassigned bytes and INVALID enter the shared invalid handler.
 use crate::{
-    Context, Frames, Handoff, Kv, OpcodeRunner, Outcome, Stack, Table, Wire,
+    Context, DataKind, Frames, Handoff, Kv, OpcodeRunner, Outcome, Table, Wire,
     channels::{equal, zero},
     opcode,
 };
@@ -68,7 +68,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
 
 #[doc(hidden)]
 #[advice(pure)]
-pub fn below<const N: usize>(x: U<N>, bound: U<2>) -> U<1> {
+pub fn below<const N: usize>(x: U<N>, bound: U<32>) -> U<1> {
     let limbs = x.words();
     let words = limbs.as_ref();
     let short = words[0] < bound.words()[0] && words[1..].iter().all(|&w| w == 0);
@@ -79,7 +79,7 @@ pub fn below<const N: usize>(x: U<N>, bound: U<2>) -> U<1> {
 // operands the low two bits must also differ from 11. The other path must
 // establish its own preconditions.
 fn below_hint(b: &mut Builder<impl Config>, x: Wire, bound: usize) -> bool {
-    let limit = b.constant(2, &[bound as u64]);
+    let limit = b.constant(32, &[bound as u64]);
     let [short] = below::apply(b, [x, limit]);
     if !b.decide(short) {
         return false;
@@ -101,17 +101,32 @@ fn below_hint(b: &mut Builder<impl Config>, x: Wire, bound: usize) -> bool {
     true
 }
 
-// Keep the checked pops here. Each proves its own decrement, so a false
-// underflow hint cannot authorize a successful instruction. A gas fault
-// suffices independently, even if both checks would fail.
+// The actual pops still prove the decrements. A gas fault suffices
+// independently, even if both checks would fail.
+fn prepare(ctx: &mut Context<impl OpcodeRunner>, count: usize, gas: u32) -> bool {
+    !below_hint(ctx.b, ctx.hot().height(), count) && (gas == 0 || charge(ctx, gas))
+}
+
 fn operands<const N: usize>(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> Option<[Wire; N]> {
-    if below_hint(ctx.b, ctx.hot().height(), N) {
-        return None;
+    prepare(ctx, N, gas).then(|| ctx.pop_at_dispatch())
+}
+
+// Consume N + 1 operands and write the result to the deepest one's slot.
+// A failed computation still pops it and closes the read unchanged.
+fn stack_result<C: OpcodeRunner, const N: usize>(
+    mut ctx: Context<C>,
+    gas: u32,
+    compute: impl FnOnce(&mut Context<C>, [Wire; N], Wire) -> Option<Wire>,
+) -> Handoff {
+    if !prepare(&mut ctx, N + 1, gas) {
+        return ctx.exit(Outcome::Fault);
     }
-    if gas != 0 && !charge(ctx, gas) {
-        return None;
+    let args = ctx.pop_at_dispatch();
+    if ctx.update_top_at_dispatch(|ctx, last| compute(ctx, args, last)) {
+        ctx.next()
+    } else {
+        ctx.exit(Outcome::Fault)
     }
-    Some(std::array::from_fn(|_| ctx.pop()))
 }
 
 fn full(ctx: &mut Context<impl Config>) -> Wire {
@@ -186,57 +201,66 @@ pub(crate) fn run_jumpdest(mut ctx: Context<impl OpcodeRunner>) -> Handoff {
 
 #[opcode]
 pub fn pop(mut ctx: Context) -> Handoff {
-    if operands::<1>(&mut ctx, 2).is_none() {
+    if !prepare(&mut ctx, 1, 2) {
         return ctx.exit(Outcome::Fault);
     }
+    ctx.discard_top();
     ctx.next()
 }
 
-// The low nibble is n - 1 for both DUPn and SWAPn. After popping the top
-// for SWAP the other operand is at exactly the same distance as for DUP.
-fn stack_operand(ctx: &mut Context<impl Config>, minimum: u64) -> (Wire, Wire) {
+struct StackOperand {
+    distance: Wire,
+    index: Wire,
+    short: Wire,
+}
+
+// The low nibble is n - 1. The underflow subtraction also locates the
+// operand at height - n for DUPn and height - n - 1 for SWAPn.
+fn stack_operand(ctx: &mut Context<impl Config>, minimum: u64) -> StackOperand {
     let (n, _) = ctx.b.apply(split, (ctx.hot().opcode(), 4));
-    let at = ctx.b.apply(zero_ext_high, (n, 10));
+    let distance = ctx.b.apply(zero_ext_high, (n, 10));
     let n = ctx.b.apply(zero_ext_high, (n, 5));
     let base = ctx.b.constant(5, &[minimum]);
     let required = checked_add(ctx.b, n, base);
     let required = ctx.b.apply(zero_ext_high, (required, 11));
-    let (_, short) = overflowing_sub(ctx.b, ctx.hot().height(), required);
-    (at, short)
+    let (index, short) = overflowing_sub(ctx.b, ctx.hot().height(), required);
+    StackOperand {
+        distance,
+        index,
+        short,
+    }
 }
 
 /// DUP1 through DUP16. Return the peek distance, underflow and overflow.
 pub fn dup_operand(ctx: &mut Context<impl Config>) -> (Wire, Wire, Wire) {
-    let (at, short) = stack_operand(ctx, 1);
-    (at, short, full(ctx))
+    let operand = stack_operand(ctx, 1);
+    (operand.distance, operand.short, full(ctx))
 }
 
 /// SWAP1 through SWAP16. Return the peek distance after popping and underflow.
 pub fn swap_operand(ctx: &mut Context<impl Config>) -> (Wire, Wire) {
-    stack_operand(ctx, 2)
+    let operand = stack_operand(ctx, 2);
+    (operand.distance, operand.short)
 }
 
 #[opcode]
 pub fn dup(mut ctx: Context) -> Handoff {
-    let (at, short, overflow) = dup_operand(&mut ctx);
-    if ctx.b.branch(short) || ctx.b.branch(overflow) || !charge(&mut ctx, 3) {
+    let operand = stack_operand(&mut ctx, 1);
+    let overflow = full(&mut ctx);
+    if ctx.b.branch(operand.short) || ctx.b.branch(overflow) || !charge(&mut ctx, 3) {
         return ctx.exit(Outcome::Fault);
     }
-    let value = ctx.peek(at);
-    ctx.push(value);
+    ctx.dup_at_dispatch(operand.index);
     ctx.next()
 }
 
 #[opcode]
 pub fn swap(mut ctx: Context) -> Handoff {
-    let (at, short) = swap_operand(&mut ctx);
-    if ctx.b.branch(short) || !charge(&mut ctx, 3) {
+    let operand = stack_operand(&mut ctx, 2);
+    if ctx.b.branch(operand.short) || !charge(&mut ctx, 3) {
         return ctx.exit(Outcome::Fault);
     }
-    let top = ctx.pop();
-    let other = ctx.peek(at);
-    ctx.replace(at, top);
-    ctx.push(other);
+    ctx.swap_at_dispatch(operand.index);
     ctx.next()
 }
 
@@ -254,7 +278,7 @@ pub(crate) fn push_from_bytes(mut ctx: Context<impl OpcodeRunner>) -> Handoff {
     let ids: [u8; 32] = std::array::from_fn(|i| 0x60 + i as u8);
     let n = instruction(&mut ctx, &ids) - 0x5f;
     let value = ctx.push_immediate(n.into());
-    ctx.push(value);
+    ctx.push_at_current_step(value);
     let advance = ctx.b.constant(32, &[u64::from(n) + 1]);
     let pc = checked_add(ctx.b, ctx.hot().pc(), advance);
     ctx.next_at(pc)
@@ -268,7 +292,8 @@ pub(crate) fn begin_push(ctx: &mut Context<impl OpcodeRunner>) -> bool {
 /// The instruction ROM binds both the opcode and the complete stack
 /// value. Use one shape for every width on repeated reads.
 pub(crate) fn push_decoded(mut ctx: Context<impl OpcodeRunner>, value: Wire) -> Handoff {
-    ctx.push(value);
+    // Instruction and image reads have not touched the new stack slot.
+    ctx.push_at_current_step(value);
     let (size_minus_one, _) = ctx.b.apply(split, (ctx.hot().opcode(), 5));
     let size_minus_one = ctx.b.apply(zero_ext_high, (size_minus_one, 6));
     let two = ctx.b.constant(6, &[2]);
@@ -289,12 +314,10 @@ pub fn read(mut ctx: Context) -> Handoff {
         &mut ctx,
         &[0x30, 0x33, 0x34, 0x36, 0x38, 0x3d, 0x58, 0x59, 0x5a, 0x5f],
     ) {
-        0x30 => ctx.frame_info().account,
-        0x33 => ctx.frame_info().caller,
-        0x34 => ctx.frame_info().value,
-        0x36 => ctx.calldata().byte_len(),
-        0x38 => ctx.code_size(),
-        0x3d => ctx.returndata().byte_len(),
+        op @ (0x30 | 0x33 | 0x34) => ctx.frame_getter(op),
+        0x36 => OpcodeRunner::data_size(&mut ctx, DataKind::Calldata),
+        0x38 => ctx.code_size_at_dispatch(),
+        0x3d => OpcodeRunner::data_size(&mut ctx, DataKind::Returndata),
         0x58 => ctx.hot().pc(),
         0x59 => {
             let words = ctx.hot().memory_words();
@@ -306,34 +329,24 @@ pub fn read(mut ctx: Context) -> Handoff {
         _ => unreachable!(),
     };
     let value = stack_word(ctx.b, value);
-    ctx.push(value);
+    ctx.push_at_current_step(value);
     ctx.next()
 }
 
 #[opcode]
-pub fn keccak256(mut ctx: Context) -> Handoff {
-    let Some([offset, len]) = operands(&mut ctx, 30) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    if !ctx.try_charge_words(len, 6) {
-        return ctx.exit(Outcome::Fault);
-    }
-    let Some(range) = ctx.try_memory_range(offset, len) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let digest = ctx.keccak256(range);
-    ctx.push(digest);
-    ctx.next()
+pub fn keccak256(ctx: Context) -> Handoff {
+    stack_result(ctx, 30, |ctx, [offset], len| {
+        if !ctx.try_charge_words(len, 6) {
+            return None;
+        }
+        let range = ctx.try_memory_range(offset, len)?;
+        Some(ctx.keccak256(range))
+    })
 }
 
 #[opcode]
-pub fn calldata_load(mut ctx: Context) -> Handoff {
-    let Some([offset]) = operands(&mut ctx, 3) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let word = ctx.calldata().load_padded(offset);
-    ctx.push(word);
-    ctx.next()
+pub fn calldata_load(ctx: Context) -> Handoff {
+    stack_result(ctx, 3, |ctx, [], offset| Some(ctx.load_calldata(offset)))
 }
 
 #[opcode]
@@ -346,12 +359,13 @@ pub fn copy(mut ctx: Context) -> Handoff {
     if !ctx.try_charge_words(len, 3) {
         return ctx.exit(Outcome::Fault);
     }
+    // The positive per-word charge proved all higher bits zero. Keep
+    // the remaining excess bits for the independent 26-bit memory limit.
+    let (len, _) = ctx.b.apply(split, (len, gas::PAID_LENGTH_BITS));
     let ok = match instruction(&mut ctx, &[0x37, 0x39, 0x3e, 0x5e]) {
-        0x37 => ctx.calldata().try_copy_to_memory(dst, src, len),
-        0x39 => ctx
-            .code_view(ctx.hot().code_id())
-            .try_copy_to_memory(dst, src, len),
-        0x3e => ctx.returndata().try_copy_to_memory(dst, src, len),
+        0x37 => ctx.copy_data(DataKind::Calldata, dst, src, len),
+        0x39 => ctx.try_codecopy(dst, src, len),
+        0x3e => ctx.copy_data(DataKind::Returndata, dst, src, len),
         0x5e => ctx.try_mcopy(dst, src, len),
         _ => unreachable!(),
     };
@@ -362,15 +376,8 @@ pub fn copy(mut ctx: Context) -> Handoff {
 }
 
 #[opcode]
-pub fn mload(mut ctx: Context) -> Handoff {
-    let Some([offset]) = operands(&mut ctx, 3) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let Some(word) = ctx.try_mload(offset) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    ctx.push(word);
-    ctx.next()
+pub fn mload(ctx: Context) -> Handoff {
+    stack_result(ctx, 3, |ctx, [], offset| ctx.try_mload(offset))
 }
 
 #[opcode]
@@ -403,8 +410,7 @@ pub fn log(mut ctx: Context) -> Handoff {
     if ctx.b.branch(short) {
         return ctx.exit(Outcome::Fault);
     }
-    let dst = ctx.pop();
-    let len = ctx.pop();
+    let [dst, len] = ctx.pop_at_dispatch();
     let Some(range) = ctx.try_memory_range(dst, len) else {
         return ctx.exit(Outcome::Fault);
     };
@@ -417,25 +423,21 @@ pub fn log(mut ctx: Context) -> Handoff {
     if !ctx.try_charge(fee) {
         return ctx.exit(Outcome::Fault);
     }
-    let topics: Vec<_> = (0..n).map(|_| ctx.pop()).collect();
+    let topics: Vec<_> = (0..n).map(|_| ctx.pop_operand_at_dispatch()).collect();
     ctx.emit_log(range, &topics);
     ctx.next()
 }
 
 #[opcode]
-pub fn sload(mut ctx: Context) -> Handoff {
-    let Some([index]) = operands(&mut ctx, 0) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let owner = ctx.frame_info().account;
-    let warm = ctx.touch_slot(owner, index);
-    let fee = gas::sload(ctx.b, warm);
-    if !ctx.try_charge(fee) {
-        return ctx.exit(Outcome::Fault);
-    }
-    let value = ctx.get(Table::Storage.at(owner, index));
-    ctx.push(value);
-    ctx.next()
+pub fn sload(ctx: Context) -> Handoff {
+    stack_result(ctx, 0, |ctx, [], index| {
+        // The incoming step is fresh for both the stack and the frame owner.
+        let owner = ctx.account_at_current_step();
+        let warm = ctx.touch_slot(owner, index);
+        let fee = gas::sload(ctx.b, warm);
+        ctx.try_charge(fee)
+            .then(|| ctx.get(Table::Storage.at(owner, index)))
+    })
 }
 
 #[opcode]
@@ -450,7 +452,7 @@ pub fn sstore(mut ctx: Context) -> Handoff {
     let Some([index, new]) = operands(&mut ctx, 0) else {
         return ctx.exit(Outcome::Fault);
     };
-    let owner = ctx.frame_info().account;
+    let owner = ctx.account_at_current_step();
     let warm = ctx.touch_slot(owner, index);
     let (original, current) = ctx.storage_values(owner, index);
     let (fee, delta) = gas::sstore(ctx.b, original, current, new, warm);
@@ -463,14 +465,11 @@ pub fn sstore(mut ctx: Context) -> Handoff {
 }
 
 #[opcode]
-pub fn tload(mut ctx: Context) -> Handoff {
-    let Some([key]) = operands(&mut ctx, 100) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let slot = Table::Transient.at(ctx.frame_info().account, key);
-    let value = ctx.get(slot);
-    ctx.push(value);
-    ctx.next()
+pub fn tload(ctx: Context) -> Handoff {
+    stack_result(ctx, 100, |ctx, [], key| {
+        let slot = Table::Transient.at(ctx.account_at_current_step(), key);
+        Some(ctx.get(slot))
+    })
 }
 
 #[opcode]
@@ -481,7 +480,7 @@ pub fn tstore(mut ctx: Context) -> Handoff {
     let Some([key, value]) = operands(&mut ctx, 100) else {
         return ctx.exit(Outcome::Fault);
     };
-    let slot = Table::Transient.at(ctx.frame_info().account, key);
+    let slot = Table::Transient.at(ctx.account_at_current_step(), key);
     ctx.set(slot, value);
     ctx.next()
 }
@@ -542,7 +541,7 @@ mod tests {
                 }
                 let bound = i as u64 + 1;
                 let short = h < bound;
-                let hint = below(U::<11>::from_words([h]), U::<2>::from_words([bound]));
+                let hint = below(U::<11>::from_words([h]), U::<32>::from_words([bound]));
                 assert_eq!(hint.bit(0), short);
                 assert_eq!(c.satisfies(&w), short, "height {h}, operand {}", i + 1);
             }

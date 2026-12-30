@@ -46,8 +46,8 @@ pub fn mstore8(mut ctx: Context) -> Handoff {
 
 | Task | Use |
 | --- | --- |
-| Read registers or account details | [`ctx.hot()`](src/hot.rs#L177), [`ctx.frame_info()`](src/frames.rs#L45) |
-| Check operands and gas | [`ctx.stack_underflow(n)`, `ctx.try_charge(fee)`](src/opcode.rs#L66) |
+| Read registers or account details | [`ctx.hot()`](src/hot.rs#L177), [`ctx.frame_info()`](src/frames.rs#L39) |
+| Check operands and gas | [`ctx.stack_underflow(n)`, `ctx.try_charge(fee)`](src/opcode.rs#L100) |
 | Access the [stack](src/memory.rs#L4) | `pop`, `push`, `peek`, `replace` |
 | Access [memory by byte offset](OPCODES.md#byte-memory) | `try_mload`, `try_mstore`, `try_mstore8`, `try_mload_words`, `try_mstore_words`, `try_memory_range`. These charge expansion. |
 | [Copy a runtime byte range](OPCODES.md#copying-a-runtime-byte-range) | Charge `ctx.try_charge_words(len, 3)` and use `ctx.try_mcopy(dst, src, len)` or `view.try_copy_to_memory(dst, src, len)`. |
@@ -80,3 +80,29 @@ witness passes for the fixture registry. The [controller example](CONTROLLER.md#
 runs through witness generation and proving.
 
 For runner and resource maintainers, see the [controller guide](CONTROLLER.md).
+
+## Check circuit area without building a block witness
+
+Run from the repository root. The first command builds the block circuit
+and writes one row per path. The second checks byte windows, copy workers
+and instruction handlers. Neither command needs generated block witnesses.
+
+```sh
+cargo run --locked --manifest-path component-libraries/evm/Cargo.toml \
+    --example area > area.csv
+cargo test --locked --manifest-path component-libraries/evm/Cargo.toml \
+    --test bytes --test copies --test opcode --test osaka
+```
+
+Match rows by component and decision sequence (`T` or `F`) while the
+decisions have the same meaning. Dense IDs can move when a path is added.
+The Boolean, field and witness widths include slot padding.
+Tuple widths count both sides of the permutation. Each tuple is rounded
+separately for `tuple_words`.
+`frame_words` counts 64-bit words emitted by the second witness pass.
+Backend gadgets have their own internal costs. In particular, the packer
+adds a private Keccak midpoint after the frame is written.
+
+For a block estimate, weight each path by its invocation count and check
+whether the packed length crosses a power of two. Regenerate the block
+witnesses before measuring a changed program or using it for proofs.

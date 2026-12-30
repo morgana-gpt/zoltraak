@@ -11,6 +11,10 @@ pub(super) struct Prefix {
 }
 
 #[derive(Default)]
+#[cfg_attr(
+    feature = "generated-vspark",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub(super) struct Plan {
     slots: usize,
     tables: Vec<(usize, usize, usize)>,

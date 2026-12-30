@@ -1,5 +1,5 @@
-use super::*;
 use super::super::permutation_frame;
+use super::*;
 use crate::{Digest, Error, Result, verifier::whir_trace::Level};
 use leanvm_verifier::MerklePath;
 

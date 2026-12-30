@@ -1,4 +1,5 @@
 //! Compile and execute the actual generated WG1 in a downstream binary.
+mod fixtures;
 
 #[test]
 fn discovery() {
@@ -22,7 +23,9 @@ fn discovery() {
             String::from_utf8_lossy(&output.stderr)
         );
     };
-    for name in ["ram", "left_shift", "arithmetic"] {
+    // Switch back while all generated files and Cargo artifacts are still
+    // warm. RAM and arithmetic specialize the same helpers at different widths.
+    for name in ["ram", "left_shift", "arithmetic", "ram"] {
         run(&["xtask", "codegen", name]);
         run(&[
             "test",
@@ -38,21 +41,25 @@ fn discovery() {
     for name in ["left_shift-affine-kernels", "left_shift-wg1-witness"] {
         let src = repo.join(".local").join(name);
         let dst = fixture.join(name);
-        fs::create_dir_all(dst.join("src")).unwrap();
-        let manifest = fs::read_to_string(src.join("Cargo.toml")).unwrap();
-        fs::write(
-            dst.join("Cargo.toml"),
-            manifest.replace("\"../..", "\"../../.."),
-        )
-        .unwrap();
-        for file in ["Cargo.lock", "build.rs", "terms.json"] {
-            if src.join(file).exists() {
-                fs::copy(src.join(file), dst.join(file)).unwrap();
+        for file in fs::read_to_string(src.join(".generated-files"))
+            .unwrap()
+            .lines()
+        {
+            let path = dst.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            if file.ends_with("Cargo.toml") {
+                // This fixture is one level deeper. Leave paths between generated
+                // packages alone and adjust only paths back to the repository.
+                let root = if file == "Cargo.toml" {
+                    "\"../.."
+                } else {
+                    "\"../../.."
+                };
+                let manifest = fs::read_to_string(src.join(file)).unwrap();
+                fs::write(path, manifest.replace(root, &format!("{root}/.."))).unwrap();
+            } else {
+                fs::copy(src.join(file), path).unwrap();
             }
-        }
-        for file in fs::read_dir(src.join("src")).unwrap() {
-            let file = file.unwrap();
-            fs::copy(file.path(), dst.join("src").join(file.file_name())).unwrap();
         }
     }
     let check = [
@@ -62,7 +69,8 @@ fn discovery() {
         "target/wg1-freshness/left_shift-wg1-witness/Cargo.toml",
     ];
     run(&check);
-    let kernel = fixture.join("left_shift-affine-kernels/src/lib.rs");
+    let kernel = fixture
+        .join("left_shift-affine-kernels/kernel_rcs__dsl__build__helpers__shift__keep/src/lib.rs");
     let original = fs::read_to_string(&kernel).unwrap();
     let keep = "::rcs::dsl::build::helpers::shift::keep::native";
     let changed = original.replace(keep, &format!("!{keep}"));
@@ -79,28 +87,11 @@ fn discovery() {
 
 #[test]
 fn loop_context_and_exit_use_their_own_signatures() {
-    use std::{fs, path::Path, process::Command};
+    use std::{fs, path::Path};
     let repo = Path::new(env!("CARGO_MANIFEST_DIR"));
     let fixture = repo.join("target/loop-witness");
     let src = fixture.join("src");
     fs::create_dir_all(src.join("bin")).unwrap();
-    fs::write(
-        fixture.join("Cargo.toml"),
-        r#"[package]
-name = "loop-witness"
-version = "0.1.0"
-edition = "2024"
-[features]
-extract = []
-prover = ["rcs/prover"]
-[dependencies]
-evm = { path = "../../component-libraries/evm" }
-rcs = { path = "../..", default-features = false }
-zoltraak-witness-runtime = { path = "../../witness-runtime" }
-serde_json = "1"
-"#,
-    )
-    .unwrap();
     // Build the EVM program downstream so rcs has no dependency on evm.
     fs::write(src.join("loops.rs"), include_str!("wg1/loops.rs")).unwrap();
     fs::write(src.join("main.rs"), include_str!("wg1/check_loops.rs")).unwrap();
@@ -125,24 +116,6 @@ fn main() {
         "extract"
     };
     for bin in ["wg1", "loop-witness"] {
-        let output = Command::new(env!("CARGO"))
-            .current_dir(&fixture)
-            .env("CARGO_TARGET_DIR", repo.join("target"))
-            .args([
-                "run",
-                "--offline",
-                "--quiet",
-                "--bin",
-                bin,
-                "--features",
-                features,
-            ])
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
+        fixtures::run(&fixture, bin, features);
     }
 }

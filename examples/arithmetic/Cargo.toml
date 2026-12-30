@@ -16,6 +16,8 @@ witness = { package = "zoltraak-wg1-witness", path = "../../.local/arithmetic-wg
 writer = { package = "zoltraak-wg2-witness", path = "../../.local/arithmetic-wg2-witness" }
 
 [dev-dependencies]
+vspark = { package = "zoltraak-vspark", path = "../../.local/arithmetic-vspark" }
+matrices = { package = "zoltraak-matrices", path = "../../.local/arithmetic-matrices" }
 program = { package = "arithmetic-program", path = "program" }
 rcs = { path = "../..", default-features = false }
 affine-kernels = { path = "../../.local/arithmetic-affine-kernels", features = ["extract"] }

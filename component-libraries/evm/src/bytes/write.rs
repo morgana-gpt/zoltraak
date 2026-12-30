@@ -19,13 +19,6 @@ pub(crate) fn place(b: &mut Builder, mut data: Wire, lane: Wire) -> Wire {
 }
 
 impl<C: Config> Context<'_, '_, C> {
-    fn address(&mut self, offset: Wire, size: u64) -> Option<(Wire, Wire)> {
-        let length = self.b.constant(256, &[size, 0, 0, 0]);
-        let range = self.try_memory_range(offset, length)?;
-        let addr = low(self.b, range.offset, 26);
-        Some(self.b.apply(split, (addr, 5)))
-    }
-
     // The shifted payload has zeroes outside the replacement mask.
     fn patch(&mut self, index: Wire, mask: Wire, payload: Wire) {
         self.update_word(index, |b, old| {
@@ -45,9 +38,10 @@ impl<C: Config> Context<'_, '_, C> {
     #[must_use]
     pub fn try_mstore_words<const N: usize>(&mut self, offset: Wire, words: [Wire; N]) -> bool {
         assert!((1..=MAX_BYTES / 32).contains(&N));
-        let Some((lane, mut index)) = self.address(offset, (N * 32) as u64) else {
+        let Some(address) = self.try_fixed_address(offset, N * 32) else {
             return false;
         };
+        let (lane, mut index) = self.b.apply(split, (address, 5));
         let raw = words.map(|word| self.b.apply(swap_bytes, width(word, 256)));
         let aligned = is_zero(self.b, lane);
         if self.b.branch(aligned) {
@@ -86,39 +80,66 @@ impl<C: Config> Context<'_, '_, C> {
     /// MSTORE8 writes the low byte of the full stack operand.
     #[must_use]
     pub fn try_mstore8(&mut self, offset: Wire, value: Wire) -> bool {
-        let Some((lane, index)) = self.address(offset, 1) else {
+        let Some(address) = self.try_fixed_address(offset, 1) else {
             return false;
         };
         let b = &mut *self.b;
-        let byte = low(b, width(value, 256), 8);
-        let ones = b.constant(8, &[255]);
-        let mask = place(b, ones, lane);
-        let payload = place(b, byte, lane);
-        self.patch(index, mask, payload);
+        let (lane, index) = b.apply(split, (address, 5));
+        // Decode the lane once. Replicating the low byte is linear, so
+        // only the selected lane needs to change in the existing word.
+        let position = crate::keccak::bounded::position(b, lane, 5);
+        let mask = b.apply(expand_mask, (position, 256));
+        let mut repeated = low(b, width(value, 256), 8);
+        for _ in 0..5 {
+            repeated = b.apply(join, (repeated, repeated));
+        }
+        self.update_word(index, |b, old| blend(b, old, repeated, mask));
         true
     }
 }
 
-// Write 1..=32 bytes within one destination word. The caller bounds the
-// fragment by the space left in the word and supplies a zero-padded payload.
+pub(super) fn from_lane(b: &mut Builder<impl Config>, lane: Wire) -> Wire {
+    let from = b.apply(not, lane);
+    let start = through(b, from);
+    b.apply(swap_bytes, start)
+}
+
+pub(crate) fn blend(b: &mut Builder<impl Config>, old: Wire, raw: Wire, mask: Wire) -> Wire {
+    let diff = b.apply(xor, (old, raw));
+    let patch = b.and(mask, diff);
+    b.apply(xor, (old, patch))
+}
+
+// The caller has gathered the complete payload in destination lane order.
+// Only the selected bytes belong to this copy. Preserve all other bytes.
 pub(super) fn fragment(
     ctx: &mut Context<impl Config>,
     index: Wire,
     lane: Wire,
-    n: Wire,
+    last: Wire,
+    paired: bool,
     raw: Wire,
 ) {
     let b = &mut *ctx.b;
-    let one = b.constant(26, &[1]);
-    let last = checked_sub(b, n, one);
-    let last = low(b, last, 5);
+    if paired {
+        let start = from_lane(b, lane);
+        let last = wrapping_add(b, lane, last);
+        let end = through(b, last);
+        ctx.update_word(index, |b, old| blend(b, old, raw, start));
+        let next = bump(ctx.b, index);
+        ctx.update_word(next, |b, old| blend(b, old, raw, end));
+    } else {
+        let mask = span(b, lane, last);
+        ctx.update_word(index, |b, old| blend(b, old, raw, mask));
+    }
+}
+
+// A nonempty span wholly inside one word. The prefix before the start
+// is contained in the prefix through the end, so XOR removes it exactly.
+pub(crate) fn span(b: &mut Builder<impl Config>, lane: Wire, last: Wire) -> Wire {
+    let start = from_lane(b, lane);
     let last = checked_add(b, lane, last);
     let end = through(b, last);
-    let from = b.apply(not, lane);
-    let start = through(b, from);
-    let start = b.apply(swap_bytes, start);
-    let mask = b.and(start, end);
-    let data = place(b, raw, lane);
-    let data = low(b, data, 256);
-    ctx.patch(index, mask, data);
+    let before = b.apply(not, start);
+    b.apply(xor, (before, end))
 }

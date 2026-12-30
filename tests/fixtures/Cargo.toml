@@ -1,0 +1,45 @@
+[package]
+name = "zoltraak-witness-fixtures"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Each test writes only its own sources, then runs just that binary.
+# The standalone WG2 fixture must build with the runtime alone.
+[dependencies]
+zoltraak-witness-runtime = { path = "../../witness-runtime" }
+rcs = { path = "../..", default-features = false, optional = true }
+evm = { path = "../../component-libraries/evm", optional = true }
+serde_json = { version = "1", optional = true }
+
+[features]
+extract = ["rcs", "dep:evm", "dep:serde_json"]
+prover = ["rcs/prover"]
+
+[[bin]]
+name = "alias-witness"
+path = "../../target/alias-witness/src/main.rs"
+
+[[bin]]
+name = "dag-witness"
+path = "../../target/dag-witness/src/main.rs"
+
+[[bin]]
+name = "wg1"
+path = "../../target/loop-witness/src/bin/wg1.rs"
+
+[[bin]]
+name = "loop-witness"
+path = "../../target/loop-witness/src/main.rs"
+
+[[bin]]
+name = "wg2-advised"
+path = "../../target/wg2-advised/src/main.rs"
+
+[[bin]]
+name = "word-boundary-32"
+path = "../../target/word-boundary-32/src/main.rs"
+
+[[bin]]
+name = "word-boundary-128"
+path = "../../target/word-boundary-128/src/main.rs"

@@ -14,26 +14,16 @@ pub fn scalar(mut ctx: Context) -> Handoff {
         return ctx.exit(Outcome::Fault);
     }
     let value = ctx.environment_word();
-    ctx.push(value);
+    ctx.push_at_current_step(value);
     ctx.next()
 }
 
 #[opcode]
-pub fn blockhash(mut ctx: Context) -> Handoff {
-    let Some([n]) = operands(&mut ctx, 20) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let hash = ctx.block_hash(n);
-    ctx.push(hash);
-    ctx.next()
+pub fn blockhash(ctx: Context) -> Handoff {
+    stack_result(ctx, 20, |ctx, [], n| Some(ctx.block_hash(n)))
 }
 
 #[opcode]
-pub fn blobhash(mut ctx: Context) -> Handoff {
-    let Some([i]) = operands(&mut ctx, 3) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let hash = ctx.blob_hash(i);
-    ctx.push(hash);
-    ctx.next()
+pub fn blobhash(ctx: Context) -> Handoff {
+    stack_result(ctx, 3, |ctx, [], i| Some(ctx.blob_hash(i)))
 }

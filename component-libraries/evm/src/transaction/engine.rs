@@ -5,16 +5,17 @@ use crate::{
     BlockField, Context, DataKind, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner,
     Outcome, Rom, TxField,
     account::{narrow, same},
-    bytes::is_zero,
+    bytes::{DataWindow, is_zero},
     opcodes::message::Execution,
 };
 
-component_registry!(pub ENGINE: [
-    ...crate::EXECUTION, ...super::TRANSACTIONS, crate::code::init_step,
+component_registry!(pub(crate) TRANSACTION_STEPS: [
+    ...super::TRANSACTIONS, crate::code::init_step,
     launch_call, launch_create, fetch, input_bounds, input_word,
     success, revert, fault, accepted, reverted, failed, payments,
     crate::code::instruction::close_short, crate::code::instruction::close_push,
 ]);
+component_registry!(pub ENGINE: [...crate::EXECUTION, ...TRANSACTION_STEPS]);
 
 /// Settle the instruction and raw image histories once, after the last
 /// transaction using this engine and before publishing the block result.
@@ -32,6 +33,12 @@ pub trait TransactionRunner: CallConvention {
     /// also supply the 32-byte input of an implicit system call.
     fn root_word(ctx: &mut Context<Self>, image: Wire, index: Wire) -> Wire {
         ctx.lookup(image, index)
+    }
+
+    /// Resolve a root interval once when its backing is known. Custom readers
+    /// keep using root_word unless they explicitly select a raw ROM image.
+    fn root_window(_: &mut Context<Self>, _: Wire, base: Wire, len: Wire) -> DataWindow {
+        DataWindow::runner(DataKind::Calldata, base, len)
     }
 
     /// Handle a depth-zero return while the frame and output are live.
@@ -117,6 +124,15 @@ impl Meta {
             end: self.end,
         }
     }
+
+    fn input_bounds(&self, b: &mut Builder<impl Config>) -> (Wire, Wire) {
+        let len = self.data().len(b);
+        let blank = zero(b, 32);
+        (
+            select(b, self.creation, blank, self.start),
+            select(b, self.creation, blank, len),
+        )
+    }
 }
 
 /// Image zero marks a system call. The block runner binds its single
@@ -192,7 +208,7 @@ where
     C: TransactionRunner,
 {
     let mut ctx = Context::receive(b);
-    let info = ctx.frame_info();
+    let info = ctx.initial_frame_info();
     let to = ctx.account(info.account);
     let target = ctx
         .resolve_code(to, false)
@@ -222,7 +238,7 @@ where
     C: TransactionRunner,
 {
     let mut ctx = Context::receive(b);
-    let address = ctx.frame_info().account;
+    let address = ctx.account_at_current_step();
     let to = ctx.account(address);
     let available = to.deployable(ctx.b);
     if ctx.b.branch(available) {
@@ -286,6 +302,32 @@ impl<C: TransactionRunner> OpcodeRunner for C {
         let [base, len] = ctx.call_clocked(id!(input_bounds), &[a, c, d], [32, 32]);
         (base, len)
     }
+    fn data_size(ctx: &mut Context<Self>, kind: DataKind) -> Wire {
+        if kind == DataKind::Calldata {
+            let root = is_zero(ctx.b, ctx.hot.depth);
+            if ctx.b.branch(root) {
+                // Root creation gets empty calldata. Signed transactions and
+                // system calls both authenticate the byte range in metadata.
+                let entry = ctx.meta_at_dispatch();
+                let meta = Meta::decode(ctx.b, entry);
+                let len = meta.data().len(ctx.b);
+                let blank = zero(ctx.b, 32);
+                return select(ctx.b, meta.creation, blank, len);
+            }
+        }
+        ctx.frame_size_at_dispatch(kind)
+    }
+    fn data_window(ctx: &mut Context<Self>, kind: DataKind) -> DataWindow {
+        if kind == DataKind::Calldata {
+            let root = is_zero(ctx.b, ctx.hot.depth);
+            if ctx.b.branch(root) {
+                let meta = Meta::read(ctx);
+                let (base, len) = meta.input_bounds(ctx.b);
+                return C::root_window(ctx, meta.input.image, base, len);
+            }
+        }
+        DataWindow::frame(ctx, kind)
+    }
     fn data_word(ctx: &mut Context<Self>, kind: DataKind, index: Wire) -> Wire {
         if kind == DataKind::Returndata {
             let i = narrow(ctx.b, index, 21);
@@ -305,12 +347,7 @@ pub fn input_bounds(b: &mut Builder) {
         let root = is_zero(ctx.b, ctx.hot.depth);
         let (base, len) = if ctx.b.branch(root) {
             let meta = Meta::read(ctx);
-            let len = meta.data().len(ctx.b);
-            let blank = zero(ctx.b, 32);
-            (
-                select(ctx.b, meta.creation, blank, meta.start),
-                select(ctx.b, meta.creation, blank, len),
-            )
+            meta.input_bounds(ctx.b)
         } else {
             ctx.frame_bounds(DataKind::Calldata)
         };

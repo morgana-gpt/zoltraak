@@ -1,8 +1,8 @@
 //! Exercise precompiles in a child with real parent RAM and a short return
 //! window. The public statement includes the entire input and output buffers.
 use evm::{
-    Context, Coordinator, Evm, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome,
-    Precompile, Ram, Stack, precompile,
+    Context, Coordinator, DataKind, Evm, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner,
+    Outcome, Precompile, Ram, Stack, bytes::DataWindow, precompile,
 };
 use rcs::dsl::build::{AffineUN as Wire, helpers::checked_add, primitives::zero_ext_high, *};
 
@@ -25,6 +25,11 @@ impl CallConvention for Runner {
 }
 
 impl OpcodeRunner for Runner {
+    // These handlers always run in a child with an authenticated parent.
+    fn data_window(ctx: &mut Context<Self>, kind: DataKind) -> DataWindow {
+        DataWindow::frame(ctx, kind)
+    }
+
     fn exit(mut ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
         ctx.leave_call(outcome, output);
         ctx.dispatch(id!(returned));

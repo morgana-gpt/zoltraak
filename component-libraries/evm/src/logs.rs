@@ -2,7 +2,7 @@
 //! the length. One-based owners hold a header, up to four topics, then
 //! successive words of the captured data. Rewind also restores the length.
 use crate::{
-    Clock, Clocked, Context, Frames, MemoryRange, Wire,
+    Clock, Clocked, Context, MemoryRange, Wire,
     account::narrow,
     bytes::{copy::copy_done, is_zero},
     channels::*,
@@ -72,7 +72,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
         assert!(topics.len() <= 4);
         let writable = zero(self.b, 1);
         equal(self.b, writable, self.hot.read_only());
-        let account = self.frame_info().account;
+        let account = self.frame_account();
         let [a, b, c, start, length] = paid(self, range);
         let count = self.log_count();
         let entry = bump(self.b, count);

@@ -13,13 +13,13 @@ A component author writes one Rust constructor. [Replay](../../src/dsl/build/dag
 
 ## What runs once
 
-[WG1](../../src/dsl/build/sequential.rs#L272 "BuiltProgram::emit_family") emits one visitor per dispatch entry. A tasklet runs stateful sites up to the next decision. The emitter checks that replays of a common prefix generate identical code. Rust locals stay in scope in both arms. Pure dependencies are emitted on demand. A synchronous child returns before the next effect. A worker issued through [SpawnExt](../../witness-runtime/src/discovery.rs#L209 "SpawnExt") runs in FIFO order after the current root, with no reply.
+[WG1](../../src/dsl/build/sequential.rs#L405 "BuiltProgram::emit_family") emits one visitor per dispatch entry. A tasklet runs stateful sites up to the next decision. The emitter checks that replays of a common prefix generate identical code. Rust locals stay in scope in both arms. Pure dependencies are emitted on demand. A synchronous child returns before the next effect. A worker issued through [SpawnExt](../../witness-runtime/src/discovery.rs#L209 "SpawnExt") runs in FIFO order after the current root, with no reply.
 
 `decide` selects code using one bit. `branch` also constrains the bit to the selected direction. Every leaf carries the entire path's constraints. The selected record identifies that leaf's WG2 writer and relation. An explicit loop records one row per iteration, then repeats with new inputs or calls its exit.
 
 ## Frame layout
 
-[Planning](../../src/dsl/build/execution.rs#L149 "BuiltProgram::plan_frames") starts from WG2 witness and image writes and follows pure dependencies backwards. An input or effect result gets a slot if any writer below its definition needs it. Siblings start from the same prefix length. WG1 reserves the maximum frame once and [records](../../src/dsl/build/sequential.rs#L404 "emit_leaf") only the selected length. Each slot takes a whole number of 64-bit words.
+[Planning](../../src/dsl/build/execution.rs#L149 "BuiltProgram::plan_frames") starts from WG2 witness and image writes and follows pure dependencies backwards. An input or effect result gets a slot if any writer below its definition needs it. Siblings start from the same prefix length. WG1 reserves the maximum frame once and [records](../../src/dsl/build/sequential.rs#L559 "emit_leaf") only the selected length. Each slot takes a whole number of 64-bit words.
 
 In the test, the shared prefix saves `bit`, `x` and `shared`. Neither `hint` nor `local` reaches WG2. Only FT needs a fourth word for the synchronous result. The child has its own record.
 

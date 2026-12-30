@@ -1127,7 +1127,6 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "common",
- "crypto-primitives",
  "experimental_primitives",
  "field",
  "num-traits",

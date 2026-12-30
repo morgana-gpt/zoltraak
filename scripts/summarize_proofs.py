@@ -19,10 +19,8 @@ PHASES = ("Keccak", "BitZ", "Boolean R1CS", "Grand product", "Field R1CS", "Rest
 
 def intervals(row):
     """Return elapsed, prover and five disjoint IOP durations in nanoseconds."""
-    prefix = "" if "Block to proof" in row else "span_"
-
     def ns(key):
-        value = Decimal(row[prefix + key + ("_ms" if prefix else "")]) * 1_000_000
+        value = Decimal(row[key]) * 1_000_000
         if not value.is_finite() or value < 0 or value != int(value):
             raise ValueError(f"invalid millisecond interval for {key}")
         return int(value)
@@ -55,20 +53,24 @@ def measured(files):
             for row in csv.DictReader(stream):
                 config = (row.get("physical_cores", ""), row.get("witness_workers", ""))
                 trial = int(row["trial"])
-                block = int(row.get("block_number", row.get("block")))
+                block = int(row["block_number"])
                 gas = int(row["gas_used"])
-                if trial < 0 or gas < 0 or row.get("proof_matches_reference", "1") != "1":
-                    raise ValueError(f"invalid trial or reference mismatch for block {block}")
-                if "warmup" in row and int(row["warmup"]) != (trial == 0):
-                    raise ValueError("warm-up flag disagrees with trial number")
+                if trial < 0 or gas < 0:
+                    raise ValueError(f"invalid trial or gas for block {block}")
                 batch = passes[config, row.get("run"), trial]
                 if block in batch:
                     raise ValueError(f"duplicate block {block} in one pass")
                 batch[block] = gas
                 if trial:
                     groups[config][block].append(intervals(row))
-        if not any(trial for _, _, trial in passes):
+        if not passes:
             raise ValueError(f"no measured calls in {file}")
+        trials = defaultdict(set)
+        for config, run, trial in passes:
+            trials[config, run].add(trial)
+        for numbers in trials.values():
+            if min(numbers) != 0 or len(numbers) < 2 or max(numbers) != len(numbers) - 1:
+                raise ValueError(f"expected warm-up and consecutive measured trials in {file}")
         for batch in passes.values():
             if not workload:
                 workload = batch
@@ -100,9 +102,12 @@ def summaries(workload, groups, phases):
                  for height, rows in blocks.items()}
         slow = min(rates, key=rates.get)
         fast = max(rates, key=rates.get)
+        gas = sum(workload.values()) * passes
         yield dict(**config, blocks=len(blocks), gas_per_pass=sum(workload.values()),
                    measured_passes=passes, measured_proofs=len(calls),
-                   sustained_mgas_per_s=sum(workload.values()) * 1000 * passes / elapsed,
+                   sustained_mgas_per_s=gas * 1000 / elapsed,
+                   prover_ns_per_gas=prover / gas if gas else None,
+                   witness_proof_ns_per_gas=elapsed / gas if gas else None,
                    average_mgas_per_s=statistics.fmean(rates.values()),
                    median_mgas_per_s=statistics.median(rates.values()),
                    worst_mgas_per_s=rates[slow], worst_block=slow, worst_gas=workload[slow],

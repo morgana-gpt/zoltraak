@@ -147,6 +147,10 @@ fn push32(bytes: &[u8], pc: usize) -> [u64; 4] {
 
 #[test]
 fn scan_carries_across_words_and_fetch_obeys_the_seal() {
+    generated(check_scan);
+}
+
+fn check_scan() {
     let p = program();
     let check = |bytes: &[u8], pc: usize, dst: [u64; 4], jump: bool, ok: bool| {
         let (w, tuple) = image(bytes, digest(bytes), pc as u64, dst);
@@ -198,6 +202,10 @@ fn scan_carries_across_words_and_fetch_obeys_the_seal() {
 
 #[test]
 fn missing_words_read_the_header_and_never_expose_it() {
+    generated(check_missing_words);
+}
+
+fn check_missing_words() {
     let p = program();
     let reader = witness::component_index(witness::id!(program::image_inner));
     let c = &p.components[reader];
@@ -247,6 +255,10 @@ fn missing_words_read_the_header_and_never_expose_it() {
 
 #[test]
 fn loader_binds_code_to_hash_count_and_zero_padding() {
+    generated(check_loader);
+}
+
+fn check_loader() {
     let p = program();
     let bytes = [0x5b, 0x60, 0];
     let (w, _) = image(&bytes, digest(&bytes[..2]), 0, [0; 4]);
@@ -377,6 +389,10 @@ fn sealed_image_reuse() {
 
 #[test]
 fn cannot_read_before_sealing() {
+    generated(check_seal_order);
+}
+
+fn check_seal_order() {
     // Move the previous timestamp to the future in the first seal lookup.
     // Recompute all carries and dependent values with WG2.
     let p = program();
@@ -395,6 +411,11 @@ fn cannot_read_before_sealing() {
 #[cfg(feature = "proof")]
 #[test]
 fn proof_binds_published_words_flags_and_logical_length() {
+    generated(check_image_proof);
+}
+
+#[cfg(feature = "proof")]
+fn check_image_proof() {
     use rcs::{
         Statement, Verifier,
         verifier::{Profile, Wg2, pack_wg2},

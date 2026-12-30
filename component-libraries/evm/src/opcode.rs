@@ -49,6 +49,23 @@ pub trait OpcodeRunner: CallConvention {
         ctx.frame_bounds(kind)
     }
 
+    /// Authenticated length for CALLDATASIZE or RETURNDATASIZE, in 32 bits.
+    /// Called once at dispatch, before any stack or backing store access.
+    fn data_size(ctx: &mut Context<Self>, kind: DataKind) -> Wire {
+        let (base, len) = Self::data_bounds(ctx, kind);
+        rcs::dsl::build::helpers::checked_add(ctx.b, base, len);
+        len
+    }
+
+    /// Resolve bounds and the source of a read or copy together. The default
+    /// retains the runner's data_bounds and data_word conventions.
+    /// Keep these hooks stack-neutral. CALLDATALOAD reuses its popped
+    /// operand slot for the result, so it cannot serve as temporary storage.
+    fn data_window(ctx: &mut Context<Self>, kind: DataKind) -> crate::bytes::DataWindow {
+        let (base, len) = Self::data_bounds(ctx, kind);
+        crate::bytes::DataWindow::runner(kind, base, len)
+    }
+
     /// Raw backing word at a 32-bit absolute word index, lowest address first.
     /// Override for transaction input and any buffers backed by other resources.
     fn data_word(ctx: &mut Context<Self>, kind: DataKind, index: Wire) -> Wire {
@@ -158,8 +175,8 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
             width(len, 256);
             return true;
         }
-        let (remaining, ok) = crate::opcodes::gas::words(self.b, self.hot.gas, len, rate);
-        if !self.b.branch(ok) {
+        let (remaining, errors) = crate::opcodes::gas::word_charge(self.b, self.hot.gas, len, rate);
+        if !crate::bytes::branch_zero(self.b, errors) {
             return false;
         }
         self.hot.gas = remaining;

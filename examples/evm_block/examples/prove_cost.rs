@@ -7,6 +7,9 @@
 //! of verified WG2 output across all cases, independently of prover scratch.
 //! The optional image_cache_bytes column measures storage after each call.
 //! Use a saved proof or "-" to compare later trials with the warm-up.
+//! Use --mainnet DIR [--max-ram-gib N] [--reverse] for the pinned Osaka inputs.
+//! The RAM budget selects blocks before loading witnesses or building a key.
+//! The shell launcher also enforces an address space limit for each process.
 //! Timers in the output are inclusive milliseconds and can overlap.
 //! Block witness includes WG1, WG2 allocation and write, seed, releases and
 //! worker overhead. Sum allocation and write to get the WG2 time.
@@ -24,6 +27,8 @@
 use evm_block::{BlockProof, Input, Key, block_gas, decode_witness};
 use std::{env, error::Error, fs, io::Write, num::NonZeroUsize, path::PathBuf, time::Instant};
 
+#[path = "support/mainnet.rs"]
+mod mainnet;
 #[path = "support/phases.rs"]
 mod phases;
 
@@ -77,7 +82,7 @@ struct Case {
 fn main() -> Result<(), Box<dyn Error>> {
     let usage = concat!(
         "expected TRIALS fresh|reuse [--witness-workers N] [--image-cache-bytes N] ",
-        "followed by one or more groups of ",
+        "followed by --mainnet DIR [--max-ram-gib N] [--reverse] or one or more groups of ",
         "PARENT CHILD BLOCK.rlp WITNESS.json PROOF.json|-"
     );
     let mut args = env::args().skip(1).peekable();
@@ -100,6 +105,30 @@ fn main() -> Result<(), Box<dyn Error>> {
         None
     };
     let mut cases = Vec::new();
+    if args.next_if(|s| s == "--mainnet").is_some() {
+        let dir = PathBuf::from(args.next().ok_or(usage)?);
+        let mut reverse = false;
+        let mut budget = None;
+        while let Some(flag) = args.next() {
+            match flag.as_str() {
+                "--reverse" if !reverse => reverse = true,
+                "--max-ram-gib" if budget.is_none() => {
+                    budget = Some(args.next().ok_or(usage)?.parse::<NonZeroUsize>()?.get());
+                }
+                _ => return Err(usage.into()),
+            }
+        }
+        if budget.is_some() && (workspace.is_some() || cache.is_some()) {
+            return Err("RAM budgets require fresh buffers without an image cache".into());
+        }
+        cases = mainnet::load(&dir, budget)?;
+        if cases.is_empty() && budget.is_some() {
+            return Ok(());
+        }
+        if reverse {
+            cases.reverse();
+        }
+    }
     while let Some(parent) = args.next() {
         let child = args.next().ok_or(usage)?;
         let block = args.next().ok_or(usage)?;
@@ -126,10 +155,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         fs::create_dir(dir)?;
         fs::create_dir(dir.join("proofs"))?;
     }
+    let source = if cfg!(feature = "generated-vspark") {
+        "load"
+    } else {
+        "build"
+    };
     let start = Instant::now();
-    let key = Key::build()?;
+    let key = Key::new()?;
     eprintln!(
-        "witness_workers={workers} key_build_ms={:.6}",
+        "witness_workers={workers} key_{source}_ms={:.6}",
         start.elapsed().as_secs_f64() * 1000.0
     );
     if let Some(dir) = &capture {

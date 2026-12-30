@@ -51,7 +51,7 @@ fn all_shifts_match_native_and_satisfy_the_relation() {
                     let width = component.image_layout(image).stride_words;
                     assert_eq!(
                         &buffer[j * width..(j + 1) * width],
-                        witness::matrices::PROGRAM.evaluate(0, image, w)
+                        ::matrices::PROGRAM.evaluate(0, image, w)
                     );
                 }
             }
@@ -122,10 +122,7 @@ fn verify<const M: usize>(id: usize, cases: impl IntoIterator<Item = (Vec<u64>, 
                     (Image::Field(j), &images.field[j]),
                 ] {
                     let width = c.image_layout(image).stride_words;
-                    assert_eq!(
-                        witness::matrices::PROGRAM.evaluate(id, image, w),
-                        &buffer[..width]
-                    );
+                    assert_eq!(::matrices::PROGRAM.evaluate(id, image, w), &buffer[..width]);
                 }
             }
         }

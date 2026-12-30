@@ -31,7 +31,7 @@ fn constants_and_claimed_products() {
     let p = program::Target::build();
     p.install_extraction(&affine_kernels::extract().unwrap())
         .unwrap();
-    let maps = witness::vspark::PROGRAM.load();
+    let maps = ::vspark::PROGRAM.load();
     let id = witness::id!(program::check_base_product);
     let c = &p.components[id];
     assert_eq!(c.witness.bits, 128);

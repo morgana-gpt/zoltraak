@@ -25,10 +25,10 @@ Take two private inputs x and y, bind both to witness storage, apply an affine h
 
 | Step | IR mutation | Consequence |
 |---|---|---|
-| 1 | [private](../../src/dsl/build/mod.rs#L274 "Builder::private") appends None to exprs. | A private value already has an execution ID. It has no matrix formula yet. |
-| 2 | [to_wtns](../../src/dsl/build/mod.rs#L289 "Builder::to_wtns") calls [allocate_source](../../src/dsl/build/mod.rs#L334 "Builder::allocate_source") once for a private ID. | The existing entry becomes a full-width witness term. Rebinding this handle leaves the allocation unchanged. |
-| 3 | [application](../../src/dsl/build/mod.rs#L390 "Builder::application") deduplicates definitions by Arc identity and calls by definition and arguments. | An [Application source](../../src/dsl/build/mod.rs#L142 "Source") addresses the application and output number. The application stores the argument handles. Repeating h(x) can reuse ID 2. |
-| 4 | [product](../../src/dsl/build/mod.rs#L434 "Builder::product") allocates a witness and adds a Product only for an inferred result. | Providing an existing result still adds an A/B/C row with a shared offset. It creates no product producer. |
+| 1 | [private](../../src/dsl/build/mod.rs#L276 "Builder::private") appends None to exprs. | A private value already has an execution ID. It has no matrix formula yet. |
+| 2 | [to_wtns](../../src/dsl/build/mod.rs#L291 "Builder::to_wtns") calls [allocate_source](../../src/dsl/build/mod.rs#L336 "Builder::allocate_source") once for a private ID. | The existing entry becomes a full-width witness term. Rebinding this handle leaves the allocation unchanged. |
+| 3 | [application](../../src/dsl/build/mod.rs#L392 "Builder::application") deduplicates definitions by Arc identity and calls by definition and arguments. | An [Application source](../../src/dsl/build/mod.rs#L144 "Source") addresses the application and output number. The application stores the argument handles. Repeating h(x) can reuse ID 2. |
+| 4 | [product](../../src/dsl/build/mod.rs#L436 "Builder::product") allocates a witness and adds a Product only for an inferred result. | Providing an existing result still adds an A/B/C row with a shared offset. It creates no product producer. |
 
 The important distinction is visible at ID 3. Execution needs two operands to compute z. Matrix lowering reads W₂ directly. The relation between them lives in the gate row. Following the witness term recursively as an execution dependency would lead back to ID 3.
 
@@ -60,11 +60,11 @@ The important distinction is visible at ID 3. Execution needs two operands to co
                              └─ physical stores   → WG2 writer
 ```
 
-These branches show dependencies. The [code generation driver](../../xtask/src/codegen.rs#L130 "codegen+54") installs extraction before emitting WG1 and the matrix modules, then emits WG2. A component's execution plan is built lazily and shared.
+These branches show dependencies. The [code generation driver](../../xtask/src/codegen.rs#L126 "codegen+46") installs extraction before emitting WG1 and the matrix modules, then emits WG2. A component's execution plan is built lazily and shared.
 
 | Pass | Reads → writes | What survives |
 |---|---|---|
-| Construct | [BuildPass::run](../../src/dsl/build/program.rs#L115 "BuildPass::run") → [ComponentIr and layouts](../../src/dsl/build/mod.rs#L166 "ComponentIr") | The builder's application cache is temporary. The component keeps definitions, applications and terms. |
+| Construct | [BuildPass::run](../../src/dsl/build/program.rs#L115 "BuildPass::run") → [ComponentIr and layouts](../../src/dsl/build/mod.rs#L168 "ComponentIr") | The builder's application cache is temporary. The component keeps definitions, applications and terms. |
 | Link | [Registry](../../src/dsl/registry.rs#L593 "Target::build") → [BuiltProgram](../../src/dsl/build/program.rs#L213 "BuiltProgram") | The constructors share an affine definition cache. Linking unzips the ordered entries. |
 | Extract | [Unique binary definitions](../../src/dsl/build/kernels.rs#L8 "BuiltProgram::binary_definitions") → [probe](../../src/dsl/build/affine.rs#L242 "probe") → [install](../../src/dsl/build/kernels.rs#L21 "BuiltProgram::install_extraction") | h(0) gives the constant. h(eᵢ) XOR h(0) gives column i. Adjacent diagonal runs become terms over formal arguments. Installation fills each definition once. The application IDs stay intact. |
 | Lower images | [Component maps](../../src/dsl/build/vspark/lower.rs#L359 "component") → [dictionary and component maps](../../src/dsl/build/vspark/mod.rs#L101 "BuiltProgram::lower") | The physical offsets determine map coordinates. Recursive lowering inlines single-use entries and compares against sparse images. |
@@ -88,6 +88,6 @@ These branches show dependencies. The [code generation driver](../../xtask/src/c
               WG2 forward    emit producers → combine pieces → word store
 ```
 
-[Dependency construction](../../src/dsl/build/execution.rs#L65 "ExecutionPlan::build+31") requires each dependency ID to precede its user. Stateful values are leaves for replay. The [WG1 visitor](wg1.md) executes stateful sites in order and saves live results.
+[Dependency construction](../../src/dsl/build/execution.rs#L57 "ExecutionPlan::build+23") requires each dependency ID to precede its user. Stateful values are leaves for replay. The [WG1 visitor](wg1.md) executes stateful sites in order and saves live results.
 
-[WG2 output planning](../../src/dsl/build/wg2.rs#L236 "outputs") starts from witness and image destinations. [The writer](../../src/dsl/build/wg2.rs#L311 "emit_writer") checks coverage, sorts stores by each word's largest contributing ID and requires only reachable producers. The custom Keccak frame uses its own output layout.
+[WG2 output planning](../../src/dsl/build/wg2.rs#L264 "outputs") starts from witness and image destinations. [The writer](../../src/dsl/build/wg2.rs#L339 "emit_writer") checks coverage, sorts stores by each word's largest contributing ID and requires only reachable producers. The custom Keccak frame uses its own output layout.

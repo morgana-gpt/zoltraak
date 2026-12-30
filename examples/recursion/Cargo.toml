@@ -7,7 +7,7 @@ publish = false
 [dependencies]
 allocator = { git = "https://github.com/morgana-proofs/leanVM", rev = "14dd27313b57f291d5480d2b0fdfbb2c55f55314" }
 tracing-subscriber = { version = "0.3.23", optional = true, default-features = false, features = ["fmt"] }
-rcs = { path = "../..", features = ["recursion"] }
+rcs = { path = "../..", default-features = false, features = ["prover", "rs64-gfni", "recursion"] }
 zoltraak-witness-runtime = { path = "../../witness-runtime", features = ["field"] }
 program = { package = "recursion-program", path = "program" }
 wg1 = { package = "zoltraak-wg1-witness", path = "../../.local/recursion-wg1-witness" }

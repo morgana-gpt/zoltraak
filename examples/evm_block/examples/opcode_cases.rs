@@ -11,6 +11,11 @@
 //! taken JUMPI, aligned memory operations, two-word calldata reads, warm
 //! storage accesses or warm empty calls. See the opcode gas report for the mainnet sample.
 //!
+//! The CODECOPY pair reads 64 bytes at offset 0 or 4 into aligned memory.
+//! MSTORE8 cycles through all byte lanes of an already allocated word.
+//! Both IDENTITY cases pass 96 bytes. Only identity-96-return copies the
+//! result into the caller's memory.
+//!
 //! Append --shift-sweep after OUTPUT_DIR to generate only the matched ADD
 //! and SHL mixtures. Events count ADD plus SHL, selected counts SHL alone.
 //! Use --transfers instead for plain payments without contract execution.
@@ -23,6 +28,18 @@
 //!
 //! Use --dense-mul for one long call with a running product. The ADD
 //! and POP references keep its event count, so they spend less gas.
+//!
+//! Use --memory-growth for four matched blocks in which every word access
+//! grows memory. The default mstore-growth workload mixes both growth states.
+//! Use --memory-steps for four- and five-word increments. These cases
+//! alternate aligned and crossing addresses, with the same gas per block
+//! to within 0.05%. Event counts differ because larger steps cost more.
+//!
+//! Use --data-windows for smaller matched load and copy blocks. A single
+//! transaction runs a fixed number of events, usually 384 × 512. Nested
+//! cases include both the caller and the callee in the code byte count.
+#[path = "support/data_windows.rs"]
+mod data_windows;
 #[path = "../fixtures.rs"]
 mod fixtures;
 
@@ -70,6 +87,7 @@ enum Body {
     Unary(u8),
     Read(u8),
     Memory { load: bool, aligned: Option<bool> },
+    StoreByte,
     Jump(bool),
     Literal(&'static [u8], u64),
     Calldata,
@@ -106,6 +124,7 @@ fn body(name: &str) -> Body {
         "shl" => Accumulate(0x1b),
         s if s.starts_with("shl-") => ShiftMix(s[4..].parse().unwrap()),
         "shr" => Accumulate(0x1c),
+        "sar" => Accumulate(0x1d),
         "mul" => Binary(2),
         "div" => Binary(4),
         "mod" => Binary(6),
@@ -116,11 +135,19 @@ fn body(name: &str) -> Body {
         "calldataload-empty" => Literal(&[0x60, 0, 0x35, 0x50], 8),
         "calldataload" => Calldata,
         "calldatacopy" => Literal(&[0x60, 64, 0x5f, 0x5f, 0x37], 16),
+        "codecopy" => Literal(&[0x60, 64, 0x60, 0, 0x5f, 0x39], 17),
+        "codecopy-cross" => Literal(&[0x60, 64, 0x60, 4, 0x5f, 0x39], 17),
+        "mstore8" => StoreByte,
+        "address-pop" => Read(0x30),
         "caller-pop" => Read(0x33),
         "callvalue-pop" => Read(0x34),
         "calldatasize-pop" => Read(0x36),
+        "gasprice-pop" => Read(0x3a),
         "returndatasize-pop" => Read(0x3d),
+        "number-pop" => Read(0x43),
         "gaslimit-pop" => Read(0x45),
+        "basefee-pop" => Read(0x48),
+        "blobbasefee-pop" => Read(0x4a),
         "gas-pop" => Read(0x5a),
         "mload" | "mstore" | "mload-aligned" | "mstore-aligned" | "mload-cross"
         | "mstore-cross" => Memory {
@@ -155,7 +182,7 @@ impl Body {
             Jump(false) => (12, 0),
             Jump(true) => (17, 0),
             Calldata | Memory { load: true, .. } => (8, 0),
-            Memory { load: false, .. } => (9, 0),
+            Memory { load: false, .. } | StoreByte => (9, 0),
             Literal(_, cost) => (cost, 0),
         }
     }
@@ -189,6 +216,7 @@ impl Body {
             Mulmod => code.extend([0x60, 97, 0x60, x, 0x60, 0xe3, 0x09, 0x50]),
             Unary(op) => code.push(op),
             Read(op) => code.extend([op, 0x50]),
+            StoreByte => code.extend([0x60, x, 0x60, (j % 32) as u8, 0x53]),
             Literal(bytes, _) => code.extend(bytes),
             Jump(conditional) => {
                 let take = conditional && sample(j, 465_337, 974_765);
@@ -249,11 +277,14 @@ fn loop_body(name: &str, tx: usize) -> Work {
         _ => 4,
     } + tx % 2;
     let mut code = Vec::new();
-    let extra = if matches!(body, Body::Memory { .. }) {
+    let extra = if matches!(body, Body::Memory { .. } | Body::StoreByte) {
         // Pre-expand both memory words once.
         code.extend([0x5f, 0x60, 32, 0x52]);
         14
-    } else if matches!(name, "keccak64" | "calldatacopy") {
+    } else if matches!(
+        name,
+        "keccak64" | "calldatacopy" | "codecopy" | "codecopy-cross"
+    ) {
         6
     } else {
         0
@@ -412,6 +443,58 @@ fn growing_stores(tx: usize) -> Work {
     }
 }
 
+const MEMORY_GROWTH: &[&str] = &[
+    "mload-grow-aligned",
+    "mload-grow-cross",
+    "mstore-grow-aligned",
+    "mstore-grow-cross",
+];
+
+const MEMORY_STEPS: &[&str] = &["mload-step4", "mload-step5", "mstore-step4", "mstore-step5"];
+
+// The one-word cases start at two words so both alignments have the same
+// extent. Moving the address back one byte crosses a word boundary.
+// MSIZE supplies a changing store value for the same two gas as the load's POP.
+fn growing_words(name: &str, tx: usize) -> Work {
+    let load = name.starts_with("mload");
+    let (step, events) = match name {
+        "mload-step4" | "mstore-step4" => (4, 1286),
+        "mload-step5" | "mstore-step5" => (5, 1045),
+        _ => (1, 4078),
+    };
+    let mut code = Vec::with_capacity(6 * events + 3);
+    let mut words = usize::from(step == 1);
+    let mut selected = 0;
+    for i in 0..events {
+        if !load {
+            code.push(0x59); // MSIZE
+        }
+        let aligned = if step == 1 {
+            name.ends_with("-aligned")
+        } else {
+            (i + tx).is_multiple_of(2)
+        };
+        selected += usize::from(aligned);
+        words += step;
+        let offset = 32 * (words - 1) - usize::from(!aligned);
+        code.push(0x62); // PUSH3
+        code.extend(&(offset as u32).to_be_bytes()[1..]);
+        if load {
+            code.extend([0x51, 0x50]);
+        } else {
+            code.push(0x52);
+        }
+    }
+    code.extend([0, 0x60, tx as u8]);
+    Work {
+        code,
+        used: (21_000 + 8 * events + 3 * words + words * words / 512) as u64,
+        repeats: 1,
+        events,
+        selected,
+    }
+}
+
 // Standard BLS12-381 generators in the 64-byte coefficient format of EIP-2537.
 fn generators() -> (Vec<u8>, Vec<u8>) {
     (
@@ -436,11 +519,14 @@ fn generators() -> (Vec<u8>, Vec<u8>) {
     )
 }
 
-// Each transaction uses a single precompile. The call site consumes a zero
-// length output and checks success. This isolates evaluation from output copying.
-fn precompile_calls(tx: usize) -> Work {
+// Each transaction uses a single precompile and checks every call for success.
+// The mixed case and the IDENTITY control request no output copy.
+fn precompile_calls(name: &str, tx: usize) -> Work {
     let (g1, g2) = generators();
-    let address = if tx < 18 {
+    let copy_output = name == "identity-96-return";
+    let address = if name != "precompile-mix" {
+        4
+    } else if tx < 18 {
         [3u8, 9, 11, 12, 13, 14, 15, 16, 17][tx % 9]
     } else {
         [1, 2, 4, 5, 6, 7][tx % 6]
@@ -515,10 +601,17 @@ fn precompile_calls(tx: usize) -> Work {
     // Two PUSHes, one MSTORE and expansion for each word of input.
     let fixed = 21_000 + 12 * words + words * words / 512;
     // Warm STATICCALL (100), argument pushes, GAS and the success check.
-    let unit = 129 + fee;
+    // Requesting the full result replaces one PUSH0 with PUSH1. IDENTITY
+    // writes back into its input, leaving the next call's bytes unchanged.
+    let unit = 129 + fee + usize::from(copy_output);
     let events = (TARGET_TX_GAS as usize - fixed + unit / 2) / unit;
     for _ in 0..events {
-        code.extend([0x5f, 0x5f, 0x61]);
+        if copy_output {
+            code.extend([0x60, u8::try_from(input.len()).unwrap()]);
+        } else {
+            code.push(0x5f);
+        }
+        code.extend([0x5f, 0x61]);
         code.extend((input.len() as u16).to_be_bytes());
         // On failure JUMPI attempts to jump to the PUSH32 at zero and faults.
         code.extend([0x5f, 0x60, address, 0x5a, 0xfa, 0x15, 0x5f, 0x57]);
@@ -686,7 +779,12 @@ fn workload(name: &str, i: usize) -> (Work, Slots) {
             n if DENSE_MUL.contains(&n) => (dense_mul(n), Slots::default()),
             "sload" | "sstore" => storage(name, i),
             "mstore-growth" => (growing_stores(i), Slots::default()),
-            "precompile-mix" => (precompile_calls(i), Slots::default()),
+            n if MEMORY_GROWTH.contains(&n) || MEMORY_STEPS.contains(&n) => {
+                (growing_words(n, i), Slots::default())
+            }
+            "precompile-mix" | "identity-96" | "identity-96-return" => {
+                (precompile_calls(name, i), Slots::default())
+            }
             "call-empty" | "callcode-empty" | "delegatecall-empty" | "staticcall-empty" => {
                 (empty_call(name, i), Slots::default())
             }
@@ -777,6 +875,17 @@ const NAMES: &[&str] = &[
     "mload-cross",
     "mstore-aligned",
     "mstore-cross",
+    "sar",
+    "address-pop",
+    "gasprice-pop",
+    "number-pop",
+    "basefee-pop",
+    "blobbasefee-pop",
+    "codecopy",
+    "codecopy-cross",
+    "mstore8",
+    "identity-96",
+    "identity-96-return",
 ];
 
 // The two nearby samples bracket a change in witness table width for
@@ -794,6 +903,7 @@ fn population(name: &str) -> (usize, usize) {
         label if TRANSFERS.contains(&label) => (1, (12_000_000 / transfer_gas(label)) as usize),
         "sload" => (92, TXS),
         "mstore-growth" => (TXS, 2 * TXS),
+        n if MEMORY_GROWTH.contains(&n) || MEMORY_STEPS.contains(&n) => (122, 122),
         _ => (TXS, TXS),
     }
 }
@@ -806,7 +916,13 @@ fn recipient_index(name: &str, i: usize, accounts: usize) -> usize {
     }
 }
 
-fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Result<()> {
+fn emit(
+    dir: &Path,
+    name: &str,
+    window: Option<&data_windows::Sample>,
+    cases: &mut File,
+    details: &mut File,
+) -> io::Result<()> {
     let (key, sender) = fixture_sender();
     let mut state = Prestate::new();
     state.fund(sender);
@@ -814,13 +930,23 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
     let mut txs = Vec::new();
     let mut receipts = Vec::new();
     let mut rows = Vec::new();
-    let (accounts, transactions) = population(name);
+    let (accounts, transactions) = window.map_or_else(|| population(name), |_| (1, 1));
+    let child = usize::from(window.is_some_and(data_windows::Sample::nested));
+    let payload = window.map(|_| data_windows::payload());
+    let data = payload
+        .as_ref()
+        .map_or_else(|| calldata(name), |p| p.as_slice());
+    // Leave space for the EIP-150 cap when forwarding a fixed gas amount.
+    let reserve = if child == 1 { 220_000 } else { GAS_RESERVE };
     let kind = if name == "transfer-legacy" { 0 } else { 2 };
     let mut extra_nodes = Vec::new();
     let recipient = |i| Address::repeat_byte(0x20 + u8::try_from(i).unwrap());
     for i in 0..accounts {
         let to = recipient(i);
-        let (item, slots) = workload(name, i);
+        let (item, slots) = match window {
+            Some(sample) => (sample.install(&mut state, recipient(1)), Slots::default()),
+            None => workload(name, i),
+        };
         if item.code.is_empty() {
             state.fund(to);
         } else {
@@ -847,9 +973,9 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
     } = state;
     assert_eq!(
         codes.len(),
-        2 + rows.iter().filter(|(_, w, _)| !w.code.is_empty()).count()
+        2 + child + rows.iter().filter(|(_, w, _)| !w.code.is_empty()).count()
     );
-    assert_eq!(before.len(), accounts + 3);
+    assert_eq!(before.len(), accounts + child + 3);
     let mut after = before.clone();
     let (mut used, mut events, mut selected, mut bytes, mut loops) =
         (0u64, 0usize, 0usize, 0usize, 0usize);
@@ -864,9 +990,9 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
             &key,
             from.nonce,
             Some(to),
-            calldata(name),
+            data,
             kind,
-            item.used + GAS_RESERVE,
+            item.used + reserve,
         ));
         from.nonce += 1;
         from.balance -= U256::from(item.used * 5 + 7);
@@ -887,12 +1013,17 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
             ],
         ));
     }
-    let target = match name {
-        "add-dense" => 9_000_000,
-        "pop-dense" => 7_500_000,
-        _ => 12_000_000,
-    };
-    assert!(used.abs_diff(target) <= 100_000, "{name} used {used} gas");
+    if window.is_none() {
+        let target = match name {
+            "add-dense" => 9_000_000,
+            "pop-dense" => 7_500_000,
+            _ => 12_000_000,
+        };
+        assert!(used.abs_diff(target) <= 100_000, "{name} used {used} gas");
+    } else if child == 1 {
+        let hash = before[&recipient(1)].code_hash;
+        bytes += codes[&fixtures::number(hash.as_slice())].len();
+    }
     let parent = Header::parent(&before);
     let child = parent.child(&after, &txs, &receipts, used);
     let header = parent.encode();
@@ -927,15 +1058,22 @@ fn emit(dir: &Path, name: &str, cases: &mut File, details: &mut File) -> io::Res
 fn main() -> io::Result<()> {
     let mut args = env::args_os().skip(1);
     let dir = args.next().expect("expected an empty output directory");
+    let mut windows = Vec::new();
     let workloads = match (args.next(), args.next()) {
         (None, None) => NAMES,
         (Some(flag), None) if flag == "--shift-sweep" => SHIFT_SWEEP,
         (Some(flag), None) if flag == "--transfers" => TRANSFERS,
         (Some(flag), None) if flag == "--push-payments" => PUSH_PAYMENTS,
         (Some(flag), None) if flag == "--dense-mul" => DENSE_MUL,
+        (Some(flag), None) if flag == "--memory-growth" => MEMORY_GROWTH,
+        (Some(flag), None) if flag == "--memory-steps" => MEMORY_STEPS,
+        (Some(flag), None) if flag == "--data-windows" => {
+            windows = data_windows::cases();
+            &[]
+        }
         _ => {
             return Err(io::Error::other(
-                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul]",
+                "expected OUTPUT_DIR [--shift-sweep|--transfers|--push-payments|--dense-mul|--memory-growth|--memory-steps|--data-windows]",
             ));
         }
     };
@@ -951,7 +1089,10 @@ fn main() -> io::Result<()> {
         "case,transactions,gas,code_bytes,iterations,events,selected"
     )?;
     for name in workloads {
-        emit(dir, name, &mut cases, &mut table)?;
+        emit(dir, name, None, &mut cases, &mut table)?;
+    }
+    for (name, sample) in windows {
+        emit(dir, &name, Some(&sample), &mut cases, &mut table)?;
     }
     Ok(())
 }
@@ -959,6 +1100,43 @@ fn main() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_growth_control_uses_the_expected_increment() {
+        for &name in MEMORY_GROWTH.iter().chain(MEMORY_STEPS) {
+            let (w, _) = workload(name, 0);
+            let step = match name.rsplit_once("-step") {
+                Some((_, n)) => n.parse().unwrap(),
+                None => 1,
+            };
+            let mut words = 0;
+            let mut aligned = 0;
+            let (code, suffix) = w.code.as_chunks::<6>();
+            for op in code {
+                let bytes = match op {
+                    [0x62, a, b, c, 0x51, 0x50] if name.starts_with("mload") => [0, *a, *b, *c],
+                    [0x59, 0x62, a, b, c, 0x52] if name.starts_with("mstore") => [0, *a, *b, *c],
+                    _ => panic!("unexpected code for {name}"),
+                };
+                let offset = u32::from_be_bytes(bytes) as usize;
+                aligned += usize::from(offset % 32 == 0);
+                let needed = (offset + 32).div_ceil(32);
+                assert_eq!(needed, (words + step).max(2));
+                words = needed;
+            }
+            assert_eq!(suffix, [0, 0x60, 0]);
+            assert_eq!(words, w.events * step + usize::from(step == 1));
+            assert_eq!(aligned, w.selected);
+            if step > 1 {
+                assert_eq!(aligned, w.events.div_ceil(2));
+                assert_eq!(aligned + workload(name, 1).0.selected, w.events);
+            }
+            assert_eq!(
+                w.used,
+                (21_000 + w.events * 8 + 3 * words + words * words / 512) as u64
+            );
+        }
+    }
 
     #[test]
     fn matches_trace_frequencies() {
@@ -996,9 +1174,16 @@ mod tests {
             ("mstore-aligned", "mstore-cross", 0, 1),
             ("add", "shl", 0x01, 0x1b),
             ("add", "shr", 0x01, 0x1c),
+            ("add", "sar", 0x01, 0x1d),
+            ("codecopy", "codecopy-cross", 0, 4),
             ("mul", "div", 0x02, 0x04),
             ("swap1", "iszero", 0x90, 0x15),
             ("push0-pop", "gaslimit-pop", 0x5f, 0x45),
+            ("push0-pop", "address-pop", 0x5f, 0x30),
+            ("push0-pop", "gasprice-pop", 0x5f, 0x3a),
+            ("push0-pop", "number-pop", 0x5f, 0x43),
+            ("push0-pop", "basefee-pop", 0x5f, 0x48),
+            ("push0-pop", "blobbasefee-pop", 0x5f, 0x4a),
         ] {
             for i in 0..TXS {
                 let a = loop_body(base, i);
@@ -1016,6 +1201,43 @@ mod tests {
                 }
                 assert_eq!(edits * a.repeats, a.events);
             }
+        }
+    }
+
+    #[test]
+    fn mstore8_cycles_through_a_word_at_the_same_cost_as_mstore() {
+        let mut code = Vec::new();
+        for i in 0..64 {
+            code.clear();
+            body("mstore8").append(&mut code, i);
+            assert!(
+                matches!(code.as_slice(), [0x60, _, 0x60, lane, 0x53] if usize::from(*lane) == i % 32)
+            );
+        }
+        for tx in 0..TXS {
+            let byte = loop_body("mstore8", tx);
+            let word = loop_body("mstore-aligned", tx);
+            assert_eq!((byte.events, byte.used), (word.events, word.used));
+        }
+    }
+
+    #[test]
+    fn identity_writes_back_to_the_input_only_in_the_return_case() {
+        for (name, output, gas) in [
+            ("identity-96", &[0x5f][..], 153),
+            ("identity-96-return", &[0x60, 96][..], 154),
+        ] {
+            let work = precompile_calls(name, 0);
+            let call = [
+                output,
+                &[
+                    0x5f, 0x61, 0, 96, 0x5f, 0x60, 4, 0x5a, 0xfa, 0x15, 0x5f, 0x57,
+                ],
+            ]
+            .concat();
+            let payload = &work.code[3 * 37..work.code.len() - 3];
+            assert_eq!(payload, call.repeat(work.events));
+            assert_eq!(work.used, 21_036 + gas * work.events as u64);
         }
     }
 
@@ -1094,7 +1316,13 @@ mod tests {
     #[test]
     fn all_cases_fit_the_gas_window() {
         let mut names = std::collections::BTreeSet::new();
-        for &name in NAMES.iter().chain(SHIFT_SWEEP).chain(TRANSFERS) {
+        for &name in NAMES
+            .iter()
+            .chain(SHIFT_SWEEP)
+            .chain(TRANSFERS)
+            .chain(MEMORY_GROWTH)
+            .chain(MEMORY_STEPS)
+        {
             assert!(names.insert(name));
             let (accounts, transactions) = population(name);
             let mut gas = 0;

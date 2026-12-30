@@ -1,6 +1,6 @@
 //! Byte offsets and stack values are 256-bit wires. RAM stores the first byte
 //! in the low bits. Stack integers use EVM byte order at the boundary.
-use crate::{Context, OpcodeRunner, Ram, Wire, channels::*};
+use crate::{Context, OpcodeRunner, Ram, Wire, channels::*, opcodes::gas};
 use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*, scoped, uint};
 
 /// The paid half-open interval in the current frame. Empty ranges start at zero.
@@ -9,6 +9,12 @@ pub struct MemoryRange {
     offset: Wire,
     length: Wire,
     frame: Wire,
+}
+
+struct Reservation {
+    range: MemoryRange,
+    nonempty: Wire,
+    grew: bool,
 }
 
 impl MemoryRange {
@@ -22,7 +28,7 @@ impl MemoryRange {
     pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Wire {
         let frame = ctx.frame_id();
         equal(ctx.b, self.frame, frame);
-        // Both constructors prove that the exclusive end fits in 26 bits.
+        // Every reservation proves that the exclusive end fits in 26 bits.
         let base = low(ctx.b, self.offset, 26);
         let len = low(ctx.b, self.length, 26);
         ctx.b.apply(join, (base, len))
@@ -33,6 +39,43 @@ pub(crate) fn is_zero(b: &mut Builder<impl Config>, x: Wire) -> Wire {
     let one = b.constant(1, &[1]);
     let unit = b.apply(zero_ext_high, (one, x.bits()));
     overflowing_sub(b, x, unit).1
+}
+
+// On a successful check, constrain all error bits directly. Only the
+// failing path needs intermediate witnesses to show a nonzero value.
+pub(crate) fn branch_zero(b: &mut Builder<impl Config>, errors: Wire) -> bool {
+    let one = b.constant(32, &[1]);
+    let [clear] = crate::opcodes::below::apply(b, [errors, one]);
+    if b.decide(clear) {
+        let expected = zero(b, errors.bits());
+        equal(b, errors, expected);
+        true
+    } else {
+        let clear = is_zero(b, errors);
+        let no = zero(b, 1);
+        equal(b, clear, no);
+        false
+    }
+}
+
+// Compare a full stack offset with a short exclusive limit. The hint only
+// chooses the path. Both outcomes constrain the complete 256-bit operand.
+// On success return the offset and offset - limit modulo the limit's width.
+fn offset_delta(b: &mut Builder<impl Config>, offset: Wire, limit: Wire) -> Option<(Wire, Wire)> {
+    let offset = width(offset, 256);
+    let bound = b.apply(zero_ext_high, (limit, 32));
+    let [inside] = crate::opcodes::below::apply(b, [offset, bound]);
+    if !b.decide(inside) {
+        let bound = b.apply(zero_ext_high, (bound, 256));
+        checked_sub(b, offset, bound);
+        return None;
+    }
+    // Directly constrain the discarded bits. Only the low limb needs
+    // borrow witnesses, and a final borrow proves strict inequality.
+    let start = crate::account::narrow(b, offset, limit.bits());
+    let (diff, borrow) = overflowing_sub(b, start, limit);
+    require(b, borrow);
+    Some((start, diff))
 }
 
 fn low(b: &mut Builder<impl Config>, x: Wire, bits: usize) -> Wire {
@@ -83,7 +126,48 @@ pub(crate) fn through(b: &mut Builder, last: Wire) -> Wire {
     b.apply(expand_mask, (mask, 8 * mask.bits()))
 }
 
+// The price and the size of a precompile result use the same rounded
+// length. A full u32 input needs 33 bits for len + 31 before the gas check.
+struct OutputSize {
+    bytes: Wire,
+    words: Wire,
+}
+
+impl OutputSize {
+    fn new(b: &mut Builder<impl Config>, bytes: Wire) -> Self {
+        assert!(matches!(bytes.bits(), 26 | 32));
+        let len = b.apply(zero_ext_high, (bytes, 33));
+        let bias = b.constant(33, &[31]);
+        let rounded = checked_add(b, len, bias);
+        let words = b.apply(split, (rounded, 5)).1;
+        Self { bytes, words }
+    }
+
+    fn reserve(self, ctx: &mut Context<impl Config>) -> MemoryRange {
+        let b = &mut *ctx.b;
+        let blank = zero(b, 32);
+        equal(b, ctx.hot.code, blank);
+        let empty = zero(b, 21);
+        equal(b, ctx.hot.words, empty);
+        // ceil(bytes / 32) fitting in 21 bits proves both that the output
+        // fits in 26 bits and that its exclusive end is paid.
+        ctx.hot.words = crate::account::narrow(b, self.words, 21);
+        MemoryRange {
+            offset: zero(b, 256),
+            length: b.apply(zero_ext_high, (self.bytes, 256)),
+            frame: ctx.hot.frame_id(b),
+        }
+    }
+}
+
 impl<C: Config> Context<'_, '_, C> {
+    /// Reserve the complete result in the fresh no-fetch child. The handler
+    /// pays its own gas, writes raw words with Ram::store and exits with this
+    /// range. Only the parent's requested prefix is copied by the continuation.
+    pub fn precompile_output(&mut self, length: Wire) -> MemoryRange {
+        OutputSize::new(self.b, width(length, 26)).reserve(self)
+    }
+
     /// For straight-line components with an already paid extent. Both arguments
     /// are 26-bit byte counts. Use try_memory_range for fallible stack operands.
     pub fn paid_range(&mut self, offset: Wire, length: Wire) -> MemoryRange {
@@ -101,22 +185,57 @@ impl<C: Config> Context<'_, '_, C> {
         }
     }
 
-    /// Check non-wrapping offset + length and charge expansion only. The single
-    /// decision is true on success. Failure leaves both registers untouched.
+    /// Check non-wrapping offset + length and charge expansion only. Failure
+    /// leaves both registers untouched, including on insufficient gas.
     pub fn try_memory_range(&mut self, offset: Wire, length: Wire) -> Option<MemoryRange> {
-        let b = &mut *self.b;
-        let (offset, words, remaining, ok) =
-            crate::opcodes::gas::expansion(b, self.hot.gas, self.hot.words, offset, length);
-        if !b.branch(ok) {
+        self.reserve_memory(offset, length).map(|r| r.range)
+    }
+
+    fn reserve_memory(&mut self, offset: Wire, length: Wire) -> Option<Reservation> {
+        let request = gas::memory_request(self.b, offset, length);
+        if !gas::MemoryRequest::accept(self.b, &[request], None) {
             return None;
         }
-        self.hot.words = words;
-        self.hot.gas = remaining;
-        Some(MemoryRange {
-            offset,
-            length,
-            frame: self.hot.frame_id(b),
+        let grew = self.try_expand(request.needed)?;
+        let range = MemoryRange {
+            offset: request.offset,
+            length: self.b.apply(zero_ext_high, (length, 256)),
+            frame: self.frame_id(),
+        };
+        Some(Reservation {
+            range,
+            nonempty: request.nonempty,
+            grew,
         })
+    }
+
+    // Return a paid 26-bit byte address. All fixed sizes are positive, so
+    // ceil((offset + bytes) / 32) = (offset + bytes + 31) >> 5.
+    fn try_fixed_address(&mut self, offset: Wire, bytes: usize) -> Option<Wire> {
+        assert!((1..=MAX_BYTES).contains(&bytes));
+        let b = &mut *self.b;
+        // Subtracting 2^26 - bias modulo 2^26 adds the rounding bias.
+        // The strict bound proves that this sum fits.
+        let limit = b.constant(26, &[(1 << 26) - (bytes + 31) as u64]);
+        let (address, rounded) = offset_delta(b, offset, limit)?;
+        let (_, needed) = b.apply(split, (rounded, 5));
+        self.try_expand(needed)?;
+        Some(address)
+    }
+
+    // Report whether the successful reservation grew memory. An empty
+    // range always needs zero words and cannot take either growth path.
+    fn try_expand(&mut self, needed: Wire) -> Option<bool> {
+        if let Some(fee) = crate::memory::growth_fee(self.b, self.hot.words, needed) {
+            let (remaining, short) = gas::expansion_balance(self.b, self.hot.gas, fee);
+            if self.b.branch(short) {
+                return None;
+            }
+            self.hot.words = needed;
+            self.hot.gas = remaining;
+            return Some(true);
+        }
+        Some(false)
     }
 }
 
@@ -124,6 +243,55 @@ impl<C: Config> Context<'_, '_, C> {
 pub enum DataKind {
     Calldata,
     Returndata,
+}
+
+/// A runner can resolve a byte interval and its backing store together.
+/// Only the borrowed view exposes reads. Return data must first be sliced.
+pub struct DataWindow {
+    source: DataSource,
+    base: Wire,
+    length: Wire,
+}
+
+#[derive(Clone, Copy)]
+pub struct DataSource(Backing);
+
+#[derive(Clone, Copy)]
+enum Backing {
+    Runner(DataKind),
+    Frame(DataKind, Wire),
+    Rom(Wire),
+}
+
+impl DataWindow {
+    /// Use the runner's data_word hook for a window with authenticated bounds.
+    pub fn runner(kind: DataKind, base: Wire, length: Wire) -> Self {
+        Self {
+            source: DataSource(Backing::Runner(kind)),
+            base,
+            length,
+        }
+    }
+
+    /// A slice of a published raw ROM image, in absolute byte coordinates.
+    pub fn rom(image: Wire, base: Wire, length: Wire) -> Self {
+        Self {
+            source: DataSource(Backing::Rom(width(image, 32))),
+            base,
+            length,
+        }
+    }
+
+    /// Use the authenticated parent or returned child RAM record. Runners
+    /// with a separate root input must resolve that case before calling this.
+    pub fn frame(ctx: &mut Context<impl Config>, kind: DataKind) -> Self {
+        let (memory, base, length) = ctx.frame_view(kind);
+        Self {
+            source: DataSource(Backing::Frame(kind, memory)),
+            base,
+            length,
+        }
+    }
 }
 
 /// A read-only window. Borrowing the cursor prevents a frame switch while
@@ -137,7 +305,7 @@ pub enum DataKind {
 ///     let _ = input.byte_len();
 /// }
 /// ```
-pub struct ByteView<'v, 'a, 'cfg, C: Config, S = DataKind> {
+pub struct ByteView<'v, 'a, 'cfg, C: Config, S = DataSource> {
     ctx: &'v mut Context<'a, 'cfg, C>,
     source: S,
     base: Wire,
@@ -156,23 +324,86 @@ pub struct ByteView<'v, 'a, 'cfg, C: Config, S = DataKind> {
 pub struct ReturnData<'v, 'a, 'cfg, C: OpcodeRunner>(ByteView<'v, 'a, 'cfg, C>);
 
 impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
-    fn view(&mut self, kind: DataKind) -> ByteView<'_, 'a, 'cfg, C> {
-        let (base, length) = C::data_bounds(self, kind);
-        checked_add(self.b, width(base, 32), width(length, 32));
+    // Successive expansion charges telescope to the price of the farther
+    // end. Validate each range separately, including its zero-length rule.
+    pub(crate) fn try_call_ranges(
+        &mut self,
+        start: Wire,
+        size: Wire,
+        dst: Wire,
+        len: Wire,
+    ) -> Option<[MemoryRange; 2]> {
+        use rcs::dsl::build::id;
+        let b = &mut *self.b;
+        let input = gas::memory_request(b, start, size);
+        let output = gas::memory_request(b, dst, len);
+        let [words, fee] = b.call_sync(
+            id!(gas::call_expansion),
+            &[self.hot.words, input.needed, output.needed],
+            [21, 34],
+        );
+        let (remaining, short) = gas::expansion_balance(b, self.hot.gas, fee);
+        let paid = b.apply(not, short);
+        if !gas::MemoryRequest::accept(b, &[input, output], Some(paid)) {
+            return None;
+        }
+        self.hot.words = words;
+        self.hot.gas = remaining;
+        let frame = self.hot.frame_id(b);
+        Some(
+            [(input.offset, size), (output.offset, len)].map(|(offset, length)| MemoryRange {
+                offset,
+                length,
+                frame,
+            }),
+        )
+    }
+
+    fn view(&mut self, window: DataWindow) -> ByteView<'_, 'a, 'cfg, C> {
+        let DataWindow {
+            source,
+            base,
+            length,
+        } = window;
+        // A frame record supplies two zero-extended 26-bit fields, so
+        // their sum fits in 27 bits. Other sources may use all 32 bits.
+        if !matches!(source.0, Backing::Frame(..)) {
+            checked_add(self.b, width(base, 32), width(length, 32));
+        }
         ByteView {
             ctx: self,
-            source: kind,
+            source,
             base,
             length,
         }
     }
 
+    // Keep the shared reader for the precompiles that need it. Inlining the
+    // backing-store decisions there would duplicate the rest of each handler.
     pub fn calldata(&mut self) -> ByteView<'_, 'a, 'cfg, C> {
-        self.view(DataKind::Calldata)
+        let kind = DataKind::Calldata;
+        let (base, len) = C::data_bounds(self, kind);
+        self.view(DataWindow::runner(kind, base, len))
     }
 
     pub fn returndata(&mut self) -> ReturnData<'_, 'a, 'cfg, C> {
-        ReturnData(self.view(DataKind::Returndata))
+        let kind = DataKind::Returndata;
+        let (base, len) = C::data_bounds(self, kind);
+        ReturnData(self.view(DataWindow::runner(kind, base, len)))
+    }
+
+    pub(crate) fn load_calldata(&mut self, offset: Wire) -> Wire {
+        let window = C::data_window(self, DataKind::Calldata);
+        self.view(window).load_padded(offset)
+    }
+
+    pub(crate) fn copy_data(&mut self, kind: DataKind, dst: Wire, src: Wire, len: Wire) -> bool {
+        let window = C::data_window(self, kind);
+        let view = self.view(window);
+        match kind {
+            DataKind::Calldata => view.try_copy_to_memory(dst, src, len),
+            DataKind::Returndata => ReturnData(view).try_copy_to_memory(dst, src, len),
+        }
     }
 }
 
@@ -183,18 +414,20 @@ impl<'v, 'a, 'cfg, C: OpcodeRunner> ReturnData<'v, 'a, 'cfg, C> {
 
     /// Even an empty slice must start at or before the end of the buffer.
     pub fn try_slice(mut self, offset: Wire, length: Wire) -> Option<ByteView<'v, 'a, 'cfg, C>> {
-        let limit = self.byte_len();
+        // Reject nonzero high bits before using either low limb. The
+        // checked differences cover offset == end and avoid a wrapped sum.
+        assert!(matches!(length.bits(), gas::PAID_LENGTH_BITS | 256));
         let b = &mut *self.0.ctx.b;
-        let (end, carry) = overflowing_add(b, width(offset, 256), width(length, 256));
-        let (_, past) = overflowing_sub(b, limit, end);
-        let errors = b.apply(join, (carry, past));
-        let valid = is_zero(b, errors);
-        if !b.branch(valid) {
+        let (start, high) = b.apply(split, (width(offset, 256), 32));
+        let (size, excess) = b.apply(split, (length, 32));
+        let (left, past) = overflowing_sub(b, self.0.length, start);
+        let (_, short) = overflowing_sub(b, left, size);
+        let errors = join_words(b, &[high, excess, past, short]);
+        if !branch_zero(b, errors) {
             return None;
         }
-        let start = low(b, offset, 32);
         self.0.base = checked_add(b, self.0.base, start);
-        self.0.length = low(b, length, 32);
+        self.0.length = size;
         Some(self.0)
     }
 }

@@ -4,7 +4,7 @@ This guide covers program integration and the resource protocols. For opcode
 bodies, use the [opcode API](README.md#opcode-api) and [worked examples](OPCODES.md).
 See [shared helpers](HELPERS.md) for opcode-specific review points.
 
-The DSL [call convention](src/lib.rs#L55) authenticates component dispatch.
+The DSL [call convention](src/lib.rs#L99) authenticates component dispatch.
 The [EVM call protocol](src/calls.rs) suspends and restores an EVM frame,
 including its gas, stack, byte views and continuation. One EVM frame can
 span many component dispatches.
@@ -44,7 +44,7 @@ in place of the manual slot openings and closures in the example below.
 
 The saved policy is constrained. Mixing entry and return protocols fails
 the relation. [The example](../../examples/evm/program/src/lib.rs#L138) uses
-[`paid_range`](src/bytes.rs#L76) for ranges within an already paid extent.
+[`paid_range`](src/bytes.rs#L132) for ranges within an already paid extent.
 
 A manual component transfers control with `ctx.dispatch(id!(next))` for a fixed
 destination or `ctx.dispatch_opcode()` for the current instruction byte. Declare
@@ -70,8 +70,20 @@ arguments and results in that order. See the runner hooks in
 | `execute_push(ctx)` | Handle a direct dispatch of PUSH1 through PUSH32. The default reads the immediate from code. The transaction engine reuses its instruction fetch at the same PC. |
 | `taken_jump(ctx, dst)` | Validate the full destination and execute JUMPDEST, or fault. An untaken JUMPI skips this hook. |
 | `exit(ctx, outcome, output)` | Delegate to `ctx.finish_frame` with root settlement and code deposit handlers. Resume the parent at its saved PC. |
-| `data_bounds(ctx, kind)` | Authenticate the byte base and length, both 32 bits. Root calldata defaults to empty. Override both data hooks together for transaction input. |
+| `data_bounds(ctx, kind)` | Authenticate the byte base and length, both 32 bits. Root calldata defaults to empty. Override this and `data_word` together for transaction input. |
 | `data_word(ctx, kind, index)` | Read the same source at an absolute 32-bit word index. The default reads parent or child RAM. |
+| `data_window(ctx, kind)` | Optionally resolve the source and bounds together for CALLDATALOAD, CALLDATACOPY and RETURNDATACOPY. The default delegates to `data_bounds` and `data_word`. |
+
+Keep all three data hooks stack-neutral. CALLDATALOAD writes its result
+into the offset slot after reading the buffer, so that slot is reserved
+throughout the read. Use local wires for temporary values.
+
+The transaction engine takes the RAM handle and byte range from one frame
+read. For signed root input, Osaka uses `TransactionRunner::root_window`
+to select the raw ROM image containing the transaction. A custom runner
+can keep its `root_word` hook unchanged. Only return `DataWindow::rom` if
+the image and interval are authenticated and its words agree with that hook.
+Precompiles and size queries continue to use the ordinary byte views.
 
 `ctx.next()` adds one before calling the runner. A successful PUSH advances
 by one plus its declared immediate width. `ctx.handoff(id!(name))` transfers
@@ -79,7 +91,7 @@ to a named continuation. `ctx.exit(outcome)` sends no bytes.
 See [component-libraries/evm/src/opcode.rs:112-128](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcode.rs#L112-L128).
 
 `settle_root(ctx, outcome, output)` binds the result. For transaction pricing,
-call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L226).
+call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L254).
 The runner authenticates both 32-bit inputs, the original gas limit including
 intrinsic gas and the minimum total charge under [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623).
 The controller rolls back a failed root before reading the counter, caps
@@ -89,7 +101,7 @@ then limits the returned gas to `gas_limit - calldata_floor`.
 
 [Code deposit](src/opcodes/creation.rs) charges 200 gas per
 byte, checks the size and prefix, and journals the sealed digest while the child
-is live. Failure faults the creation. See the [exit path tests](tests/opcode.rs#L164).
+is live. Failure faults the creation. See the [exit path tests](tests/opcode.rs#L205).
 
 Seed the authenticated sender, destination, access list and other warm
 addresses, including active precompiles, through `ctx.touch_account` before
@@ -218,12 +230,12 @@ cargo test --locked --release --manifest-path examples/evm_precompiles/Cargo.tom
 | Interface | Responsibility and reduction |
 | --- | --- |
 | [`Hot`](src/hot.rs#L57) | `ctx.hot()` exposes transaction 24, step 40, PC 32, image 32, gas 32, height 11, paid words 21, frame birth 40, depth 10, opcode 8 and read-only flag 1. Widths are bits. The [four lanes](src/hot.rs#L9) total 251 bits. |
-| [`Frames`](src/frames.rs#L41) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
-| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L75) for fallible instructions. |
+| [`Frames`](src/frames.rs#L35) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
+| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L111) for fallible instructions. |
 | [`Kv`](src/storage.rs#L86) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
 | [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
 | [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Load advised bytes against an expected hash or read a paid RAM range. Close every sealed image at the block boundary. See [code loading](#code-loading-and-dispatch). |
-| [`Coordinator`](src/backend.rs#L118) and [workers](src/workers.rs#L18) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L129), rollback and history closure one row at a time. |
+| [`Coordinator`](src/backend.rs#L132) and [workers](src/workers.rs#L18) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L199), rollback and history closure one row at a time. |
 | [`Program`](../../src/dsl/build/program.rs#L185) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
 
 - [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L150) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L203) must stay on its selected path.
@@ -233,7 +245,7 @@ cargo test --locked --release --manifest-path examples/evm_precompiles/Cargo.tom
 
 [`ctx.frame_id()`](src/hot.rs#L183) joins the transaction from hot word 0
 with the birth tick from word 3. Its value is `(tx << 40) | born`. This key
-identifies both the current [Frame](src/frames.rs#L79) and the [Parent](src/calls.rs#L70)
+identifies both the current [Frame](src/frames.rs#L73) and the [Parent](src/calls.rs#L70)
 saved when entering it. The root has birth zero and no suspended parent.
 
 Suppose A enters B at tick 7. A's clock at suspension is B's birth, so the
@@ -242,11 +254,24 @@ up both records using `(tx, 7)`. On return A recovers its own birth from
 the saved fourth word and keeps the advancing clock. A sibling can reuse
 B's depth and RAM bank. Its later birth distinguishes the two frames.
 
-WG1 keeps frames and saved parents on stacks. In the relation, each frame
-access consumes the previous timestamped tuple. A read or update emits its
-successor and retirement consumes the last one. Each RAM view packs the
-backing frame's birth, paid word count, byte offset and byte length. The
-saved parent also carries the output destination and return policy.
+WG1 keeps frames and saved parents on stacks. Each frame opens five
+histories under the same frame ID. The account, caller and value use
+channels 4, 23 and 24 respectively. They start at the same birth tick
+and advance independently. Channel 20 holds the input view and channel
+21 holds the latest return view. Each view packs the backing frame's birth, paid word count,
+byte offset and byte length in 113 bits. The saved parent also carries
+the output destination and return policy.
+
+A read consumes the selected history's tuple, checks its previous step
+and emits the same payload at the current step. A return replaces only
+the output view. Retirement consumes the last tuple of each history at
+one final step before WG1 pops the frame.
+
+Channel 22 binds immutable environment words to a 24-bit owner and a
+33-bit index. Owner zero means the whole block. Other owners are transaction
+ordinals. Scalar indices fit in a byte and vector elements set bit 32.
+The access time uses all 64 bits because the same block word can be read
+in several transactions.
 
 ## Single-use messages
 
@@ -452,8 +477,10 @@ The hot transfer is 251 bits in four WG1 words. Fields below run low to high.
 | 2 | gas 32, stack height 11, paid memory words 21 |
 | 3 | frame start tick 40, depth 10, opcode 8, read-only 1 |
 
-A transaction starts at tick zero. Each resource operation including each undo
-uses a fresh timestamp. Checked increments prevent a carry into the transaction
+A transaction starts at tick zero. Each history advances strictly on every
+read or write, including undo. Independent histories can share one timestamp.
+A getter can read an environment word and write a new stack slot at its
+incoming dispatch tick. Checked increments prevent a carry into the transaction
 prefix. Multiple accesses can belong to one instruction. Gas is below 2³².
 Memory growth charges the difference in C(w) = 3w + floor(w² / 512), computed
 in 34 bits. At maximum gas, memory alone can pay for 1,482,142 words.
@@ -463,6 +490,28 @@ Push consumes the previous cell even at a reused depth. RAM reads and partial
 writes treat a cell last seen before frame entry as zero. Growth itself does
 no per-word work. Accessing a high index grows the backing array, and settlement
 scans the allocated range, emitting one row per touched cell.
+
+POP checks and decreases the height without accessing scratch. A later
+push consumes the inactive slot's old history, or settlement closes it.
+DUP and SWAP use the underflow check to locate the other operand. Both
+slots share the dispatch tick because their addresses are distinct. A
+SWAP consumes each old word and publishes the other word at that address.
+
+For an instruction with a synchronous stack result, read the operands at
+the incoming dispatch tick. Each checked decrement selects a different
+address. Keep the deepest slot open through the computation, including any
+worker calls. On success, publish the result at that address and restore
+one unit of height. On a late fault, close the read with its old value
+and keep the reduced height. A callback must leave the stack untouched.
+PUSH1 through PUSH32 can also use the current tick because the code and
+instruction histories are independent of the destination slot.
+
+Input-only instructions can use the same checked decrements, including
+the optional value in CALL and CALLCODE, the salt in CREATE2 and each LOG
+topic. The frame owner's history is independent of every operand. SLOAD,
+SSTORE, TLOAD and TSTORE can therefore read the owner at dispatch too.
+If a call returns zero without entering a child, its result goes into a
+slot already read at dispatch and needs a later timestamp.
 
 Storage, account fields and transaction-local transient storage share a sparse
 map and a single undo log. Use `Table::Storage.at(account, index)` or the

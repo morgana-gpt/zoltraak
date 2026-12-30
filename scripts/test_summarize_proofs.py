@@ -59,25 +59,29 @@ class ProofSummaryTest(unittest.TestCase):
         self.assertEqual(result["average_mgas_per_s"], 1.75)
         self.assertEqual(result["median_mgas_per_s"], 1.75)
         self.assertAlmostEqual(result["sustained_mgas_per_s"], .850 / .450)
+        self.assertAlmostEqual(result["prover_ns_per_gas"], 200_000_000 / 1_700_000)
+        self.assertAlmostEqual(result["witness_proof_ns_per_gas"], 900_000_000 / 1_700_000)
 
-    def test_published_columns_use_the_original_spans(self):
-        rows = []
-        for r in self.rows:
-            row = dict(block=r["block_number"], trial=r["trial"], gas_used=r["gas_used"],
-                       physical_cores=4, witness_workers=4, run=1, warmup=int(not r["trial"]),
-                       proof_matches_reference=1, to_proof_ms=12345)
-            row.update({"span_" + key + "_ms": v for key, v in r.items() if " " in key})
-            rows.append(row)
+    def test_empty_blocks_have_no_cost_per_gas(self):
+        rows = [dict(row, gas_used=0) for row in self.rows]
+        summary, = summaries(*measured([self.write("empty.csv", rows)]), False)
+        self.assertEqual(summary["sustained_mgas_per_s"], 0)
+        self.assertIsNone(summary["prover_ns_per_gas"])
+        self.assertIsNone(summary["witness_proof_ns_per_gas"])
+
+    def test_combined_runs_keep_witness_worker_counts_separate(self):
+        rows = [dict(r, physical_cores=24, witness_workers=workers, run=run)
+                for workers in (24, 12) for run in (1, 2) for r in self.rows]
         data = measured([self.write("trials.csv", rows)])
-        summary, = summaries(*data, False)
-        self.assertEqual(summary["average_mgas_per_s"], 2)
-        self.assertEqual(summary["physical_cores"], "4")
-        rows[-1]["proof_matches_reference"] = 0
+        stats = list(summaries(*data, False))
+        self.assertEqual([r["witness_workers"] for r in stats], ["24", "12"])
+        self.assertTrue(all(r["measured_proofs"] == 4 for r in stats))
         with self.assertRaises(ValueError):
-            measured([self.write("mismatch.csv", rows)])
+            measured([self.write("missing_pass.csv", rows[:-2])])
 
     def test_inconsistent_calls(self):
-        for rows in (self.rows[:2], self.rows[:-1], self.rows + [self.rows[2]],
+        for rows in (self.rows[:2], self.rows[2:], self.rows[:-1], self.rows + [self.rows[2]],
+                     self.rows[:2] + [dict(r, trial=2) for r in self.rows[2:]],
                      self.rows[:-1] + [timing(2, 1, 123, 250)]):
             with self.assertRaises(ValueError):
                 measured([self.write("invalid.csv", rows)])

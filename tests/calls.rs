@@ -218,7 +218,9 @@ fn acceptance_precedes_the_body_and_supplies_the_receipt() {
     impl CallConvention for Opcode {
         fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[AffineUN]) -> AffineUN {
             assert_eq!(b.config().0.replace(1), 0);
-            let [opcode] = args else { panic!("executor-only input leaked into accept") };
+            let [opcode] = args else {
+                panic!("executor-only input leaked into accept")
+            };
             let expected = b.constant(64, &[ids.single().unwrap() as u64]);
             b.assert_and(*opcode, *opcode, expected);
             *opcode

@@ -1,15 +1,74 @@
 # ZoltraaK VM
 
-This project uses a "circuits with branching" paradigm, which we call RCS (Recursive Constraint Systems) arithmetization.
-Read the [paper](./paper.pdf) for the high-level mathematical description of the protocol.
+ZoltraaK proves programs written in an [affine Rust DSL](src/dsl/README.md).
+The [Ethereum program](docs/review/evm-block.md) proves execution of a mainnet
+block under Osaka rules. It takes the block and a pre-state witness, so a local
+Ethereum database is unnecessary. The verifier supplies a trusted parent hash
+and the expected child hash. Consensus and data availability are outside this proof.
 
-Use the nightly toolchain pinned in [rust-toolchain.toml](rust-toolchain.toml).
-Rustup selects it automatically from the repository directory. The witness
-runtime uses generic constants to choose storage for each integer width.
+**6.45 MGas/s sustained for witness generation and proving** on one AMD EPYC
+7443P with 24 physical cores and 12 witness workers. The sample covers 15
+mainnet blocks, 4,532 transactions and 445,399,117 execution gas. All 240
+timed proofs verified. Key construction, input decoding, I/O, proof
+serialization and verification are outside the timing interval.
 
-## Current layout
+[Benchmark PDF](docs/benchmarks/evm/zkEVM-Osaka.pdf) ·
+[Results and reproduction instructions](docs/benchmarks/evm/README.md) ·
+[DSL guide](src/dsl/README.md) · [Protocol paper](paper.pdf)
 
-[Source-linked lifecycle diagrams](docs/review/README.md) trace compilation, witness generation, key construction, proving and verification.
+## Prove and verify a mainnet block
+
+The repository includes block 26,709,514 and its witness. The block contains
+one transfer using 21,000 gas and 16 withdrawals. Run these commands from the
+repository root on Linux with Rustup and the pinned [nightly toolchain](rust-toolchain.toml).
+The first build generates the witness crates and prepares the proving and
+verification keys. Use `--regenerate` after program or generator changes.
+For CLI-only edits you can omit that flag and reuse the generated files.
+The example limits compiler concurrency to one job to save memory.
+
+```sh
+export RUSTFLAGS="-C target-cpu=native"
+export CARGO_BUILD_JOBS=1
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 \
+    cargo xtask inc-build evm_block --regenerate -- --features proof,generated-vspark --bin evm-block
+
+exe="$CARGO_TARGET_DIR/release/evm-block"
+data=examples/evm_block/tests/data
+parent=0x14b2a08dbe0bb58a485df8214987f17509aa41d5ac1bfa26bbb1e2ca565587ca
+child=0x86adbd05a6b25c34f47d07b0c7712b4c7d89a01da0f019fd02505ae700a9fc4f
+out=$(mktemp -d)
+"$exe" prove "$parent" "$child" "$data/26709514.rlp" "$data/26709514.json" "$out/block.json"
+"$exe" verify "$parent" "$child" "$out/block.json"
+```
+
+The prover checks its proof before writing a new file. The second command
+verifies it in a separate process using only the two hashes and the proof.
+The [block guide](docs/review/evm-block.md) describes the input formats,
+execution requests and blob fixtures. For opcode work, start with the
+[opcode API](component-libraries/evm/README.md), [path previews](component-libraries/evm/OPCODES.md#first-opcode)
+and [controller guide](component-libraries/evm/CONTROLLER.md).
+
+## Run the tests
+
+```sh
+cargo check --locked --no-default-features
+cargo test --locked --all-features --all-targets
+cargo test --locked --manifest-path component-libraries/evm/Cargo.toml
+cargo xtask test-block
+```
+
+The block tests use the generated crates and prepared keys from the quick start.
+The first run may rebuild release dependencies after an incremental build.
+To keep test builds short, `test-block` disables optimization only for the test
+harness. The application, witness code and prover use release settings.
+The [DSL guide](src/dsl/README.md) also walks through a smaller RAM program.
+
+## Proof system
+
+The arithmetization uses recursive constraint systems (RCS) for circuits
+with branching. [Lifecycle diagrams](docs/review/README.md) trace compilation,
+witness generation, key construction, proving and verification.
 
 RCS proves Boolean and field constraints with one optional Keccak-f[1600]
 component. Applications supply public tuples on either side of the
@@ -19,33 +78,9 @@ into 64-bit words for commitment. Field arithmetic uses basis-weighted bit
 columns in the same tensor. The verifier checks the tiled reduction and opens
 the packed table with LeanVM's ringswitch and WHIR.
 
-Start with the [affine DSL guide](src/dsl/README.md) to build a program and
-generate its witness code. Regenerate the key and proofs whenever the
-program matrices change.
-
-The prover packs 64 adjacent Boolean rows per instance with RS64. Keccak uses Hashcaster2 with RMFE. The optional `rs64-gfni` feature
+The prover packs 64 adjacent Boolean rows per instance with RS64. Keccak uses Hashcaster2 with RMFE.
+The optional `rs64-gfni` feature
 is on by default and selects the accelerated kernel on supported CPUs.
-
-## Build and check
-
-```sh
-cargo xtask codegen
-cargo check --locked --no-default-features
-cargo test --locked --all-features --all-targets
-```
-
-The default `prover` feature enables proof construction. The standalone
-witness generators work independently of that feature.
-
-## EVM context manager
-
-For opcode work, start with the [opcode API](component-libraries/evm/README.md)
-and [path preview tests](component-libraries/evm/OPCODES.md#first-opcode).
-The [controller guide](component-libraries/evm/CONTROLLER.md) covers runner
-integration, frame protocols and the two-transaction proof example.
-The [stateless block guide](docs/review/evm-block.md) covers block proofs.
-See the [instruction ROM benchmark](docs/benchmarks/instruction-rom/README.md)
-for witness and proof throughput on 4, 12 and 24 physical cores.
 
 ## XMSS
 

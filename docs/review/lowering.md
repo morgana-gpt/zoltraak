@@ -37,7 +37,7 @@ Read the graph from the inputs down. The purple branch supplies the Boolean cons
                                             ▼
   advice[0]                      carries(x,y,cin) → v19
                                             │
-  applications[0]       carry_terms(v0, v1, v2, v19)        kernel_0
+  applications[0]       carry_terms(v0, v1, v2, v19)        carry_terms::apply_…
                              ┌──────────────┼──────────────┐
                              ▼              ▼              ▼
                         v20 incoming    v21 sum       v22 carry out
@@ -46,7 +46,7 @@ Read the graph from the inputs down. The purple branch supplies the Boolean cons
                              │             WG1 returns [v21,v22]
                              │             record = [v0,v1,v2], no advice
                              ▼
-  applications[1..4]    XOR v20 with each of v0, v1, v19    kernel_1
+  applications[1..4]    XOR v20 with each of v0, v1, v19    xor::apply_…
                              │          │          │
                              ▼          ▼          ▼
   boolean.rows[0]          v23 A      v24 B      v25 C       A & B = C
@@ -57,10 +57,10 @@ Read the graph from the inputs down. The purple branch supplies the Boolean cons
 
 | Input structure | Transformation | Concrete output |
 |---|---|---|
-| [BinaryDefinition](../../src/dsl/build/affine.rs#L143 "BinaryDefinition") for carry_terms | [Generate a typed wrapper](../../src/dsl/build/kernels.rs#L37 "BuiltProgram::emit_kernels"), compile, [probe](../../src/dsl/build/affine.rs#L242 "probe") and coalesce runs | One callable kernel plus three affine outputs containing 2, 4 and 1 terms. [Kernel passes](kernels.md) |
-| [ComponentIr](../../src/dsl/build/mod.rs#L166 "ComponentIr") with 26 value IDs | [Resolve producers and dependencies](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build") | ExecutionPlan with three input words, zero advice words and output offsets [0,1]. Pure advice is recomputed. |
-| [Outputs and effects](../../src/dsl/build/sequential.rs#L272 "BuiltProgram::emit_family") | Select reachable nodes and [emit the visitor](../../src/dsl/build/sequential.rs#L404 "emit_leaf") | visit_0 needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
-| [Layouts and target handles](../../src/dsl/build/wg2.rs#L236 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L329 "emit_writer+18") | write_0 needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
+| [BinaryDefinition](../../src/dsl/build/affine.rs#L143 "BinaryDefinition") for carry_terms | [Generate a typed wrapper](../../src/dsl/build/kernels.rs#L41 "BuiltProgram::emit_kernel_crates"), compile, [probe](../../src/dsl/build/affine.rs#L242 "probe") and coalesce runs | One callable kernel plus three affine outputs containing 2, 4 and 1 terms. [Kernel passes](kernels.md) |
+| [ComponentIr](../../src/dsl/build/mod.rs#L168 "ComponentIr") with 26 value IDs | [Resolve producers and dependencies](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build") | ExecutionPlan with three input words, zero advice words and output offsets [0,1]. Pure advice is recomputed. |
+| [Outputs and effects](../../src/dsl/build/sequential.rs#L405 "BuiltProgram::emit_family") | Select reachable nodes and [emit the visitor](../../src/dsl/build/sequential.rs#L559 "emit_leaf") | add_word::visit needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
+| [Layouts and target handles](../../src/dsl/build/wg2.rs#L264 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L357 "emit_writer+18") | add_word::write needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
 
 ## What extraction puts in the definition
 
@@ -78,29 +78,29 @@ The [native function](../../src/dsl/build/helpers/mod.rs#L50 "carry_terms") rece
                                         application 3  [19,20]
 ```
 
-[Definition reuse](../../src/dsl/build/mod.rs#L403 "Builder::application+13") shares one XOR implementation. The three argument lists still require three different calls. The [installed terms](../../src/dsl/build/kernels.rs#L21 "BuiltProgram::install_extraction") feed matrix lowering. Generated witness functions use the native wrapper.
+[Definition reuse](../../src/dsl/build/mod.rs#L405 "Builder::application+13") shares one XOR implementation. The three argument lists still require three different calls. The [installed terms](../../src/dsl/build/kernels.rs#L21 "BuiltProgram::install_extraction") feed matrix lowering. Generated witness functions use the native wrapper.
 
 ## What the shared emitter removes
 
-[Emitter::require](../../src/dsl/build/codegen.rs#L234 "Emitter::require") takes one requested ID at a time. Its explicit stack holds a node and the next dependency to visit. A finished node is popped and [defined](../../src/dsl/build/codegen.rs#L254 "Emitter::define"). The two caches below have different keys and both reset for each emitted function.
+[Emitter::require](../../src/dsl/build/codegen.rs#L230 "Emitter::require") takes one requested ID at a time. Its explicit stack holds a node and the next dependency to visit. A finished node is popped and [defined](../../src/dsl/build/codegen.rs#L250 "Emitter::define"). The two caches below have different keys and both reset for each emitted function.
 
 ```text
   WG1 request     defined IDs added      application calls emitted
   bind inputs     0,1,2                  —
-  require 21      19,21                  kernel_0 → (a0_0,a0_1,a0_2)
+  require 21      19,21                  carry_terms::apply_… → (a0_0,a0_1,a0_2)
   require 22      22                     reuse a0_2, mask to one bit
 
   WG2 store       defined IDs added      application calls emitted
   w[0],w[1],w[3]  0,1,2                  —
   w[2]            19                     pure carries, no affine call
-  b0[0]           20,23                  kernel_0 then kernel_1(v0,v20)
-  b1[0]           24                     kernel_1(v1,v20)
-  b2[0]           25                     kernel_1(v19,v20)
+  b0[0]           20,23                  carry_terms::apply_… then xor::apply_…(v0,v20)
+  b1[0]           24                     xor::apply_…(v1,v20)
+  b2[0]           25                     xor::apply_…(v19,v20)
 ```
 
-[The application set](../../src/dsl/build/codegen.rs#L198 "Emitter::application") suppresses a second call for a sibling output. The defined set suppresses a second computation of an existing value. Both functions destructure all three kernel results. Only the requested outputs get value locals. This describes generated Rust before any optimization by rustc.
+[The application set](../../src/dsl/build/codegen.rs#L201 "Emitter::application") suppresses a second call for a sibling output. The defined set suppresses a second computation of an existing value. Both functions destructure all three kernel results. Only the requested outputs get value locals. This describes generated Rust before any optimization by rustc.
 
-[Record loading](../../src/dsl/build/codegen.rs#L102 "Emitter::load_record") borrows whole words and masks partial final words in a local copy. [Expression emission](../../src/dsl/build/codegen.rs#L298 "Emitter::expression") splits terms [at either limb boundary](../../src/dsl/build/wiring.rs#L2 "chunks"), omits zero shifts and full masks, then XORs overlapping contributions. [Destination packing](../../src/dsl/build/wg2.rs#L185 "Output::assign") instead ORs disjoint pieces.
+[Record loading](../../src/dsl/build/codegen.rs#L102 "Emitter::load_record") borrows whole words and masks partial final words in a local copy. [Expression emission](../../src/dsl/build/codegen.rs#L294 "Emitter::expression") splits terms [at either limb boundary](../../src/dsl/build/wiring.rs#L2 "chunks"), omits zero shifts and full masks, then XORs overlapping contributions. [Destination packing](../../src/dsl/build/wg2.rs#L213 "Output::assign") instead ORs disjoint pieces.
 
 ## Check against an execution
 
@@ -108,22 +108,22 @@ For x = 3, y = 2 and cin = 1 the generated WG1 returned **[6,0]**. The record he
 
 These IDs and word positions come from the arithmetic fixture. They can change with component definitions.
 
-## How the same graph becomes two static matrix modules
+## How the same graph becomes two static matrix crates
 
-The [WG1 crate build](../../xtask/src/codegen.rs#L131 "codegen+55") emits two additional representations alongside the executable tasklets. Both start from the extracted component. They answer different questions about the same Boolean row.
+The [code generation driver](../../xtask/src/codegen.rs#L128 "codegen+48") emits two additional representations alongside the executable tasklets. Both start from the extracted component. They answer different questions about the same Boolean row.
 
 ```text
   BuiltComponent     witness offsets in bits    x=0  y=64  outgoing=128  cin=192
        │
-       ├─ matrices.rs   keep formulas and applications
+       ├─ matrices      keep formulas and applications
        │                RowBlock { abc: [23,24,25] } → follow formula IDs
        │
-       └─ vspark.rs     compose formulas from witness to image
+       └─ vspark        compose formulas from witness to image
                         count uses ← v23, v24, v25
                         build maps → dictionary IDs 4, 5, 7
 ```
 
-[Formula export](../../src/dsl/build/export.rs#L39 "BuiltProgram::emit_matrices+33") assigns dense formula IDs only to entries with a matrix expression. It rewrites application arguments and row targets through that mapping. Witness terms become physical part slices. This example retains the same IDs. Private entries in other components can shift them.
+[Formula export](../../src/dsl/build/export.rs#L54 "BuiltProgram::emit_matrices_crates+44") assigns dense formula IDs only to entries with a matrix expression. It rewrites application arguments and row targets through that mapping. Witness terms become physical part slices. This example retains the same IDs. Private entries in other components can shift them.
 
 [V-SPARK read counting](../../src/dsl/build/vspark/lower.rs#L237 "count_reads") starts at the image targets and walks backward through extracted runs. For this row, v20 has three consumers, v19 has two, v0, v1 and v2 each have one. The sum and carry-out values v21 and v22 have zero. Neither needs a transform.
 
@@ -140,4 +140,4 @@ The [WG1 crate build](../../xtask/src/codegen.rs#L131 "codegen+55") emits two ad
                                       outgoing XOR shifted outgoing
 ```
 
-The [hierarchy pass](../../src/dsl/build/vspark/hierarchy.rs#L118 "finish") groups placements by source and destination regions. [Inlining](../../src/dsl/build/vspark/subdivide.rs#L127 "ProgramMatrices::inline_single_use") removes eligible single-use nodes. In the [serialized dictionary](../../src/dsl/build/vspark/export.rs#L183 "BuiltProgram::emit_vspark"), A and B share map 3. C combines two contributions from the same outgoing word into map 6. This is distinct from sharing the kernel call in generated Rust.
+The [hierarchy pass](../../src/dsl/build/vspark/hierarchy.rs#L118 "finish") groups placements by source and destination regions. [Inlining](../../src/dsl/build/vspark/subdivide.rs#L127 "ProgramMatrices::inline_single_use") removes eligible single-use nodes. In the [serialized dictionary](../../src/dsl/build/vspark/export.rs#L189 "BuiltProgram::emit_vspark_crates"), A and B share map 3. C combines two contributions from the same outgoing word into map 6. This is distinct from sharing the kernel call in generated Rust.

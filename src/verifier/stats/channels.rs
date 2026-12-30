@@ -10,6 +10,7 @@ use std::collections::HashMap;
 /// Per invocation of a physical component. A reference is one nonzero
 /// binary coefficient, after combining contributions to the same output bit.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
+#[cfg_attr(feature = "generated-vspark", derive(serde::Deserialize))]
 pub struct ChannelStats {
     /// Distinct witness bits on the left and right, respectively.
     pub send_bits: usize,

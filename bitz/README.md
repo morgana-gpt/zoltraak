@@ -73,7 +73,5 @@ RUSTFLAGS="-C target-cpu=native" RAYON_NUM_THREADS=12 \
   --example mul_cost -- 4 3249 415112 1019601
 ```
 
-See the [workspace and block throughput measurements](../docs/benchmarks/prover-workspace.md),
-[isolated BitZ measurements](../docs/benchmarks/bitz-compact.md),
-[combined prover measurements](../docs/benchmarks/prover-priorities.md)
-and [block timing guide](../docs/benchmarks/bitz-blocks.md#replay).
+The [EVM benchmark](../docs/benchmarks/evm/README.md) measures the full
+block pipeline and reports the product reduction as a separate phase.

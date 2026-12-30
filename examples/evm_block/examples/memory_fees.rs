@@ -1,12 +1,16 @@
-//! Attribute live Boolean cells to the two memory fees and their squares.
+//! Attribute live Boolean cells to memory fees and their square products.
+//! Square counts include both products used for the short path's remainder.
+//! Shifts, selects and additions used for the increment count as fee work.
 //!
-//! Run memory_fees WORKERS BLOCK.rlp WITNESS.json [BLOCK.rlp WITNESS.json ...]
+//! Run memory_fees [--all STATS.json] WORKERS BLOCK.rlp WITNESS.json [BLOCK.rlp WITNESS.json ...]
 //! on previously verified inputs. This diagnostic only generates witnesses.
 //! Case numbers start at zero in argument order. Each row describes a physical
-//! component that evaluates a memory fee, including operations other than
-//! MLOAD and MSTORE. Multiply each live row count by calls to get cell counts.
+//! component that evaluates a memory fee. Use --all with the same program's
+//! prove_cost capture to include no-growth paths and count the whole program
+//! without trailing padding. Multiply each live row count by calls for cells.
 use evm_block::{Input, decode_witness, execute};
 use rcs::dsl::build::{Bag, Program, Scope};
+use serde::Deserialize;
 use std::{
     env,
     error::Error,
@@ -26,7 +30,7 @@ fn owners(scopes: &[Scope]) -> Vec<Owner> {
     for s in scopes {
         assert_eq!(path.len(), s.id);
         let owner = match (path[s.parent], s.helper) {
-            (_, "evm::memory::memory_cost") => Owner::Fee,
+            (_, "evm::memory::memory_cost" | "evm::memory::word_growth_cost") => Owner::Fee,
             (Owner::Fee, "rcs::dsl::build::helpers::multiply::mul") => Owner::Square,
             (parent, _) => parent,
         };
@@ -57,12 +61,26 @@ struct Layout {
     targets: Vec<Owner>,
 }
 
-fn layouts() -> Vec<Layout> {
+#[derive(Deserialize)]
+struct Stats {
+    components: Vec<Widths>,
+}
+
+#[derive(Deserialize)]
+struct Widths {
+    boolean_targets: usize,
+    witness_bits: usize,
+}
+
+fn layouts(stats: Option<&Stats>) -> Vec<Layout> {
     let program = program::Target::build();
+    if let Some(stats) = stats {
+        assert_eq!(stats.components.len(), program.components.len());
+    }
     let mut selected = Vec::new();
     for (component, c) in program.components.iter().enumerate() {
         let path = owners(c.scopes());
-        if !path.contains(&Owner::Fee) {
+        if stats.is_none() && !path.contains(&Owner::Fee) {
             continue;
         }
         let mut witness = Vec::new();
@@ -71,9 +89,23 @@ fn layouts() -> Vec<Layout> {
         assign(c.boolean.layout.bags(), &path, 0, &mut targets);
         assert_eq!(witness.len(), c.witness.bits);
         assert_eq!(targets.len(), c.boolean.layout.bits);
+        // A final subword can occupy a wider slot. Keep internal holes but
+        // use the key's prefix for the tail and its sizes for custom ports.
+        let mut witness_bits = witness.len();
+        if let Some(stats) = stats {
+            let widths = &stats.components[component];
+            assert!(widths.boolean_targets <= targets.len());
+            assert_eq!(
+                widths.boolean_targets.div_ceil(64),
+                targets.len().div_ceil(64)
+            );
+            targets.truncate(widths.boolean_targets);
+            witness_bits = widths.witness_bits;
+            witness.truncate(witness_bits);
+        }
         selected.push(Layout {
             component,
-            witness_bits: witness.len(),
+            witness_bits,
             square_witness_bits: squares(&witness),
             targets,
         });
@@ -112,13 +144,21 @@ fn count(targets: &[Owner], calls: usize, operands: [&[u64]; 3]) -> Live {
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let usage = "expected WORKERS BLOCK.rlp WITNESS.json [BLOCK.rlp WITNESS.json ...]";
-    let mut args = env::args_os().skip(1);
+    let usage =
+        "expected [--all STATS.json] WORKERS BLOCK.rlp WITNESS.json [BLOCK.rlp WITNESS.json ...]";
+    let mut args = env::args_os().skip(1).peekable();
+    let stats = if args.next_if(|s| s == "--all").is_some() {
+        Some(serde_json::from_slice(&fs::read(
+            args.next().ok_or(usage)?,
+        )?)?)
+    } else {
+        None
+    };
     let workers = args.next().ok_or(usage)?.to_str().ok_or(usage)?.parse()?;
     if workers == 0 || args.len() == 0 || !args.len().is_multiple_of(2) {
         return Err(usage.into());
     }
-    let selected = layouts();
+    let selected = layouts(stats.as_ref());
     if !selected.iter().any(|x| squares(&x.targets) != 0) {
         return Err("memory square scopes not found in this program".into());
     }
@@ -182,11 +222,15 @@ mod tests {
             helper(3, 2, mul),
             helper(4, 3, "nested"),
             helper(5, 2, "addition"),
+            helper(6, 0, "evm::memory::word_growth_cost"),
+            helper(7, 6, mul),
+            helper(8, 6, "select"),
         ]);
         assert!(path[1] == Owner::Other);
         assert!(path[2] == Owner::Fee);
         assert!(path[3] == Owner::Square && path[4] == Owner::Square);
         assert!(path[5] == Owner::Fee);
+        assert!(path[6] == Owner::Fee && path[7] == Owner::Square && path[8] == Owner::Fee);
     }
 
     #[test]

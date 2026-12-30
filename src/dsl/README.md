@@ -15,15 +15,16 @@ even-width value, pass `x.bits() / 2`. Shift amounts count bits.
 `b.apply(join, (lo, hi))` places `lo` in the least significant bits and
 `hi` above it. The result width is the sum of the two logical widths.
 
-From the repository root, generate WG1 and WG2 for all examples and run one.
+From the repository root, generate WG1 and WG2 for the RAM example and run it.
 
 ```sh
-cargo xtask codegen
+cargo xtask codegen ram
 cargo run --locked --manifest-path examples/ram/Cargo.toml
 ```
 
-To regenerate one program, pass its name to codegen. Each program has its
-own generated crates under `.local/`.
+Each program has its own generated crates under `.local/`. Run
+`cargo xtask codegen` without a name to regenerate every program, including
+the full EVM block runner.
 [XMSS](../../examples/xmss/src/main.rs) also proves and verifies.
 
 ```sh
@@ -40,6 +41,71 @@ harness, add `--bench` to measure the whole trace, including WG1, allocation,
 WG2 and cleanup. That harness warms up once and reports the mean and sample
 standard deviation of ten batches.
 These small fixtures include worker startup costs and generate no proof.
+
+### Incremental release builds on Linux
+
+From the repository root, use the pinned nightly toolchain with its bundled LLD.
+
+```sh
+cargo xtask inc-build xmss
+cargo xtask inc-build xmss --regenerate -- --timings
+cargo xtask inc-build recursion -- --features tracing-subscriber
+```
+
+The first command generates missing DSL packages and builds the release binary.
+It also regenerates if the example lockfile or any file listed by a generated
+package is missing. Otherwise it reuses the generated sources without checking
+whether the DSL changed. **Pass `--regenerate` after editing components, the
+registry, layouts or the generator.** Pass Cargo build arguments after `--`.
+
+The command runs `cargo build --release --locked` with incremental compilation
+and ThinLTO. For the final binary, xtask asks LLD to cache optimized objects
+under `target/thinlto-cache/`. Set `CARGO_TARGET_DIR` to relocate the build
+and cache together. The wrapper and profile overrides apply only to this
+command. Ordinary release builds keep their existing configuration.
+
+### Prepared V-SPARK keys
+
+XMSS and EVM block can move key preparation to WGC. Use the same generated
+tree for both runs when comparing startup. Omitting the Cargo feature uses
+runtime key construction, even when the files are available.
+
+```sh
+cargo xtask codegen xmss --generated-vspark
+cargo run --release --locked --manifest-path examples/xmss/Cargo.toml --features generated-vspark --example key_cost
+cargo test --release --locked --manifest-path examples/xmss/Cargo.toml --features generated-vspark --test verify known_answer
+```
+
+The setup benchmark constructs a fresh WG2-only key on each side and reports
+microseconds and artifact sizes. Trial zero is a warmup. The known-answer test
+compares proof bytes and verifies each proof with the other key.
+
+For EVM block, generate once, then compare the same fixtures and worker count
+with `--features timings` and `--features timings,generated-vspark`.
+
+```sh
+cargo xtask codegen evm_block --generated-vspark
+cargo build --release --locked --manifest-path examples/evm_block/Cargo.toml --features timings,generated-vspark --example prove_cost
+cargo build --release --locked --manifest-path examples/evm_block/Cargo.toml --features generated-vspark --example verify_cost
+```
+
+`Key::new()` selects runtime construction or loading. The EVM benchmarks
+report `key_build_ms` or `key_load_ms` before the proof loop. The timings
+feature reads matrix statistics from the selected key. XMSS uses
+`wg2_verifier()` for the benchmark and retains `verifier(profile)` for
+comparisons requiring expanded tensor entries.
+
+The generated package embeds `verifier.key` with the layout, root paths,
+statistics and opening plans. Proving also embeds `prover.key` with the
+projected products, equality-weighted image plans and channel counts.
+Use these keys only with complete WG2 images and the default profile.
+Treat both files as trusted build outputs. Version checks and matching
+program IDs cannot authenticate executable plans from an untrusted source.
+
+Running plain codegen for these programs removes the prepared files and
+leaves a minimal optional package for Cargo dependency resolution.
+`cargo xtask inc-build xmss -- --features generated-vspark` generates missing
+keys automatically. Use `--regenerate` after changes to the program or plans.
 
 ### Measuring witness generation overhead
 
@@ -107,9 +173,37 @@ outputs. It has no dependency on the concrete program state.
 With no name, `cargo xtask codegen` processes all programs in sorted order.
 For a single program, `cargo xtask codegen <name>` builds the
 [shared driver](../../xtask/src/codegen.rs) against that program alone.
-The [launcher](../../xtask/src/main.rs) creates a Cargo manifest in
-`.local/<name>-wgc/` and aliases the dependency as `program`.
-Adding an example requires no changes to xtask.
+The [launcher](../../xtask/src/main.rs) reuses stable staging projects in
+`.local/.stage-<name>-<kind>`. After affine extraction the driver checks the
+matrix, WG1, WG2 and any static V-SPARK map libraries with `cargo check --lib`. Once all
+checks succeed it publishes the five package trees under `.local/`.
+The downstream build performs machine code generation and linking.
+
+Each generated code tree has a parent Cargo package for dispatch or shared tables and one
+path dependency per component (per helper for affine kernels). For example,
+`.local/xmss-wg2-witness/wg2_program__chains/src/lib.rs` contains the writers
+for all paths of `program::chains`. Branch names follow decision paths.
+Registry order and protocol IDs remain in the parent dispatch tables.
+A component that uses an affine kernel depends directly on that helper.
+Changing a shared program library still invalidates its Cargo dependents.
+
+Codegen expands `examples/<name>/Cargo.lock.in` into the ignored
+`Cargo.lock` by adding local path packages. Update the template when changing
+dependencies. All Cargo commands run with `--locked`, including dependency
+discovery.
+
+Each project tracks generated files in `.generated-files`. Unchanged files
+keep their timestamps. A file removed from the generator output is deleted
+only if the previous manifest listed it. This applies to both staging and
+publication. A failed validation leaves published crates untouched. Each
+file is replaced individually during publication.
+
+Programs with the same dependencies share [checked-in lockfiles](../../xtask/locks).
+The EVM examples use the `evm_block` set, recursion uses `recursion`, and
+ordinary DSL examples use `ram`. Only the local program and driver names
+change between examples in a set. When adding a new dependency graph,
+provide matching stage templates and select them in the launcher.
+Cargo rejects a mismatch before compiling the affected stage.
 
 The [program crate](../../examples/ram/program/src/lib.rs) is shared by
 `xtask` and WG1. It builds independently of generated code. Both use one
@@ -478,7 +572,7 @@ witness without adding it to the discovery record.
 
 ## WG2 and static scheduling
 
-`cargo xtask codegen` builds `.local/wg2-witness` independently of WG1.
+`cargo xtask codegen <name>` builds `.local/<name>-wg2-witness` independently of WG1.
 The example imports WG1 as `witness` and WG2 as `writer`.
 
 ```rust
@@ -847,7 +941,7 @@ on its trait bounds. Rust checks those bounds when compiling the call to
 `build(&config)`. The same registry can build different relations for different
 configurations, with one relation per path in each build. The component list,
 aliases, and pins determine the numeric IDs. Changing only the configuration
-preserves them. WGC compiles the concrete WG1 calls to check state capabilities
+preserves them. WGC type-checks the concrete WG1 calls to check state capabilities
 before publishing the generated crates.
 
 Use `id!(callee)` for the canonical ID as a circuit value. For its numeric ID use
@@ -925,8 +1019,8 @@ after multiplication. WG1 emits native field multiplication. The sparse
 reference expander derives binary rows from the images of the basis vectors.
 
 `cargo xtask codegen` writes static matrix definitions to
-`.local/<name>-wg1-witness/src/matrices.rs`. The example imports them as
-`witness::matrices::PROGRAM`. Use `witness::component_index(id)` to index `PROGRAM.components` by dispatch ID.
+`.local/<name>-matrices/src/lib.rs`. The example imports them as
+`matrices::PROGRAM`. Use `witness::component_index(id)` to index `PROGRAM.components` by dispatch ID.
 Each component has separate Boolean and field ABC blocks, plus both sides
 of one permutation.
 
@@ -1045,17 +1139,18 @@ See the [mixed component proof](../../tests/sparse.rs) for an example.
 
 ### V-SPARK maps
 
-After affine extraction, `cargo xtask codegen` also writes `src/vspark.rs`
-beside `src/matrices.rs` in each generated WG1 crate. Each component has eight
+For programs using static maps, `cargo xtask codegen` writes the V-SPARK package
+under `.local/<name>-vspark/`. XMSS and EVM block use this directory for
+[prepared keys](#prepared-v-spark-keys) instead. Each component has eight
 maps from the same physical witness to Boolean A/B/C, field A/B/C, left and
-right. Tuple boundaries stay in `witness::matrices::PROGRAM`.
+right. Tuple boundaries stay in `matrices::PROGRAM`.
 
 ```rust
 use rcs::dsl::build::Image;
 
-let maps = witness::vspark::PROGRAM.load();
+let maps = vspark::PROGRAM.load();
 let left = maps.evaluate(id, Image::Left, &witness_words);
-assert_eq!(left, witness::matrices::PROGRAM.evaluate(id, Image::Left, &witness_words));
+assert_eq!(left, matrices::PROGRAM.evaluate(id, Image::Left, &witness_words));
 ```
 
 The [lowerer](build/vspark/lower.rs) composes helpers into sparse blocks of
@@ -1121,7 +1216,7 @@ The generated declarations contain dictionary indices. Calling `load()`
 allocates checked handles for reference evaluation. WG1 and WG2 use their
 existing compiled kernels and never load these maps.
 
-`witness::vspark::PROGRAM.stats().binary_bytes` counts the coordinate payload
+`vspark::PROGRAM.stats().binary_bytes` counts the coordinate payload
 alone. The full statistics count unique definitions, placements
 inside unique sums, maximum nesting depth and static bytes before compiler
 pooling. Leaves have depth zero. Total bytes
@@ -1207,8 +1302,10 @@ return a tuple in declaration order. See [the example](../../component-libraries
 
 `cargo xtask codegen` collects distinct helper specializations by function,
 widths and scalar constants. It emits one fixed-size Rust function per
-specialization in `.local/affine-kernels/src/lib.rs`. Helpers must be public
-and accessible from this generated crate. WG1 calls these functions directly.
+specialization in `.local/<name>-affine-kernels/kernel_<helper>/src/lib.rs`.
+Helpers must be public and accessible from the generated child crate. WG1
+and WG2 call these functions directly. The parent contains extraction probes
+in the order expected by the program.
 Repeated applications to identical handles share their result.
 
 WGC probes the compiled functions on zero and each one-hot input, then

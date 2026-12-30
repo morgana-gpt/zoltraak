@@ -1,7 +1,7 @@
 //! Osaka's direct precompile addresses and runner-owned continuations.
 //! Individual handlers supply their own gas and output constraints.
 use crate::{
-    Clock, Clocked, Context, HOT_WIDTHS, MemoryRange, OpcodeRunner, Outcome, Ram, Wire,
+    Clock, Clocked, Context, HOT_WIDTHS, OpcodeRunner, Outcome, Ram, Wire,
     account::{narrow, same},
     channels::*,
 };
@@ -118,24 +118,6 @@ impl Precompile {
     }
 }
 
-impl<C: Config> Context<'_, '_, C> {
-    /// Reserve the complete result in the fresh no-fetch child. The handler
-    /// pays its own gas, writes raw words with Ram::store and exits with this
-    /// range. Only the parent's requested prefix is copied by the continuation.
-    pub fn precompile_output(&mut self, length: Wire) -> MemoryRange {
-        let b = &mut *self.b;
-        let blank = zero(b, 32);
-        equal(b, self.hot.code, blank);
-        let empty = zero(b, 21);
-        equal(b, self.hot.words, empty);
-        let bias = b.constant(26, &[31]);
-        let rounded = checked_add(b, width(length, 26), bias);
-        self.hot.words = b.apply(split, (rounded, 5)).1;
-        let base = zero(b, 26);
-        self.paid_range(base, length)
-    }
-}
-
 // Keep calldata alignment and virtual padding in one helper. Otherwise
 // every possible number of backing RAM words duplicates the rest of each
 // caller, including all of its gas, validity and return paths.
@@ -208,9 +190,7 @@ where
     C: OpcodeRunner,
 {
     let mut ctx = Context::receive(b);
-    if let Some(len) = ctx.priced_input(15, 3) {
-        let output = ctx.precompile_output(len);
-        ctx.calldata().copy_whole(&output);
+    if let Some(output) = ctx.try_identity() {
         C::exit(ctx, Outcome::Success, Some(output));
     } else {
         C::exit(ctx, Outcome::Fault, None);

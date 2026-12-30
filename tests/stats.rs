@@ -40,6 +40,7 @@ fn trailing_zeros_do_not_hide_internal_gaps_or_affine_constants() {
     let key = Verifier::vspark(&built, Default::default()).unwrap();
     let report = key.program_stats().unwrap();
     let row = &report.components[0];
+    assert_eq!(report.vspark, built.lower_vspark().stats());
     assert_eq!(row.witness_bits, 7);
     assert_eq!(row.boolean_targets, 7);
     assert_eq!(row.field_targets, 2);
@@ -145,6 +146,9 @@ fn keccak_uses_committed_states_and_fixed_port() {
     assert_eq!(row.io_bits, 52 * 64);
     assert_eq!((row.boolean_targets, row.field_targets), (0, 0));
     assert_eq!(row.vspark_ops, 1 + 50);
+    let raw = built.lower_vspark().stats();
+    assert_eq!(report.vspark.placements, raw.placements + 50);
+    assert!(report.vspark.dictionary_bytes > raw.dictionary_bytes);
     #[cfg(feature = "prover")]
     {
         let wg2 = Verifier::vspark_wg2_only(&built, Default::default()).unwrap();

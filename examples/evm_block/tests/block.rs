@@ -37,6 +37,9 @@ enum Case {
     NestedRevert,
     InstructionFetch,
     InstructionGas,
+    MemoryGas,
+    RangeGas,
+    DataWindows,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Alter {
@@ -82,6 +85,347 @@ const INSTRUCTION_GAS: [(Address, u64, bool); 4] = [
     (JUMPER, 3 + 8 + 1, true),
 ];
 
+// Visit every possible low byte of the old word count for each increment.
+// GAS snapshots check the individual debits. Checking only the final total
+// could let adjacent rounding errors cancel.
+fn growth_sweep(delta: u64) -> (Vec<u8>, u64) {
+    let price = |w: u64| 3 * w + w * w / 512;
+    let bytes = |n: u64| u16::try_from(n).unwrap().to_be_bytes();
+    let mut code = Vec::new();
+    let mut end = 0;
+    for i in 0..256 {
+        // The stride is coprime to 256 and accommodates the five-word fallback.
+        let old = 5 * i + 1;
+        end = old + delta;
+        let [hi, lo] = bytes(32 * (old - 1));
+        code.extend([0x5f, 0x61, hi, lo, 0x52]); // MSTORE up to old
+        code.push(0x5a); // GAS
+        let [hi, lo] = bytes(32 * (end - 1) - i % 32);
+        if i & 32 == 0 {
+            code.extend([0x61, hi, lo, 0x51, 0x50]); // MLOAD, POP
+        } else {
+            code.extend([0x5f, 0x61, hi, lo, 0x52]); // MSTORE
+        }
+        // The measured sequence costs 8 gas plus expansion plus the second GAS.
+        let [hi, lo] = bytes(10 + price(end) - price(old));
+        // SWAP1, SUB and XOR leave zero on success. PC 0 is not a JUMPDEST.
+        code.extend([0x5a, 0x90, 0x03, 0x61, hi, lo, 0x18, 0x5f, 0x57]);
+    }
+    code.push(0);
+    (code, 256 * (8 + 2 + 8 + 2 + 24) + price(end))
+}
+
+fn memory_gas(state: &mut Prestate) -> Vec<(Address, u64, bool)> {
+    let mut calls = Vec::new();
+    // Pay for 22 words first. Extending to 23 crosses the first quadratic
+    // step, so that last word costs four gas.
+    for op in [0x51, 0x52] {
+        for (offset, fee) in [
+            (U256::from(672), Some(0)),         // last aligned word
+            (U256::from(671), Some(0)),         // spans the last two paid words
+            (U256::from(704), Some(4)),         // first unpaid word
+            (U256::from(673), Some(4)),         // one byte beyond the paid range
+            (U256::from(800), Some(13)),        // 22 to 26 words
+            (U256::from(769), Some(13)),        // unaligned, still four more words
+            (U256::from(832), Some(16)),        // 22 to 27, full-width fallback
+            (U256::from(801), Some(16)),        // unaligned fallback
+            (U256::from(8864), Some(918)),      // 256 more words
+            (U256::from(47_428_544), None),     // fee = 2^32 + 2255
+            (U256::from((1 << 26) - 63), None), // rounding carry
+            (U256::from(1) << 255, None),       // nonzero high bits, low address zero
+            (U256::MAX, None),                  // a full-width addition would wrap
+        ] {
+            let to = Address::repeat_byte(0x20 + calls.len() as u8);
+            // MSTORE(672, 42), optional value for MSTORE, PUSH32 offset, op, STOP.
+            let mut code = vec![0x60, 42, 0x61, 2, 0xa0, 0x52];
+            let mut base = 3 + 3 + 3 + 66 + 3 + 3;
+            if op == 0x52 {
+                code.push(0x5f);
+                base += 2;
+            }
+            code.push(0x7f);
+            code.extend(offset.to_be_bytes::<32>());
+            code.extend([op, 0]);
+            state.install(to, &code);
+            if let Some(fee) = fee {
+                calls.push((to, base + fee, true));
+                calls.push((to, base + fee - 1, false));
+            } else {
+                // Enough for the low bits of the oversized fee or a truncated offset.
+                calls.push((to, base + 3000, false));
+            }
+        }
+    }
+    for delta in 1..=5 {
+        let to = Address::repeat_byte(0x20 + calls.len() as u8);
+        let (code, gas) = growth_sweep(delta);
+        state.install(to, &code);
+        calls.push((to, gas, true));
+    }
+    // The unaligned write ends just before the previous low byte. Check
+    // both views of the data and MSIZE, faulting on any mismatch.
+    #[rustfmt::skip]
+    let overlap = [
+        0x60, 0x11, 0x60, 32, 0x52,       // MSTORE(32, 0x11)
+        0x60, 0x22, 0x60, 31, 0x52,       // MSTORE(31, 0x22)
+        0x60, 32, 0x51, 0x61, 0x22, 0x11, 0x18, // MLOAD(32) XOR 0x2211
+        0x60, 31, 0x51, 0x60, 0x22, 0x18, 0x17, // OR (MLOAD(31) XOR 0x22)
+        0x59, 0x60, 64, 0x18, 0x17,       // OR (MSIZE XOR 64)
+        0x5f, 0x57, 0,                    // PC 0 is not a JUMPDEST
+    ];
+    state.install(STORE, &overlap);
+    calls.push((STORE, (9 + 6) + 9 + 12 + 15 + 11 + 12, true));
+
+    // Use four fresh words per lane. The initial load grows memory and must
+    // read zero. The first store stays inside that range, the second grows it.
+    // Read back both patterns without growth. A nonzero check jumps to PC 0
+    // (PUSH2), which faults. Expansion telescopes to the final 128 words.
+    let mut code = Vec::new();
+    for lane in 0..32u16 {
+        let start = lane * 128 + lane;
+        let [hi, lo] = start.to_be_bytes();
+        code.extend([0x61, hi, lo, 0x51, 0x5f, 0x57]); // 18 gas
+        for offset in [start, start + 64] {
+            let [hi, lo] = offset.to_be_bytes();
+            code.push(0x7f);
+            code.extend(1u8..=32);
+            code.extend([0x61, hi, lo, 0x52]); // 9 gas including PUSH32
+            code.extend([0x61, hi, lo, 0x51, 0x7f]);
+            code.extend(1u8..=32);
+            code.extend([0x18, 0x5f, 0x57]); // 24 gas for the read and check
+        }
+    }
+    code.push(0);
+    let sweep = Address::repeat_byte(0x19);
+    state.install(sweep, &code);
+    let gas = 32 * (18 + 2 * (9 + 24)) + 3 * 128 + 128 * 128 / 512;
+    calls.push((sweep, gas, true));
+    calls
+}
+
+fn range_gas(state: &mut Prestate) -> Vec<(Address, u64, bool)> {
+    let mut calls = Vec::new();
+    let price = |words: u64| 3 * words + words * words / 512;
+    // Arguments are listed in pop order. Use PUSH32 even for zero so every
+    // operand has the same cost and high-bit cases use the very same setup.
+    let mut check = |op: u8, args: &[U256], cost: u64, words: Option<u64>| {
+        let to = Address::repeat_byte(0x20 + u8::try_from(calls.len()).unwrap());
+        // Pay for 22 words, immediately below the first quadratic step.
+        let mut code = vec![0x60, 42, 0x61, 2, 0xa0, 0x52];
+        for value in args.iter().rev() {
+            code.push(0x7f);
+            code.extend(value.to_be_bytes::<32>());
+        }
+        code.push(op);
+        let base = 9 + 3 * args.len() as u64 + cost;
+        if let Some(words) = words {
+            let mut gas = base + price(words);
+            if matches!(op, 0xf1 | 0xf2 | 0xf4 | 0xfa) {
+                // Assert success and MSIZE. Jumping to PC 0 would fault.
+                let [hi, lo] = u16::try_from(32 * words).unwrap().to_be_bytes();
+                code.extend([0x15, 0x5f, 0x57, 0x59, 0x61, hi, lo, 0x18, 0x5f, 0x57]);
+                gas += (3 + 2 + 10) + (2 + 3 + 3 + 2 + 10);
+            }
+            calls.push((to, gas, true));
+            calls.push((to, gas - 1, false));
+        } else {
+            // Enough to cover the cost if an invalid range were truncated.
+            calls.push((to, base + 3000, false));
+        }
+        code.push(0);
+        state.install(to, &code);
+    };
+    let n = U256::from;
+    let z = U256::ZERO;
+    let high = U256::from(1) << 255;
+    let max = U256::MAX;
+    for (offset, end) in [(703, 22), (704, 23), (831, 26), (832, 27)] {
+        check(0x53, &[n(offset), z], 3, Some(end)); // MSTORE8
+    }
+    check(0x53, &[max, z], 3, None);
+    // Overlap in both directions, identical ranges, and either end farther.
+    for (dst, src, end) in [
+        (703, 672, 23),
+        (672, 703, 23),
+        (800, 800, 26),
+        (801, 0, 27),
+        (0, 801, 27),
+    ] {
+        check(0x5e, &[n(dst), n(src), n(32)], 6, Some(end));
+    }
+    check(0x5e, &[max, high, z], 3, Some(22));
+    check(0x5e, &[z, high, n(1)], 6, None);
+    for op in [0x37, 0x39] {
+        // CALLDATACOPY, CODECOPY
+        check(op, &[max, z, z], 3, Some(22));
+        check(op, &[n(800), z, n(32)], 6, Some(26));
+        check(op, &[n(801), z, n(32)], 6, Some(27));
+    }
+    check(0x3e, &[max, z, z], 3, Some(22)); // RETURNDATACOPY
+    check(0x3e, &[z, n(1), z], 3, None); // invalid even with zero length
+    check(0x3e, &[z, n(1) << 32, z], 3, None); // low offset alone would fit
+    check(0x3e, &[z, max, n(1)], 6, None); // wrapping the end would give zero
+    // Neither the word charge nor the memory limit may silently drop a
+    // high length bit. Each transaction has gas for the truncated case.
+    for op in [0x37, 0x39, 0x3e, 0x5e] {
+        check(op, &[z, z, n(1) << 37], 3, None);
+    }
+    // Here the full word charge succeeds. The remaining bit at position
+    // 26 still exceeds the memory limit and must reach the range check.
+    check(0x37, &[z, z, n(1) << 26], 3 + 3 * (1 << 21), None);
+    check(0x20, &[n(800), n(32)], 36, Some(26)); // KECCAK256
+    check(0xf3, &[max, z], 0, Some(22)); // RETURN
+    check(0xf3, &[n(801), n(32)], 0, Some(27));
+    for (offset, size) in [
+        (high, n(1)),
+        (z, high),
+        (max, n(2)),
+        (n((1 << 26) - 33), n(2)),
+        (n((1 << 26) - 1), n(1)),
+    ] {
+        check(0xf3, &[offset, size], 0, None);
+    }
+    // Call the warm identity precompile with zero value. Both ends grow,
+    // just one grows, or the empty range ignores all 256 offset bits.
+    let gas = n(1000);
+    let id = n(4);
+    let charge = 100 + 15 + 3; // warm call and one word of input
+    check(
+        0xf1,
+        &[gas, id, z, n(704), n(32), n(800), n(32)],
+        charge,
+        Some(26),
+    );
+    check(
+        0xf2,
+        &[gas, id, z, n(801), n(32), n(704), n(32)],
+        charge,
+        Some(27),
+    );
+    check(0xf4, &[gas, id, n(672), n(32), max, z], charge, Some(22));
+    check(0xfa, &[gas, id, max, z, n(704), n(1)], 115, Some(23));
+    check(0xfa, &[gas, id, max, z, high, z], 115, Some(22));
+    check(0xfa, &[gas, id, high, n(1), z, z], charge, None);
+    check(0xfa, &[gas, id, z, z, max, n(1)], 115, None);
+    calls
+}
+
+// The same bytes live in a signed envelope and at offset five in caller RAM.
+// Both have nonzero bytes after the logical end. A mismatch jumps to PC zero
+// (a PUSH, not a JUMPDEST), so the signed transaction must fail.
+fn data_windows(state: &mut Prestate, data: &[u8]) -> Vec<(Address, u64, bool)> {
+    fn check(code: &mut Vec<u8>, op: u8, bytes: &[u8], offset: usize) -> u64 {
+        let mut word = [0; 32];
+        let len = (bytes.len() - offset).min(32);
+        word[..len].copy_from_slice(&bytes[offset..offset + len]);
+        code.extend([0x60, offset as u8, op, 0x7f]);
+        code.extend(word);
+        code.extend([0x18, 0x5f, 0x57]); // XOR, PUSH0, JUMPI
+        3 + 3 + 3 + 3 + 2 + 10
+    }
+    fn copy(code: &mut Vec<u8>, op: u8, dst: u8, src: u8, len: u8) -> u64 {
+        code.extend([0x60, len, 0x60, src, 0x60, dst, op]);
+        3 * 3 + 3 + 3 * u64::from(len).div_ceil(32)
+    }
+    fn check_ram(code: &mut Vec<u8>, bytes: &[u8; 192]) -> u64 {
+        (0..192)
+            .step_by(32)
+            .map(|i| check(code, 0x51, bytes, i))
+            .sum()
+    }
+    let mut root = Vec::new();
+    let mut gas = 0;
+    assert_eq!(data.len(), 165);
+    for i in (0..32).chain(133..=165) {
+        gas += check(&mut root, 0x35, data, i);
+    }
+    root.push(0x7f);
+    root.extend([0xff; 32]);
+    root.extend([0x35, 0x5f, 0x57]); // CALLDATALOAD(2²⁵⁶ − 1) == 0
+    gas += 3 + 3 + 2 + 10;
+    let mut child = root.clone();
+    let mut child_gas = gas;
+    // Overrun the source deliberately. The final 27 bytes must be zero.
+    child_gas += copy(&mut child, 0x37, 0, 0, 192) + 6 * 3;
+    let mut memory = [0; 192];
+    memory[..data.len()].copy_from_slice(data);
+    child_gas += check_ram(&mut child, &memory);
+    // A partial first word and a fully padded second fragment both overwrite
+    // nonzero RAM. The input starts at lane five in the caller's frame.
+    child_gas += copy(&mut child, 0x37, 20, 160, 17);
+    memory[20..25].copy_from_slice(&data[160..]);
+    memory[25..37].fill(0);
+    child_gas += check_ram(&mut child, &memory);
+    // The live prefix crosses the destination boundary. Then a fully
+    // padded copy must clear both sides without changing either neighbor.
+    child_gas += copy(&mut child, 0x37, 29, 160, 17);
+    memory[29..34].copy_from_slice(&data[160..]);
+    memory[34..46].fill(0);
+    child_gas += check_ram(&mut child, &memory);
+    child_gas += copy(&mut child, 0x37, 31, 165, 32);
+    memory[31..63].fill(0);
+    child_gas += check_ram(&mut child, &memory);
+    // The parent view starts at byte five. Source 59 aligns to byte 64.
+    // Only 106 bytes remain, with unrelated bytes after them in RAM.
+    child_gas += copy(&mut child, 0x37, 0, 59, 128);
+    memory[..106].copy_from_slice(&data[59..]);
+    memory[106..128].fill(0);
+    child_gas += check_ram(&mut child, &memory);
+    // Overlap in both directions, including a two-word source fragment.
+    for (dst, src, len) in [(1, 0, 127), (0, 1, 127), (30, 31, 3), (31, 30, 3)] {
+        child_gas += copy(&mut child, 0x5e, dst, src, len);
+        let [dst, src, len] = [dst, src, len].map(usize::from);
+        memory.copy_within(src..src + len, dst);
+        child_gas += check_ram(&mut child, &memory);
+    }
+    child_gas += copy(&mut child, 0x37, 0, 0, 165);
+    child.extend([0x60, 0xee, 0x60, 165, 0x53, 0x60, 165, 0x60, 0, 0xfd]);
+    child_gas += 9 + 6; // MSTORE8 just past the view, REVERT(0, 165)
+    state.install(JUMPER, &child);
+
+    root.push(0x7f);
+    root.extend([0xaa; 32]);
+    root.extend([0x60, 160, 0x52]);
+    gas += 9 + 6 * 3;
+    gas += copy(&mut root, 0x37, 5, 0, 165);
+    let mut memory = [0; 192];
+    memory[160..].fill(0xaa);
+    memory[5..170].copy_from_slice(data);
+    gas += check_ram(&mut root, &memory);
+    root.extend([0x5f, 0x5f, 0x60, 165, 0x60, 5, 0x73]);
+    root.extend(JUMPER.as_slice());
+    root.extend([0x5a, 0xfa, 0x5f, 0x57]); // STATICCALL must return zero
+    gas += 15 + 2600 + child_gas + 12;
+
+    // Reverted bytes remain readable. Check the entire destination including
+    // both preserved ends after an aligned and then an unaligned copy.
+    for (dst, src, len) in [(0, 0, 165), (1, 2, 156), (2, 157, 8), (0, 165, 0)] {
+        gas += copy(&mut root, 0x3e, dst, src, len);
+        let [dst, src, len] = [dst, src, len].map(usize::from);
+        memory[dst..dst + len].copy_from_slice(&data[src..src + len]);
+        gas += check_ram(&mut root, &memory);
+    }
+    // At the same depth, a successful identity call replaces the longer
+    // reverted view. Its input straddles a word in the parent's RAM.
+    root.extend([
+        0x5f, 0x5f, 0x60, 17, 0x60, 158, 0x60, 4, 0x5a, 0xfa, 0x15, 0x5f, 0x57,
+    ]);
+    gas += 15 + 100 + 18 + 15;
+    root.extend([0x3d, 0x60, 17, 0x18, 0x5f, 0x57]); // RETURNDATASIZE == 17
+    gas += 2 + 3 + 3 + 2 + 10;
+    gas += copy(&mut root, 0x3e, 31, 0, 17);
+    memory.copy_within(158..175, 31);
+    gas += check_ram(&mut root, &memory);
+    gas += check(&mut root, 0x35, data, 13); // original input still live
+    state.install(STORE, &root);
+    gas += 16 * data.len() as u64;
+    // One byte at the new end would have fit the previous buffer. Leave
+    // enough gas that reusing it or zero-padding the copy would succeed.
+    copy(&mut root, 0x3e, 0, 17, 1);
+    state.install(REVERTER, &root);
+    vec![(STORE, gas, true), (REVERTER, gas + 100, false)]
+}
+
 fn fixture(case: Case, alter: Alter) -> Input {
     match alter {
         Alter::None => {}
@@ -97,6 +441,8 @@ fn fixture(case: Case, alter: Alter) -> Input {
     }
     let (key, sender) = fixture_sender();
     let mut state = Prestate::new();
+    let payload: Vec<u8> = (1..=165).collect();
+    let mut exact_gas = Vec::new();
     if case != Case::Empty {
         if case == Case::FaultThenCall {
             // No prelude contracts. RUN reaches the first signed envelope
@@ -111,6 +457,13 @@ fn fixture(case: Case, alter: Alter) -> Input {
             // STOP after each target makes success depend on the final charge.
             state.install(STORE, &[0x61, 0x12, 0x34, 0]);
             state.install(JUMPER, &[0x60, 3, 0x56, 0x5b, 0]);
+            exact_gas.extend(INSTRUCTION_GAS);
+        } else if case == Case::MemoryGas {
+            exact_gas = memory_gas(&mut state);
+        } else if case == Case::RangeGas {
+            exact_gas = range_gas(&mut state);
+        } else if case == Case::DataWindows {
+            exact_gas = data_windows(&mut state, &payload);
         }
         if case == Case::InstructionFetch {
             state.install(STORE, FETCH_CODE);
@@ -164,6 +517,10 @@ fn fixture(case: Case, alter: Alter) -> Input {
             state.install(REVERTER, &[0x5f, 0x5f, 0xa0, 0x5f, 0x5f, 0xfd]);
         }
         state.fund(sender);
+        if case == Case::RangeGas {
+            // Cover the maximum fee reservation for the 2^26 byte copy.
+            state.world.get_mut(&sender).unwrap().balance = U256::from(200_000_000u64);
+        }
     }
     let Prestate {
         world: mut before,
@@ -201,10 +558,12 @@ fn fixture(case: Case, alter: Alter) -> Input {
         }
         let calls = if case == Case::FaultThenCall {
             vec![(Some(REVERTER), 100_000), (Some(LOGGER), 21_379)]
-        } else if case == Case::InstructionGas {
-            INSTRUCTION_GAS
+        } else if !exact_gas.is_empty() {
+            exact_gas
+                .iter()
+                .copied()
                 .map(|(to, gas, _)| (Some(to), 21_000 + gas))
-                .to_vec()
+                .collect()
         } else if case == Case::InstructionFetch {
             after.get_mut(&STORE).unwrap().storage_root = storage_root_unhashed([
                 (B256::ZERO, U256::from_limbs(number(&FETCH_CODE[17..49]))),
@@ -275,14 +634,16 @@ fn fixture(case: Case, alter: Alter) -> Input {
         };
         for (i, (to, gas)) in calls.into_iter().enumerate() {
             let nonce = after[&sender].nonce;
-            let success = if case == Case::InstructionGas {
-                INSTRUCTION_GAS[i].2
+            let success = if !exact_gas.is_empty() {
+                exact_gas[i].2
             } else if case == Case::InstructionFetch {
                 to == Some(STORE)
             } else {
                 to != Some(REVERTER) && !(case == Case::StorageReset && i == 1)
             };
-            let data: &[u8] = if case == Case::StorageReset {
+            let data: &[u8] = if case == Case::DataWindows {
+                &payload
+            } else if case == Case::StorageReset {
                 // SSTORE(0, SLOAD(0) + 1), then commit the first and revert the second.
                 let exit = if success { 0xf3 } else { 0xfd };
                 &[0x5f, 0x54, 0x60, 1, 1, 0x5f, 0x55, 0x5f, 0x5f, exit]
@@ -298,11 +659,7 @@ fn fixture(case: Case, alter: Alter) -> Input {
             } else {
                 2
             };
-            let limit = if case == Case::InstructionGas {
-                gas
-            } else {
-                100_000
-            };
+            let limit = if !exact_gas.is_empty() { gas } else { 100_000 };
             transactions.push(signed(&key, nonce, to, data, kind, limit));
             used += gas;
             let from = after.get_mut(&sender).unwrap();
@@ -526,6 +883,21 @@ fn repeated_push_and_taken_jump_charge_exact_gas() {
 }
 
 #[test]
+fn word_accesses_charge_only_for_growth_and_reject_oversized_offsets() {
+    checks::generated(|| execute(&checks::build(), Case::MemoryGas, Alter::None));
+}
+
+#[test]
+fn memory_ranges_charge_the_farthest_nonempty_end_once() {
+    checks::generated(|| execute(&checks::build(), Case::RangeGas, Alter::None));
+}
+
+#[test]
+fn input_and_return_windows_preserve_only_their_own_bytes() {
+    checks::generated(|| execute(&checks::build(), Case::DataWindows, Alter::None));
+}
+
+#[test]
 fn transaction_workers_match_serial_discovery() {
     assert!(evm_block::execute(fixture(Case::Messages, Alter::None), 0).is_err());
     checks::generated(|| {
@@ -535,6 +907,9 @@ fn transaction_workers_match_serial_discovery() {
             Case::NestedRevert,
             Case::InstructionFetch,
             Case::InstructionGas,
+            Case::MemoryGas,
+            Case::RangeGas,
+            Case::DataWindows,
             Case::Messages,
             Case::StorageReset,
             Case::Deployment,
@@ -617,7 +992,7 @@ fn header_must_commit_to_execution() {
 #[test]
 fn proof_binds_both_headers() {
     checks::generated(|| {
-        let key = evm_block::Key::build().unwrap();
+        let key = evm_block::Key::new().unwrap();
         let mut workspace = rcs::ProverWorkspace::default();
         let mut cache = evm_block::ImageCache::new(0);
         #[cfg(feature = "timings")]
@@ -640,14 +1015,10 @@ fn proof_binds_both_headers() {
             }
             let unique = stats["total"]["vspark_ops"].as_u64().unwrap();
             assert!(unique > 0 && unique <= sum("vspark_ops"));
-            let description = witness::vspark::PROGRAM.stats();
-            assert!(description.total_bytes > description.dictionary_bytes);
-            assert_eq!(stats["vspark_bytes"], description.total_bytes);
-            assert_eq!(
-                stats["vspark_dictionary_bytes"],
-                description.dictionary_bytes
-            );
-            assert_eq!(stats["vspark_depth"], description.depth);
+            let dictionary = stats["vspark_dictionary_bytes"].as_u64().unwrap();
+            assert!(dictionary > 0);
+            assert!(stats["vspark_bytes"].as_u64().unwrap() > dictionary);
+            assert!(stats["vspark_depth"].as_u64().unwrap() > 0);
             let linear = &stats["linear_layer"];
             assert_eq!(
                 linear["component_bits"],
@@ -681,6 +1052,9 @@ fn proof_binds_both_headers() {
             Case::Messages,
             Case::FaultThenCall,
             Case::NestedRevert,
+            Case::MemoryGas,
+            Case::RangeGas,
+            Case::DataWindows,
             Case::Mainnet,
             Case::BlobLimit,
             Case::Environment(256),

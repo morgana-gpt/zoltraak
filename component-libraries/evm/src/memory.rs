@@ -1,5 +1,5 @@
 use crate::{Context, Wire, channels::*, hints};
-use rcs::dsl::build::{Builder, Config, helpers::*, primitives::*, scoped};
+use rcs::dsl::build::{Builder, Config, Dag, helpers::*, primitives::*, scoped};
 
 pub trait Stack {
     fn push(&mut self, value: Wire);
@@ -80,15 +80,112 @@ pub(crate) fn ram_value(b: &mut Builder<impl Config>, prev: Wire, born: Wire, ra
 }
 
 impl<C: Config> Context<'_, '_, C> {
-    fn stack_index(&mut self, distance: Wire) -> Wire {
+    fn top_index(&mut self) -> Wire {
         let one = self.b.constant(11, &[1]);
-        let top = checked_sub(self.b, self.hot.height, one);
+        checked_sub(self.b, self.hot.height, one)
+    }
+
+    // POP needs no value. A later push overwrites the inactive slot and
+    // consumes its previous history, just as settlement does if it stays idle.
+    pub(crate) fn discard_top(&mut self) {
+        self.hot.height = self.top_index();
+    }
+
+    fn stack_at_current_step(
+        &mut self,
+        index: Wire,
+        update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
+    ) -> Wire {
+        self.access_at_current_step(Bank::Stack, self.hot.depth, self.hot.born, index, update)
+    }
+
+    // Only for the first stack accesses after dispatch. Each checked
+    // decrement selects a distinct slot, so the predecessor checks can
+    // share the incoming step. Do not touch a popped slot again at this step.
+    pub(crate) fn pop_operand_at_dispatch(&mut self) -> Wire {
+        self.discard_top();
+        self.stack_at_current_step(self.hot.height, |_, _| None)
+    }
+
+    pub(crate) fn pop_at_dispatch<const N: usize>(&mut self) -> [Wire; N] {
+        std::array::from_fn(|_| self.pop_operand_at_dispatch())
+    }
+
+    // The opcode's underflow check gives the absolute index. For DUP it
+    // is below the new slot, and for SWAP it is strictly below the top.
+    // Each operation can therefore use the dispatch step for both slots.
+    pub(crate) fn dup_at_dispatch(&mut self, index: Wire) {
+        let value = self.stack_at_current_step(index, |_, _| None);
+        self.push_at_current_step(value);
+    }
+
+    pub(crate) fn swap_at_dispatch(&mut self, index: Wire) {
+        let top = self.top_index();
+        self.stack_at_current_step(top, |ctx, value| {
+            let other = ctx.write_at_current_step(Bank::Stack, index, value);
+            Some(other)
+        });
+    }
+
+    fn stack_index(&mut self, distance: Wire) -> Wire {
+        let top = self.top_index();
         let offset = self.b.apply(zero_ext_high, (width(distance, 10), 11));
         checked_sub(self.b, top, offset)
     }
 
+    fn check_push(&mut self, index: Wire) {
+        let (_, overflow) = self.b.apply(split, (index, 10));
+        let clear = zero(self.b, 1);
+        equal(self.b, overflow, clear);
+    }
+
+    // The last operand is the result slot. It is distinct from the slots
+    // already popped at dispatch. The callback must leave the stack alone.
+    // On a fault, keep the pop and close the read with the original value.
+    pub(crate) fn update_top_at_dispatch(
+        &mut self,
+        update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
+    ) -> bool {
+        let height = self.hot.height;
+        let index = self.top_index();
+        self.hot.height = index;
+        let mut success = false;
+        self.stack_at_current_step(index, |ctx, old| {
+            let new = update(ctx, old);
+            assert_eq!(ctx.hot.height, index, "operation changed stack height");
+            let new = new?;
+            ctx.check_push(index);
+            ctx.hot.height = height;
+            success = true;
+            Some(new)
+        });
+        success
+    }
+
+    // A fresh dispatch can share its step with one write to an untouched
+    // stack slot. Getter reads use other histories. The usual strict
+    // predecessor check still applies to the destination slot.
+    pub(crate) fn push_at_current_step(&mut self, value: Wire) {
+        let index = self.grow_stack();
+        self.write_at_current_step(Bank::Stack, index, value);
+    }
+
+    fn grow_stack(&mut self) -> Wire {
+        let index = self.hot.height;
+        self.check_push(index);
+        self.hot.height = bump(self.b, index);
+        index
+    }
+
     fn write_cell(&mut self, bank: Bank, index: Wire, value: Wire) {
-        let time = self.tick();
+        self.tick();
+        self.write_at_current_step(bank, index, value);
+    }
+
+    // Return the displaced raw word. Only an active stack slot is
+    // guaranteed to contain a live value without a frame birth check.
+    fn write_at_current_step(&mut self, bank: Bank, index: Wire, value: Wire) -> Wire {
+        let time = self.hot.clock;
         let b = &mut *self.b;
         let addr = bank.address(b, self.hot.depth, index);
         let [prev, old] = hints::write_scratch::apply(b, [addr, time.step, width(value, 256)])
@@ -96,6 +193,7 @@ impl<C: Config> Context<'_, '_, C> {
         before(b, prev, time.step);
         Channel::Scratch.receive(b, &[time.tx, addr, prev, old]);
         Channel::Scratch.send(b, &[time.tx, addr, time.step, value]);
+        old
     }
 
     fn access_cell(
@@ -104,9 +202,21 @@ impl<C: Config> Context<'_, '_, C> {
         depth: Wire,
         born: Wire,
         index: Wire,
-        update: impl FnOnce(&mut Builder<C>, Wire) -> Option<Wire>,
+        update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> Wire {
-        let time = self.tick();
+        self.tick();
+        self.access_at_current_step(bank, depth, born, index, update)
+    }
+
+    fn access_at_current_step(
+        &mut self,
+        bank: Bank,
+        depth: Wire,
+        born: Wire,
+        index: Wire,
+        update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
+    ) -> Wire {
+        let time = self.hot.clock;
         let b = &mut *self.b;
         let addr = bank.address(b, depth, index);
         // Every active stack slot is overwritten on push. RAM instead
@@ -123,13 +233,13 @@ impl<C: Config> Context<'_, '_, C> {
             Bank::Stack => raw,
             Bank::Ram => ram_value(b, prev, birth, raw),
         };
-        let new = if let Some(new) = update(b, value) {
-            hints::patch_scratch::apply(b, [addr, time.step, width(new, 256)]);
+        let new = if let Some(new) = update(self, value) {
+            hints::patch_scratch::apply(self.b, [addr, time.step, width(new, 256)]);
             new
         } else {
             value
         };
-        Channel::Scratch.send(b, &[time.tx, addr, time.step, new]);
+        Channel::Scratch.send(self.b, &[time.tx, addr, time.step, new]);
         value
     }
 
@@ -146,17 +256,12 @@ impl<C: Config> Context<'_, '_, C> {
 
 impl<C: Config> Stack for Context<'_, '_, C> {
     fn push(&mut self, value: Wire) {
-        let index = self.hot.height;
-        let (_, overflow) = self.b.apply(split, (index, 10));
-        let clear = zero(self.b, 1);
-        equal(self.b, overflow, clear);
-        self.hot.height = bump(self.b, index);
+        let index = self.grow_stack();
         self.write_cell(Bank::Stack, index, value);
     }
 
     fn pop(&mut self) -> Wire {
-        let one = self.b.constant(11, &[1]);
-        self.hot.height = checked_sub(self.b, self.hot.height, one);
+        self.hot.height = self.top_index();
         self.read_cell(Bank::Stack, self.hot.height)
     }
 
@@ -175,13 +280,84 @@ impl<C: Config> Stack for Context<'_, '_, C> {
 // exceeding the entire gas budget. Never truncate before checking the fee.
 #[scoped]
 pub(crate) fn memory_cost(b: &mut Builder, words: Wire) -> Wire {
+    let quadratic = quadratic_cost(b, words);
+    with_linear_cost(b, words, quadratic)
+}
+
+fn quadratic_cost(b: &mut Builder<impl Config>, words: Wire) -> Wire {
     let square = mul(b, words, words);
-    let (_, quadratic) = b.apply(split, (square, 9));
+    b.apply(split, (square, 9)).1
+}
+
+fn with_linear_cost(b: &mut Builder<impl Config>, words: Wire, quadratic: Wire) -> Wire {
     let quadratic = b.apply(zero_ext_high, (quadratic, 34));
     let w = b.apply(zero_ext_high, (words, 34));
     let double = b.apply(shift_up, (w, 1));
     let linear = checked_add(b, w, double);
     checked_add(b, linear, quadratic)
+}
+
+// For w = 16h + l, w² mod 512 = l² + 32lh + 256(h mod 2) mod 512.
+// Only four bits of h matter. The cross term affects bits 5 through 8.
+fn square_remainder(b: &mut Builder<impl Config>, words: Wire) -> Wire {
+    let (lo, rest) = b.apply(split, (words, 4));
+    let (hi, _) = b.apply(split, (rest, 4));
+    let (parity, _) = b.apply(split, (hi, 1));
+    let square = mul(b, lo, lo);
+    let ends = b.apply(join, (square, parity));
+    let (bottom, top) = b.apply(split, (ends, 5));
+    let cross = mul(b, lo, hi);
+    let (cross, _) = b.apply(split, (cross, 4));
+    let top = wrapping_add(b, top, cross);
+    b.apply(join, (bottom, top))
+}
+
+// None means the requested extent is already paid. In the growing branch
+// !(old - needed) is exactly the increment minus one, in 21 bits.
+pub(crate) fn growth_fee(b: &mut Builder<impl Config>, old: Wire, needed: Wire) -> Option<Wire> {
+    let (difference, grow) = overflowing_sub(b, old, needed);
+    if !b.branch(grow) {
+        return None;
+    }
+    let extra = b.apply(not, difference);
+    Some(word_growth_cost(b, old, needed, extra))
+}
+
+#[scoped]
+fn word_growth_cost(b: &mut Builder, old: Wire, new: Wire, extra: Wire) -> Wire {
+    let (low, high) = b.apply(split, (extra, 2));
+    let small = crate::bytes::is_zero(b, high);
+    if !b.branch(small) {
+        // Subtract the rounded squares separately. Charge 3d just once.
+        let before = quadratic_cost(b, old);
+        let after = quadratic_cost(b, new);
+        let quadratic = checked_sub(b, after, before);
+        let delta = bump(b, extra);
+        return with_linear_cost(b, delta, quadratic);
+    }
+
+    // new² = old² + d * (old + new). Keep the old division remainder
+    // so that the two floors are exact even when a step crosses a boundary.
+    // For 1..=4 words the fee is
+    // floor((d * (old + new + 3 * 512) + (old² mod 512)) / 512).
+    // The factor fits 23 bits, and four times its maximum plus 511 fits 25.
+    let residue = square_remainder(b, old);
+    let residue = b.apply(zero_ext_high, (residue, 25));
+    let old = b.apply(zero_ext_high, (old, 25));
+    let new = b.apply(zero_ext_high, (new, 25));
+    let sum = checked_add(b, old, new);
+    let linear = b.constant(25, &[3 * 512]);
+    let factor = checked_add(b, sum, linear);
+    let twice = b.apply(shift_up, (factor, 1));
+    // d = 1 + bit0 + 2 * bit1.
+    let (bit0, bit1) = b.apply(split, (low, 1));
+    let first = select(b, bit0, twice, factor);
+    let none = zero(b, 25);
+    let second = select(b, bit1, twice, none);
+    let product = checked_add(b, first, second);
+    let total = checked_add(b, product, residue);
+    let (_, fee) = b.apply(split, (total, 9));
+    b.apply(zero_ext_high, (fee, 34))
 }
 
 impl<C: Config> Ram<C> for Context<'_, '_, C> {
@@ -206,8 +382,8 @@ impl<C: Config> Ram<C> for Context<'_, '_, C> {
     }
     fn update_word(&mut self, index: Wire, f: impl FnOnce(&mut Builder<C>, Wire) -> Wire) -> Wire {
         before(self.b, width(index, 21), self.hot.words);
-        self.access_cell(Bank::Ram, self.hot.depth, self.hot.born, index, |b, w| {
-            Some(f(b, w))
+        self.access_cell(Bank::Ram, self.hot.depth, self.hot.born, index, |ctx, w| {
+            Some(f(ctx.b, w))
         })
     }
 }

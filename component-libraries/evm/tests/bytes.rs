@@ -88,13 +88,18 @@ fn one_expansion_and_at_most_one_extra_word() {
     // The first scratch access pops the offset. A failed expansion stops there.
     for (vector, scalar) in [(load::ID, scalar_load::ID), (store::ID, scalar_store::ID)] {
         let failed = preview(vector, &[false]);
-        let aligned = preview(vector, &[true, true]);
-        let unaligned = preview(vector, &[true, false]);
+        let aligned = preview(vector, &[true, true, true, false, true]);
+        let mut shifted = vec![true, true, true, false, false];
+        if vector == load::ID {
+            shifted.push(false); // lower half of the shift range
+        }
+        let unaligned = preview(vector, &shifted);
         for (c, words) in [(&failed, 0), (&aligned, 4), (&unaligned, 5)] {
             assert_eq!(c.permutation[0].tuples.len(), 1 + words);
             assert_eq!(c.permutation[1].tuples.len(), 2 + words);
         }
-        let separate = preview(scalar, &[true, false].repeat(4));
+        // Each successive unaligned word extends the paid range by one word.
+        let separate = preview(scalar, &shifted.repeat(4));
         assert_eq!(separate.permutation[0].tuples.len(), 1 + 8);
         assert!(boolean_bits(&aligned) < boolean_bits(&unaligned));
         assert!(boolean_bits(&unaligned) < boolean_bits(&separate));
@@ -109,6 +114,13 @@ fn bounded_reads_stop_at_the_last_intersecting_word() {
             if words < limit {
                 path.push(false);
             }
+            if id == rom::ID && words > 0 {
+                path.insert(1, true); // fewer than four full words available
+                if words <= 4 {
+                    path.push(false); // unaligned prefix
+                }
+                path.push(true); // upper half of the shift range
+            }
             let c = preview(id, &path);
             // The fixture supplies constant bounds. Each calldata word reads
             // the parent frame and scratch, each ROM word reads one code cell.
@@ -116,5 +128,15 @@ fn bounded_reads_stop_at_the_last_intersecting_word() {
             assert_eq!(c.permutation[0].tuples.len(), 1 + accesses);
             assert_eq!(c.permutation[1].tuples.len(), 2 + accesses);
         }
+    }
+    for aligned in [true, false] {
+        let mut choices = vec![true, false, aligned];
+        if !aligned {
+            choices.push(false);
+        }
+        let full = preview(rom::ID, &choices);
+        let words = 4 + usize::from(!aligned);
+        assert_eq!(full.permutation[0].tuples.len(), 1 + words);
+        assert_eq!(full.permutation[1].tuples.len(), 2 + words);
     }
 }

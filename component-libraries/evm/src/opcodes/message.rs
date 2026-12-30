@@ -28,22 +28,39 @@ impl Kind {
         destination: Wire,
         amount: Wire,
     ) -> FrameInfo {
-        let mut child = FrameInfo {
-            account: destination,
-            caller: parent.account,
-            value: amount,
-            read_only: parent.read_only,
-        };
-        match self {
-            Self::Call => (),
-            Self::CallCode => child.account = parent.account,
-            Self::Delegate => child = parent,
-            Self::Static => {
-                child.value = zero(b, 256);
-                child.read_only = b.constant(1, &[1]);
-            }
+        if self == Self::Delegate {
+            parent
+        } else {
+            self.direct_child(b, parent.account, parent.read_only, destination, amount)
         }
-        child
+    }
+
+    // Only DELEGATECALL carries the previous caller and value into the
+    // child. The other three calls use just the current account.
+    fn direct_child(
+        self,
+        b: &mut Builder<impl Config>,
+        account: Wire,
+        read_only: Wire,
+        destination: Wire,
+        amount: Wire,
+    ) -> FrameInfo {
+        debug_assert!(self != Self::Delegate);
+        let is_static = self == Self::Static;
+        FrameInfo {
+            account: if self == Self::CallCode {
+                account
+            } else {
+                destination
+            },
+            caller: account,
+            value: if is_static { zero(b, 256) } else { amount },
+            read_only: if is_static {
+                b.constant(1, &[1])
+            } else {
+                read_only
+            },
+        }
     }
 }
 
@@ -118,15 +135,14 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
     if ctx.stack_underflow(if kind.takes_value() { 7 } else { 6 }) {
         return ctx.exit(Outcome::Fault);
     }
-    let requested = ctx.pop();
-    let address = ctx.pop();
+    let [requested, address] = ctx.pop_at_dispatch();
     let address = ctx.b.apply(split, (address, 160)).0;
     let amount = if kind.takes_value() {
-        ctx.pop()
+        ctx.pop_operand_at_dispatch()
     } else {
         zero(ctx.b, 256)
     };
-    let [start, size, dst, len] = std::array::from_fn(|_| ctx.pop());
+    let [start, size, dst, len] = ctx.pop_at_dispatch();
     let empty = is_zero(ctx.b, amount);
     let pays = ctx.b.apply(not, empty);
     if kind == Kind::Call {
@@ -135,10 +151,7 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
             return ctx.exit(Outcome::Fault);
         }
     }
-    let Some(input) = ctx.try_memory_range(start, size) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let Some(output) = ctx.try_memory_range(dst, len) else {
+    let Some([input, output]) = ctx.try_call_ranges(start, size, dst, len) else {
         return ctx.exit(Outcome::Fault);
     };
     if !ctx.charge_access(address) {
@@ -160,9 +173,11 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
         }
     }
     let budget = gas::forward(ctx.b, ctx.hot().gas(), requested, pays);
-    let parent = ctx.frame_info();
-    let funds = if kind.takes_value() {
-        ctx.field(parent.account, 2)
+    // The operand and account reads have not touched this frame's
+    // immutable fields since dispatch, so this step is fresh for them.
+    let caller = kind.takes_value().then(|| ctx.account_at_current_step());
+    let funds = if let Some(account) = caller {
+        ctx.field(account, 2)
     } else {
         zero(ctx.b, 256)
     };
@@ -174,18 +189,24 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
         return ctx.next();
     }
 
-    let child = kind.child(ctx.b, parent, address, amount);
+    let child = if kind == Kind::Delegate {
+        ctx.info_at_current_step()
+    } else {
+        let caller = caller.unwrap_or_else(|| ctx.account_at_current_step());
+        let read_only = ctx.hot().read_only();
+        kind.direct_child(ctx.b, caller, read_only, address, amount)
+    };
     let code = match execution {
         Execution::Bytecode(id) => id,
         _ => zero(ctx.b, 32),
     };
     ctx.enter_call(code, budget, child, input, output);
     if kind == Kind::Call {
-        let alias = same(ctx.b, address, parent.account);
+        let alias = same(ctx.b, address, child.caller);
         let distinct = ctx.b.apply(not, alias);
         let transfer = ctx.b.and(distinct, pays);
         if ctx.b.branch(transfer) {
-            ctx.transfer_call_value(parent.account, account, amount);
+            ctx.transfer_call_value(child.caller, account, amount);
         }
     }
     match execution {

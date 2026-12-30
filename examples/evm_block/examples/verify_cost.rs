@@ -49,9 +49,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     if inputs.is_empty() {
         return Err(usage.into());
     }
+    let source = if cfg!(feature = "generated-vspark") {
+        "load"
+    } else {
+        "build"
+    };
     let start = Instant::now();
-    let key = Key::build()?;
-    eprintln!("key_build_ms={:.6}", start.elapsed().as_secs_f64() * 1000.0);
+    let key = Key::new()?;
+    eprintln!(
+        "key_{source}_ms={:.6}",
+        start.elapsed().as_secs_f64() * 1000.0
+    );
     #[cfg(feature = "profile-verifier")]
     let timers = phases::install()?;
     print!("case,trial,proof_bytes,json_bytes,decode_ms,verify_ms");

@@ -5,7 +5,9 @@ pub use zoltraak_witness_runtime::U;
 #[doc(no_inline)]
 pub use zoltraak_witness_runtime::uint;
 mod kernels;
+mod units;
 pub use affine::{AffineCache, AffineDefinition, AffineError, AffineExpr, AffineTerm};
+pub use units::{GeneratedCrates, GeneratedUnit};
 pub mod custom;
 mod layout;
 mod program;

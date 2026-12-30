@@ -5,10 +5,10 @@ use super::*;
 use crate::{
     Context, Coordinator, Evm, FrameInfo, Frames, MemoryRange, OpcodeRunner, Outcome, Rom,
     TxEnvironment,
-    bytes::swap_bytes,
+    bytes::{DataWindow, swap_bytes},
     environment::publish_aux,
     opcodes::message::Execution,
-    transaction::{self, Available, Executed, TransactionRunner, engine, receipt},
+    transaction::{Available, Executed, TransactionRunner, engine, receipt},
     trie::{
         self,
         ordered::{self, List},
@@ -20,7 +20,8 @@ use requests::{Deposits, Request};
 component_registry!(pub BLOCK:[
     run,beacon,history,next,signed,record,withdrawals,withdrawal_requests,
     consolidation_requests,system_return,finish,
-    ...transaction::ENGINE,...trie::TRIE,...ordered::ORDERED,...receipt::RECEIPTS,
+    ...crate::EXECUTION_CORE,...crate::bytes::copy::FRAME_COPIES,...engine::TRANSACTION_STEPS,
+    ...trie::TRIE,...ordered::ORDERED,...receipt::RECEIPTS,
     ...header::HEADERS,...body::BODY,...requests::REQUESTS
 ]);
 
@@ -411,6 +412,14 @@ fn system(b: &mut Builder<Osaka>, id: u64, address: [u64; 3]) {
 
 impl TransactionRunner for Osaka {
     type Receipt = [Wire; 6];
+    fn root_window(ctx: &mut Context<Self>, image: Wire, base: Wire, len: Wire) -> DataWindow {
+        let system = is_zero(ctx.b, image);
+        if ctx.b.branch(system) {
+            DataWindow::runner(crate::DataKind::Calldata, base, len)
+        } else {
+            DataWindow::rom(image, base, len)
+        }
+    }
     fn root_word(ctx: &mut Context<Self>, image: Wire, index: Wire) -> Wire {
         let system = is_zero(ctx.b, image);
         if ctx.b.branch(system) {

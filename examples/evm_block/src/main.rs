@@ -15,7 +15,8 @@ fn prove(
     use evm_block::{Input, decode_witness};
     use std::io::Write;
     let witness = decode_witness(&fs::read(preimages)?)?;
-    let input = Input::from_rlp(&fs::read(rlp)?, witness)?;
+    let input = Input::from_rlp(&fs::read(rlp)?, witness)
+        .map_err(|err| format!("invalid block RLP in {rlp:?} ({err})"))?;
     #[cfg(feature = "timings")]
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)
@@ -23,7 +24,7 @@ fn prove(
         .with_span_events(tracing_subscriber::fmt::format::FmtSpan::CLOSE)
         .init();
     let workers = std::thread::available_parallelism()?.get();
-    let key = Key::build()?;
+    let key = Key::new()?;
     #[cfg(feature = "timings")]
     if let Some(path) = env::var_os("EVM_BLOCK_STATS") {
         let stats = serde_json::to_vec(&key.program_stats()?)?;
@@ -50,7 +51,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         [action, parent, child, path] if action == "verify" => {
             let proof: BlockProof = serde_json::from_slice(&fs::read(path)?)?;
             let (parent, child) = (hash(parent)?, hash(child)?);
-            Key::build()?.verify(parent, child, &proof)?;
+            Key::new()?.verify(parent, child, &proof)?;
             println!("Verified block 0x{}", const_hex::encode(child));
             Ok(())
         }
