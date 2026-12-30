@@ -1,0 +1,14 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running unittests src/lib.rs (target/debug/deps/rcs-79e977fb8f3b1670)
+
+running 7 tests
+test recursive_tensor::tests::hash_collisions_still_compare_full_node_definitions ... ok
+test recursive_tensor::tests::sparse_duplicates_add_and_cancellations_leave_zero ... ok
+test recursive_tensor::tests::equal_dyadic_halves_are_independent_of_the_added_coordinate ... ok
+test recursive_tensor::tests::singleton_sparse_subtrees_use_one_patch ... ok
+test recursive_tensor::tests::inadmissible_shapes_references_and_serialized_cycles_reject ... ok
+test recursive_tensor::tests::nested_overlapping_patches_match_explicit_coefficients ... ok
+test recursive_tensor::tests::sparse_factoring_shares_diagonal_blocks_across_roots ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.02s
+

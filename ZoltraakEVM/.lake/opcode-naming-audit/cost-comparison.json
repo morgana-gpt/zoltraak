@@ -1,0 +1,8 @@
+{
+  "components": 922,
+  "renamed_components": 228,
+  "boolean_rows": 1069202,
+  "boolean_terms": 6548339,
+  "max_tuple_words": 52,
+  "ids_and_all_cost_fields_identical": true
+}

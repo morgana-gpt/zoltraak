@@ -1,0 +1,16 @@
+   Compiling rcs v0.1.0 (/home/codex/work/lean)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.34s
+     Running tests/dsl.rs (target/debug/deps/dsl-11531bd71a83d375)
+
+running 8 tests
+test subcircuits_reject_ports_calls_and_advice ... ok
+test subcircuits_reject_nesting - should panic ... ok
+test subcircuits_inline_word_field_and_bit_recipes ... ok
+test inline_subcircuits_preserve_aligned_blocks_and_bind_their_inputs ... ok
+test subcircuit_padding_keeps_unrelated_field_words_compact ... ok
+test zero_input_subcircuit_affine_constraints_are_checked ... ok
+test native_subcircuit_blocks_align_in_mixed_frames_and_promote_on_bit_use ... ok
+test field_only_and_empty_subcircuits_keep_native_word_layout ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 6.48s
+

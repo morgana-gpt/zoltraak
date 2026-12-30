@@ -1,0 +1,13 @@
+   Compiling rcs v0.1.0 (/home/codex/work/lean)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.81s
+     Running tests/graph_key.rs (target/debug/deps/graph_key-c66ca8c572251f99)
+
+running 5 tests
+test old_sparse_key_payloads_are_rejected ... ok
+test graph_coefficients_are_bound_into_the_program_domain ... ok
+test authored_graph_structure_is_bound_even_when_coefficients_match ... ok
+test serialized_key_contains_only_the_graph_and_shape ... ok
+test fresh_and_accumulated_claims_survive_key_serialization ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+

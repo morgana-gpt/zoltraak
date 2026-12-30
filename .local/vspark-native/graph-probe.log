@@ -1,0 +1,25 @@
+[
+  {
+    "accepted": true,
+    "case": "genuine18-word-native-graph"
+  },
+  {
+    "accepted": true,
+    "case": "bit-view-compiler-retains-native-words"
+  },
+  {
+    "accepted": false,
+    "case": "omit-operand-port",
+    "error": "Description (MustNotHappen): recursive matrix fixed Mul256 matrix directory"
+  },
+  {
+    "accepted": false,
+    "case": "change-operand-wire",
+    "error": "Description (MustNotHappen): recursive matrix fixed Mul256 matrix"
+  },
+  {
+    "accepted": false,
+    "case": "change-component-id",
+    "error": "Description (MustNotHappen): recursive matrix fixed Mul256 matrix"
+  }
+]

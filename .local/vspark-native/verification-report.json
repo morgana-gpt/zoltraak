@@ -1,0 +1,26 @@
+[
+  {
+    "case": "genuine-product",
+    "accepted": true,
+    "output": "{\"accepted\":true,\"products\":3,\"proof_bytes\":67121}",
+    "error": ""
+  },
+  {
+    "case": "genuine-keccak-coexistence",
+    "accepted": true,
+    "output": "{\"accepted\":true,\"products\":3,\"proof_bytes\":84521}",
+    "error": ""
+  },
+  {
+    "case": "changed-public-high-result",
+    "accepted": false,
+    "output": "",
+    "error": "Error: \"native multiplication proof rejected\""
+  },
+  {
+    "case": "omitted-second-reduction",
+    "accepted": false,
+    "output": "",
+    "error": "Error: \"native multiplication proof rejected\""
+  }
+]

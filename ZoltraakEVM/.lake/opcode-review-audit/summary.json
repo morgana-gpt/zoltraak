@@ -1,0 +1,13 @@
+{
+  "full_component_ids": 922,
+  "review_component_ids": 853,
+  "review_display_rows": 1093,
+  "unused_standalone_helpers": 69,
+  "review_boolean_rows": 1032094,
+  "review_boolean_terms": 6268572,
+  "unused_boolean_rows": 37108,
+  "unused_boolean_terms": 279767,
+  "all_cost_fields_unchanged": true,
+  "all_opcode_bytes_retained": 149,
+  "published_commit": "6ae3c19c5a2d50c725903a75e65fd6f3794143eb"
+}

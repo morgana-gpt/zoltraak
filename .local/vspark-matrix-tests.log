@@ -1,0 +1,81 @@
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling rand_core v0.10.1
+   Compiling const-oid v0.10.3
+   Compiling either v1.19.0
+   Compiling experimental_parallel v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling arrayvec v0.7.9
+   Compiling cmov v0.5.4
+   Compiling cpubits v0.1.1
+   Compiling cpufeatures v0.2.17
+   Compiling lean_xmss v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling libc v0.2.191
+   Compiling cpufeatures v0.3.2
+   Compiling zerocopy v0.8.66
+   Compiling crossbeam-utils v0.8.23
+   Compiling num-traits v0.2.19
+   Compiling zeroize v1.9.2
+   Compiling thiserror v2.0.21
+   Compiling bytemuck v1.25.2
+   Compiling tracing v0.1.44
+   Compiling serde v1.0.229
+   Compiling constant_time_eq v0.6.2
+   Compiling keccak v0.2.3
+   Compiling rand v0.10.5
+   Compiling blake3 v1.8.9
+   Compiling ctutils v0.4.9
+   Compiling experimental_primitives v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling crypto-primitives v0.1.0 (https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#b744c74a)
+   Compiling num-integer v0.1.47
+   Compiling crypto-bigint v0.7.12
+   Compiling rayon-core v1.13.0
+   Compiling hybrid-array v0.4.16
+   Compiling generic-array v0.14.7
+   Compiling num-bigint v0.4.8
+   Compiling getrandom v0.2.17
+   Compiling experimental_pcs v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean/witness-runtime)
+   Compiling rayon v1.12.0
+   Compiling rand_core v0.6.4
+   Compiling zoltraak-witness v0.1.0 (/home/codex/work/lean/.local/witness)
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling digest v0.11.3
+   Compiling sha3 v0.11.0
+   Compiling experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling spongefish v0.7.4
+   Compiling field v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling transcript v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling poly v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling common v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling circuit v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean/bitz)
+   Compiling rcs v0.1.0 (/home/codex/work/lean)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.96s
+     Running unittests src/lib.rs (target/debug/deps/rcs-79e977fb8f3b1670)
+
+running 11 tests
+test verifier::matrices::tests::compare_application_matrices ... ignored, optimized native verifier comparison on the two application keys
+test verifier::matrices::validation_tests::invalid_affine_and_boolean_interpretations_reject ... ok
+test verifier::matrices::validation_tests::top_level_placement_and_local_shape_are_validated ... ok
+test verifier::matrices::validation_tests::port_coefficients_keep_the_full_extension_field_contract ... ok
+test verifier::matrices::tests::affine_constants_leave_identical_local_maps_at_word_zero_and_four ... ok
+test verifier::matrices::validation_tests::authored_graph_and_round_trip_derive_the_same_fresh_directory ... ok
+test verifier::matrices::tests::both_decisions_agree_with_sparse_entries_off_cube ... ok
+test verifier::matrices::validation_tests::forged_keccak_word_is_rejected_with_a_complete_port_directory ... ok
+test verifier::matrices::validation_tests::wire_format_rejects_a_redundant_fresh_directory ... ok
+test verifier::matrices::validation_tests::keccak_compilation_binds_the_fixed_ports ... ok
+test verifier::matrices::validation_tests::direct_keccak_ports_match_independent_sparse_oracle_and_bind_component_id ... ok
+
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 36 filtered out; finished in 0.01s
+

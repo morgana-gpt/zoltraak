@@ -1,0 +1,9 @@
+{
+  "results_match_modular_exponentiation": true,
+  "product_visits_by_width": {
+    "64": 4,
+    "128": 2,
+    "256": 1
+  },
+  "renamed_exp_stages_exercised": 8
+}

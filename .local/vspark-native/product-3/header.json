@@ -1,0 +1,43 @@
+{
+  "word_bits": 7,
+  "instance_bits": 2,
+  "tiles": [
+    {
+      "component": 0,
+      "instance_bits": 0,
+      "local": {
+        "offset": 0,
+        "free_bits": 11
+      },
+      "source_offset": 0
+    },
+    {
+      "component": 1,
+      "instance_bits": 1,
+      "local": {
+        "offset": 0,
+        "free_bits": 4
+      },
+      "source_offset": 2048
+    },
+    {
+      "component": 0,
+      "instance_bits": 0,
+      "local": {
+        "offset": 2048,
+        "free_bits": 10
+      },
+      "source_offset": 4096
+    },
+    {
+      "component": 1,
+      "instance_bits": 0,
+      "local": {
+        "offset": 0,
+        "free_bits": 4
+      },
+      "source_offset": 5120
+    }
+  ],
+  "final_times": []
+}

@@ -1,0 +1,274 @@
+[
+  {
+    "path": "/tmp/evm-integrated-exponentiation.json",
+    "bytes": 470223403
+  },
+  {
+    "path": "/tmp/evm-integrated-arithmetic.json",
+    "bytes": 461419408
+  },
+  {
+    "path": "/tmp/evm-integrated-division.json",
+    "bytes": 444510552
+  },
+  {
+    "path": "/tmp/evm-self-storage-root-circuits.json",
+    "bytes": 436661971
+  },
+  {
+    "path": "/tmp/evm-self-root-auxiliary-focused.json",
+    "bytes": 123549081
+  },
+  {
+    "path": "/tmp/evm-integrated-root-auxiliary.json",
+    "bytes": 436661971
+  },
+  {
+    "path": "/tmp/evm-root-auxiliary-focused.json",
+    "bytes": 123549081
+  },
+  {
+    "path": "/tmp/evm-root-public-linked.json",
+    "bytes": 93161313
+  },
+  {
+    "path": "/tmp/evm-root-message-entry-focused.json",
+    "bytes": 96389986
+  },
+  {
+    "path": "/tmp/evm-root-creation-return-linked.json",
+    "bytes": 59570271
+  },
+  {
+    "path": "/tmp/evm-root-admission-linked.json",
+    "bytes": 64209611
+  },
+  {
+    "path": "/tmp/evm-trie-work-account-root-source.json",
+    "bytes": 52697920
+  },
+  {
+    "path": "/tmp/evm-trie-account-value-linked.json",
+    "bytes": 116845146
+  },
+  {
+    "path": "/tmp/evm-integrated-trie-middle.json",
+    "bytes": 425528684
+  },
+  {
+    "path": "/tmp/evm-integrated-trie-traversal.json",
+    "bytes": 423909901
+  },
+  {
+    "path": "/tmp/evm-integrated-trie-work.json",
+    "bytes": 418274107
+  },
+  {
+    "path": "/tmp/evm-integrated-trie-nodes.json",
+    "bytes": 402516880
+  },
+  {
+    "path": "/tmp/evm-integrated-trie-account.json",
+    "bytes": 384935665
+  },
+  {
+    "path": "/tmp/evm-integrated-trie-fresh.json",
+    "bytes": 378576122
+  },
+  {
+    "path": "/tmp/evm-integrated-trie.json",
+    "bytes": 378576122
+  },
+  {
+    "path": "/tmp/evm-integrated-root-native.json",
+    "bytes": 376388988
+  },
+  {
+    "path": "/tmp/evm-integrated-precompiles-native.json",
+    "bytes": 375465578
+  },
+  {
+    "path": "/tmp/evm-integrated-443-byte-native.json",
+    "bytes": 341923917
+  },
+  {
+    "path": "/tmp/evm-integrated-443-byte.json",
+    "bytes": 341923917
+  },
+  {
+    "path": "/tmp/evm-create2-complete-byte-linked.json",
+    "bytes": 98214501
+  },
+  {
+    "path": "/tmp/evm-byte-core-all-workers.json",
+    "bytes": 96475418
+  },
+  {
+    "path": "/tmp/evm-byte-dispatch-state-after.json",
+    "bytes": 80185328
+  },
+  {
+    "path": "/tmp/evm-byte-dispatch-leaf-before.json",
+    "bytes": 69439955
+  },
+  {
+    "path": "/tmp/evm-byte-dispatch-leaf-linked.json",
+    "bytes": 69321932
+  },
+  {
+    "path": "/tmp/evm-byte-dispatch-leaf-workers.json",
+    "bytes": 67531696
+  },
+  {
+    "path": "/tmp/evm-byte-dispatch-state-before.json",
+    "bytes": 80327509
+  },
+  {
+    "path": "/tmp/evm-create2-complete-linked.json",
+    "bytes": 98282600
+  },
+  {
+    "path": "/tmp/evm-integrated-432-native.json",
+    "bytes": 331672067
+  },
+  {
+    "path": "/tmp/evm-integrated-432.json",
+    "bytes": 331672067
+  },
+  {
+    "path": "/tmp/evm-creation-code-linked.json",
+    "bytes": 57040395
+  },
+  {
+    "path": "/tmp/evm-integrated-425.json",
+    "bytes": 330597345
+  },
+  {
+    "path": "/tmp/evm-integrated-422.json",
+    "bytes": 330476246
+  },
+  {
+    "path": "/tmp/evm-integrated-412-native.json",
+    "bytes": 323851706
+  },
+  {
+    "path": "/tmp/evm-integrated-412.json",
+    "bytes": 323851706
+  },
+  {
+    "path": "/tmp/evm-integrated-409.json",
+    "bytes": 322688897
+  },
+  {
+    "path": "/tmp/evm-integrated-356-native.json",
+    "bytes": 288821595
+  },
+  {
+    "path": "/tmp/evm-integrated-356.json",
+    "bytes": 288821595
+  },
+  {
+    "path": "/tmp/evm-integrated-332.json",
+    "bytes": 264889664
+  },
+  {
+    "path": "/tmp/evm-integrated-332-native.json",
+    "bytes": 264882467
+  },
+  {
+    "path": "/tmp/evm-integrated-311-native.json",
+    "bytes": 240466041
+  },
+  {
+    "path": "/tmp/evm-integrated-311.json",
+    "bytes": 240466041
+  },
+  {
+    "path": "/tmp/evm-integrated-308.json",
+    "bytes": 239420144
+  },
+  {
+    "path": "/tmp/evm-account-rollback-linked.json",
+    "bytes": 239420144
+  },
+  {
+    "path": "/tmp/evm-integrated-292.json",
+    "bytes": 216257738
+  },
+  {
+    "path": "/tmp/evm-integrated-284.json",
+    "bytes": 214901788
+  },
+  {
+    "path": "/tmp/evm-account-opcodes-linked.json",
+    "bytes": 75264320
+  },
+  {
+    "path": "/tmp/evm-copy-full.json",
+    "bytes": 184644842
+  },
+  {
+    "path": "/tmp/evm-efficiency-gas32.json",
+    "bytes": 176732557
+  },
+  {
+    "path": "/tmp/evm-efficiency-final.json",
+    "bytes": 187418350
+  },
+  {
+    "path": "/tmp/evm-efficiency-generic64.json",
+    "bytes": 201946033
+  },
+  {
+    "path": "/tmp/evm-efficiency-library.json",
+    "bytes": 204928917
+  },
+  {
+    "path": "/tmp/evm-integers.json",
+    "bytes": 206293922
+  },
+  {
+    "path": "/tmp/evm-control-final2.json",
+    "bytes": 202736078
+  },
+  {
+    "path": "/tmp/evm-control-final.json",
+    "bytes": 202738010
+  },
+  {
+    "path": "/tmp/evm-control-library.json",
+    "bytes": 202769730
+  },
+  {
+    "path": "/tmp/evm-memory-final-circuits.json",
+    "bytes": 161938745
+  },
+  {
+    "path": "/tmp/evm-memory-complete-circuits.json",
+    "bytes": 162047000
+  },
+  {
+    "path": "/tmp/evm-memory-fast-circuits.json",
+    "bytes": 152186262
+  },
+  {
+    "path": "/tmp/evm-memory-fault-circuits.json",
+    "bytes": 143459142
+  },
+  {
+    "path": "/tmp/evm-final-circuits.json",
+    "bytes": 94358468
+  },
+  {
+    "path": "/tmp/evm-word-circuits.json",
+    "bytes": 94379384
+  },
+  {
+    "path": "/tmp/evm-memory-circuits.json",
+    "bytes": 74114052
+  },
+  {
+    "path": "/tmp/evm-native-circuits.json",
+    "bytes": 71425745
+  }
+]
