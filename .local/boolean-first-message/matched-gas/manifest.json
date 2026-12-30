@@ -1,0 +1,59 @@
+{
+  "scope": "Exact generic matched-gas source/support blobs linked against the existing original-Boolean candidate library. No Cargo rebuild, fixture execution, oracle or proof run.",
+  "harness_source_commit": "e86e4cf173207cf165eb6d4d465f48829bcce10d",
+  "candidate_core_commit": "82e13b1d29040703e416266ee4b74d65b771ad1f",
+  "native_flags": "-C target-cpu=native",
+  "sources": [
+    {
+      "git_path": "benchmarks/storage-control/storage_control.rs",
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/storage_control.rs",
+      "sha256": "db0a4f528405a7b7c77770b6ee8d378f0e17eff502be9b1e5be3bb2833133313",
+      "bytes": 17474
+    },
+    {
+      "git_path": "benchmarks/storage-control/support/profile.rs",
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/support/profile.rs",
+      "sha256": "c2357b0d9045cd19200573974e909014274611e65d0d1d319a83a3fc43d2c4ac",
+      "bytes": 1994
+    },
+    {
+      "git_path": "benchmarks/storage-control/support/rusage.rs",
+      "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/support/rusage.rs",
+      "sha256": "e2e7ce86b2560c66fddecf76fa5ee44f9af51663ef221b0827b23beaab6e4794",
+      "bytes": 3289
+    }
+  ],
+  "link_command": [
+    "rustc",
+    "--edition=2024",
+    "-O",
+    "-C",
+    "target-cpu=native",
+    "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/storage_control.rs",
+    "-o",
+    "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/candidate-native",
+    "-L",
+    "dependency=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps",
+    "--extern",
+    "rcs=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/librcs-b526753d9ac6566f.rlib",
+    "--extern",
+    "serde_json=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/libserde_json-b82b5f58e6e842d8.rlib",
+    "--extern",
+    "tracing=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/libtracing-c043eecb5da63947.rlib",
+    "--extern",
+    "parallel=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+    "--extern",
+    "leanvm_verifier=/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/libverifier-1df672ea22ae240d.rlib"
+  ],
+  "executable": {
+    "path": "/home/codex/work/lean-agents/boolean-first-message/.local/boolean-first-message/matched-gas/candidate-native",
+    "bytes": 9526576,
+    "sha256": "2c15e694306e8685c26a489115abc91b0ba3971a05197469226b6a8ebeb765e1"
+  },
+  "runtime_library": {
+    "path": "/home/codex/work/lean-agents/boolean-first-message/.local/native-target/release/deps/librcs-b526753d9ac6566f.rlib",
+    "bytes": 25473232,
+    "sha256": "bbc907b52d73b74e0e717af4d6a022c259c1e5069d38024d1c5c531cd1b85c96"
+  },
+  "proof_runs_by_child": 0
+}
