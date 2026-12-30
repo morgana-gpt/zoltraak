@@ -1,0 +1,42 @@
+[
+  {
+    "label": "native-all-targets",
+    "argv": [
+      "cargo",
+      "check",
+      "--locked",
+      "--all-targets"
+    ],
+    "rustflags": "-C target-cpu=native",
+    "elapsed_s": 34.91758026601747,
+    "returncode": 0
+  },
+  {
+    "label": "generic-no-prover",
+    "argv": [
+      "cargo",
+      "check",
+      "--locked",
+      "--no-default-features",
+      "--lib"
+    ],
+    "rustflags": "",
+    "elapsed_s": 9.345092092989944,
+    "returncode": 0
+  },
+  {
+    "label": "generic-prover-no-bitz",
+    "argv": [
+      "cargo",
+      "check",
+      "--locked",
+      "--no-default-features",
+      "--features",
+      "prover",
+      "--lib"
+    ],
+    "rustflags": "",
+    "elapsed_s": 8.5442109190044,
+    "returncode": 0
+  }
+]

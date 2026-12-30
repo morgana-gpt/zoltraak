@@ -1,0 +1,22 @@
+{
+  "roots": [
+    {
+      "pid": 811723,
+      "ppid": 811708,
+      "comm": "cargo",
+      "args": "/home/codex/.rustup/toolchains/1.98.1-x86_64-unknown-linux-gnu/bin/cargo test --release --locked --lib lazy_maps_ -- --nocapture",
+      "cwd": "/home/codex/work/lean-agents/lazy-component-maps"
+    },
+    {
+      "pid": 813463,
+      "ppid": 811723,
+      "comm": "rustc",
+      "args": "/home/codex/.rustup/toolchains/1.98.1-x86_64-unknown-linux-gnu/bin/rustc --crate-name rcs --edition=2024 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --emit=dep-info,link -C opt-level=3 -C lto=thin -C codegen-units=1 --test --cfg feature=\"bitz\" --cfg feature=\"default\" --cfg feature=\"prover\" --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"bench\", \"bitz\", \"default\", \"leanvm-comparison\", \"profile-verifier\", \"prover\")) -C metadata=4ad61721d7bbde09 -C extra-filename=-43472e4b3548536c --out-dir /home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps -C strip=debuginfo -L dependency=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps --extern donor=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libexperimental_keccak_gkr-d71f59af643cc21c.rlib --extern parallel=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libexperimental_parallel-376bc9477fcd2a62.rlib --extern pcs=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libexperimental_pcs-3bb3ffb0343133cb.rlib --extern primitives=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libexperimental_primitives-3e487ef151000740.rlib --extern fiat_shamir=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libfiat_shamir_prover-ff3070f82a43ecf2.rlib --extern keccak256=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libkeccak256-c34b53771d59f55f.rlib --extern lean_xmss=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/liblean_xmss-b6f67454964a47f3.rlib --extern num_bigint=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libnum_bigint-fb647a7436202aaa.rlib --extern serde=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libserde-3f8615a69e3a5657.rlib --extern serde_json=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libserde_json-52a0c4881f3007f8.rlib --extern tracing=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libtracing-5c0e9464180019a1.rlib --extern leanvm_verifier=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libverifier-e92afbca8bfcc33a.rlib --extern zoltraak_bitz=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libzoltraak_bitz-81ae37df5bb0113e.rlib --extern zoltraak_dsl_macros=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libzoltraak_dsl_macros-576617b241b97e99.so --extern zoltraak_witness=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libzoltraak_witness-4f286453a389e6e7.rlib --extern zoltraak_witness_runtime=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/deps/libzoltraak_witness_runtime-64d1f62c552ee7ea.rlib -C target-cpu=native -L native=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/build/blake3-2c7c9f86a0992fb1/out -L native=/home/codex/work/lean-agents/lazy-component-maps/.local/native-target/release/build/blake3-2c7c9f86a0992fb1/out",
+      "cwd": "/home/codex/work/lean-agents/lazy-component-maps"
+    }
+  ],
+  "all_pids": [
+    811723,
+    813463
+  ]
+}

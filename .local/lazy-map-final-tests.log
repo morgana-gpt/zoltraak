@@ -1,0 +1,10 @@
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/lazy-component-maps)
+    Finished `release` profile [optimized] target(s) in 2m 47s
+     Running unittests src/lib.rs (.local/native-target/release/deps/rcs-43472e4b3548536c)
+
+running 1 test
+reloaded_worker_first_access passed
+test verifier::prover::tables::tests::lazy_maps_preserve_static_maps_scatter_fingerprints_and_changing_masks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.01s
+
