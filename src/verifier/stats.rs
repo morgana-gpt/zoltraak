@@ -4,7 +4,7 @@ use crate::{
     Error, Result,
     dsl::build::{
         CustomComponent,
-        vspark::{IMAGES, ProgramMatrices},
+        vspark::{IMAGES, ProgramMatrices, export::Stats as VsparkStats},
     },
     vspark::Matrix,
 };
@@ -45,6 +45,7 @@ pub struct LinearLayerStats {
 /// Sizes count the live prefix, including internal holes. Each A/B/C triple
 /// contributes one Boolean bit or one extension-field element.
 #[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
+#[cfg_attr(feature = "generated-vspark", derive(serde::Deserialize))]
 pub struct ComponentStats {
     pub name: &'static str,
     pub witness_bits: usize,
@@ -57,12 +58,19 @@ pub struct ComponentStats {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+#[cfg_attr(feature = "generated-vspark", derive(serde::Deserialize))]
+#[cfg_attr(
+    feature = "generated-vspark",
+    serde(bound(deserialize = "'de: 'static"))
+)]
 pub struct ProgramStats {
     /// Component ID is the index in this list.
     pub components: Vec<ComponentStats>,
     /// Each size is summed once per component. V-SPARK counts definitions
     /// shared by several components only once in the program total.
     pub total: ComponentStats,
+    /// Static representation of the key's maps, including fixed custom ports.
+    pub vspark: VsparkStats,
 }
 
 impl ProgramStats {
@@ -111,7 +119,11 @@ impl ProgramStats {
                 }
             }
         }
-        Self { components, total }
+        Self {
+            components,
+            total,
+            vspark: maps.stats(),
+        }
     }
 }
 

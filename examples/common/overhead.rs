@@ -145,10 +145,10 @@ fn compare_maps(records: &[Instance]) {
     let programs = [
         built.lower_vspark_flat(),
         built.lower_vspark_scoped(),
-        witness::vspark::PROGRAM.load(),
+        ::vspark::PROGRAM.load(),
     ];
     let labels = ["flat", "scoped", "recursive"];
-    assert_eq!(programs[2].stats(), witness::vspark::PROGRAM.stats());
+    assert_eq!(programs[2].stats(), ::vspark::PROGRAM.stats());
     let result = writer::write(allocate(records));
     let mut instances = Vec::new();
     for (id, range) in result.components.iter().enumerate() {

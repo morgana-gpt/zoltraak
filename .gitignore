@@ -28,3 +28,6 @@ __pycache__/
 /.codex/
 /core
 /core.*
+
+# Codegen expands the checked-in Cargo.lock.in with generated path packages.
+/examples/*/Cargo.lock

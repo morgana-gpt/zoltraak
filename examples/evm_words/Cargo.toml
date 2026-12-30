@@ -5,6 +5,8 @@ edition = "2024"
 publish = false
 
 [dev-dependencies]
+vspark = { package = "zoltraak-vspark", path = "../../.local/evm_words-vspark" }
+matrices = { package = "zoltraak-matrices", path = "../../.local/evm_words-matrices" }
 program = { package = "evm_words-program", path = "program" }
 rcs = { path = "../..", default-features = false, features = ["bitz"] }
 witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm_words-wg1-witness" }

@@ -8,12 +8,20 @@ use std::ops::Range;
 
 // A transpose job owns one contiguous range of the live column vector.
 // Both directions share these local indices and the same packed row lists.
+#[cfg_attr(
+    feature = "generated-vspark",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 struct Pack {
     rows: Range<usize>,
     columns: Range<usize>,
     first: usize,
 }
 
+#[cfg_attr(
+    feature = "generated-vspark",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub(super) struct Products {
     pub(super) rows: Vec<u128>,
     pub(super) columns: Vec<u128>,
@@ -22,9 +30,17 @@ pub(super) struct Products {
 }
 
 #[derive(Default)]
+#[cfg_attr(
+    feature = "generated-vspark",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 struct ColumnBlock {
     copies: Vec<(usize, usize)>,
     packs: Vec<Pack>,
+    #[cfg_attr(
+        feature = "generated-vspark",
+        serde(with = "super::prepared::weighted")
+    )]
     weighted: Vec<(usize, usize, F128)>,
 }
 

@@ -39,21 +39,25 @@ fn discovery() {
     for name in ["left_shift-affine-kernels", "left_shift-wg1-witness"] {
         let src = repo.join(".local").join(name);
         let dst = fixture.join(name);
-        fs::create_dir_all(dst.join("src")).unwrap();
-        let manifest = fs::read_to_string(src.join("Cargo.toml")).unwrap();
-        fs::write(
-            dst.join("Cargo.toml"),
-            manifest.replace("\"../..", "\"../../.."),
-        )
-        .unwrap();
-        for file in ["Cargo.lock", "build.rs", "terms.json"] {
-            if src.join(file).exists() {
-                fs::copy(src.join(file), dst.join(file)).unwrap();
+        for file in fs::read_to_string(src.join(".generated-files"))
+            .unwrap()
+            .lines()
+        {
+            let path = dst.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            if file.ends_with("Cargo.toml") {
+                // This fixture is one level deeper. Leave paths between generated
+                // packages alone and adjust only paths back to the repository.
+                let root = if file == "Cargo.toml" {
+                    "\"../.."
+                } else {
+                    "\"../../.."
+                };
+                let manifest = fs::read_to_string(src.join(file)).unwrap();
+                fs::write(path, manifest.replace(root, &format!("{root}/.."))).unwrap();
+            } else {
+                fs::copy(src.join(file), path).unwrap();
             }
-        }
-        for file in fs::read_dir(src.join("src")).unwrap() {
-            let file = file.unwrap();
-            fs::copy(file.path(), dst.join("src").join(file.file_name())).unwrap();
         }
     }
     let check = [
@@ -63,7 +67,8 @@ fn discovery() {
         "target/wg1-freshness/left_shift-wg1-witness/Cargo.toml",
     ];
     run(&check);
-    let kernel = fixture.join("left_shift-affine-kernels/src/lib.rs");
+    let kernel = fixture
+        .join("left_shift-affine-kernels/kernel_rcs__dsl__build__helpers__shift__keep/src/lib.rs");
     let original = fs::read_to_string(&kernel).unwrap();
     let keep = "::rcs::dsl::build::helpers::shift::keep::native";
     let changed = original.replace(keep, &format!("!{keep}"));

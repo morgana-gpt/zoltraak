@@ -6,107 +6,29 @@ version = 4
 name = "affine-kernels"
 version = "0.1.0"
 dependencies = [
- "evm",
- "evm-program",
+ "arithmetic-program",
  "rcs",
  "serde_json",
 ]
 
 [[package]]
-name = "alloy-rlp"
-version = "0.3.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dc90b1e703d3c03f4ff7f48e82dd0bc1c8211ab7d079cd836a06fcfeb06651cb"
-dependencies = [
- "bytes",
-]
-
-[[package]]
-name = "bytes"
-version = "1.12.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
-
-[[package]]
-name = "evm"
+name = "arithmetic-example"
 version = "0.1.0"
 dependencies = [
- "alloy-rlp",
- "keccak256",
- "rcs",
- "ruint",
-]
-
-[[package]]
-name = "evm-example"
-version = "0.1.0"
-dependencies = [
+ "zoltraak-vspark",
+ "zoltraak-matrices",
  "affine-kernels",
- "evm",
- "evm-program",
+ "arithmetic-program",
  "rcs",
  "zoltraak-wg1-witness",
  "zoltraak-wg2-witness",
 ]
 
 [[package]]
-name = "evm-program"
+name = "arithmetic-program"
 version = "0.1.0"
 dependencies = [
- "evm",
  "rcs",
-]
-
-[[package]]
-name = "experimental_keccak_gkr"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "experimental_parallel",
- "experimental_pcs",
- "experimental_primitives",
- "fiat_shamir_prover",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "experimental_parallel"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "experimental_pcs"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "experimental_parallel",
- "experimental_primitives",
- "fiat_shamir_prover",
- "tracing",
- "verifier",
-]
-
-[[package]]
-name = "experimental_primitives"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "experimental_parallel",
- "fiat_shamir_prover",
- "keccak256",
-]
-
-[[package]]
-name = "fiat_shamir_prover"
-version = "0.1.0"
-source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-dependencies = [
- "keccak256",
- "verifier",
 ]
 
 [[package]]
@@ -119,12 +41,6 @@ checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 name = "keccak256"
 version = "0.1.0"
 source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd27313b57f291d5480d2b0fdfbb2c55f55314"
-
-[[package]]
-name = "libc"
-version = "0.2.189"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2"
 
 [[package]]
 name = "memchr"
@@ -166,33 +82,13 @@ dependencies = [
 name = "rcs"
 version = "0.1.0"
 dependencies = [
- "experimental_keccak_gkr",
- "experimental_parallel",
- "experimental_pcs",
- "experimental_primitives",
  "keccak256",
  "serde",
  "serde_json",
- "tracing",
  "verifier",
  "zoltraak-dsl-macros",
  "zoltraak-witness-runtime",
 ]
-
-[[package]]
-name = "ruint"
-version = "1.21.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0de3fa9b4dac39cc2bd65679bacf9f531899d933605e2963b40c2129cdb55f2"
-dependencies = [
- "ruint-macro",
-]
-
-[[package]]
-name = "ruint-macro"
-version = "1.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48fd7bd8a6377e15ad9d42a8ec25371b94ddc67abe7c8b9127bec79bebaaae18"
 
 [[package]]
 name = "serde"
@@ -320,8 +216,7 @@ name = "zoltraak-wg1-witness"
 version = "0.1.0"
 dependencies = [
  "affine-kernels",
- "evm",
- "evm-program",
+ "arithmetic-program",
  "rcs",
  "zoltraak-witness-runtime",
 ]
@@ -331,8 +226,7 @@ name = "zoltraak-wg2-witness"
 version = "0.1.0"
 dependencies = [
  "affine-kernels",
- "evm",
- "evm-program",
+ "arithmetic-program",
  "rcs",
  "zoltraak-witness-runtime",
 ]
@@ -344,4 +238,18 @@ dependencies = [
  "keccak256",
  "tracing",
  "verifier",
+]
+
+[[package]]
+name = "zoltraak-matrices"
+version = "0.1.0"
+dependencies = [
+ "rcs",
+]
+
+[[package]]
+name = "zoltraak-vspark"
+version = "0.1.0"
+dependencies = [
+ "rcs",
 ]

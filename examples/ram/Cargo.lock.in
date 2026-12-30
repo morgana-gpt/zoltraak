@@ -62,6 +62,8 @@ dependencies = [
 name = "ram-example"
 version = "0.1.0"
 dependencies = [
+ "zoltraak-vspark",
+ "zoltraak-matrices",
  "affine-kernels",
  "ram-program",
  "rcs",
@@ -236,4 +238,18 @@ dependencies = [
  "keccak256",
  "tracing",
  "verifier",
+]
+
+[[package]]
+name = "zoltraak-matrices"
+version = "0.1.0"
+dependencies = [
+ "rcs",
+]
+
+[[package]]
+name = "zoltraak-vspark"
+version = "0.1.0"
+dependencies = [
+ "rcs",
 ]
