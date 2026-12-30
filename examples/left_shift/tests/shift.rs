@@ -122,10 +122,7 @@ fn verify<const M: usize>(id: usize, cases: impl IntoIterator<Item = (Vec<u64>, 
                     (Image::Field(j), &images.field[j]),
                 ] {
                     let width = c.image_layout(image).stride_words;
-                    assert_eq!(
-                        ::matrices::PROGRAM.evaluate(id, image, w),
-                        &buffer[..width]
-                    );
+                    assert_eq!(::matrices::PROGRAM.evaluate(id, image, w), &buffer[..width]);
                 }
             }
         }
