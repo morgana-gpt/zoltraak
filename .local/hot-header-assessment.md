@@ -1,0 +1,9 @@
+Unfinished read-only assessment, paused for explicit 1x–4x scaling priority.
+
+Proposed execution-control transport: [2 + 256*dispatch, run, clock, frame, code, pc, packedState, codeSize], eight u64 words instead of nine. Other u64 fields remain full width. Dispatch needs an explicit injective domain (17 bits is justified by opcode byte / 65536 shared fault; present codec accepts u64). Pure execution encoding is affine and saves one port word, normally no witness word because tag2 is constant.
+
+Four mixed {2,30} CALL-entry ports: call_entry_plain, helper_CALL_0xF1_entry_transfer, call_entry_plain_touched, helper_CALL_0xF1_entry_transfer_wrap_touch. Their native branch is [30,run,child,clock,addressLo,addressMid,addressHi,gas,0,0,0], so old post-mux field1 is not always dispatch. Do not narrow or shift it blindly. Map branches to meaningful eight-word records before mux, preserving selected-branch bounds and all native information. Other native11 packets match under trailing-zero padding.
+
+Public read-once marker can stay absolute bus word9: eight-word hot ports are zero there. Firstword lowbyte2 is not by itself disjoint from marked public read-once tuples. Full protocol ownership must reserve the encoded execution family, including every possible dispatch output, rather than raw singleton flag2. Keep legacy logical11 helper ABI/cold continuations and update typed transport codec plus every producer/consumer consistently. No PC/codeSize narrowing: direct code_load is uncapped.
+
+Mixed CALL mux cost estimates (not compiled measurements): current ~416 AND rows, naive new ~401, complementary-select reuse potentially ~337. These are provisional and must not be cited as measured. Need inventory dispatch structural/guarded widths and actual static/dynamic port counts before implementation approval. No production or prototype edits made.

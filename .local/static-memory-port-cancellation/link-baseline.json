@@ -1,0 +1,18 @@
+[
+  "rustc",
+  "--edition=2024",
+  "-O",
+  ".local/static-memory-port-cancellation/audit.rs",
+  "-o",
+  ".local/static-memory-port-cancellation/audit-baseline",
+  "-L",
+  "dependency=/home/codex/work/lean-agents/sparse-support-cache/tools/evm-message-proof/target/release/deps",
+  "--extern",
+  "rcs=/home/codex/work/lean-agents/sparse-support-cache/tools/evm-message-proof/target/release/deps/librcs-b321bcdddd3329f1.rlib",
+  "--extern",
+  "serde_json=/home/codex/work/lean-agents/sparse-support-cache/tools/evm-message-proof/target/release/deps/libserde_json-7d2af6097c9dd39a.rlib",
+  "--extern",
+  "keccak256=/home/codex/work/lean-agents/sparse-support-cache/tools/evm-message-proof/target/release/deps/libkeccak256-593e09bd2a557f36.rlib",
+  "--extern",
+  "serde=/home/codex/work/lean-agents/sparse-support-cache/tools/evm-message-proof/target/release/deps/libserde-37fe31c6f4b5a861.rlib"
+]
