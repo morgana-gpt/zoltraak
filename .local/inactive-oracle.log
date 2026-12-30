@@ -1,0 +1,82 @@
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling const-oid v0.10.3
+   Compiling rand_core v0.10.1
+   Compiling keccak256 v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling once_cell v1.21.4
+   Compiling pin-project-lite v0.2.17
+   Compiling verifier v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling experimental_parallel v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling arrayvec v0.7.9
+   Compiling either v1.19.0
+   Compiling cmov v0.5.4
+   Compiling cpubits v0.1.1
+   Compiling cpufeatures v0.2.17
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.18
+   Compiling libc v0.2.191
+   Compiling zerocopy v0.8.66
+   Compiling cpufeatures v0.3.2
+   Compiling crossbeam-utils v0.8.23
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling num-traits v0.2.19
+   Compiling zeroize v1.9.2
+   Compiling thiserror v2.0.21
+   Compiling bytemuck v1.25.2
+   Compiling constant_time_eq v0.6.2
+   Compiling keccak v0.2.3
+   Compiling rand v0.10.5
+   Compiling tracing-core v0.1.36
+   Compiling blake3 v1.8.9
+   Compiling ctutils v0.4.9
+   Compiling lean_xmss v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling crossbeam-epoch v0.9.21
+   Compiling tracing v0.1.44
+   Compiling crossbeam-deque v0.8.8
+   Compiling crypto-primitives v0.1.0 (https://github.com/NethermindEth/crypto-primitives.git?rev=b744c74#b744c74a)
+   Compiling num-integer v0.1.47
+   Compiling crypto-bigint v0.7.12
+   Compiling rayon-core v1.13.0
+   Compiling fiat_shamir_prover v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling experimental_primitives v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling hybrid-array v0.4.16
+   Compiling generic-array v0.14.7
+   Compiling num-bigint v0.4.8
+   Compiling getrandom v0.2.17
+   Compiling rayon v1.12.0
+   Compiling rand_core v0.6.4
+   Compiling block-buffer v0.12.2
+   Compiling crypto-common v0.2.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling experimental_pcs v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/inactive-contraction/witness-runtime)
+   Compiling zoltraak-witness v0.1.0 (/home/codex/work/lean-agents/inactive-contraction/.local/witness)
+   Compiling digest v0.11.3
+   Compiling sha3 v0.11.0
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling spongefish v0.7.4
+   Compiling field v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling transcript v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling poly v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling common v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling circuit v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling spartan v0.1.0 (https://github.com/worldfnd/BitZ?rev=266d87fa36328be31482acafd64a14dde6c862d4#266d87fa)
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/inactive-contraction/bitz)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/inactive-contraction)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 53.38s
+     Running unittests src/lib.rs (target/debug/deps/rcs-79e977fb8f3b1670)
+
+running 1 test
+test verifier::matrices::tests::both_decisions_agree_with_sparse_entries_off_cube ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.00s
+
