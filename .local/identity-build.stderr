@@ -1,0 +1,9 @@
+    Updating git repository `https://github.com/morgana-gpt/leanVM`
+   Compiling experimental_pcs v0.1.0 (https://github.com/morgana-gpt/leanVM?rev=e1fb7dc2f668d6dd0fb61b26a77d9f5a0216d392#e1fb7dc2)
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/word-identity/bitz)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/word-identity/witness-runtime)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/word-identity/dsl-macros)
+   Compiling evm-message-proof v0.1.0 (/home/codex/work/lean-agents/word-identity/tools/evm-message-proof)
+   Compiling experimental_keccak_gkr v0.1.0 (https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480d2b0fdfbb2c55f55314#14dd2731)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/word-identity)
+    Finished `release` profile [optimized] target(s) in 55.06s
