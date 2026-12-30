@@ -1,0 +1,316 @@
+{
+  "branch": "evm-hash-kernel-optimization",
+  "base_commit": "cf4685284fa3ad8be919091e9a5581fc42a7a4f6",
+  "commits": [
+    "3882c60d06a6127110d483d49f882840bcf5201a",
+    "5b61d5c49c25363e35101982815cab52ae91a201",
+    "7a3ee8f42d2e589fccebde2b252e5be0a0544e53"
+  ],
+  "lean_export_path": "/home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/finalization-circuits.json",
+  "lean_export_sha256": "b1e4ad4a4fcabfe2e32dfbff1244701a81350314cd45573ea0bf89c6abf96da4",
+  "check": "cargo check --no-default-features",
+  "validation": "cargo run --release --no-default-features --example hash_kernels -- /home/codex/work/lean/ZoltraakEVM/.lake/optimization-pass/finalization-circuits.json",
+  "proofs_generated": false,
+  "published_by_child": false,
+  "actual_report": "/home/codex/work/lean-agents/hash-kernel-optimization/.local/hash-kernel-audit/whole-library.json",
+  "baseline_report": "/home/codex/work/lean-agents/hash-kernel-optimization/.local/hash-kernel-audit/baseline.json",
+  "identity_clean_report": "/home/codex/work/lean-agents/hash-kernel-optimization/.local/hash-kernel-audit/identity-clean.json",
+  "whole_library": {
+    "components": 897,
+    "hash_components": [
+      {
+        "id": 869,
+        "name": "sha256_compress"
+      },
+      {
+        "id": 870,
+        "name": "ripemd160_compress"
+      },
+      {
+        "id": 890,
+        "name": "sha256_schedule16"
+      },
+      {
+        "id": 891,
+        "name": "sha256_rounds8"
+      },
+      {
+        "id": 892,
+        "name": "ripemd160_phase0"
+      },
+      {
+        "id": 893,
+        "name": "ripemd160_phase1"
+      },
+      {
+        "id": 894,
+        "name": "ripemd160_phase2"
+      },
+      {
+        "id": 895,
+        "name": "ripemd160_phase3"
+      },
+      {
+        "id": 896,
+        "name": "ripemd160_phase4"
+      }
+    ],
+    "input_axis_components": [
+      {
+        "id": 106,
+        "input_span": 9664,
+        "name": "declare_scratch_16",
+        "witness_words": 151
+      },
+      {
+        "id": 246,
+        "input_span": 8320,
+        "name": "declare_journal_7",
+        "witness_words": 130
+      },
+      {
+        "id": 247,
+        "input_span": 9472,
+        "name": "declare_journal_8",
+        "witness_words": 148
+      },
+      {
+        "id": 257,
+        "input_span": 8384,
+        "name": "opcode_SSTORE_0x55_variant_2",
+        "witness_words": 131
+      },
+      {
+        "id": 258,
+        "input_span": 10112,
+        "name": "opcode_SSTORE_0x55_pessimistic",
+        "witness_words": 158
+      },
+      {
+        "id": 282,
+        "input_span": 8512,
+        "name": "opcode_EXTCODECOPY_0x3C_pessimistic",
+        "witness_words": 133
+      },
+      {
+        "id": 286,
+        "input_span": 9024,
+        "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_1",
+        "witness_words": 141
+      },
+      {
+        "id": 287,
+        "input_span": 9088,
+        "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_2",
+        "witness_words": 142
+      },
+      {
+        "id": 289,
+        "input_span": 13120,
+        "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_pessimistic",
+        "witness_words": 205
+      },
+      {
+        "id": 290,
+        "input_span": 8704,
+        "name": "opcode_SELFDESTRUCT_0xFF_variant_1",
+        "witness_words": 136
+      },
+      {
+        "id": 291,
+        "input_span": 14912,
+        "name": "opcode_SELFDESTRUCT_0xFF_variant_2",
+        "witness_words": 233
+      },
+      {
+        "id": 292,
+        "input_span": 10304,
+        "name": "opcode_SELFDESTRUCT_0xFF_variant_3",
+        "witness_words": 161
+      },
+      {
+        "id": 293,
+        "input_span": 15040,
+        "name": "opcode_SELFDESTRUCT_0xFF_variant_4",
+        "witness_words": 235
+      },
+      {
+        "id": 301,
+        "input_span": 8576,
+        "name": "call_resolve_target",
+        "witness_words": 134
+      },
+      {
+        "id": 306,
+        "input_span": 12672,
+        "name": "helper_CALL_0xF1_entry_transfer",
+        "witness_words": 198
+      },
+      {
+        "id": 308,
+        "input_span": 9280,
+        "name": "helper_CALL_0xF1_entry_empty_transfer",
+        "witness_words": 145
+      },
+      {
+        "id": 309,
+        "input_span": 10176,
+        "name": "call_entry_plain_touched",
+        "witness_words": 159
+      },
+      {
+        "id": 311,
+        "input_span": 12608,
+        "name": "helper_CALL_0xF1_entry_transfer_wrap_touch",
+        "witness_words": 197
+      },
+      {
+        "id": 312,
+        "input_span": 9216,
+        "name": "helper_CALL_0xF1_entry_empty_transfer_wrap_touch",
+        "witness_words": 144
+      },
+      {
+        "id": 357,
+        "input_span": 11200,
+        "name": "keccak_slice_final_unaligned",
+        "witness_words": 175
+      },
+      {
+        "id": 390,
+        "input_span": 12288,
+        "name": "creation_target_empty_plain",
+        "witness_words": 192
+      },
+      {
+        "id": 391,
+        "input_span": 15488,
+        "name": "creation_target_empty_transfer",
+        "witness_words": 242
+      },
+      {
+        "id": 392,
+        "input_span": 12544,
+        "name": "creation_target_entered_plain",
+        "witness_words": 196
+      },
+      {
+        "id": 393,
+        "input_span": 15744,
+        "name": "creation_target_entered_transfer",
+        "witness_words": 246
+      },
+      {
+        "id": 765,
+        "input_span": 10240,
+        "name": "trie_account_value_distinct_leaf_leaf",
+        "witness_words": 160
+      },
+      {
+        "id": 892,
+        "input_span": 8384,
+        "name": "ripemd160_phase0",
+        "witness_words": 131
+      },
+      {
+        "id": 893,
+        "input_span": 10048,
+        "name": "ripemd160_phase1",
+        "witness_words": 157
+      },
+      {
+        "id": 894,
+        "input_span": 10048,
+        "name": "ripemd160_phase2",
+        "witness_words": 157
+      },
+      {
+        "id": 895,
+        "input_span": 10048,
+        "name": "ripemd160_phase3",
+        "witness_words": 157
+      },
+      {
+        "id": 896,
+        "input_span": 8512,
+        "name": "ripemd160_phase4",
+        "witness_words": 133
+      }
+    ],
+    "input_bits": 14,
+    "input_max_span": 15744,
+    "integrated_driver_values": [
+      {
+        "address": 2,
+        "component_visits": {
+          "native_hash_load_tail": 1,
+          "native_hash_request_tail": 1,
+          "native_hash_sha256_compress": 1,
+          "native_sha256_begin": 1,
+          "native_sha256_finish": 1,
+          "sha256_compress": 1,
+          "sha256_rounds8": 8,
+          "sha256_schedule16": 3
+        },
+        "output": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      },
+      {
+        "address": 3,
+        "component_visits": {
+          "native_hash_load_tail": 1,
+          "native_hash_request_tail": 1,
+          "native_hash_ripemd160_compress": 1,
+          "native_ripemd160_begin": 1,
+          "native_ripemd160_finish": 1,
+          "ripemd160_compress": 1,
+          "ripemd160_phase0": 1,
+          "ripemd160_phase1": 1,
+          "ripemd160_phase2": 1,
+          "ripemd160_phase3": 1,
+          "ripemd160_phase4": 1
+        },
+        "output": "0000000000000000000000008eb208f7e05d987a9b044a8e98c6b087f15a0bfc"
+      }
+    ],
+    "maximum_frame_words": 246,
+    "output_axis_components": [
+      {
+        "id": 291,
+        "name": "opcode_SELFDESTRUCT_0xFF_variant_2",
+        "output_span": 8556
+      },
+      {
+        "id": 293,
+        "name": "opcode_SELFDESTRUCT_0xFF_variant_4",
+        "output_span": 8616
+      }
+    ],
+    "output_bits": 14,
+    "output_max_span": 8616,
+    "tuple_words": 52
+  },
+  "sha256_per_block": {
+    "boolean_rows": 23296,
+    "boolean_terms": 258696,
+    "component_visits": 12,
+    "internal_port_words_both_directions": 396,
+    "port_words_including_public_callee_receipt": 414,
+    "witness_words": 852
+  },
+  "ripemd160_per_block": {
+    "boolean_rows": 23904,
+    "boolean_terms": 226282,
+    "component_visits": 6,
+    "internal_port_words_both_directions": 196,
+    "port_words_including_public_callee_receipt": 212,
+    "witness_words": 781
+  },
+  "unused_pure_helpers": {
+    "count": 69,
+    "rows": 36466,
+    "terms": 273362,
+    "maximum_words": 120,
+    "already_excluded_from_review_catalogue": true,
+    "source_registration_unchanged": true
+  }
+}
