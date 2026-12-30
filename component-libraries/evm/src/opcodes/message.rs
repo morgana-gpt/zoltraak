@@ -135,15 +135,14 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
     if ctx.stack_underflow(if kind.takes_value() { 7 } else { 6 }) {
         return ctx.exit(Outcome::Fault);
     }
-    let requested = ctx.pop();
-    let address = ctx.pop();
+    let [requested, address] = ctx.pop_at_dispatch();
     let address = ctx.b.apply(split, (address, 160)).0;
     let amount = if kind.takes_value() {
-        ctx.pop()
+        ctx.pop_operand_at_dispatch()
     } else {
         zero(ctx.b, 256)
     };
-    let [start, size, dst, len] = std::array::from_fn(|_| ctx.pop());
+    let [start, size, dst, len] = ctx.pop_at_dispatch();
     let empty = is_zero(ctx.b, amount);
     let pays = ctx.b.apply(not, empty);
     if kind == Kind::Call {
@@ -174,8 +173,8 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
         }
     }
     let budget = gas::forward(ctx.b, ctx.hot().gas(), requested, pays);
-    // The operand reads advanced the clock. Nothing has touched the
-    // frame's immutable fields since, so this step is fresh for them.
+    // The operand and account reads have not touched this frame's
+    // immutable fields since dispatch, so this step is fresh for them.
     let caller = kind.takes_value().then(|| ctx.account_at_current_step());
     let funds = if let Some(account) = caller {
         ctx.field(account, 2)

@@ -2,7 +2,7 @@
 //! OpcodeRunner and the controller resources. Keep non-opcode IDs above 255.
 //! Only unassigned bytes and INVALID enter the shared invalid handler.
 use crate::{
-    Context, DataKind, Frames, Handoff, Kv, OpcodeRunner, Outcome, Stack, Table, Wire,
+    Context, DataKind, Frames, Handoff, Kv, OpcodeRunner, Outcome, Table, Wire,
     channels::{equal, zero},
     opcode,
 };
@@ -108,7 +108,7 @@ fn prepare(ctx: &mut Context<impl OpcodeRunner>, count: usize, gas: u32) -> bool
 }
 
 fn operands<const N: usize>(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> Option<[Wire; N]> {
-    prepare(ctx, N, gas).then(|| std::array::from_fn(|_| ctx.pop()))
+    prepare(ctx, N, gas).then(|| ctx.pop_at_dispatch())
 }
 
 // Consume N + 1 operands and write the result to the deepest one's slot.
@@ -353,10 +353,9 @@ pub fn calldata_load(ctx: Context) -> Handoff {
 pub fn copy(mut ctx: Context) -> Handoff {
     // All copy instructions share the base fee and the per-word fee.
     // The selected helper owns source bounds and memory expansion.
-    if !prepare(&mut ctx, 3, 3) {
+    let Some([dst, src, len]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let [dst, src, len] = ctx.pop_at_dispatch();
+    };
     if !ctx.try_charge_words(len, 3) {
         return ctx.exit(Outcome::Fault);
     }
@@ -383,10 +382,9 @@ pub fn mload(ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn store(mut ctx: Context) -> Handoff {
-    if !prepare(&mut ctx, 2, 3) {
+    let Some([offset, value]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
-    }
-    let [offset, value] = ctx.pop_at_dispatch();
+    };
     let byte = ctx.b.apply(broadcast, (ctx.hot().opcode(), 0, 1));
     let ok = if ctx.b.branch(byte) {
         ctx.try_mstore8(offset, value)
@@ -412,8 +410,7 @@ pub fn log(mut ctx: Context) -> Handoff {
     if ctx.b.branch(short) {
         return ctx.exit(Outcome::Fault);
     }
-    let dst = ctx.pop();
-    let len = ctx.pop();
+    let [dst, len] = ctx.pop_at_dispatch();
     let Some(range) = ctx.try_memory_range(dst, len) else {
         return ctx.exit(Outcome::Fault);
     };
@@ -426,7 +423,7 @@ pub fn log(mut ctx: Context) -> Handoff {
     if !ctx.try_charge(fee) {
         return ctx.exit(Outcome::Fault);
     }
-    let topics: Vec<_> = (0..n).map(|_| ctx.pop()).collect();
+    let topics: Vec<_> = (0..n).map(|_| ctx.pop_operand_at_dispatch()).collect();
     ctx.emit_log(range, &topics);
     ctx.next()
 }
@@ -434,7 +431,8 @@ pub fn log(mut ctx: Context) -> Handoff {
 #[opcode]
 pub fn sload(ctx: Context) -> Handoff {
     stack_result(ctx, 0, |ctx, [], index| {
-        let owner = ctx.frame_account();
+        // The incoming step is fresh for both the stack and the frame owner.
+        let owner = ctx.account_at_current_step();
         let warm = ctx.touch_slot(owner, index);
         let fee = gas::sload(ctx.b, warm);
         ctx.try_charge(fee)
@@ -454,7 +452,7 @@ pub fn sstore(mut ctx: Context) -> Handoff {
     let Some([index, new]) = operands(&mut ctx, 0) else {
         return ctx.exit(Outcome::Fault);
     };
-    let owner = ctx.frame_account();
+    let owner = ctx.account_at_current_step();
     let warm = ctx.touch_slot(owner, index);
     let (original, current) = ctx.storage_values(owner, index);
     let (fee, delta) = gas::sstore(ctx.b, original, current, new, warm);
@@ -469,7 +467,7 @@ pub fn sstore(mut ctx: Context) -> Handoff {
 #[opcode]
 pub fn tload(ctx: Context) -> Handoff {
     stack_result(ctx, 100, |ctx, [], key| {
-        let slot = Table::Transient.at(ctx.frame_account(), key);
+        let slot = Table::Transient.at(ctx.account_at_current_step(), key);
         Some(ctx.get(slot))
     })
 }
@@ -482,7 +480,7 @@ pub fn tstore(mut ctx: Context) -> Handoff {
     let Some([key, value]) = operands(&mut ctx, 100) else {
         return ctx.exit(Outcome::Fault);
     };
-    let slot = Table::Transient.at(ctx.frame_account(), key);
+    let slot = Table::Transient.at(ctx.account_at_current_step(), key);
     ctx.set(slot, value);
     ctx.next()
 }

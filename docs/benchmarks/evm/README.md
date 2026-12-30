@@ -261,7 +261,7 @@ selects one of two shared paths, for transaction or block fields.
 Storage rows include the whole successful handler. The CALL-family
 examples enter ordinary bytecode without a value transfer. Only
 DELEGATECALL needs the parent account, caller and value together. Its
-entry adds 66 Boolean bits and three witness words. The successful
+entry saves 318 Boolean bits and three witness words. The successful
 child return saves 65 bits and adds one word. The combined example
 counts those two rows and excludes the child program and any copy work.
 
@@ -320,8 +320,8 @@ accesses. These are counts of work, with no new wall-time measurements.
 
 ### Operand reads and result writes
 
-This comparison starts at `3227614bee52d31bd99abfefaa9023b6f8e9706d`,
-which includes the POP, DUP and SWAP changes. Independent operand reads
+This comparison runs from `3227614bee52d31bd99abfefaa9023b6f8e9706d`
+to `a352529eee99e0937b48d6731157c07693188ec8`. Independent operand reads
 share the dispatch tick. When an instruction has a synchronous result, the
 deepest operand's read also writes its replacement. PUSH1 through PUSH32
 save one tick on both initial and repeated fetches. A timestamp epoch in
@@ -363,3 +363,46 @@ descriptions grow, by 494 bytes for account inspection and 1,218 for SLOAD.
 | V-Spark bytes | 1,495,026 | 1,427,976 |
 | Placements | 29,636 | 27,854 |
 | Maximum nested sums | 9 | 10 |
+
+### Remaining stack operands and storage owners
+
+The next comparison starts at `a352529eee99e0937b48d6731157c07693188ec8`.
+Each avoided tick saves 64 Boolean bits and one witness word. Storage
+instructions and SELFBALANCE share the incoming step with the frame
+owner read. Other instructions save one tick per operand. For LOG,
+only paid events read their topics. The counts include the handler
+alone and exclude workers, child execution and settlement.
+
+| Operations | Nonfault visits | Ticks saved per visit | Witness words saved in sample |
+| --- | ---: | ---: | ---: |
+| JUMP | 1,017,999 | 1 | 1,017,999 |
+| JUMPI | 974,765 | 2 | 1,949,530 |
+| SLOAD, TLOAD, SELFBALANCE | 97,024 | 1 | 97,024 |
+| SSTORE, TSTORE | 30,480 | 3 | 91,440 |
+| CALL | 11,892 | 7 | 83,244 |
+| STATICCALL, DELEGATECALL | 14,772 | 6 | 88,632 |
+| CREATE, CREATE2 | 13 | 3, 4 | 50 |
+| LOG0–4 | 11,617 | 2–6 | 55,216 |
+| SELFDESTRUCT | 9 | 1 | 9 |
+
+CALLCODE saves seven ticks. RETURN and REVERT each save two. They have
+no separate nonfault counts in [costs.csv](costs.csv) and are excluded
+from the estimate. The 2,158,571 counted visits save 216,521,216 Boolean
+bits and 3,383,144 witness words. JUMP and JUMPI contribute 87.7% of both.
+
+Of 276 paths, 181 use fewer Boolean bits and witness words. The other
+95 are unchanged, including 65 copy and store controls. Tuple counts and
+widths are unchanged throughout. Lowering the group together reduces
+V-Spark from 4,264,294 to 4,090,774 bytes and placements from 91,938 to
+87,334. Maximum nesting stays at 15. Lowered individually, the successful
+CREATE path with large expansion grows by 336 bytes and CREATE2 with
+small expansion by 1,002 bytes. All other individual descriptions are
+the same size or smaller.
+
+Across the three stack changes since `fe81d1f0e290540c986f74b2f8d5208215d3a12b`,
+the 15-block projection saves **3,040,172,279 Boolean bits, 83,404,755
+witness words and 7,005,937 scratch accesses**. The 18,971,103 nonfault
+visits cover 117 opcode values. Each SLOAD, TLOAD and SELFBALANCE visit
+counts once and includes both savings. Across the 1,491 registered paths,
+434 use fewer Boolean bits and the rest are unchanged. No block timings
+were rerun for these component measurements.

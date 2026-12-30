@@ -9,11 +9,6 @@ component_registry!(pub ACCOUNTS: [
     extcodecopy = 0x3c, selfbalance = 0x47,
 ]);
 
-fn pop_address(ctx: &mut Context<impl OpcodeRunner>) -> Wire {
-    let word = ctx.pop();
-    ctx.b.apply(split, (word, 160)).0
-}
-
 fn code(ctx: &mut Context<impl OpcodeRunner>, address: Wire) -> Option<SealedImage> {
     let (hash, empty) = ctx.stored_code(address);
     if ctx.b.branch(empty) {
@@ -56,7 +51,7 @@ pub fn selfbalance(mut ctx: Context) -> Handoff {
     if ctx.b.branch(overflow) || !charge(&mut ctx, 5) {
         return ctx.exit(Outcome::Fault);
     }
-    let owner = ctx.frame_account();
+    let owner = ctx.account_at_current_step();
     let balance = ctx.field(owner, 2);
     ctx.push_at_current_step(balance);
     ctx.next()
@@ -88,7 +83,8 @@ pub fn selfdestruct(mut ctx: Context) -> Handoff {
     if ctx.b.branch(ctx.hot().read_only()) || ctx.stack_underflow(1) {
         return ctx.exit(Outcome::Fault);
     }
-    let beneficiary = pop_address(&mut ctx);
+    let [word] = ctx.pop_at_dispatch();
+    let beneficiary = ctx.b.apply(split, (word, 160)).0;
     if !ctx.selfdestruct(beneficiary) {
         return ctx.exit(Outcome::Fault);
     }

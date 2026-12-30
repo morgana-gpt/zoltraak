@@ -433,17 +433,27 @@ fn stack_control_and_transient_storage() {
     path(opcodes::pop::ID, &[false, false], NEXT, (1, 1));
     faults(opcodes::swap::ID);
     let swap = path(opcodes::swap::ID, &[false, false], NEXT, (3, 3));
-    check_stack_updates(&swap, &[1, 0]);
+    check_stack_updates(&swap, [1, 0].into_iter());
     faults(opcodes::dup::ID);
     path(opcodes::dup::ID, &[false, false, true], FAULT, (1, 1));
     let dup = path(opcodes::dup::ID, &[false, false, false], NEXT, (3, 3));
-    check_stack_updates(&dup, &[0, 0]);
+    check_stack_updates(&dup, [0, 0].into_iter());
     faults(opcodes::tload::ID);
     let load = path(opcodes::tload::ID, &[false, false], NEXT, (4, 4));
     check_result_slot(&load, 0, true);
+    check_owner_step(&load, 0, 2);
     faults(opcodes::tstore::ID);
     path(opcodes::tstore::ID, &[false, false, true], FAULT, (1, 1));
-    path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
+    let store = path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
+    check_stack_updates(&store, 0..2);
+    check_owner_step(&store, 2, 0);
+}
+
+// The frame owner and a stack slot have distinct history keys.
+fn check_owner_step(c: &BuiltComponent, owner: usize, stack: usize) {
+    let sent = &c.permutation[0].tuples;
+    assert_eq!(c.expression(sent[owner][0].expression).constant, [4]);
+    assert_eq!(sent[owner][2].expression, sent[stack][3].expression);
 }
 
 #[test]
@@ -465,8 +475,11 @@ fn persistent_storage_journals_only_warmth_until_charged() {
             // SLOAD keeps its operand open while reading the account.
             let owner = if id == load {
                 check_result_slot(&c, 0, !out_of_gas);
+                check_owner_step(&c, 0, sent.len() - 2);
                 sent[0][3].expression
             } else {
+                check_stack_updates(&c, 0..2);
+                check_owner_step(&c, 2, 0);
                 sent[2][3].expression
             };
             let undo: Vec<_> = sent
@@ -503,11 +516,11 @@ fn persistent_storage_journals_only_warmth_until_charged() {
 
 // Each slot advances exactly once at the same step. For each slot in
 // read order, sources identifies the old word that should end up there.
-fn check_stack_updates(c: &BuiltComponent, sources: &[usize]) {
+fn check_stack_updates(c: &BuiltComponent, sources: impl ExactSizeIterator<Item = usize>) {
     let [sent, received] = &c.permutation;
     let reads = &received.tuples[..sources.len()];
     let writes = &sent.tuples[..sources.len()];
-    for (i, &source) in sources.iter().enumerate() {
+    for (i, source) in sources.enumerate() {
         let addr = reads[i][2].expression;
         assert!(reads[..i].iter().all(|t| t[2].expression != addr));
         let new = writes.iter().find(|t| t[2].expression == addr).unwrap();
@@ -571,7 +584,7 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         *route.last_mut().unwrap() = memory;
         let c = path(id, &route, NEXT, (n + 1, n + 1));
         assert_opcode(&c, byte);
-        check_stack_updates(&c, &[0, 1, 2]);
+        check_stack_updates(&c, 0..3);
         let request = &c.permutation[0].tuples[n - 1];
         let reply = &c.permutation[1].tuples[n - 1];
         assert_eq!(
@@ -613,7 +626,7 @@ fn check_result_slot(c: &BuiltComponent, index: usize, success: bool) {
     let old = &received.tuples[index];
     let new = &sent.tuples[sent.tuples.len() - 2];
     if index != 0 {
-        check_stack_updates(c, &[0, 1][..index]);
+        check_stack_updates(c, 0..index);
         assert_eq!(new[3].expression, sent.tuples[0][3].expression);
         assert!(
             received.tuples[..index]
@@ -787,17 +800,19 @@ fn byte_accesses_include_implicit_helper_decisions() {
         assert!(check(full).boolean.layout.bits < check(tail).boolean.layout.bits);
     }
     let byte = path(store, &[false, false, true, true, false], NEXT, (4, 4));
-    check_stack_updates(&byte, &[0, 1]);
+    check_stack_updates(&byte, 0..2);
     path(store, &[false, false, true, false], FAULT, (3, 3));
     path(opcodes::finish::ID, &[true], FAULT, (1, 1));
     for bit in [true, false] {
-        path(opcodes::finish::ID, &[false, bit, false], FAULT, (3, 3));
-        path(
+        let failure = path(opcodes::finish::ID, &[false, bit, false], FAULT, (3, 3));
+        check_stack_updates(&failure, 0..2);
+        let success = path(
             opcodes::finish::ID,
             &[false, bit, true, false],
             if bit { REVERT } else { STOP },
             (3, 3),
         );
+        check_stack_updates(&success, 0..2);
     }
 }
 
@@ -817,10 +832,13 @@ fn push_width_and_jump_decisions() {
     faults(jump);
     faults(jumpi);
     // Untaken JUMPI only pops the operands and falls through. No lookup.
-    path(jumpi, &[false, false, true], NEXT, (3, 3));
+    let fallthrough = path(jumpi, &[false, false, true], NEXT, (3, 3));
+    check_stack_updates(&fallthrough, 0..2);
     for (valid, target) in [(false, FAULT), (true, NEXT)] {
-        path(jump, &[false, false, valid], target, (4, 4));
-        path(jumpi, &[false, false, false, valid], target, (5, 5));
+        let taken = path(jump, &[false, false, valid], target, (4, 4));
+        check_stack_updates(&taken, 0..1);
+        let taken = path(jumpi, &[false, false, false, valid], target, (5, 5));
+        check_stack_updates(&taken, 0..2);
     }
 }
 
@@ -925,7 +943,9 @@ fn call_previews_keep_delegation_and_direct_precompiles_distinct() {
                 transfer(id, &path, target); // zero or alias
                 *path.last_mut().unwrap() = true;
             }
-            transfer(id, &path, target);
+            let c = transfer(id, &path, target);
+            let count = if value { 7 } else { 6 };
+            check_stack_updates(&c, 0..count);
         }
     }
 }
@@ -958,6 +978,8 @@ fn create_previews_isolate_attempt_and_child_writes() {
             (&[true, true], &[11, 11, 3, 11, 11, 11, 11, 11, 11]), // checkpoint then child writes
         ] {
             let c = transfer(id, &[&p[..], attempt].concat(), Some(NEXT));
+            let count = if id == create2::ID { 4 } else { 3 };
+            check_stack_updates(&c, 0..count);
             let sent: Vec<_> = c.permutation[0]
                 .tuples
                 .iter()
@@ -1019,7 +1041,7 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
             &[&[false, false][..], rest].concat(),
             Some(target),
         );
-        check_stack_updates(&c, &[0, 1, 2, 3]);
+        check_stack_updates(&c, 0..4);
         assert_eq!(sends(&c, 1), 1 + calls);
         assert_eq!(sends(&c, 8), if calls == 0 { 1 } else { 3 });
     }
@@ -1056,6 +1078,8 @@ fn logs_share_static_stack_and_expansion_guards() {
         for (tail, target) in [(&[true][..], FAULT), (&[false][..], NEXT)] {
             let c = transfer(id, &[&path[..], tail].concat(), Some(target));
             assert_opcode(&c, op);
+            let topics = if target == NEXT { op - 0xa0 } else { 0 };
+            check_stack_updates(&c, 0..2 + usize::from(topics));
         }
     }
 }

@@ -157,15 +157,15 @@ GASLIMIT,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,
 CHAINID,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
 BASEFEE,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
 BLOBBASEFEE,block field,environment::scalar/FF,environment::scalar/FFT,1,1,455,296,0,0,1345,1185,22,19,6,6,2908,2136,50,38
-SLOAD,storage owner on success,opcodes::sload/FF,opcodes::sload/FF,1,1,1329,1120,0,0,3648,2704,57,43,17,15,9123,7571,153,129
-SSTORE,storage owner on success,opcodes::sstore/FFFF,opcodes::sstore/FFFF,1,1,5738,5738,0,0,11009,10593,173,166,47,47,27141,26309,455,443
-TLOAD,storage owner on success,opcodes::tload/FF,opcodes::tload/FF,1,1,742,533,0,0,2528,1584,40,25,10,8,5004,3452,84,60
-TSTORE,storage owner on success,opcodes::tstore/FFF,opcodes::tstore/FFF,1,1,808,808,0,0,2720,2304,43,36,13,13,6039,5207,101,89
-CALL,enter direct bytecode without transfer,message::call/FFTFFFFFTF,message::call/FFTFFFFFTF,1,1,8360,8296,0,0,12881,12401,202,194,44,46,21294,20686,356,349
-CALLCODE,enter direct bytecode without transfer,message::callcode/FTFFFFFT,message::callcode/FTFFFFFT,1,1,7585,7521,0,0,12108,11628,190,182,44,46,21294,20686,356,349
-DELEGATECALL,enter direct bytecode without transfer,message::delegatecall/FTFFFFT,message::delegatecall/FTFFFFT,1,1,7278,7344,0,0,11164,11356,175,178,40,46,19032,19704,318,333
-DELEGATECALL,entry plus successful child return,message::delegatecall/FTFFFFT+engine::success/FF,message::delegatecall/FTFFFFT+engine::success/FF,2,2,8344,8345,0,0,14271,14527,224,228,52,60,22831,23727,382,402
-STATICCALL,enter direct bytecode without transfer,message::staticcall/FTFFFFT,message::staticcall/FTFFFFT,1,1,7278,7214,0,0,11164,10684,175,167,40,42,19032,18424,318,311
+SLOAD,storage owner on success,opcodes::sload/FF,opcodes::sload/FF,1,1,1329,1056,0,0,3648,2640,57,42,17,15,9123,7571,153,129
+SSTORE,storage owner on success,opcodes::sstore/FFFF,opcodes::sstore/FFFF,1,1,5738,5546,0,0,11009,10401,173,163,47,47,27141,26309,455,443
+TLOAD,storage owner on success,opcodes::tload/FF,opcodes::tload/FF,1,1,742,469,0,0,2528,1520,40,24,10,8,5004,3452,84,60
+TSTORE,storage owner on success,opcodes::tstore/FFF,opcodes::tstore/FFF,1,1,808,616,0,0,2720,2112,43,33,13,13,6039,5207,101,89
+CALL,enter direct bytecode without transfer,message::call/FFTFFFFFTF,message::call/FFTFFFFFTF,1,1,8360,7848,0,0,12881,11953,202,187,44,46,21294,20686,356,349
+CALLCODE,enter direct bytecode without transfer,message::callcode/FTFFFFFT,message::callcode/FTFFFFFT,1,1,7585,7073,0,0,12108,11180,190,175,44,46,21294,20686,356,349
+DELEGATECALL,enter direct bytecode without transfer,message::delegatecall/FTFFFFT,message::delegatecall/FTFFFFT,1,1,7278,6960,0,0,11164,10972,175,172,40,46,19032,19704,318,333
+DELEGATECALL,entry plus successful child return,message::delegatecall/FTFFFFT+engine::success/FF,message::delegatecall/FTFFFFT+engine::success/FF,2,2,8344,7961,0,0,14271,14143,224,222,52,60,22831,23727,382,402
+STATICCALL,enter direct bytecode without transfer,message::staticcall/FTFFFFT,message::staticcall/FTFFFFT,1,1,7278,6830,0,0,11164,10300,175,161,40,42,19032,18424,318,311
 Call return,success,engine::success/FF,engine::success/FF,1,1,1066,1001,0,0,3107,3171,49,50,12,14,3799,4023,64,69
 Call return,fault,engine::fault/FF,engine::fault/FF,1,1,1003,938,0,0,3235,3299,51,52,14,16,3847,4071,66,71
 Call return,revert,engine::revert/FF,engine::revert/FF,1,1,1323,1258,0,0,3619,3683,57,58,16,18,4327,4551,74,79
@@ -269,8 +269,8 @@ EXTCODESIZE,stored code,external::inspect/FFTFF,external::inspect/FFTFF,1,1,1485
 EXTCODESIZE,empty code,external::inspect/FFTFT,external::inspect/FFTFT,1,1,1421,1195,0,0,3131,2587,49,41,15,13,7747,7027,131,119
 EXTCODEHASH,success,external::inspect/FFTT,external::inspect/FFTT,1,1,2448,2222,0,0,4605,4061,72,64,19,17,10831,10111,183,171
 External query,access fee fails,external::inspect/FT,external::inspect/FT,1,1,400,319,0,0,1418,1338,23,21,9,9,3995,3995,67,67
-SELFBALANCE,success,external::selfbalance/FF,external::selfbalance/FF,1,1,598,534,0,0,2064,1584,33,25,8,8,4284,3452,72,60
-SLOAD,access fee fails,opcodes::sload/FT,opcodes::sload/FT,1,1,565,501,0,0,2160,1680,34,27,11,11,5371,4539,89,77
+SELFBALANCE,success,external::selfbalance/FF,external::selfbalance/FF,1,1,598,470,0,0,2064,1520,33,24,8,8,4284,3452,72,60
+SLOAD,access fee fails,opcodes::sload/FT,opcodes::sload/FT,1,1,565,437,0,0,2160,1616,34,26,11,11,5371,4539,89,77
 PUSH1,first read in one word,engine::fetch/TFFFFFFFFF,engine::fetch/TFFFFFFFFF,1,1,782,718,0,0,1704,1640,27,26,7,7,2614,2614,45,45
 PUSH1,first read across two words,engine::fetch/TFFFFFFFFT,engine::fetch/TFFFFFFFFT,1,1,1176,1112,0,0,2800,2736,44,43,11,11,4310,4310,73,73
 PUSH32,first read across two words,engine::fetch/TFFFTTTTT,engine::fetch/TFFFTTTTT,1,1,2623,2559,0,0,4248,4184,67,66,11,11,4310,4310,73,73
@@ -278,4 +278,42 @@ PUSH1 to PUSH32,repeat in same timestamp epoch,engine::fetch/TFFTT,engine::fetch
 PUSH1 to PUSH32,repeat across timestamp epochs,engine::fetch/TFFTF,engine::fetch/TFFTF,1,1,317,253,0,0,1216,1152,19,18,6,6,2166,2166,38,38
 PUSH1 to PUSH32,out of gas,engine::fetch/TFT,engine::fetch/TFT,1,1,648,648,0,0,1600,1600,25,25,6,6,2394,2394,40,40
 PUSH1 to PUSH32,overflow,engine::fetch/TT,engine::fetch/TT,1,1,615,615,0,0,1568,1568,25,25,6,6,2394,2394,40,40
-Block registry,one of every path,all,all,1384,1491,5599903,5632639,0,0,11740803,11785864,184184,184947,19375,20217,17627190,17226065,286783,281220
+JUMP,invalid destination,opcodes::jump/FFF,opcodes::jump/FFF,1,1,854,790,0,0,2065,2001,33,32,8,8,3114,3114,52,52
+JUMP,first visit to destination,opcodes::jump/FFTFF,opcodes::jump/FFTFF,1,1,788,724,0,0,1423,1359,23,22,7,7,2358,2358,41,41
+JUMP,repeat in same timestamp epoch,opcodes::jump/FFTTTF,opcodes::jump/FFTTTF,1,1,628,564,0,0,944,880,15,14,6,6,1654,1654,30,30
+JUMP,repeat across timestamp epochs,opcodes::jump/FFTTFF,opcodes::jump/FFTTFF,1,1,628,564,0,0,976,912,16,15,6,6,1654,1654,30,30
+JUMP,first visit without JUMPDEST gas,opcodes::jump/FFTFT,opcodes::jump/FFTFT,1,1,692,628,0,0,1327,1263,21,20,7,7,2410,2410,41,41
+JUMP,base gas fails,opcodes::jump/FT,opcodes::jump/FT,1,1,97,97,0,0,288,288,5,5,2,2,698,698,12,12
+JUMPI,invalid destination,opcodes::jumpi/FFFF,opcodes::jumpi/FFFF,1,1,1256,1128,0,0,2785,2657,44,42,10,10,3834,3834,64,64
+JUMPI,first visit to destination,opcodes::jumpi/FFFTFF,opcodes::jumpi/FFFTFF,1,1,1190,1062,0,0,2143,2015,34,32,9,9,3078,3078,53,53
+JUMPI,repeat in same timestamp epoch,opcodes::jumpi/FFFTTTF,opcodes::jumpi/FFFTTTF,1,1,1030,902,0,0,1664,1536,26,24,8,8,2374,2374,42,42
+JUMPI,repeat across timestamp epochs,opcodes::jumpi/FFFTTFF,opcodes::jumpi/FFFTTFF,1,1,1030,902,0,0,1696,1568,27,25,8,8,2374,2374,42,42
+JUMPI,first visit without JUMPDEST gas,opcodes::jumpi/FFFTFT,opcodes::jumpi/FFFTFT,1,1,1094,966,0,0,2047,1919,32,30,9,9,3130,3130,53,53
+JUMPI,base gas fails,opcodes::jumpi/FT,opcodes::jumpi/FT,1,1,97,97,0,0,288,288,5,5,2,2,698,698,12,12
+JUMPI,fallthrough,opcodes::jumpi/FFT,opcodes::jumpi/FFT,1,1,740,612,0,0,1568,1440,25,23,6,6,2086,2086,36,36
+RETURN,without growth,opcodes::finish/FFTF,opcodes::finish/FFTF,1,1,988,860,0,0,1353,1225,22,20,6,6,2138,2138,36,36
+RETURN,grow 1 to 4 words,opcodes::finish/FFTTTF,opcodes::finish/FFTTTF,1,1,1346,1218,0,0,1709,1581,27,25,6,6,2138,2138,36,36
+RETURN,grow 5 or more words,opcodes::finish/FFTTFF,opcodes::finish/FFTTFF,1,1,3074,2946,0,0,3449,3321,54,52,6,6,2138,2138,36,36
+RETURN,invalid range,opcodes::finish/FFF,opcodes::finish/FFF,1,1,894,766,0,0,1785,1657,28,26,6,6,2138,2138,36,36
+REVERT,without growth,opcodes::finish/FTTF,opcodes::finish/FTTF,1,1,988,860,0,0,1353,1225,22,20,6,6,2138,2138,36,36
+REVERT,grow 1 to 4 words,opcodes::finish/FTTTTF,opcodes::finish/FTTTTF,1,1,1346,1218,0,0,1709,1581,27,25,6,6,2138,2138,36,36
+REVERT,grow 5 or more words,opcodes::finish/FTTTFF,opcodes::finish/FTTTFF,1,1,3074,2946,0,0,3449,3321,54,52,6,6,2138,2138,36,36
+REVERT,invalid range,opcodes::finish/FTF,opcodes::finish/FTF,1,1,894,766,0,0,1785,1657,28,26,6,6,2138,2138,36,36
+LOG0,without growth,opcodes::log/FFTFFFFF,opcodes::log/FFTFFFFF,1,1,2155,2027,0,0,4199,3655,66,58,22,22,10749,9917,180,168
+LOG1,without growth,opcodes::log/FFTFFFTF,opcodes::log/FFTFFFTF,1,1,2494,2302,0,0,5303,4695,83,74,29,29,14046,13214,235,223
+LOG2,without growth,opcodes::log/FFTFFTFF,opcodes::log/FFTFFTFF,1,1,2833,2577,0,0,6407,5735,101,90,36,36,17343,16511,290,278
+LOG3,without growth,opcodes::log/FFTFFTTF,opcodes::log/FFTFFTTF,1,1,3172,2852,0,0,7511,6775,118,106,43,43,20640,19808,345,333
+LOG4,without growth,opcodes::log/FFTFTF,opcodes::log/FFTFTF,1,1,3511,3127,0,0,8615,7815,135,123,50,50,23937,23105,400,388
+CREATE setup,enter without growth,creation::create/FFFFTTFTT,creation::create/FFFFTTFTT,1,1,13945,13883,0,0,21940,21588,343,338,79,85,48872,48712,812,815
+CREATE setup,enter and grow 1 to 4 words,creation::create/FFFFTTTTFTT,creation::create/FFFFTTTTFTT,1,1,14303,14241,0,0,22296,21944,349,343,79,85,48872,48712,812,815
+CREATE setup,enter and grow 5 or more words,creation::create/FFFFTTTFFTT,creation::create/FFFFTTTFFTT,1,1,16031,15969,0,0,24036,23684,376,371,79,85,48872,48712,812,815
+CREATE setup,ineligible without growth,creation::create/FFFFTTFF,creation::create/FFFFTTFF,1,1,3773,3581,0,0,6483,5875,102,92,24,24,14019,13187,234,222
+CREATE setup,collision without growth,creation::create/FFFFTTFTF,creation::create/FFFFTTFTF,1,1,11320,11128,0,0,16261,15653,255,245,43,43,28669,27837,476,464
+CREATE2 setup,enter without growth,creation::create2/FFFFTTFTT,creation::create2/FFFFTTFTT,1,1,8346,8220,0,0,17748,17332,278,271,81,87,49592,49432,824,827
+CREATE2 setup,enter and grow 1 to 4 words,creation::create2/FFFFTTTTFTT,creation::create2/FFFFTTTTFTT,1,1,8704,8578,0,0,18104,17688,283,277,81,87,49592,49432,824,827
+CREATE2 setup,enter and grow 5 or more words,creation::create2/FFFFTTTFFTT,creation::create2/FFFFTTTFFTT,1,1,10432,10306,0,0,19844,19428,311,304,81,87,49592,49432,824,827
+CREATE2 setup,ineligible without growth,creation::create2/FFFFTTFF,creation::create2/FFFFTTFF,1,1,3918,3662,0,0,6947,6275,109,99,26,26,14739,13907,246,234
+CREATE2 setup,collision without growth,creation::create2/FFFFTTFTF,creation::create2/FFFFTTFTF,1,1,5721,5465,0,0,12069,11397,189,179,45,45,29389,28557,488,476
+SELFDESTRUCT,no transfer or deletion,external::selfdestruct/FFFFF,external::selfdestruct/FFFFF,1,1,3100,3036,0,0,5925,5445,93,86,23,23,14623,13791,245,233
+SSTORE,access fee fails,opcodes::sstore/FFFT,opcodes::sstore/FFFT,1,1,3701,3509,0,0,6657,6049,105,95,21,21,12259,11427,205,193
+Block registry,one of every path,all,all,1384,1491,5599903,5582463,0,0,11740803,11735688,184184,184163,19375,20217,17627190,17226065,286783,281220

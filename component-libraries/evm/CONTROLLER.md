@@ -506,6 +506,13 @@ and keep the reduced height. A callback must leave the stack untouched.
 PUSH1 through PUSH32 can also use the current tick because the code and
 instruction histories are independent of the destination slot.
 
+Input-only instructions can use the same checked decrements, including
+the optional value in CALL and CALLCODE, the salt in CREATE2 and each LOG
+topic. The frame owner's history is independent of every operand. SLOAD,
+SSTORE, TLOAD and TSTORE can therefore read the owner at dispatch too.
+If a call returns zero without entering a child, its result goes into a
+slot already read at dispatch and needs a later timestamp.
+
 Storage, account fields and transaction-local transient storage share a sparse
 map and a single undo log. Use `Table::Storage.at(account, index)` or the
 corresponding `Account` or `Transient` handle. Child success leaves writes

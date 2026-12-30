@@ -102,11 +102,13 @@ impl<C: Config> Context<'_, '_, C> {
     // Only for the first stack accesses after dispatch. Each checked
     // decrement selects a distinct slot, so the predecessor checks can
     // share the incoming step. Do not touch a popped slot again at this step.
+    pub(crate) fn pop_operand_at_dispatch(&mut self) -> Wire {
+        self.discard_top();
+        self.stack_at_current_step(self.hot.height, |_, _| None)
+    }
+
     pub(crate) fn pop_at_dispatch<const N: usize>(&mut self) -> [Wire; N] {
-        std::array::from_fn(|_| {
-            self.discard_top();
-            self.stack_at_current_step(self.hot.height, |_, _| None)
-        })
+        std::array::from_fn(|_| self.pop_operand_at_dispatch())
     }
 
     // The opcode's underflow check gives the absolute index. For DUP it

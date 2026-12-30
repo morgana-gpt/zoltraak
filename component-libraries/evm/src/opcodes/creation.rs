@@ -127,8 +127,8 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, salted: bool) -> Handoff {
     {
         return ctx.exit(Outcome::Fault);
     }
-    let [amount, offset, size] = std::array::from_fn(|_| ctx.pop());
-    let salt = salted.then(|| ctx.pop());
+    let [amount, offset, size] = ctx.pop_at_dispatch();
+    let salt = salted.then(|| ctx.pop_operand_at_dispatch());
     let max = ctx.b.constant(256, &[49152, 0, 0, 0]);
     let (_, too_long) = overflowing_sub(ctx.b, max, size);
     if ctx.b.branch(too_long) || !ctx.try_charge_words(size, if salted { 8 } else { 2 }) {
