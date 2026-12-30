@@ -1,0 +1,7 @@
+
+running 2 tests
+test sumcheck::tests::donor_adjacent_kernels_match_direct_pairs_and_odd_zero_padding ... ok
+test sumcheck::tests::adjacent_products_match_donor_for_full_field_basis_and_dense_limbs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

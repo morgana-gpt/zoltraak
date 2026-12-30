@@ -1,0 +1,17 @@
+[
+  "rustc",
+  "--edition=2024",
+  "--test",
+  "-O",
+  "-C",
+  "target-cpu=native",
+  "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle.rs",
+  "-o",
+  "/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/fixed-xor-runtime/field-oracle-native",
+  "-L",
+  "dependency=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps",
+  "--extern",
+  "primitives=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libexperimental_primitives-6cf55a6b392ae09c.rlib",
+  "--extern",
+  "pcs=/home/codex/work/lean-agents/adjacent-dot-fixed-xor/.local/native-target/release/deps/libexperimental_pcs-36c8c2f0ca7cffdf.rlib"
+]
