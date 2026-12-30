@@ -30,10 +30,15 @@ impl Packages {
         crates: GeneratedCrates,
         libraries: &str,
     ) -> io::Result<String> {
+        // Cargo can reuse a path dependency at the same relative path in
+        // another generated workspace. The same helper can have different
+        // specializations in each program. Keep its Rust import name stable.
+        let package_name = |unit: &str| format!("{unit}-{name}");
         let mut children = String::new();
         for (unit, body) in crates.children {
             let mut deps = BTreeSet::new();
-            let mut cargo = manifest(&unit);
+            let child = package_name(&unit);
+            let mut cargo = manifest(&child);
             if package.contains("witness") {
                 deps.insert("zoltraak-witness-runtime".to_owned());
                 cargo.push_str("zoltraak-witness-runtime = { path = \"../../../witness-runtime\", features = [\"field\"] }\n");
@@ -73,12 +78,13 @@ impl Packages {
                 }
             }
             for kernel in body.kernels {
+                let dependency = package_name(&kernel);
                 writeln!(
                     cargo,
-                    "{kernel} = {{ path = \"../../.stage-{name}-affine-kernels/{kernel}\" }}"
+                    "{kernel} = {{ package = {dependency:?}, path = \"../../.stage-{name}-affine-kernels/{kernel}\" }}"
                 )
                 .unwrap();
-                deps.insert(kernel);
+                deps.insert(dependency);
             }
             project.write(&format!("{unit}/Cargo.toml"), cargo)?;
             project.write(
@@ -88,10 +94,14 @@ impl Packages {
             self.edges
                 .entry(package.into())
                 .or_default()
-                .insert(unit.clone());
-            writeln!(children, "{unit} = {{ path = \"{unit}\" }}").unwrap();
+                .insert(child.clone());
+            writeln!(
+                children,
+                "{unit} = {{ package = {child:?}, path = {unit:?} }}"
+            )
+            .unwrap();
             assert!(
-                self.edges.insert(unit, deps).is_none(),
+                self.edges.insert(child, deps).is_none(),
                 "duplicate generated package"
             );
         }

@@ -23,7 +23,9 @@ fn discovery() {
             String::from_utf8_lossy(&output.stderr)
         );
     };
-    for name in ["ram", "left_shift", "arithmetic"] {
+    // Switch back while all generated files and Cargo artifacts are still
+    // warm. RAM and arithmetic specialize the same helpers at different widths.
+    for name in ["ram", "left_shift", "arithmetic", "ram"] {
         run(&["xtask", "codegen", name]);
         run(&[
             "test",
