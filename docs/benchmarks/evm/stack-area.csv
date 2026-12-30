@@ -1,0 +1,34 @@
+operations,component,paths,paths_with_fewer_boolean_bits,baseline_max_boolean_bits,candidate_max_boolean_bits,baseline_max_witness_words,candidate_max_witness_words,nonfault_visits,estimated_boolean_bits_saved,estimated_witness_words_saved,estimated_scratch_accesses_saved
+SWAP1-16,evm::opcodes::swap,3,1,771,304,36,19,2345964,1095565188,39881388,4691928
+DUP1-16,evm::opcodes::dup,4,1,466,306,22,19,3648795,583807200,10946385,0
+ADD SUB LT GT SLT SGT EQ AND OR XOR BYTE SHL SHR SAR,evm::opcodes::arithmetic::binary,112,110,1462,1334,33,31,2970384,380209152,5940768,0
+PUSH1-32,evm::transaction::engine::fetch,72,65,2623,2559,67,66,5046861,322999104,5046861,0
+POP,evm::opcodes::pop,3,1,338,209,14,7,1301107,167842803,9107749,1301107
+JUMPI,evm::opcodes::jumpi,10,8,1256,1128,44,42,974765,124769920,1949530,0
+NOT ISZERO,evm::opcodes::arithmetic::unary,4,2,694,485,25,17,570303,119193327,4562424,570303
+JUMP,evm::opcodes::jump,9,7,854,790,33,32,1017999,65151936,1017999,0
+MUL DIV SDIV MOD SMOD,evm::opcodes::arithmetic::product,11,9,2118,1845,60,51,192041,52427193,1728369,192041
+MLOAD,evm::opcodes::mload,14,12,4839,4775,90,89,443265,28368960,443265,0
+SLOAD,evm::opcodes::sload,3,2,1329,1056,51,42,90759,24777207,816831,90759
+KECCAK256,evm::opcodes::keccak256,9,7,3911,3638,73,64,73151,19970223,658359,73151
+ADDMOD MULMOD,evm::opcodes::arithmetic::modular,6,4,2512,2175,88,77,35077,11820949,385847,35077
+CALLDATALOAD,evm::opcodes::calldata_load,29,27,3261,3197,68,67,139459,8925376,139459,0
+SIGNEXTEND,evm::opcodes::arithmetic::signextend,3,1,1327,1054,39,30,28450,7766850,256050,28450
+CALL,evm::opcodes::message::call,29,28,13449,13001,329,322,11892,5327616,83244,0
+SSTORE,evm::opcodes::sstore,5,2,5738,5546,166,163,25816,4956672,77448,0
+STATICCALL,evm::opcodes::message::staticcall,16,15,10305,9921,244,238,9846,3780864,59076,0
+LOG0-4,evm::opcodes::log,35,33,5597,5213,161,155,11617,3533824,55216,0
+EXP,evm::opcodes::arithmetic::exp,3,2,3269,2996,73,64,12828,3502044,115452,12828
+DELEGATECALL,evm::opcodes::message::delegatecall,16,15,10402,10018,248,242,4926,1891584,29556,0
+TLOAD,evm::opcodes::tload,3,1,742,469,33,24,5446,1486758,49014,5446
+BALANCE EXTCODESIZE EXTCODEHASH,evm::opcodes::external::inspect,6,6,2448,2222,72,64,4730,1068980,37840,4730
+TSTORE,evm::opcodes::tstore,4,1,808,616,36,33,4664,895488,13992,0
+SELFBALANCE,evm::opcodes::external::selfbalance,3,1,598,470,26,24,819,104832,1638,0
+BLOBHASH,evm::opcodes::environment::blobhash,4,2,999,790,39,31,40,8360,320,40
+CLZ,evm::opcodes::arithmetic::clz,3,1,740,531,25,17,39,8151,312,39
+BLOCKHASH,evm::opcodes::environment::blockhash,4,2,1505,1296,47,39,38,7942,304,38
+CREATE2,evm::opcodes::creation::create2,17,14,10562,10306,308,304,11,2816,44,0
+SELFDESTRUCT,evm::opcodes::external::selfdestruct,9,7,5585,5521,172,171,9,576,9,0
+CREATE,evm::opcodes::creation::create,17,14,16161,15969,374,371,2,384,6,0
+CALLCODE,evm::opcodes::message::callcode,22,21,10677,10229,263,256,,,,
+RETURN REVERT,evm::opcodes::finish,13,12,3074,2946,54,52,,,,

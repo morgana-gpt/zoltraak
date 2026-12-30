@@ -296,6 +296,16 @@ together. They cannot be added directly to sizes from other groups.
 
 ### Stack instructions
 
+[Stack area by handler](stack-area.csv) isolates the three stack changes
+from `fe81d1f0e290540c986f74b2f8d5208215d3a12b` to
+`4f31d26bcb1d1154b6ecea41c440bc8a26b8d820`. Rows are sorted by estimated
+Boolean bits saved. Each maximum includes the handler's fault paths.
+All 33 handlers improve on both maximum Boolean bits and maximum witness
+words. The fetch maximum covers the full handler, while the weighted
+columns count just PUSH1 through PUSH32. Blank cells indicate missing
+visit counts. SWAP alone contributes 36.0% of the estimated Boolean
+savings and 47.8% of the estimated witness word savings.
+
 POP checks the height and drops the slot without reading its value. DUP
 and SWAP reuse the index computed by the underflow check. Each touches
 two distinct slots at the dispatch step. SWAP writes the displaced word
@@ -404,5 +414,29 @@ the 15-block projection saves **3,040,172,279 Boolean bits, 83,404,755
 witness words and 7,005,937 scratch accesses**. The 18,971,103 nonfault
 visits cover 117 opcode values. Each SLOAD, TLOAD and SELFBALANCE visit
 counts once and includes both savings. Across the 1,491 registered paths,
-434 use fewer Boolean bits and the rest are unchanged. No block timings
-were rerun for these component measurements.
+434 use fewer Boolean bits and the rest are unchanged. Dividing the
+estimated Boolean savings by the sample's 445,399,117 gas gives 6.83
+fewer Boolean bits per gas. No block timings were rerun for these
+component measurements.
+
+### Combined stack layouts
+
+Lowering all 501 paths of the 33 affected handlers together counts shared
+definitions once. The table compares the same two revisions as
+[stack-area.csv](stack-area.csv). The first two rows count one visit per
+path. V-Spark estimates apply to this group alone.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Boolean bits | 1,327,425 | 1,246,952 |
+| Witness words | 33,517 | 32,094 |
+| V-Spark bytes | 5,112,680 | 4,886,416 |
+| Binary entries in bytes | 424,232 | 426,400 |
+| Placements | 108,702 | 102,681 |
+| Maximum nested sums | 15 | 15 |
+
+When lowered separately, 430 descriptions shrink, 67 are unchanged and
+four grow. The fee failure paths for account inspection and SLOAD grow by
+494 and 636 bytes respectively. The CREATE and CREATE2 increases are the
+ones noted above. The largest isolated path is still CREATE, increasing
+from 373,440 to 373,776 bytes. The combined description shrinks by 4.43%.
