@@ -1,0 +1,6 @@
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/repeated-block-transport/bitz)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/repeated-block-transport/witness-runtime)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/repeated-block-transport/dsl-macros)
+   Compiling evm-message-proof v0.1.0 (/home/codex/work/lean-agents/repeated-block-transport/tools/evm-message-proof)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/repeated-block-transport)
+    Finished `release` profile [optimized] target(s) in 55.34s
