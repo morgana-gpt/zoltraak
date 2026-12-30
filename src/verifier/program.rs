@@ -25,9 +25,7 @@ impl Program {
         use crate::recursive_tensor::Patch;
         let rank = description.rank();
         if source_axis >= rank {
-            return Err(crate::Error::Description(
-                "word promotion source axis".into(),
-            ));
+            return Err(crate::Error::description_must_not_happen("word promotion source axis".into()));
         }
         let one = description.scalar(E::ONE);
         let mut shape = vec![0; rank];
@@ -53,7 +51,8 @@ impl Program {
         SparseProgram::from_rcs(rcs, profile)?.compile()
     }
 
-    /// Compile with one Boolean source column per committed bit, including native operands.
+    /// Compile with Boolean source columns for ordinary/native R1CS operands.
+    /// The distinguished Mul256 relation retains its canonical native word view.
     pub fn from_rcs_bits(rcs: &crate::Program, profile: Profile) -> Result<Self> {
         SparseProgram::from_rcs_bits(rcs, profile)?.compile()
     }
@@ -73,8 +72,13 @@ impl SparseProgram {
 
     fn validate(&self) -> Result<()> {
         let shape = self.shape();
-        shape.validate()?;
-        shape.validate_entries(&self.tensor)
+        if let std::ops::ControlFlow::Break(detail) = shape.validate() {
+            return Err(crate::Error::description_must_not_happen(detail.into()));
+        }
+        match shape.validate_entries(&self.tensor) {
+            std::ops::ControlFlow::Continue(()) => Ok(()),
+            std::ops::ControlFlow::Break(detail) => Err(crate::Error::description_must_not_happen(detail.into())),
+        }
     }
 
     /// Consume the sparse construction input. Only the graph and protocol shape form the key.
@@ -91,8 +95,8 @@ impl SparseProgram {
         Ok(Program { shape, matrices })
     }
 
-    /// Lower every committed source word through its 64 Boolean coordinates.
-    /// Native field multiplication gates keep their field-valued operands.
+    /// Lower ordinary committed source words through their64 Boolean coordinates.
+    /// Distinguished Mul256 frames retain the native16-word layout and receipt.
     pub fn from_rcs_bits(rcs: &crate::Program, profile: Profile) -> Result<Self> {
         let mut program = Self::from_rcs(rcs, profile)?;
         let mut tensor = Vec::new();
@@ -102,7 +106,7 @@ impl SparseProgram {
                 tensor.push(*entry);
                 continue;
             };
-            if component.view_at(u64::from(column)) == View::Bit {
+            if component.mul256 || component.view_at(u64::from(column)) == View::Bit {
                 tensor.push(*entry);
                 continue;
             }
@@ -110,7 +114,7 @@ impl SparseProgram {
             let word = prefix + (column - prefix * 64);
             let start = word
                 .checked_mul(64)
-                .ok_or(crate::Error::Statement("bit-view source width"))?;
+                .ok_or(crate::Error::must_not_happen(crate::ErrorPath::Description, "bit-view source width"))?;
             let coefficient = E::new(entry.coefficient[0], entry.coefficient[1]);
             for bit in 0..64 {
                 let value = coefficient * E::new(1u64 << bit, 0);
@@ -118,7 +122,7 @@ impl SparseProgram {
                 expanded.column = Some(
                     start
                         .checked_add(bit)
-                        .ok_or(crate::Error::Statement("bit-view source width"))?,
+                        .ok_or(crate::Error::must_not_happen(crate::ErrorPath::Description, "bit-view source width"))?,
                 );
                 expanded.coefficient = [value.c0, value.c1];
                 tensor.push(expanded);
@@ -126,6 +130,10 @@ impl SparseProgram {
         }
         let mut width = 0u64;
         for (component, source) in program.components.iter_mut().zip(&rcs.components) {
+            if component.mul256 {
+                width = width.max(u64::from(source.witness_words));
+                continue;
+            }
             width = width.max(if component.keccak {
                 (keccak::OUTPUT + keccak::BITS) as u64
             } else {
@@ -135,7 +143,7 @@ impl SparseProgram {
             component.boolean_words = None;
         }
         program.input_bits = u8::try_from(log(width))
-            .map_err(|_| crate::Error::Statement("bit-view source width"))?;
+            .map_err(|_| crate::Error::must_not_happen(crate::ErrorPath::Description, "bit-view source width"))?;
         program.tensor = tensor;
         // Native suffix boxes may align only after the mixed prefix's logical
         // coordinate shift. Uniform bit coordinates use physical word alignment.
@@ -291,9 +299,7 @@ impl SparseProgram {
                 })
                 .collect(),
         };
-        if let std::ops::ControlFlow::Break(detail) = p.validate() {
-            return Err(crate::Error::description_must_not_happen(detail.into()));
-        }
+        p.validate()?;
         Ok(p)
     }
 }

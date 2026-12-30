@@ -60,7 +60,7 @@ fn inline_subcircuits_preserve_aligned_blocks_and_bind_their_inputs() {
     assert!(emitted.contains("r[10]"));
     // The five-axis program description reuses the entire 64-row local A map.
     let tensor = rcs::verifier::Program::from_rcs(&p.source, Default::default()).unwrap();
-    let key = rcs::Verifier::new(tensor).unwrap();
+    let key = rcs::Verifier::new(tensor);
     let (description, root) = key.tensor_description();
     let mut extended = description.clone();
     let count = extended.node_count();
@@ -183,12 +183,10 @@ fn field_only_and_empty_subcircuits_keep_native_word_layout() {
         assert!(bare.components[0].subcircuits.is_empty());
         let key = rcs::Verifier::new(
             rcs::verifier::Program::from_rcs(source, Default::default()).unwrap(),
-        )
-        .unwrap();
+        );
         let bare_key = rcs::Verifier::new(
             rcs::verifier::Program::from_rcs(&bare, Default::default()).unwrap(),
-        )
-        .unwrap();
+        );
         let (description, root) = key.tensor_description();
         let (bare_description, bare_root) = bare_key.tensor_description();
         let axes: Vec<Vec<E>> = description
@@ -270,7 +268,6 @@ fn native_subcircuit_blocks_align_in_mixed_frames_and_promote_on_bit_use() {
         }
         let tensor = rcs::verifier::Program::from_rcs(&program.source, Default::default()).unwrap();
         rcs::Verifier::new(tensor)
-            .unwrap()
             .tensor_description();
         let args = [0x1234, 0xabcd, 11, 13];
         let run = program.run(0, &args, |_, _, _, _| unreachable!()).unwrap();

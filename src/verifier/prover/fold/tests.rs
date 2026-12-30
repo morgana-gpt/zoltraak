@@ -106,14 +106,8 @@ fn sparse_wide_axes_and_independent_tuple_words() {
         },
     }];
     let proof = key.prove_child_fold(&children).unwrap();
-    let opening = key
-        .fold_children(&children, &proof)
-        .continue_value()
-        .unwrap();
-    assert_eq!(
-        opening.tensor.value,
-        sum(&|x| eq_eval(&opening.tensor.point, x))
-    );
+    let opening = key.fold_children(&children, &proof).continue_value().unwrap();
+    assert_eq!(opening.tensor.value, sum(&|x| eq_eval(&opening.tensor.point, x)));
     assert!(key.decide_pair(&opening));
     children[0].inherited.tensor.value += ONE;
     assert!(key.fold_children(&children, &proof).is_break());

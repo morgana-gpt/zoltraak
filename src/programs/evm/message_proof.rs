@@ -139,6 +139,7 @@ impl Schema {
         public.push(WordSource::Constant(PUBLIC_MARKER));
         public.extend((6..width).map(field));
         Component {
+            subcircuits: Vec::new(),
             witness_words: next_word,
             relation: Relation::R1cs {
                 constraints: Layer::default(),
@@ -204,6 +205,7 @@ impl MessageProofBridge {
         // The backend requires at least one backing word even for an entry
         // with no semantic input or output. No matrix/port reads this word.
         source.components.push(Component {
+            subcircuits: Vec::new(),
             witness_words: 1,
             relation: Relation::R1cs {
                 constraints: Layer::default(),

@@ -74,8 +74,12 @@ impl Matrices {
         entries: &[Entry],
         hints: &[(u32, SubcircuitBlock)],
     ) -> Result<Self> {
-        program.validate()?;
-        program.validate_entries(entries)?;
+        if let std::ops::ControlFlow::Break(detail) = program.validate() {
+            return Err(matrix_error(detail));
+        }
+        if let std::ops::ControlFlow::Break(detail) = program.validate_entries(entries) {
+            return Err(matrix_error(detail));
+        }
         let word_bits = program.words();
         let high_bits = usize::from(program.output_bits) - word_bits;
         let source_bits = 1 + usize::from(program.input_bits);
@@ -171,7 +175,7 @@ impl Matrices {
     fn prepared_groups(&self) -> Result<&[Vec<LocalMatrix>; 3]> {
         self.groups
             .get()
-            .ok_or(Error::Statement("matrix graph requires validation"))
+            .ok_or(Error::must_not_happen(crate::ErrorPath::Statement, "matrix graph requires validation"))
     }
 
     #[cfg(feature = "prover")]
@@ -200,7 +204,9 @@ impl Matrices {
     /// contributions to Boolean channels must themselves have Boolean coefficients.
     /// Keccak uses the canonical fixed-port subgraphs produced by the compiler.
     pub fn validate(&self, program: &ProgramShape) -> Result<()> {
-        program.validate()?;
+        if let std::ops::ControlFlow::Break(detail) = program.validate() {
+            return Err(matrix_error(detail));
+        }
         self.dag.validate()?;
         let word_bits = program.words();
         let high_bits = usize::from(program.output_bits) - word_bits;
@@ -216,6 +222,7 @@ impl Matrices {
         let mut groups: [Vec<LocalMatrix>; 3] = Default::default();
         let mut seen = HashSet::new();
         let mut keccak_roots = BTreeMap::new();
+        let mut mul256_roots = BTreeMap::new();
         for patch in patches {
             let [channel, word, high, source, component] = patch.offsets.as_slice() else {
                 return Err(matrix_error("top-level patch rank"));
@@ -269,6 +276,9 @@ impl Matrices {
             if info.keccak {
                 keccak_roots.insert((channel, word), patch.tensor);
             }
+            if info.mul256 {
+                mul256_roots.insert((channel, word), patch.tensor);
+            }
             groups[group].push(LocalMatrix {
                 root: patch.tensor,
                 component,
@@ -293,6 +303,23 @@ impl Matrices {
                 return Err(matrix_error("fixed Keccak matrix"));
             }
         }
+        if let Some(component) = program.components.iter().position(|c| c.mul256) {
+            let mut expected = Description::new(5);
+            let canonical = fixed_mul256(&mut expected, program, component)?;
+            if canonical.len() != mul256_roots.len() {
+                return Err(matrix_error("fixed Mul256 matrix directory"));
+            }
+            let mut pairs = Vec::with_capacity(canonical.len());
+            for (key, canonical) in canonical {
+                let Some(&actual) = mul256_roots.get(&key) else {
+                    return Err(matrix_error("fixed Mul256 matrix directory"));
+                };
+                pairs.push((actual, canonical));
+            }
+            if !same_definitions(&self.dag, &expected, pairs)? {
+                return Err(matrix_error("fixed Mul256 matrix"));
+            }
+        }
         let _ = self.groups.set(groups);
         Ok(())
     }
@@ -303,7 +330,7 @@ impl Matrices {
 
     pub fn evaluate(&self, program: &ProgramShape, point: &[E]) -> Result<E> {
         if point.len() != program.tensor_dimension() {
-            return Err(Error::Statement("matrix evaluation point dimensions"));
+            return Err(Error::must_not_happen(crate::ErrorPath::Statement, "matrix evaluation point dimensions"));
         }
         self.prepared_groups()?;
         let (channel, point) = point.split_at(3);
@@ -465,8 +492,27 @@ fn fixed_keccak(
     Ok(roots)
 }
 
+// Mul256 has one canonical native-word receipt: tag0, componentID, then the
+// sixteen actual operand/product lanes checked by both native reductions.
+fn fixed_mul256(
+    dag: &mut Description,
+    program: &ProgramShape,
+    component: usize,
+) -> Result<BTreeMap<(usize, usize), NodeId>> {
+    let shape = vec![0, 0, program.slots(), 1 + program.input_bits as usize, 0];
+    let mut roots = BTreeMap::new();
+    let mut add = |word: usize, source: usize, value: E| -> Result<()> {
+        let root = dag.append_sparse(shape.clone(), [(vec![0, 0, 0, source, 0], value)])?;
+        roots.insert((Channel::Right as usize, word), root);
+        Ok(())
+    };
+    if component != 0 { add(1, 1, E::new(component as u64, 0))?; }
+    for lane in 0..16 { add(2 + lane, 2 * lane, E::ONE)?; }
+    Ok(roots)
+}
+
 fn matrix_error(detail: &str) -> Error {
-    Error::Description(format!("recursive matrix {detail}"))
+    Error::description_must_not_happen(format!("recursive matrix {detail}"))
 }
 
 #[derive(Clone)]
@@ -615,7 +661,7 @@ impl GateBlock {
         block: &SubcircuitBlock,
         rows: (u32, u8),
     ) -> Result<Self> {
-        let bad_hint = || Error::Description("invalid DSL matrix patch".into());
+        let bad_hint = || Error::description_must_not_happen("invalid DSL matrix patch".into());
         let first_word = block.first_word as usize;
         let log_words = usize::from(block.log_words);
         let length = 1usize.checked_shl(log_words as u32).ok_or_else(bad_hint)?;
@@ -683,7 +729,7 @@ fn gate_matrix<'a>(
         .windows(2)
         .any(|p| p[0].row + (1 << p[0].row_bits) > p[1].row)
     {
-        return Err(Error::Description(
+        return Err(Error::description_must_not_happen(
             "overlapping DSL matrix row blocks".into(),
         ));
     }

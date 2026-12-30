@@ -341,6 +341,7 @@ mod tests {
                 view: View::Word,
                 boolean_words: None,
                 keccak: false,
+            mul256: false,
                 slots: [0, 0],
             }],
         };
@@ -422,7 +423,7 @@ mod tests {
                 .or_default() += entry.value();
         }
         expected.retain(|_, value| *value != E::ZERO);
-        let key = Verifier::new(sparse.compile().unwrap()).unwrap();
+        let key = Verifier::new(sparse.compile().unwrap());
         let start = std::time::Instant::now();
         let entries = key.entry_slice();
         let elapsed = start.elapsed();

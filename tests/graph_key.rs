@@ -32,8 +32,8 @@ fn serialized_key_contains_only_the_graph_and_shape() {
     assert!(matrices.contains_key("root"));
     let restored: Program = serde_json::from_value(wire.clone()).unwrap();
     assert_eq!(serde_json::to_value(&restored).unwrap(), wire);
-    let original = Verifier::new(program).unwrap();
-    let restored = Verifier::new(restored).unwrap();
+    let original = Verifier::new(program);
+    let restored = Verifier::new(restored);
     assert_eq!(original.program_id(), restored.program_id());
     let (description, root) = original.tensor_description();
     let (roundtrip, roundtrip_root) = restored.tensor_description();
@@ -66,8 +66,8 @@ fn graph_coefficients_are_bound_into_the_program_domain() {
     scalar[1] = 0.into();
     let altered: Program = serde_json::from_value(wire).unwrap();
     assert_ne!(
-        Verifier::new(program).unwrap().program_id(),
-        Verifier::new(altered).unwrap().program_id()
+        Verifier::new(program).program_id(),
+        Verifier::new(altered).program_id()
     );
 }
 
@@ -84,8 +84,8 @@ fn authored_graph_structure_is_bound_even_when_coefficients_match() {
     let root = serde_json::from_value(wire["matrices"]["root"].take()).unwrap();
     let description = serde_json::from_value(wire["matrices"]["dag"].take()).unwrap();
     let reordered = Program::from_graph(program.shape.clone(), description, root).unwrap();
-    let original = Verifier::new(program).unwrap();
-    let reordered = Verifier::new(reordered).unwrap();
+    let original = Verifier::new(program);
+    let reordered = Verifier::new(reordered);
     assert_ne!(original.program_id(), reordered.program_id());
     let (a, ra) = original.tensor_description();
     let (b, rb) = reordered.tensor_description();
@@ -135,8 +135,8 @@ fn fresh_and_accumulated_claims_survive_key_serialization() {
     let application = application();
     let program = Program::from_rcs(&application.source, Profile::default()).unwrap();
     let restored: Program = serde_json::from_slice(&serde_json::to_vec(&program).unwrap()).unwrap();
-    let original = Verifier::new(program).unwrap();
-    let restored = Verifier::new(restored).unwrap();
+    let original = Verifier::new(program);
+    let restored = Verifier::new(restored);
     let args = [0x1234, 0xabcd, 11, 13];
     let run = application
         .run(0, &args, |_, _, _, _| unreachable!())
@@ -151,28 +151,26 @@ fn fresh_and_accumulated_claims_survive_key_serialization() {
     };
     let (header, words) = pack_frames(original.program(), &run.frames, vec![]).unwrap();
     let proof = original.prove(&statement, &header, &words).unwrap();
-    restored.verify(&statement, &header, &proof).unwrap();
+    assert!(restored.verify(&statement, &header, &proof));
     let restored_proof = restored.prove(&statement, &header, &words).unwrap();
-    original
-        .verify(&statement, &header, &restored_proof)
-        .unwrap();
+    assert!(original.verify(&statement, &header, &restored_proof));
     let fresh = original
         .child_obligations(&statement, &header, &proof)
-        .unwrap();
-    restored.decide_fresh(&fresh.tensor).unwrap();
+        .continue_value().unwrap();
+    assert!(restored.decide_fresh(&fresh.tensor));
     let children = [FoldChild {
-        inherited: original.empty_matrix_pair().unwrap(),
+        inherited: original.empty_matrix_pair(),
         fresh,
     }];
     let proof = original.prove_child_fold(&children).unwrap();
-    let accumulated = restored.fold_children(&children, &proof).unwrap();
+    let accumulated = restored.fold_children(&children, &proof).continue_value().unwrap();
     assert_eq!(
-        original.fold_children(&children, &proof).unwrap(),
+        original.fold_children(&children, &proof).continue_value().unwrap(),
         accumulated
     );
-    original.decide_pair(&accumulated).unwrap();
-    restored.decide_pair(&accumulated).unwrap();
+    assert!(original.decide_pair(&accumulated));
+    assert!(restored.decide_pair(&accumulated));
     let restored_fold = restored.prove_child_fold(&children).unwrap();
-    let restored_accumulated = original.fold_children(&children, &restored_fold).unwrap();
-    restored.decide_pair(&restored_accumulated).unwrap();
+    let restored_accumulated = original.fold_children(&children, &restored_fold).continue_value().unwrap();
+    assert!(restored.decide_pair(&restored_accumulated));
 }

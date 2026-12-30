@@ -64,7 +64,9 @@ fn layout(
             .transport_names()
             .map(|name| format!("message_proof_{name}")),
     );
-    let tuple_bits = ceil_log(backend.tuple_words as usize);
+    let shape = &backend.shape;
+    let (matrix_description, matrix_root) = backend.matrices.description();
+    let tuple_bits = ceil_log(shape.tuple_words as usize);
     let mut input = Vec::new();
     let mut output = Vec::new();
     let mut tuple = Vec::new();
@@ -91,10 +93,10 @@ fn layout(
         max_input = max_input.max(input_span);
         max_output = max_output.max(output_span);
         let item = |span| json!({"id":id,"name":labels[id],"span":span,"visits":counts[id]});
-        if ceil_log(input_span) == u32::from(backend.input_bits) {
+        if ceil_log(input_span) == u32::from(shape.input_bits) {
             input.push(item(input_span));
         }
-        if ceil_log(output_span) == u32::from(backend.output_bits) {
+        if ceil_log(output_span) == u32::from(shape.output_bits) {
             output.push(item(output_span));
         }
         let words = c
@@ -104,11 +106,11 @@ fn layout(
             .map(Vec::len)
             .max()
             .unwrap_or(0);
-        if words == backend.tuple_words as usize {
+        if words == shape.tuple_words as usize {
             tuple.push(item(words));
         }
     }
-    json!({"input_bits":backend.input_bits,"output_bits":backend.output_bits,"tuple_bits":tuple_bits,"tuple_words":backend.tuple_words,"component_bits":ceil_log(backend.components.len()),"input_max_span":max_input,"output_max_span":max_output,"recomputed_axes_match":ceil_log(max_input)==u32::from(backend.input_bits)&&ceil_log(max_output)==u32::from(backend.output_bits),"input_axis_components":input,"output_axis_components":output,"tuple_max_components":tuple})
+    json!({"matrix_representation":"recursive_tensor","matrix_nodes":matrix_description.node_count(),"matrix_patches":matrix_description.patch_count(),"matrix_root":matrix_root.index(),"input_bits":shape.input_bits,"output_bits":shape.output_bits,"tuple_bits":tuple_bits,"tuple_words":shape.tuple_words,"component_bits":ceil_log(shape.components.len()),"input_max_span":max_input,"output_max_span":max_output,"recomputed_axes_match":ceil_log(max_input)==u32::from(shape.input_bits)&&ceil_log(max_output)==u32::from(shape.output_bits),"input_axis_components":input,"output_axis_components":output,"tuple_max_components":tuple})
 }
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();

@@ -149,13 +149,13 @@ fn bit_preparation_drops_native_hints_that_lose_alignment() {
     // Physical word 1 becomes logical column 64 behind a one-word Boolean prefix.
     let old = SparseProgram::from_rcs(&source, Profile::default()).unwrap();
     assert_eq!(old.subcircuits.len(), 2);
-    let old = rcs::Verifier::new(old.compile().unwrap()).unwrap();
+    let old = rcs::Verifier::new(old.compile().unwrap());
     let _ = old.tensor_description();
 
     let bits = SparseProgram::from_rcs_bits(&source, Profile::default()).unwrap();
     assert_eq!(bits.subcircuits, vec![(0, aligned)]);
     let entries = bits.tensor.clone();
-    let key = rcs::Verifier::new(bits.compile().unwrap()).unwrap();
+    let key = rcs::Verifier::new(bits.compile().unwrap());
     let (description, root) = key.tensor_description();
     let widths = description.axis_bits(root).unwrap();
     let point: Vec<Vec<E>> = widths
@@ -220,9 +220,9 @@ fn bit_preparation_proves_native_and_boolean_gates_together() {
         .unwrap();
         let (header, packed) = pack_frames(&p, &[vec![words.clone()]], vec![]).unwrap();
         assert_eq!(packed.len(), words.len());
-        let verifier = Verifier::new(p).unwrap();
+        let verifier = Verifier::new(p);
         let proof = verifier.prove(&statement, &header, &packed).unwrap();
-        verifier.verify(&statement, &header, &proof).unwrap();
+        assert!(verifier.verify(&statement, &header, &proof));
         for index in [0, 5] {
             let mut bad = words.clone();
             bad[index] ^= 1;
@@ -231,7 +231,7 @@ fn bit_preparation_proves_native_and_boolean_gates_together() {
             let mut st = statement.clone();
             st.public_input = bad;
             let proof = verifier.prove(&st, &header, &packed).unwrap();
-            assert!(verifier.verify(&st, &header, &proof).is_err());
+            assert!(!verifier.verify(&st, &header, &proof));
         }
     }
 }

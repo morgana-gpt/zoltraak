@@ -295,7 +295,8 @@ fn both_decisions_agree_with_sparse_entries_off_cube() {
                     view: View::Bit,
                     boolean_words: None,
                     slots: [3, 3],
-                    keccak: false
+                    keccak: false,
+                    mul256: false,
                 };
                 3
             ],
@@ -304,8 +305,7 @@ fn both_decisions_agree_with_sparse_entries_off_cube() {
         }
         .compile()
         .unwrap(),
-    )
-    .unwrap();
+    );
     let (point, mut fresh) = points(&key);
     fresh.value = sparse_fresh(&key, &tensor, &fresh);
     assert!(key.decide_fresh(&fresh));
@@ -325,8 +325,7 @@ fn both_decisions_agree_with_sparse_entries_off_cube() {
         program_id: key.program_id(),
         value: sparse_point(&key, &tensor, &point),
         point,
-    })
-    .unwrap();
+    }));
     #[cfg(feature = "prover")]
     assert!(
         key.entries.get().is_none(),
@@ -342,6 +341,7 @@ fn affine_constants_leave_identical_local_maps_at_word_zero_and_four() {
         view: View::Word,
         boolean_words: None,
         keccak: false,
+            mul256: false,
         slots: [0, 0],
     };
     let blocks = [0, 4].map(|first_word| SubcircuitBlock {
@@ -419,7 +419,7 @@ fn compare_application_matrices() {
         let encoded = serde_json::to_vec(&key).unwrap();
         drop(key);
         let start = Instant::now();
-        let key = Verifier::new(serde_json::from_slice(&encoded).unwrap()).unwrap();
+        let key = Verifier::new(serde_json::from_slice(&encoded).unwrap());
         let load = start.elapsed();
         let (dag, _) = key.tensor_description();
         let (p, q) = points(&key);

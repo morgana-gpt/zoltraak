@@ -8,6 +8,7 @@ pub fn callable(id: usize) -> Component {
         .chain((0..16).map(WordSource::Witness))
         .collect();
     Component {
+        subcircuits: vec![],
         witness_words: 16,
         relation: Relation::Mul256,
         left: vec![],

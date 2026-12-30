@@ -12,6 +12,7 @@ fn shape(keccak: bool) -> ProgramShape {
             view: View::Bit,
             boolean_words: None,
             keccak,
+            mul256: false,
             slots: [0, 1],
         }],
     }
@@ -114,6 +115,7 @@ fn direct_keccak_ports_match_independent_sparse_oracle_and_bind_component_id() -
             view: View::Bit,
             boolean_words: None,
             keccak: false,
+            mul256: false,
             slots: [0, 0],
         },
     );
@@ -158,7 +160,7 @@ fn direct_keccak_ports_match_independent_sparse_oracle_and_bind_component_id() -
     )?;
     let root = dag.tensor(dag.axis_bits(matrix.root)?.to_vec(), top)?;
     assert!(
-        matches!(Matrices::from_description(&shape,dag,root),Err(Error::Description(error)) if error.contains("fixed Keccak matrix"))
+        matches!(Matrices::from_description(&shape,dag,root),Err(error) if error.detail().contains("fixed Keccak matrix"))
     );
     Ok(())
 }
@@ -176,7 +178,7 @@ fn forged_keccak_word_is_rejected_with_a_complete_port_directory() -> Result<()>
     port.tensor = dag.tensor(dag.axis_bits(port.tensor)?.to_vec(), vec![])?;
     let root = dag.tensor(dag.axis_bits(matrix.root)?.to_vec(), patches)?;
     assert!(
-        matches!(Matrices::from_description(&shape,dag,root),Err(Error::Description(error)) if error.contains("fixed Keccak matrix"))
+        matches!(Matrices::from_description(&shape,dag,root),Err(error) if error.detail().contains("fixed Keccak matrix"))
     );
     Ok(())
 }

@@ -1,10 +1,10 @@
 //! One program-bound functional of T and the §14 reduction to a single point.
-use super::{Predicate, Verification};
 use super::{
     Verifier,
     protocol::Scalar,
     shape::{CHANNELS, Program},
 };
+use super::{Predicate, Verification};
 use crate::{
     Digest, E,
     transcript::{ONE, eq_eval, eq_index},
@@ -86,16 +86,10 @@ pub struct Accumulator {
 }
 impl Verifier {
     /// Discharge a fresh weighted claim against the authoritative graph.
-    #[cfg_attr(
-        feature = "profile-verifier",
-        tracing::instrument(name = "Decide program tensor", skip_all)
-    )]
+    #[cfg_attr(feature = "profile-verifier", tracing::instrument(name = "Decide program tensor", skip_all))]
     pub fn decide_fresh(&self, q: &TemplateClaim) -> Predicate {
         q.identity == self.id
-            && self
-                .program
-                .matrices
-                .fresh(&self.program, q)
+            && self.program.matrices.fresh(&self.program, q)
                 .is_ok_and(|actual| actual == q.value)
     }
     pub(super) fn check_fresh<F: Scalar>(
@@ -104,12 +98,8 @@ impl Verifier {
         check_equal: impl FnOnce(F, F, &'static str) -> Verification<()>,
     ) -> Verification<()> {
         crate::error::require_predicate(q.identity == self.id)?;
-        let actual = self
-            .program
-            .matrices
-            .fresh_scalar(&self.program, q)
-            .map_err(|_| ())
-            .map_or_else(
+        let actual = self.program.matrices.fresh_scalar(&self.program, q)
+            .map_err(|_| ()).map_or_else(
                 |_| std::ops::ControlFlow::Break(()),
                 std::ops::ControlFlow::Continue,
             )?;
@@ -118,10 +108,7 @@ impl Verifier {
     pub fn decide_accumulator(&self, q: &Accumulator) -> Predicate {
         q.program_id == self.id
             && q.point.len() == self.program.tensor_dimension()
-            && self
-                .program
-                .matrices
-                .evaluate(&self.program, &q.point)
+            && self.program.matrices.evaluate(&self.program, &q.point)
                 .is_ok_and(|actual| actual == q.value)
     }
 }

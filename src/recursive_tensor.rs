@@ -174,7 +174,7 @@ fn node_hash(node: &Node) -> u64 {
 }
 
 fn invalid(detail: &str) -> Error {
-    Error::Description(format!("recursive tensor {detail}"))
+    Error::description_must_not_happen(format!("recursive tensor {detail}"))
 }
 
 // Both implementations use K[y]/(y² + x y + 1), with
@@ -816,6 +816,63 @@ impl Description {
             };
         }
         Ok(roots.iter().map(|id| values[id.0]).collect())
+    }
+
+    /// Evaluate the same graph over the execution verifier's scalar algebra.
+    /// This keeps symbolic extraction on the authored DAG without expanding it.
+    pub(crate) fn evaluate_scalar_roots<F: crate::verifier::protocol::Scalar>(
+        &self,
+        roots: &[NodeId],
+        point: &[&[F]],
+    ) -> Result<Vec<F>> {
+        if point.len() != self.rank {
+            return Err(invalid("evaluation point rank"));
+        }
+        for &root in roots {
+            if self.axis_bits(root)?.iter().zip(point).any(|(&bits, p)| bits > p.len()) {
+                return Err(invalid("evaluation point dimensions"));
+            }
+        }
+        let Some(last) = roots.iter().map(|id| id.0).max() else { return Ok(vec![]) };
+        let mut reachable = vec![false; last + 1];
+        for root in roots { reachable[root.0] = true; }
+        for id in (0..=last).rev() {
+            if reachable[id] && let Contents::Sum(patches) = &self.nodes[id].contents {
+                for patch in patches { reachable[patch.tensor.0] = true; }
+            }
+        }
+        let mut suffixes = std::collections::HashMap::new();
+        let mut values = vec![F::ZERO; last + 1];
+        for id in 0..=last {
+            if !reachable[id] { continue }
+            let node = &self.nodes[id];
+            values[id] = match &node.contents {
+                Contents::Scalar([lo, hi]) => F::constant(E::new(*lo, *hi)),
+                Contents::Sum(patches) => {
+                    let mut sum = F::ZERO;
+                    for patch in patches {
+                        let child = &self.nodes[patch.tensor.0];
+                        let mut weight = F::constant(patch.value());
+                        for axis in 0..self.rank {
+                            let low = child.axis_bits[axis];
+                            let high = node.axis_bits[axis];
+                            let block = patch.offsets[axis];
+                            let factor = *suffixes.entry((axis, low, high, block)).or_insert_with(|| {
+                                (low..high).fold(F::ONE, |value, bit| {
+                                    value * if block >> (bit - low) & 1 == 1 {
+                                        point[axis][bit]
+                                    } else { F::ONE + point[axis][bit] }
+                                })
+                            });
+                            weight *= factor;
+                        }
+                        sum += weight * values[patch.tensor.0];
+                    }
+                    sum
+                }
+            };
+        }
+        Ok(roots.iter().map(|root| values[root.0]).collect())
     }
 
     /// Read a coefficient at integer coordinates, using the same compact DAG.

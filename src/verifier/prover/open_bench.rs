@@ -77,8 +77,8 @@ fn native_bit_view_projection_and_contraction() {
         let entries = p.tensor.len();
         let p = p.compile().unwrap();
         let (header, words) = pack_frames(&p, &frames, vec![]).unwrap();
-        let key = Verifier::new(p).unwrap();
-        let shape = Shape::new(&key, &st, &header).unwrap();
+        let key = Verifier::new(p);
+        let shape = Shape::new(&key, &st, &header).continue_value().unwrap();
         let parts = tables::scatter(&shape, &words);
         let y = point(shape.y(), 11);
         let z = point(shape.z(), 13);
