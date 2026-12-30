@@ -1,0 +1,2 @@
+{"public_rows":35,"source_visits":445,"source_width":52,"stage":"validated","transport_widths":[1,2,19,46,11,4,6,10,8,11,2,11,28]}
+{"key_prepare_ms":20228.577137,"matrix_evaluation":"parallel","matrix_plan":{"capacity_bytes":14600176,"closure_nodes":646960,"factor_descriptors":715,"factor_occurrences":354154,"levels":29,"roots":2665,"widest_level":57093},"packed_words":15654,"stage":"proving","tiles":419,"word_bits":14}

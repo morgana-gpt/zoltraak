@@ -1,0 +1,43 @@
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/rs64-cherry-pick)
+    Finished `release` profile [optimized] target(s) in 2m 13s
+     Running tests/rs64.rs (.local/check-target/release/deps/rs64-69064a0817c02b14)
+
+running 7 tests
+test a_changed_public_cell_is_rejected ... ok
+test a_single_broken_gate_is_rejected ... ok
+test broken_gates_at_small_sizes_are_rejected ... ok
+test compensating_errors_in_one_block_are_rejected ... ok
+test errors_under_equal_fixed_weights_are_rejected ... ok
+test keccak_packs_join_rs64_at_the_first_shared_instance_bit ... ok
+test valid_executions_at_ragged_sizes ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.64s
+
+     Running tests/rs64_recursion.rs (.local/check-target/release/deps/rs64_recursion-246bd85ee92bc375)
+
+running 1 test
+test rs64_verifies_direct_and_recursive_children_under_one_key ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.51s
+
+     Running tests/tiled.rs (.local/check-target/release/deps/tiled-fd5ec4aa01e14794)
+
+running 15 tests
+test all_children_and_rounds_share_one_matrix_sumcheck ... ok
+test both_views_can_read_the_unwritten_zero_suffix ... ok
+test checkpoint_in_the_last_partial_packed_block_is_authenticated ... ok
+test checkpointed_keccak_with_ordinary_r1cs ... ok
+test checkpointed_keccak_with_rmfe_r1cs ... ok
+test consistently_wrong_last_output_lane_fails ... ok
+test extraction::export_cross_language_cases ... ignored, fixture producer for scripts/check_verifier_extraction.py
+test extraction::extraction_checks_public_shape_and_binds_both_digests ... ok
+test initial_support_includes_affine_only_components ... ok
+test midpoint_is_bound_as_the_output_of_the_first_half ... ok
+test mixed_views_batched_rounds_and_accumulation ... ok
+test overlapping_tiles_add_in_each_view_of_the_shared_opening ... ok
+test subword_tile_binds_a_single_bit_inside_a_committed_word ... ok
+test valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows ... ok
+test xmss_dispatchers_use_one_permutation_and_bind_the_statement ... ok
+
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.93s
+

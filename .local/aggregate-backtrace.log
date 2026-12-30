@@ -1,0 +1,17 @@
+
+thread 'main' (867526) panicked at src/programs/aggregate/field.rs:150:9:
+assertion `left == right` failed
+  left: 36
+ right: 35
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<usize, usize>
+   4: <rcs::programs::aggregate::field::Builder>::eq
+   5: rcs::programs::aggregate::gate::gate
+   6: <rcs::programs::aggregate::gate::Gate>::build
+   7: <rcs::programs::aggregate::AggregateProgram>::build_with_leaves
+   8: <rcs::programs::aggregate::AggregateProgram>::with_leaf_target
+   9: program_domain::main
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
