@@ -40,7 +40,12 @@ fn keccak_instance(
     let statement = st(vec![1], [input, output].concat());
     let (header, words) = pack_frames(&p, &[vec![[output, input].concat()]], vec![]).unwrap();
     assert_eq!(words.len(), 75);
-    (verifier::Verifier::new(p), statement, header, words)
+    (
+        verifier::Verifier::new(p),
+        statement,
+        header,
+        words,
+    )
 }
 
 fn permutation(backend: BooleanBackend, damaged: bool) {
@@ -79,16 +84,12 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
         let (header, words) =
             pack_frames(key.program(), &[vec![[output, input].concat()]], vec![]).unwrap();
         let proof = key.prove(&statement, &header, &words).unwrap();
-        let eager = key
-            .child_obligations(&statement, &header, &proof)
-            .continue_value()
-            .unwrap();
+        let eager = key.child_obligations(&statement, &header, &proof).continue_value().unwrap();
         assert_eq!(eager.keccak.len(), 12);
         let advice = eager.keccak.iter().map(|r| r.value).collect::<Vec<_>>();
         let fresh = key
             .defer_child(&statement, &header, &proof, &advice)
-            .continue_value()
-            .unwrap();
+            .continue_value().unwrap();
         assert_eq!(eager.keccak, fresh.keccak);
         assert!(
             key.defer_child(&statement, &header, &proof, &advice[..11])
@@ -96,20 +97,14 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
         );
         let mut bad = advice;
         bad[11] += rcs::transcript::ONE;
-        assert!(
-            key.defer_child(&statement, &header, &proof, &bad)
-                .is_break()
-        );
+        assert!(key.defer_child(&statement, &header, &proof, &bad).is_break());
         children.push(FoldChild {
             inherited: old.clone(),
             fresh,
         });
     }
     let proof = key.prove_child_fold(&children).unwrap();
-    let pair = key
-        .fold_children(&children, &proof)
-        .continue_value()
-        .unwrap();
+    let pair = key.fold_children(&children, &proof).continue_value().unwrap();
     assert!(key.decide_pair(&pair));
     assert_eq!(
         proof.len() / 16,
@@ -118,13 +113,7 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
     assert!(key.fold_children(&children[..1], &proof).is_break());
     children[0].inherited = pair.clone();
     let next = key.prove_child_fold(&children).unwrap();
-    assert!(
-        key.decide_pair(
-            &key.fold_children(&children, &next)
-                .continue_value()
-                .unwrap()
-        )
-    );
+    assert!(key.decide_pair(&key.fold_children(&children, &next).continue_value().unwrap()));
     children.swap(0, 1);
     assert!(key.fold_children(&children, &next).is_break());
     let mut bad = pair;
@@ -276,11 +265,7 @@ fn two_component(
 
 #[test]
 fn mixed_views_batched_rounds_and_accumulation() {
-    for backend in [
-        BooleanBackend::Ordinary,
-        BooleanBackend::Rmfe16,
-        BooleanBackend::Rs64,
-    ] {
+    for backend in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16, BooleanBackend::Rs64] {
         let (v, st, h, w) = two_component(backend);
         let p = v.prove(&st, &h, &w).unwrap();
         let q = v.verify_core(&st, &h, &p).continue_value().unwrap();
@@ -372,9 +357,7 @@ fn affine_only() -> (verifier::Verifier, Statement, verifier::Header) {
             component: 0,
             coefficient: [1, 0],
         }],
-    }
-    .compile()
-    .unwrap();
+    }.compile().unwrap();
     let s = st(vec![1], vec![]);
     let h = verifier::Header {
         word_bits: 0,
@@ -464,11 +447,7 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
     keccak256::keccak_f(&mut output);
     let frame = [output, input].concat();
     let statement = st(vec![1, 1], vec![]);
-    for boolean in [
-        BooleanBackend::Ordinary,
-        BooleanBackend::Rmfe16,
-        BooleanBackend::Rs64,
-    ] {
+    for boolean in [BooleanBackend::Ordinary, BooleanBackend::Rmfe16, BooleanBackend::Rs64] {
         let verifier = verifier::Verifier::new(
             verifier::Program::from_rcs(
                 &program,
@@ -523,9 +502,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             component: 0,
             coefficient: [1, 0],
         }],
-    }
-    .compile()
-    .unwrap();
+    }.compile().unwrap();
     let v = verifier::Verifier::new(p);
     let h = Header {
         word_bits: 0,

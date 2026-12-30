@@ -80,6 +80,7 @@ struct ComponentScratch {
     table: Vec<[F128; 4]>,
 }
 pub(super) struct Cubic {
+    rs64: Option<Box<super::rs64_cubic::Cubic>>,
     widths: [usize; 4],
     axis: usize,
     pub rows: Vec<Row>,
@@ -91,6 +92,7 @@ pub(super) struct Cubic {
 impl Cubic {
     pub fn new(widths: [usize; 4], rows: Vec<Row>, weights: Vec<Weight>, kappa: F128) -> Self {
         Self {
+            rs64: None,
             widths,
             axis: 0,
             rows,
@@ -99,6 +101,36 @@ impl Cubic {
             weights,
             kappa,
         }
+    }
+    /// Preserve the master's RS64-specific native layout and singleton folds.
+    pub fn rs64(widths: [usize; 4], rows: Vec<Row>, weight: Weight, kappa: F128) -> Self {
+        let rows = rows
+            .into_iter()
+            .map(|r| super::rs64_cubic::Row {
+                index: r.index,
+                values: r.values,
+            })
+            .collect();
+        let weight = super::rs64_cubic::Weight {
+            scale: weight.scale,
+            axes: weight.axes,
+        };
+        let mut result = Self::new(widths, vec![], vec![], kappa);
+        result.rs64 = Some(Box::new(super::rs64_cubic::Cubic::new(
+            widths, rows, weight, kappa,
+        )));
+        result
+    }
+    pub fn native(widths: [usize; 4], parts: &[Part], weight: Weight) -> Self {
+        let weight = super::rs64_cubic::Weight {
+            scale: weight.scale,
+            axes: weight.axes,
+        };
+        let mut result = Self::new(widths, vec![], vec![], F128::ONE);
+        result.rs64 = Some(Box::new(super::rs64_cubic::Cubic::native(
+            widths, parts, weight,
+        )));
+        result
     }
     pub fn from_boolean_rows(
         widths: [usize; 4],
@@ -131,13 +163,22 @@ impl Cubic {
         weight: impl Fn(usize) -> usize,
     ) -> Option<Vec<Range<usize>>> {
         if self.axis != 0
-            || self.weights.iter().map(|w| w.axes[0].len()).max().unwrap_or(0) <= 256
+            || self
+                .weights
+                .iter()
+                .map(|w| w.axes[0].len())
+                .max()
+                .unwrap_or(0)
+                <= 256
         {
             return None;
         }
         ranges::plan(rows, parallel::num_threads(), weight)
     }
     pub fn message(&self) -> [F128; 4] {
+        if let Some(rs64) = &self.rs64 {
+            return rs64.message();
+        }
         if let Some(rows) = &self.boolean {
             return self.boolean_message(rows);
         }
@@ -210,15 +251,21 @@ impl Cubic {
                     for word in 0..row.length.div_ceil(64) {
                         let start = 64 * word;
                         let live = (row.length - start).min(64);
-                        let mask = if live == 64 { u64::MAX } else { (1u64 << live) - 1 };
-                        let [a, b, c] = std::array::from_fn(|operand|
-                            row.bits[operand].get(word).copied().unwrap_or(0) & mask);
+                        let mask = if live == 64 {
+                            u64::MAX
+                        } else {
+                            (1u64 << live) - 1
+                        };
+                        let [a, b, c] = std::array::from_fn(|operand| {
+                            row.bits[operand].get(word).copied().unwrap_or(0) & mask
+                        });
                         let (a0, a1) = (compact_even_bits(a), compact_even_bits(a >> 1));
                         let (b0, b1) = (compact_even_bits(b), compact_even_bits(b >> 1));
                         let (c0, c1) = (compact_even_bits(c), compact_even_bits(c >> 1));
                         let planes = [(a0 & b0) ^ c0, (a1 & b1) ^ c1, (a0 ^ a1) & (b0 ^ b1)];
                         for (projection, plane) in projections.iter_mut().zip(planes) {
-                            projection[0] += project_pair_mask(plane, &weight.axes[0], start, false);
+                            projection[0] +=
+                                project_pair_mask(plane, &weight.axes[0], start, false);
                             // An odd missing SOURCE is zero; its actual beta
                             // weight is still needed by the off-cube polynomial.
                             projection[1] += project_pair_mask(plane, &weight.axes[0], start, true);
@@ -232,8 +279,11 @@ impl Cubic {
                     let coefficients = [
                         even_residual_even,
                         even_residual_odd + odd_residual_even + difference_even,
-                        even_residual_even + even_residual_odd + odd_residual_even
-                            + odd_residual_odd + difference_odd,
+                        even_residual_even
+                            + even_residual_odd
+                            + odd_residual_even
+                            + odd_residual_odd
+                            + difference_odd,
                         difference_even + difference_odd,
                     ];
                     for (total, coefficient) in message.iter_mut().zip(coefficients) {
@@ -247,9 +297,7 @@ impl Cubic {
     }
     /// Retain the original field-valued path for later rounds and as an oracle.
     fn boolean_message_generic(&self, rows: &BooleanRows) -> [F128; 4] {
-        let ranges = self.instance_plan(rows.rows.len(), |i| {
-            rows.length(&rows.rows[i])
-        });
+        let ranges = self.instance_plan(rows.rows.len(), |i| rows.length(&rows.rows[i]));
         self.boolean_message_with_ranges(rows, ranges.as_deref())
     }
     fn boolean_message_with_ranges(
@@ -341,6 +389,10 @@ impl Cubic {
         )
     }
     pub fn bind(&mut self, r: F128) {
+        if let Some(rs64) = &mut self.rs64 {
+            rs64.bind(r);
+            return;
+        }
         if let Some(rows) = &mut self.boolean {
             debug_assert_eq!(self.axis, 0);
             rows.bind(r);
@@ -394,6 +446,10 @@ impl Cubic {
         }
     }
     pub fn next(&mut self) {
+        if let Some(rs64) = &mut self.rs64 {
+            rs64.next();
+            return;
+        }
         self.materialize_boolean();
         for w in &mut self.weights {
             w.scale *= w.axes[self.axis][0];
@@ -483,6 +539,9 @@ impl Cubic {
         }
     }
     pub fn value(&self) -> Abc {
+        if let Some(rs64) = &self.rs64 {
+            return rs64.value();
+        }
         if let Some(rows) = &self.boolean {
             return rows.rows.first().map_or(EMPTY, |row| rows.value(row, 0));
         }
@@ -559,16 +618,20 @@ mod boolean_tests {
             .enumerate()
             .map(|(weight, scale)| Weight {
                 scale,
-                axes: std::array::from_fn(|axis| (0..1usize << widths[axis])
-                    .map(|coordinate| {
-                        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-                        if axis == 0 && (coordinate + weight) % 7 == 0 {
-                            F128::ZERO
-                        } else {
-                            F128::new(seed, seed.rotate_left(23) ^ 0x9e37_79b9_7f4a_7c15)
-                        }
-                    }).collect()),
-            }).collect()
+                axes: std::array::from_fn(|axis| {
+                    (0..1usize << widths[axis])
+                        .map(|coordinate| {
+                            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+                            if axis == 0 && (coordinate + weight) % 7 == 0 {
+                                F128::ZERO
+                            } else {
+                                F128::new(seed, seed.rotate_left(23) ^ 0x9e37_79b9_7f4a_7c15)
+                            }
+                        })
+                        .collect()
+                }),
+            })
+            .collect()
     }
     fn inputs() -> Vec<BooleanRow> {
         let mut rows = Vec::new();
@@ -622,8 +685,16 @@ mod boolean_tests {
     #[test]
     fn delayed_boolean_coefficients_and_terminals_match_dense() {
         let widths = [8, 3, 4, 0];
-        for (arbitrary, corner_challenges) in [(false, false), (false, true), (true, false), (true, true)] {
-            let make_weights = |widths| if arbitrary { arbitrary_weights(widths) } else { weights(widths) };
+        for (arbitrary, corner_challenges) in
+            [(false, false), (false, true), (true, false), (true, true)]
+        {
+            let make_weights = |widths| {
+                if arbitrary {
+                    arbitrary_weights(widths)
+                } else {
+                    weights(widths)
+                }
+            };
             let rows = inputs();
             let successor: usize = rows.iter().map(|row| row.length.div_ceil(8)).sum();
             let mut reference = Cubic::new(widths, dense(&rows), make_weights(widths), F128::ONE);
@@ -678,8 +749,9 @@ mod boolean_tests {
                     let rows = vec![BooleanRow {
                         index: pattern as usize & 1,
                         length,
-                        bits: std::array::from_fn(|operand|
-                            vec![(pattern >> (2 * operand) & 3) | (!0u64 << 2), u64::MAX]),
+                        bits: std::array::from_fn(|operand| {
+                            vec![(pattern >> (2 * operand) & 3) | (!0u64 << 2), u64::MAX]
+                        }),
                     }];
                     let make_weights = || {
                         let mut result = arbitrary_weights(widths);
@@ -693,7 +765,11 @@ mod boolean_tests {
                     let boolean = packed.boolean.as_ref().unwrap();
                     let expected = reference.message();
                     assert_eq!(packed.boolean_message_generic(boolean), expected);
-                    assert_eq!(packed.message(), expected, "length={length}, pattern={pattern}, weight length={weight_length}");
+                    assert_eq!(
+                        packed.message(),
+                        expected,
+                        "length={length}, pattern={pattern}, weight length={weight_length}"
+                    );
                 }
             }
         }
@@ -707,33 +783,69 @@ mod boolean_tests {
                     index: missing & 1,
                     length,
                     bits: std::array::from_fn(|operand| {
-                        if missing == operand { return vec![]; }
+                        if missing == operand {
+                            return vec![];
+                        }
                         let mut words: Vec<_> = (0..length.div_ceil(64) + 2)
-                            .map(|word| if missing == 3 { u64::MAX } else {
-                                0x96a5_3cc3_f00f_6996u64.rotate_left((11 * operand + 7 * word) as u32)
-                            }).collect();
-                        if missing == 2 && operand == 0 { words.truncate(1); }
+                            .map(|word| {
+                                if missing == 3 {
+                                    u64::MAX
+                                } else {
+                                    0x96a5_3cc3_f00f_6996u64
+                                        .rotate_left((11 * operand + 7 * word) as u32)
+                                }
+                            })
+                            .collect();
+                        if missing == 2 && operand == 0 {
+                            words.truncate(1);
+                        }
                         words
                     }),
                 }];
-                let reference = Cubic::new(widths, dense(&rows), arbitrary_weights(widths), F128::ONE);
+                let reference =
+                    Cubic::new(widths, dense(&rows), arbitrary_weights(widths), F128::ONE);
                 let packed = Cubic::from_boolean_rows(widths, rows, arbitrary_weights(widths));
-                assert_eq!(packed.message(), reference.message(), "length={length}, missing={missing}");
-                assert_eq!(packed.message(), packed.boolean_message_generic(packed.boolean.as_ref().unwrap()));
+                assert_eq!(
+                    packed.message(),
+                    reference.message(),
+                    "length={length}, missing={missing}"
+                );
+                assert_eq!(
+                    packed.message(),
+                    packed.boolean_message_generic(packed.boolean.as_ref().unwrap())
+                );
             }
         }
         let alpha = F128::new(149, 151);
         let beta = F128::new(157, 163);
-        let packed = Cubic::from_boolean_rows([1, 0, 0, 0],
-            vec![BooleanRow { index: 0, length: 1, bits: [vec![u64::MAX], vec![u64::MAX], vec![u64::MAX]] }],
-            vec![Weight { scale: F128::ONE, axes: [vec![alpha, beta], vec![F128::ONE], vec![F128::ONE], vec![F128::ONE]] }]);
+        let packed = Cubic::from_boolean_rows(
+            [1, 0, 0, 0],
+            vec![BooleanRow {
+                index: 0,
+                length: 1,
+                bits: [vec![u64::MAX], vec![u64::MAX], vec![u64::MAX]],
+            }],
+            vec![Weight {
+                scale: F128::ONE,
+                axes: [
+                    vec![alpha, beta],
+                    vec![F128::ONE],
+                    vec![F128::ONE],
+                    vec![F128::ONE],
+                ],
+            }],
+        );
         assert_eq!(packed.message(), [F128::ZERO, alpha, beta, alpha + beta]);
     }
     #[test]
     fn first_boolean_message_falls_back_outside_original_state() {
         let widths = [2, 2, 0, 0];
         for changed in 0..4 {
-            let rows = vec![BooleanRow { index: 0, length: 3, bits: [vec![5], vec![3], vec![7]] }];
+            let rows = vec![BooleanRow {
+                index: 0,
+                length: 3,
+                bits: [vec![5], vec![3], vec![7]],
+            }];
             let mut packed = Cubic::from_boolean_rows(widths, rows, arbitrary_weights(widths));
             match changed {
                 0 => packed.kappa = F128::new(167, 173),
@@ -741,7 +853,10 @@ mod boolean_tests {
                 2 => packed.bind(F128::new(191, 193)),
                 _ => packed.axis = 1,
             }
-            assert_eq!(packed.message(), packed.boolean_message_generic(packed.boolean.as_ref().unwrap()));
+            assert_eq!(
+                packed.message(),
+                packed.boolean_message_generic(packed.boolean.as_ref().unwrap())
+            );
         }
     }
     #[test]

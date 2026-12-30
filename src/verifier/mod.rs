@@ -23,9 +23,9 @@ mod bitz;
 #[cfg(feature = "prover")]
 mod entries;
 mod keccak;
-mod matrices;
 mod native;
 mod opening;
+mod matrices;
 pub use matrices::Matrices;
 #[cfg(feature = "prover")]
 pub use matrices::{ExperimentalBooleanMatrixEvaluation, ExperimentalBooleanMatrixPlanStatistics};
@@ -40,8 +40,8 @@ pub use prover::axis_bench;
 pub(crate) mod product;
 mod quadratic;
 mod rmfe;
-pub(crate) mod round_matrix;
 mod rs64;
+pub(crate) mod round_matrix;
 pub use round_matrix::RoundMatrixClaim;
 pub(crate) mod shape;
 mod sumcheck;
@@ -176,10 +176,7 @@ impl Verifier {
     /// The key's tensor on channel, low/high row, source and component axes.
     pub fn tensor_description(
         &self,
-    ) -> (
-        &crate::recursive_tensor::Description,
-        crate::recursive_tensor::NodeId,
-    ) {
+    ) -> (&crate::recursive_tensor::Description, crate::recursive_tensor::NodeId) {
         self.program.matrices.description()
     }
     /// Check the execution proof and its fixed graph functional.
@@ -206,11 +203,9 @@ impl Verifier {
         header: &Header,
         proof: &Proof,
     ) -> Verification<ChildObligations> {
-        Continue(
-            ExecutionProof::new(self, statement, header, proof)?
-                .checked(None)?
-                .0,
-        )
+        Continue(ExecutionProof::new(self, statement, header, proof)?
+            .checked(None)?
+            .0)
     }
     /// Verifies the proof conditional on T and the returned K obligations.
     pub fn defer_child(
@@ -220,10 +215,8 @@ impl Verifier {
         proof: &Proof,
         advice: &[E],
     ) -> Verification<ChildObligations> {
-        Continue(
-            ExecutionProof::new(self, statement, header, proof)?
-                .checked(Some(advice))?
-                .0,
-        )
+        Continue(ExecutionProof::new(self, statement, header, proof)?
+            .checked(Some(advice))?
+            .0)
     }
 }

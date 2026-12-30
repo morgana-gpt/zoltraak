@@ -15,6 +15,7 @@ pub(crate) use pack::{KeccakInputBlocks, pack_recursive_frames};
 mod poly;
 mod prefix;
 mod rs64;
+mod rs64_cubic;
 mod tables;
 mod tiles;
 use super::{shape::Shape, tiling::LocalPoint, *};
