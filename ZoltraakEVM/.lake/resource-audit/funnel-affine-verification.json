@@ -1,0 +1,6 @@
+{
+  "expressions": 2,
+  "byte_offsets": 32,
+  "free_data_bits": 512,
+  "symbolic_affine_routing_identity": true
+}

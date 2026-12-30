@@ -1,0 +1,6 @@
+{
+  "square_domain": 512,
+  "baseline_square_candidates": 3,
+  "memory_boundary_inputs": 152,
+  "netlist_outputs_identical": true
+}

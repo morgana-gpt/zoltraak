@@ -1,0 +1,6 @@
+{
+  "pessimistic_inputs": 768,
+  "all_32_byte_offsets": true,
+  "next_undefined_base_gas_stack_and_expansion_failures": true,
+  "baseline_outputs_and_local_guards_checked": true
+}

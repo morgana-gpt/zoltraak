@@ -1,0 +1,139 @@
+{
+  "valid_cases": [
+    {
+      "namespace": 0,
+      "keys": 0,
+      "visits": {
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 0,
+      "keys": 1,
+      "visits": {
+        "declare_scratch_1": 1,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 0,
+      "keys": 15,
+      "visits": {
+        "declare_scratch_1": 15,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 0,
+      "keys": 16,
+      "visits": {
+        "declare_scratch_16": 1,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 0,
+      "keys": 17,
+      "visits": {
+        "declare_scratch_1": 1,
+        "declare_scratch_16": 1,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 0,
+      "keys": 32,
+      "visits": {
+        "declare_scratch_16": 2,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 0,
+      "keys": 31,
+      "visits": {
+        "declare_scratch_1": 15,
+        "declare_scratch_16": 1,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 3,
+      "keys": 17,
+      "visits": {
+        "declare_scratch_1": 1,
+        "declare_scratch_16": 1,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 4,
+      "keys": 17,
+      "visits": {
+        "declare_scratch_1": 1,
+        "declare_scratch_16": 1,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "namespace": 21,
+      "keys": 17,
+      "visits": {
+        "declare_scratch_1": 1,
+        "declare_scratch_16": 1,
+        "declare_scratch_anchor": 1
+      }
+    },
+    {
+      "case": "u64-boundary",
+      "keys": 1,
+      "visits": {
+        "declare_scratch_1": 1,
+        "declare_scratch_anchor": 1
+      }
+    }
+  ],
+  "invalid_cases": [
+    {
+      "case": "namespace-20",
+      "rejected": true,
+      "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+    },
+    {
+      "case": "namespace-high",
+      "rejected": true,
+      "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+    },
+    {
+      "case": "duplicate",
+      "rejected": true,
+      "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+    },
+    {
+      "case": "duplicate-across-batches",
+      "rejected": true,
+      "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+    },
+    {
+      "case": "limit",
+      "rejected": true,
+      "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+    },
+    {
+      "case": "zero-limit",
+      "rejected": true,
+      "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+    },
+    {
+      "case": "max-key",
+      "rejected": true,
+      "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+    },
+    {
+      "case": "timestamp",
+      "rejected": true,
+      "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+    }
+  ],
+  "local_equations_and_exact_boundary_checked": true
+}

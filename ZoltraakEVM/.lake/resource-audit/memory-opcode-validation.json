@@ -1,0 +1,7 @@
+{
+  "successful_opcode_inputs": 576,
+  "all_32_byte_offsets": true,
+  "all_three_growth_variants": true,
+  "baseline_outputs_and_local_guards_checked": true,
+  "byte_update_checked": true
+}

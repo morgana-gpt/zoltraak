@@ -1,0 +1,489 @@
+[
+  {
+    "trace": "evm-call-nested-root-success-frames.json",
+    "resources": [
+      {
+        "namespace": 0,
+        "run": 1900,
+        "owner": 11900,
+        "limit": 1048576,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 1900,
+        "owner": 11903,
+        "limit": 1048576,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 1900,
+        "owner": 11904,
+        "limit": 1,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 1900,
+        "owner": 11900,
+        "limit": 1024,
+        "keys": 7,
+        "old_batches": [
+          7
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 1900,
+        "owner": 11903,
+        "limit": 1024,
+        "keys": 2,
+        "old_batches": [
+          2
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 21,
+        "run": 1900,
+        "owner": 1900,
+        "limit": 1073741824,
+        "keys": 6,
+        "old_batches": [
+          6
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 1900,
+        "owner": 11900,
+        "limit": 261,
+        "keys": 10,
+        "old_batches": [
+          2,
+          8
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 1900,
+        "owner": 11903,
+        "limit": 275,
+        "keys": 13,
+        "old_batches": [
+          5,
+          8
+        ],
+        "anchors": 1
+      }
+    ]
+  },
+  {
+    "trace": "evm-call-nested-root-revert-frames.json",
+    "resources": [
+      {
+        "namespace": 0,
+        "run": 2000,
+        "owner": 12000,
+        "limit": 1048576,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 2000,
+        "owner": 12003,
+        "limit": 1048576,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 2000,
+        "owner": 12004,
+        "limit": 1,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 2000,
+        "owner": 12000,
+        "limit": 1024,
+        "keys": 7,
+        "old_batches": [
+          7
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 2000,
+        "owner": 12003,
+        "limit": 1024,
+        "keys": 2,
+        "old_batches": [
+          2
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 21,
+        "run": 2000,
+        "owner": 2000,
+        "limit": 1073741824,
+        "keys": 6,
+        "old_batches": [
+          6
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 2000,
+        "owner": 12000,
+        "limit": 261,
+        "keys": 10,
+        "old_batches": [
+          2,
+          8
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 2000,
+        "owner": 12003,
+        "limit": 275,
+        "keys": 13,
+        "old_batches": [
+          5,
+          8
+        ],
+        "anchors": 1
+      }
+    ]
+  },
+  {
+    "trace": "evm-self-root-create-deploy-frames.json",
+    "resources": [
+      {
+        "namespace": 0,
+        "run": 2500,
+        "owner": 12500,
+        "limit": 1048576,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 2500,
+        "owner": 12501,
+        "limit": 1,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 2500,
+        "owner": 12502,
+        "limit": 1,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 2500,
+        "owner": 12500,
+        "limit": 1024,
+        "keys": 2,
+        "old_batches": [
+          2
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 21,
+        "run": 2500,
+        "owner": 2500,
+        "limit": 1073741824,
+        "keys": 0,
+        "old_batches": [],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 2500,
+        "owner": 12500,
+        "limit": 261,
+        "keys": 5,
+        "old_batches": [
+          5
+        ],
+        "anchors": 1
+      }
+    ]
+  },
+  {
+    "trace": "evm-self-root-create-deposit_oog-frames.json",
+    "resources": [
+      {
+        "namespace": 0,
+        "run": 2800,
+        "owner": 12800,
+        "limit": 1048576,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 2800,
+        "owner": 12801,
+        "limit": 1,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 2800,
+        "owner": 12800,
+        "limit": 1024,
+        "keys": 2,
+        "old_batches": [
+          2
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 21,
+        "run": 2800,
+        "owner": 2800,
+        "limit": 1073741824,
+        "keys": 0,
+        "old_batches": [],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 2800,
+        "owner": 12800,
+        "limit": 261,
+        "keys": 4,
+        "old_batches": [
+          4
+        ],
+        "anchors": 1
+      }
+    ]
+  },
+  {
+    "trace": "evm-self-root-create-fault-frames.json",
+    "resources": [
+      {
+        "namespace": 0,
+        "run": 2700,
+        "owner": 12700,
+        "limit": 1048576,
+        "keys": 0,
+        "old_batches": [],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 2700,
+        "owner": 12701,
+        "limit": 1,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 2700,
+        "owner": 12700,
+        "limit": 1024,
+        "keys": 0,
+        "old_batches": [],
+        "anchors": 1
+      },
+      {
+        "namespace": 21,
+        "run": 2700,
+        "owner": 2700,
+        "limit": 1073741824,
+        "keys": 0,
+        "old_batches": [],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 2700,
+        "owner": 12700,
+        "limit": 261,
+        "keys": 4,
+        "old_batches": [
+          4
+        ],
+        "anchors": 1
+      }
+    ]
+  },
+  {
+    "trace": "evm-self-root-create-forbidden_prefix-frames.json",
+    "resources": [
+      {
+        "namespace": 0,
+        "run": 2900,
+        "owner": 12900,
+        "limit": 1048576,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 2900,
+        "owner": 12901,
+        "limit": 1,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 2900,
+        "owner": 12900,
+        "limit": 1024,
+        "keys": 2,
+        "old_batches": [
+          2
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 21,
+        "run": 2900,
+        "owner": 2900,
+        "limit": 1073741824,
+        "keys": 0,
+        "old_batches": [],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 2900,
+        "owner": 12900,
+        "limit": 261,
+        "keys": 4,
+        "old_batches": [
+          4
+        ],
+        "anchors": 1
+      }
+    ]
+  },
+  {
+    "trace": "evm-self-root-create-revert-frames.json",
+    "resources": [
+      {
+        "namespace": 0,
+        "run": 2600,
+        "owner": 12600,
+        "limit": 1048576,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 0,
+        "run": 2600,
+        "owner": 12601,
+        "limit": 1,
+        "keys": 1,
+        "old_batches": [
+          1
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 3,
+        "run": 2600,
+        "owner": 12600,
+        "limit": 1024,
+        "keys": 2,
+        "old_batches": [
+          2
+        ],
+        "anchors": 1
+      },
+      {
+        "namespace": 21,
+        "run": 2600,
+        "owner": 2600,
+        "limit": 1073741824,
+        "keys": 0,
+        "old_batches": [],
+        "anchors": 1
+      },
+      {
+        "namespace": 4,
+        "run": 2600,
+        "owner": 12600,
+        "limit": 261,
+        "keys": 4,
+        "old_batches": [
+          4
+        ],
+        "anchors": 1
+      }
+    ]
+  }
+]

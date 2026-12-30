@@ -1,0 +1,22 @@
+{
+  "traces": 7,
+  "resources": 42,
+  "old": [
+    41093,
+    284480,
+    3564,
+    81
+  ],
+  "new": [
+    34373,
+    191195,
+    4712,
+    163
+  ],
+  "columns": [
+    "rows",
+    "terms",
+    "port_words",
+    "visits"
+  ]
+}

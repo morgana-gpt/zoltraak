@@ -1,0 +1,38 @@
+[
+  {
+    "id": "0",
+    "name": "declare_scratch_anchor",
+    "review_status": "review",
+    "witness_words": "7",
+    "boolean_rows": "78",
+    "boolean_terms": "130",
+    "native_rows": "0",
+    "sends": "1",
+    "receives": "2",
+    "max_tuple_words": "7"
+  },
+  {
+    "id": "1",
+    "name": "declare_scratch_1",
+    "review_status": "review",
+    "witness_words": "20",
+    "boolean_rows": "507",
+    "boolean_terms": "3146",
+    "native_rows": "0",
+    "sends": "2",
+    "receives": "2",
+    "max_tuple_words": "9"
+  },
+  {
+    "id": "2",
+    "name": "declare_scratch_16",
+    "review_status": "review",
+    "witness_words": "170",
+    "boolean_rows": "4407",
+    "boolean_terms": "32741",
+    "native_rows": "0",
+    "sends": "17",
+    "receives": "17",
+    "max_tuple_words": "9"
+  }
+]

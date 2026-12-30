@@ -1,0 +1,117 @@
+{
+  "branch": "evm-resource-finalization",
+  "worktree": "/home/codex/work/lean-agents/resource-optimization",
+  "base": "bfb602dac63107311ad14c56ac82208141ae709a",
+  "commits": [
+    "d233a92ff1cc59c3bafeb1f3a12ba0261ee39371 Share scratch declaration kernels and generate balanced 16/1 witnesses",
+    "94e6c0a3575b15cf66fc1a712ae7b409bef3758e Project shared scratch namespaces at their checked width",
+    "7cf96a4af405f36e61a09b8dcfe154109990da4d Document declaration execution and short-tail transport tradeoffs",
+    "2ba462adb1dcc43ba62e5ee558322bfb0bdcc6e5 Specialize the exact memory-charge remainder square",
+    "e4c77ac7c37a92875d9650f1d06a63729680f66d Balance narrow partial products in memory gas accounting",
+    "e37f7f6a9c4d684b93a1587fe7d444afe494c5de Pack the full-word copy cursor into eight port words",
+    "241efaaedee6c11bbd0129138b9125e8d4eaaa83 Share memory funnel windows and rotated store values",
+    "2f1f3f700ac19d31477e895133652159c6889896 Use an eight-key declaration tail after measured resource costs",
+    "7712f530854e4362a2b750411180bb6b1137346c Order shared byte-window stages to prune unused muxes"
+  ],
+  "publication": "local only; root integrates and publishes",
+  "global_catalogues": "unchanged; root must regenerate integrated CSV views",
+  "static_delta_all_registered": {
+    "boolean_rows": -57705,
+    "boolean_terms": -395034,
+    "witness_words": -1770
+  },
+  "static_delta_active_excluding_unused_pure_helpers": {
+    "boolean_rows": -57129,
+    "boolean_terms": -391002,
+    "witness_words": -1761
+  },
+  "component_id_delta": -32,
+  "scratch_family": {
+    "ids": 4,
+    "rows": 5139,
+    "terms": 34391,
+    "batch_sizes": [
+      16,
+      8,
+      1
+    ],
+    "cursor_flag": 107,
+    "sample_resources": 42,
+    "baseline_execution": [
+      41093,
+      284480,
+      3564,
+      81
+    ],
+    "current_execution": [
+      32637,
+      185959,
+      4320,
+      135
+    ],
+    "execution_columns": [
+      "rows",
+      "terms",
+      "tuple_words",
+      "visits"
+    ]
+  },
+  "memory_charge_helpers": {
+    "memory_grow": [
+      1968,
+      31035,
+      33
+    ],
+    "memory_grow_one": [
+      354,
+      1187,
+      6
+    ],
+    "memory_quote": [
+      2334,
+      34008,
+      46
+    ],
+    "columns": [
+      "rows",
+      "terms",
+      "witness_words"
+    ]
+  },
+  "copy_cursor": {
+    "old_words": 12,
+    "current_words": 8,
+    "aligned_visit_tuple_words": [
+      60,
+      52
+    ],
+    "unaligned_visit_tuple_words": [
+      78,
+      70
+    ],
+    "saved_words_per_bulk_subjob": "8*full_word_visits+8",
+    "leading_flag3_ports_audited": 67,
+    "source_addresses_owners": "existing64-bit domains retained"
+  },
+  "checks": {
+    "lean_latest_build_jobs": 123,
+    "scratch_valid_cases": 20,
+    "scratch_invalid_cases": 11,
+    "memory_success_inputs": 576,
+    "memory_pessimistic_inputs": 768,
+    "memory_charge_boundaries": 152,
+    "square_domain": 512,
+    "funnel_symbolic_routing": {
+      "offsets": 32,
+      "arbitrary_data_bits": 512,
+      "actual_source_netlist_identical": true
+    },
+    "copy_cases": 14,
+    "copy_actual_visits": 105,
+    "copy_local_equations_exact_closure_and_byte_updates": true,
+    "rust_check_build_format": true,
+    "git_diff_check": true,
+    "changed_documentation_links": true
+  },
+  "evidence_dir": "/home/codex/work/lean-agents/resource-optimization/ZoltraakEVM/.lake/resource-audit"
+}

@@ -1,0 +1,186 @@
+{
+  "commit": "d233a92ff1cc59c3bafeb1f3a12ba0261ee39371",
+  "validation": {
+    "valid_cases": [
+      {
+        "namespace": 0,
+        "keys": 0,
+        "visits": {
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 0,
+        "keys": 1,
+        "visits": {
+          "declare_scratch_1": 1,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 0,
+        "keys": 15,
+        "visits": {
+          "declare_scratch_1": 15,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 0,
+        "keys": 16,
+        "visits": {
+          "declare_scratch_16": 1,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 0,
+        "keys": 17,
+        "visits": {
+          "declare_scratch_1": 1,
+          "declare_scratch_16": 1,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 0,
+        "keys": 32,
+        "visits": {
+          "declare_scratch_16": 2,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 0,
+        "keys": 31,
+        "visits": {
+          "declare_scratch_1": 15,
+          "declare_scratch_16": 1,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 3,
+        "keys": 17,
+        "visits": {
+          "declare_scratch_1": 1,
+          "declare_scratch_16": 1,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 4,
+        "keys": 17,
+        "visits": {
+          "declare_scratch_1": 1,
+          "declare_scratch_16": 1,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "namespace": 21,
+        "keys": 17,
+        "visits": {
+          "declare_scratch_1": 1,
+          "declare_scratch_16": 1,
+          "declare_scratch_anchor": 1
+        }
+      },
+      {
+        "case": "u64-boundary",
+        "keys": 1,
+        "visits": {
+          "declare_scratch_1": 1,
+          "declare_scratch_anchor": 1
+        }
+      }
+    ],
+    "invalid_cases": [
+      {
+        "case": "namespace-20",
+        "rejected": true,
+        "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+      },
+      {
+        "case": "namespace-high",
+        "rejected": true,
+        "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+      },
+      {
+        "case": "duplicate",
+        "rejected": true,
+        "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+      },
+      {
+        "case": "duplicate-across-batches",
+        "rejected": true,
+        "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+      },
+      {
+        "case": "limit",
+        "rejected": true,
+        "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+      },
+      {
+        "case": "zero-limit",
+        "rejected": true,
+        "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+      },
+      {
+        "case": "max-key",
+        "rejected": true,
+        "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+      },
+      {
+        "case": "timestamp",
+        "rejected": true,
+        "reason": "Error: Error { p: ComponentCheck, t: ProofRejected, detail: \"Boolean circuit equation\", source: None }"
+      }
+    ],
+    "local_equations_and_exact_boundary_checked": true
+  },
+  "components": [
+    {
+      "id": "0",
+      "name": "declare_scratch_anchor",
+      "review_status": "review",
+      "witness_words": "7",
+      "boolean_rows": "78",
+      "boolean_terms": "130",
+      "native_rows": "0",
+      "sends": "1",
+      "receives": "2",
+      "max_tuple_words": "7"
+    },
+    {
+      "id": "1",
+      "name": "declare_scratch_1",
+      "review_status": "review",
+      "witness_words": "16",
+      "boolean_rows": "257",
+      "boolean_terms": "1535",
+      "native_rows": "0",
+      "sends": "2",
+      "receives": "2",
+      "max_tuple_words": "9"
+    },
+    {
+      "id": "2",
+      "name": "declare_scratch_16",
+      "review_status": "review",
+      "witness_words": "151",
+      "boolean_rows": "3182",
+      "boolean_terms": "21755",
+      "native_rows": "0",
+      "sends": "17",
+      "receives": "17",
+      "max_tuple_words": "9"
+    }
+  ],
+  "full_library_catalogue_delta": {
+    "component_ids": -33,
+    "boolean_rows": -41827,
+    "boolean_terms": -298228
+  },
+  "unpublished": true
+}

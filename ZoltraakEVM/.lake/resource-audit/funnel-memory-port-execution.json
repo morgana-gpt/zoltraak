@@ -1,0 +1,12 @@
+[
+  {
+    "component": "opcode_MLOAD_0x51_variant_2",
+    "local_compiled_frames_checked": true,
+    "port_lines": 10
+  },
+  {
+    "component": "opcode_MLOAD_0x51_pessimistic",
+    "local_compiled_frames_checked": true,
+    "port_lines": 12
+  }
+]

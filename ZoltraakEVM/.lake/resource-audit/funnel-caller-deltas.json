@@ -1,0 +1,182 @@
+[
+  {
+    "name": "copy_tail",
+    "before": {
+      "boolean_rows": 4322,
+      "boolean_terms": 30598,
+      "witness_words": 80
+    },
+    "after": {
+      "boolean_rows": 3746,
+      "boolean_terms": 26566,
+      "witness_words": 71
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "copy_fragment_separate",
+    "before": {
+      "boolean_rows": 5283,
+      "boolean_terms": 34723,
+      "witness_words": 105
+    },
+    "after": {
+      "boolean_rows": 4707,
+      "boolean_terms": 30691,
+      "witness_words": 96
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "copy_fragment_first",
+    "before": {
+      "boolean_rows": 5086,
+      "boolean_terms": 33210,
+      "witness_words": 94
+    },
+    "after": {
+      "boolean_rows": 4510,
+      "boolean_terms": 29178,
+      "witness_words": 85
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "copy_fragment_second",
+    "before": {
+      "boolean_rows": 5021,
+      "boolean_terms": 32947,
+      "witness_words": 93
+    },
+    "after": {
+      "boolean_rows": 4445,
+      "boolean_terms": 28915,
+      "witness_words": 84
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "opcode_MLOAD_0x51_variant_2",
+    "before": {
+      "boolean_rows": 3453,
+      "boolean_terms": 21806,
+      "witness_words": 78
+    },
+    "after": {
+      "boolean_rows": 2877,
+      "boolean_terms": 17774,
+      "witness_words": 69
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "opcode_MLOAD_0x51_variant_4",
+    "before": {
+      "boolean_rows": 3325,
+      "boolean_terms": 21282,
+      "witness_words": 77
+    },
+    "after": {
+      "boolean_rows": 2749,
+      "boolean_terms": 17250,
+      "witness_words": 68
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "opcode_MLOAD_0x51_variant_6",
+    "before": {
+      "boolean_rows": 3095,
+      "boolean_terms": 21052,
+      "witness_words": 77
+    },
+    "after": {
+      "boolean_rows": 2519,
+      "boolean_terms": 17020,
+      "witness_words": 68
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "opcode_MLOAD_0x51_pessimistic",
+    "before": {
+      "boolean_rows": 3782,
+      "boolean_terms": 24889,
+      "witness_words": 90
+    },
+    "after": {
+      "boolean_rows": 3206,
+      "boolean_terms": 20857,
+      "witness_words": 81
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "keccak_slice_final_unaligned",
+    "before": {
+      "boolean_rows": 7522,
+      "boolean_terms": 55149,
+      "witness_words": 184
+    },
+    "after": {
+      "boolean_rows": 6946,
+      "boolean_terms": 51117,
+      "witness_words": 175
+    },
+    "delta": {
+      "boolean_rows": -576,
+      "boolean_terms": -4032,
+      "witness_words": -9
+    }
+  },
+  {
+    "name": "native_blake2f_pessimistic",
+    "before": {
+      "boolean_rows": 1623,
+      "boolean_terms": 9440,
+      "witness_words": 48
+    },
+    "after": {
+      "boolean_rows": 1239,
+      "boolean_terms": 7136,
+      "witness_words": 42
+    },
+    "delta": {
+      "boolean_rows": -384,
+      "boolean_terms": -2304,
+      "witness_words": -6
+    }
+  }
+]
