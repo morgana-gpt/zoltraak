@@ -1,0 +1,22 @@
+{
+  "batchSizes": [
+    1,
+    16
+  ],
+  "closedColdWarmSloadStop": true,
+  "closedJournalWhirProofsAccepted": 3,
+  "closedSixteenTstoresStop": true,
+  "closedTstoreTloadStop": true,
+  "forgedFinalRowHeadCapacityMissingAuthorityOrDuplicateIndexRejected": 11,
+  "nativeInvalidBoundsOrOrderingRejected": 10,
+  "nativeValidBatches": 2,
+  "oneRowJournalBoundary": "108=[108,3,0,10,1,1,12]",
+  "proofBytes": [
+    86064,
+    84880,
+    89376
+  ],
+  "providerSources": 4,
+  "scope": "journal endpoints and owned head closed with actual storage clients; control, stack, code, context and KV initial/final boundaries remain explicit; root supplies one fresh-run authorization",
+  "sixteenRowJournalBoundary": "108=[108,3,0,25,16,16,26]"
+}

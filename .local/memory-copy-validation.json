@@ -1,0 +1,17 @@
+{
+  "admittedMemoryCases": 496,
+  "alteredPublicArgumentOrResultProofsRejected": 6,
+  "completeLinkedWhirProofsAccepted": 3,
+  "copyOffsetCases": 2048,
+  "copySources": 32,
+  "memoryInputs": 324,
+  "memorySources": 10,
+  "prefixCases": 66,
+  "proofBytes": {
+    "copy": 87016,
+    "memory": 95152,
+    "prefix": 72600
+  },
+  "rejectedOtherConformations": 2145,
+  "scope": "direct helper integer/byte semantics plus authenticated callable arguments and results; no full EVM/world-state equivalence claim"
+}

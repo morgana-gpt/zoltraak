@@ -1,0 +1,124 @@
+{
+  "account_owners": 7,
+  "account_read_bodies": 14,
+  "all_four_new_bodies_visited": true,
+  "client_visits": 9,
+  "counts": [
+    {
+      "name": "opcode_BALANCE_0x31_warm",
+      "visits": 0
+    },
+    {
+      "name": "opcode_BALANCE_0x31_cold",
+      "visits": 0
+    },
+    {
+      "name": "opcode_EXTCODESIZE_0x3B_warm",
+      "visits": 0
+    },
+    {
+      "name": "opcode_EXTCODESIZE_0x3B_cold",
+      "visits": 0
+    },
+    {
+      "name": "opcode_EXTCODEHASH_0x3F_warm",
+      "visits": 0
+    },
+    {
+      "name": "opcode_EXTCODEHASH_0x3F_cold",
+      "visits": 0
+    },
+    {
+      "name": "opcode_SELFBALANCE_0x47_variant_1",
+      "visits": 0
+    },
+    {
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_source_fault",
+      "visits": 0
+    },
+    {
+      "name": "opcode_SELFBALANCE_0x47_source_fault",
+      "visits": 0
+    },
+    {
+      "name": "opcode_family_BALANCE_0x31__EXTCODESIZE_0x3B__EXTCODEHASH_0x3F_access_gas_fault",
+      "visits": 0
+    },
+    {
+      "name": "opcode_BALANCE_0x31_completed_next_fault",
+      "visits": 2
+    },
+    {
+      "name": "opcode_EXTCODESIZE_0x3B_completed_next_fault",
+      "visits": 2
+    },
+    {
+      "name": "opcode_EXTCODEHASH_0x3F_completed_next_fault",
+      "visits": 4
+    },
+    {
+      "name": "opcode_SELFBALANCE_0x47_completed_next_fault",
+      "visits": 1
+    },
+    {
+      "name": "declare_account_fields_1",
+      "visits": 7
+    },
+    {
+      "name": "declare_account_fields_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_warmth_1",
+      "visits": 14
+    },
+    {
+      "name": "declare_account_warmth_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_lifecycle_1",
+      "visits": 0
+    },
+    {
+      "name": "declare_account_lifecycle_16",
+      "visits": 0
+    },
+    {
+      "name": "declare_journal_head_anchor",
+      "visits": 1
+    },
+    {
+      "name": "declare_journal_anchor",
+      "visits": 1
+    },
+    {
+      "name": "declare_journal_1",
+      "visits": 4
+    },
+    {
+      "name": "declare_journal_16",
+      "visits": 0
+    },
+    {
+      "name": "opcode_STOP_0x00_variant_1",
+      "visits": 0
+    },
+    {
+      "name": "shared_fault",
+      "visits": 9
+    }
+  ],
+  "fresh_false_proofs_generated_and_rejected": 18,
+  "full_conditional_provider_proofs_accepted": 1,
+  "journal_rows_closed": 4,
+  "native_guards_or_membership_cases": 1039,
+  "negative_controls": 18,
+  "new_completed_next_fault_bodies": 4,
+  "proof_bytes": 93392,
+  "scenarios": 9,
+  "scope": "Completed account reads followed by a genuinely undefined fetched byte. Exact admitted account/warm facts and channel 108 remain explicit; account/current/warmth and one journal provider chain close. Control, stack, code and context snapshots remain explicit. Warm journal tuples are zero and actual cold H14 undo records remain live. No transaction/frame admission, MPT/state-root authentication, EXTCODECOPY or rollback/settlement claim.",
+  "single_journal_head_authority": true,
+  "source_count": 26,
+  "transaction_scopes": 2
+}

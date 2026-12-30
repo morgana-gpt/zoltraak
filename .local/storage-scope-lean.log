@@ -1,0 +1,9 @@
+✔ [10/21] Built ZkEvm.WordDsl.StorageContext (940ms)
+✔ [12/21] Built ZkEvm.WordDsl.StoragePricing (976ms)
+✔ [14/21] Built ZkEvm.WordDsl.StorageJournal (886ms)
+✔ [16/21] Built ZkEvm.WordDsl.PersistentStore (1.7s)
+✔ [18/21] Built ZkEvm.WordDsl.StorageReads (944ms)
+✔ [20/21] Built ZkEvm.WordDsl.StorageWrites (1.0s)
+Build completed successfully (21 jobs).
+✔ [6/7] Built ZkEvm.WordDsl.Control (1.0s)
+Build completed successfully (7 jobs).

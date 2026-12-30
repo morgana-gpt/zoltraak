@@ -1,0 +1,14 @@
+{
+  "actual_storage_opcode_visits": 6,
+  "all_provider_bodies_exercised": true,
+  "complete_connected_whir_proofs_accepted": 1,
+  "fresh_forged_snapshot_fact_scope_or_missing_authority_proofs_rejected": 6,
+  "journal_rows_closed": 6,
+  "native_admission_rejections": 12,
+  "native_bounds_order_or_warmth_rejections": 22,
+  "persistent_epochs": 2,
+  "proof_bytes": 91608,
+  "provider_sources": 12,
+  "scope": "continuous persistent histories across transactions, original snapshots read actual start-epoch histories, transaction-local state persists across explicit epoch-switch boundary then resets under the next fresh transaction scope; explicit stack/code/context/control/refund and admission boundaries; no CREATE producer or full-block/state-root/transaction-signature authentication claim",
+  "transactions": 2
+}

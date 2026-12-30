@@ -1,0 +1,12 @@
+{
+  "all_bodies_exercised": true,
+  "complete_provider_whir_proofs_accepted": 1,
+  "current_account_owners": 17,
+  "locally_valid_forged_fact_scope_epoch_duplicate_or_missing_authority_proofs_rejected": 6,
+  "native_admission_rejections": 19,
+  "native_owner_scope_bit_size_or_time_rejections": 36,
+  "proof_bytes": 71296,
+  "provider_sources": 6,
+  "scope": "fixed raw execution profile declarations with coincident unchanged history endpoints; no account opcode/client transition, settlement/allocator action, RLP/state-root authentication, transaction signature or full-block validation claim",
+  "transaction_scopes": 2
+}

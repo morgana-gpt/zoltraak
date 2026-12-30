@@ -1,0 +1,18 @@
+[
+  "rustc",
+  "--edition=2024",
+  "-O",
+  ".local/storage_scope_split_check.rs",
+  "--extern",
+  "rcs=/home/codex/work/lean-agents/word-arithmetic-migration/.local/memory-runtime/librcs-263a2de857d38033.rlib",
+  "--extern",
+  "serde=/home/codex/work/lean-agents/word-arithmetic-migration/.local/memory-runtime/libserde-a9a5c9b911a1ce38.rlib",
+  "--extern",
+  "serde_json=/home/codex/work/lean-agents/word-arithmetic-migration/.local/memory-runtime/libserde_json-b82b5f58e6e842d8.rlib",
+  "--extern",
+  "parallel=/home/codex/work/lean-agents/word-arithmetic-migration/.local/memory-runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+  "-L",
+  "dependency=/home/codex/work/lean-agents/word-arithmetic-migration/.local/memory-runtime",
+  "-o",
+  ".local/storage_scope_split_check"
+]

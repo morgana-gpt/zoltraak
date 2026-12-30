@@ -1,0 +1,65 @@
+{
+  "complete_fragment_proofs": 5,
+  "fragments": [
+    {
+      "name": "opcode_SSTORE_0x55_warm_unchanged",
+      "proof_bytes": 85208
+    },
+    {
+      "name": "opcode_SSTORE_0x55_cold_unchanged",
+      "proof_bytes": 85496
+    },
+    {
+      "name": "opcode_SSTORE_0x55_warm_changed",
+      "proof_bytes": 86880
+    },
+    {
+      "name": "opcode_SSTORE_0x55_cold_changed",
+      "proof_bytes": 86840
+    },
+    {
+      "name": "opcode_SSTORE_0x55_warm_changed",
+      "proof_bytes": 87352
+    }
+  ],
+  "layouts": [
+    {
+      "arithmetic_image_words": 129,
+      "name": "helper_SSTORE_0x55_pricing",
+      "primary_words": 54
+    },
+    {
+      "arithmetic_image_words": 87,
+      "name": "opcode_SSTORE_0x55_warm_unchanged",
+      "primary_words": 46
+    },
+    {
+      "arithmetic_image_words": 102,
+      "name": "opcode_SSTORE_0x55_cold_unchanged",
+      "primary_words": 52
+    },
+    {
+      "arithmetic_image_words": 132,
+      "name": "opcode_SSTORE_0x55_warm_changed",
+      "primary_words": 72
+    },
+    {
+      "arithmetic_image_words": 142,
+      "name": "opcode_SSTORE_0x55_cold_changed",
+      "primary_words": 75
+    },
+    {
+      "arithmetic_image_words": 3,
+      "name": "opcode_STOP_0x00_variant_1",
+      "primary_words": 8
+    }
+  ],
+  "malformed_linked_cases_rejected": 6,
+  "native_guard_cases": 1260,
+  "pricing": {
+    "complete_proof_bytes": 79424,
+    "reference_cases": 128,
+    "wrong_result_receipt_rejected": 1
+  },
+  "scope": "exact SSTORE pricing and four successful conformations with explicit state/context/journal boundaries; no authenticated state root or fault completeness"
+}

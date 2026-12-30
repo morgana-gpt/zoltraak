@@ -1,0 +1,13 @@
+{
+  "admittedReferenceCases": 1620,
+  "arithmeticProofBytes": 196328,
+  "byteWindowConformations": 4,
+  "byteWindowOffsetsChecked": 32,
+  "completeWhirProofsAccepted": 2,
+  "distinctOpcodes": 17,
+  "forgedCompleteProofsRejected": 4,
+  "opcodeBodies": 34,
+  "rejectedOtherConformations": 3300,
+  "scope": "opcode result/reference and local chiplet proof validation; resource multiset linking/full EVM execution is separate",
+  "windowProofBytes": 64688
+}

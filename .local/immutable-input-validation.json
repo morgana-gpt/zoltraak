@@ -1,0 +1,13 @@
+{
+  "anchorLimitOver2Pow59Rejected": 1,
+  "calldataloadVisits": 25,
+  "completeConnectedWhirProofsAccepted": 1,
+  "connectedCalldataloadCases": 10,
+  "locallyValidForgedDataWorldRejected": 1,
+  "normalizationBoundsFreshnessRejections": 15,
+  "normalizationCases": 203,
+  "proofBytes": 94544,
+  "providerSources": 3,
+  "scope": "exact public byte-derived facts and canonical descriptors with private readonly histories; namespace2 owners unique across combined images; only valid readonly clients included; transaction/block/hash admission remains external",
+  "trailingZeroDescriptorLengthForgeryRejectedSeparately": 1
+}

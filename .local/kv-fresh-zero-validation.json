@@ -1,0 +1,17 @@
+{
+  "admitted_persistent_mode": 0,
+  "alternate_private_final_proof_bytes": 68984,
+  "complete_conditional_whir_proofs_accepted": 2,
+  "external_history_endpoints": 0,
+  "false_proofs_generated_and_rejected": 7,
+  "fresh_forged_proofs_rejected": 7,
+  "keys": 17,
+  "native_source_guard_rejections": 6,
+  "new_bodies_all_exercised": true,
+  "new_fresh_zero_sources": 3,
+  "owned_conditional_authorities": 2,
+  "prior_twelve_source_json_records_identical": true,
+  "production_provider_sources": 15,
+  "proof_bytes": 68280,
+  "scope": "Conditional owned fresh-epoch demand plus authorized original snapshot; actual persistent timeline starts at literal zero, reads into original and reaches private final values through an explicit fixture write. No allocation/reset/CREATE/settlement or state-root authentication producer is established."
+}

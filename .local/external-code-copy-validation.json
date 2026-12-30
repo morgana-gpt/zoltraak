@@ -1,0 +1,14 @@
+{
+  "actualColdUndoRowsClosed": 5,
+  "allClientBodiesVisited": true,
+  "clientBodies": 7,
+  "completeProviderCopyHelperProofsAccepted": 1,
+  "connectedCases": 17,
+  "engineVisits": 80,
+  "freshFalseProofsGeneratedAndRejected": 15,
+  "nativeGuardsRejected": 12,
+  "negativeControls": 15,
+  "proofBytes": 131032,
+  "scope": "Original target metadata and warmth are actual provider-backed histories; one real journal head/triple provider chain closes; actual memory helper and copy completion/resume receipts close. Exact account/warmth facts101 and authorization108 plus initial/final control/stack/RAM/context/ROM histories remain explicit. No world/MPT or code-hash authentication, transaction admission, rollback or settlement claim.",
+  "sourceCount": 100
+}

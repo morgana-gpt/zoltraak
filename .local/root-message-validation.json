@@ -1,0 +1,66 @@
+{
+  "fixture_sources": 9,
+  "fresh_false_proofs_generated_and_rejected": 11,
+  "full_conditional_whir_proofs_accepted": [
+    {
+      "actual_rollback_visits": 0,
+      "incoming_top": 5,
+      "leased_mark": 2,
+      "name": "stop_committed_prefix_signed_refund",
+      "outcome_clock": 11,
+      "outcome_top": 5,
+      "proof_bytes": 65952,
+      "raw_refund": 18446744073709551608
+    },
+    {
+      "actual_rollback_visits": 0,
+      "incoming_top": 3,
+      "leased_mark": 3,
+      "name": "return_nonempty_view",
+      "outcome_clock": 12,
+      "outcome_top": 3,
+      "proof_bytes": 67040,
+      "raw_refund": 19
+    },
+    {
+      "actual_rollback_visits": 2,
+      "incoming_top": 4,
+      "leased_mark": 2,
+      "name": "revert_nonzero_mark_two_entries",
+      "outcome_clock": 13,
+      "outcome_top": 2,
+      "proof_bytes": 68984,
+      "raw_refund": 0
+    },
+    {
+      "actual_rollback_visits": 0,
+      "incoming_top": 5,
+      "leased_mark": 5,
+      "name": "revert_zero_entries_nonzero_mark",
+      "outcome_clock": 11,
+      "outcome_top": 5,
+      "proof_bytes": 67672,
+      "raw_refund": 0
+    },
+    {
+      "actual_rollback_visits": 0,
+      "incoming_top": 5,
+      "leased_mark": 5,
+      "name": "fault_zero_entries_nonzero_mark",
+      "outcome_clock": 10,
+      "outcome_top": 5,
+      "proof_bytes": 65904,
+      "raw_refund": 0
+    }
+  ],
+  "lease_channel": 114,
+  "lease_words": 8,
+  "native_guard_rejections": 14,
+  "negative_controls": 11,
+  "outcome_channel": 116,
+  "outcome_words": 15,
+  "pending_channel": 115,
+  "pending_words": 13,
+  "production_root_sources": 3,
+  "scope": "Actual STOP/RETURN/REVERT/shared fault, root-message join and actual rollback. Conditional on one owned root lease, incoming head and explicit prior resource snapshots; output is a suspended root-message outcome. No lease issuer, prepayment, irreversible accounting, cleanup, CREATE, signature/state-root authentication or block-wide journal closure claimed."
+}

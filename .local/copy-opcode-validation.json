@@ -1,0 +1,10 @@
+{
+  "admittedConnectedCases": 53,
+  "completeConnectedWhirProofsAccepted": 1,
+  "copyOpcodeBodies": 14,
+  "engineBodyVisits": 249,
+  "locallyValidForgedQuoteReceiptRejected": 1,
+  "proofBytes": 143856,
+  "rejectedSuccessfulDefinedNextPessimisticCases": 4,
+  "scope": "direct copy opcodes plus charging receipts and connected copy-engine jobs; per-case unique owners and initial/final byte-array reference; no full EVM transaction claim"
+}

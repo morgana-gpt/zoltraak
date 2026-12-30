@@ -1,0 +1,16 @@
+[
+  "rustc",
+  "--edition=2024",
+  "-O",
+  ".local/check_account_reads.rs",
+  "--extern",
+  "rcs=/home/codex/work/evm-message-proof-artifacts/word-chiplets/combined-preallocation-v1/runtime/librcs-9d4271f07dbadf1b.rlib",
+  "--extern",
+  "serde_json=/home/codex/work/evm-message-proof-artifacts/word-chiplets/combined-preallocation-v1/runtime/libserde_json-b82b5f58e6e842d8.rlib",
+  "--extern",
+  "parallel=/home/codex/work/evm-message-proof-artifacts/word-chiplets/combined-preallocation-v1/runtime/libexperimental_parallel-33bb48ff5bbc9159.rlib",
+  "-L",
+  "dependency=/home/codex/work/evm-message-proof-artifacts/word-chiplets/combined-preallocation-v1/runtime",
+  "-o",
+  ".local/check_account_reads"
+]

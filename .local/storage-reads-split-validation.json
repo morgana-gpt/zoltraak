@@ -1,0 +1,27 @@
+{
+  "complete_linked_proofs_accepted": 2,
+  "layouts": [
+    {
+      "chiplet_invocations": 15,
+      "name": "opcode_TLOAD_0x5C_variant_1",
+      "primary_words": 40,
+      "receives": 5,
+      "sends": 5
+    },
+    {
+      "chiplet_invocations": 1,
+      "name": "opcode_STOP_0x00_variant_1",
+      "primary_words": 8,
+      "receives": 1,
+      "sends": 1
+    }
+  ],
+  "locally_valid_forged_histories_rejected": 8,
+  "native_boundary_cases": 88,
+  "proof_bytes": [
+    83744,
+    86000
+  ],
+  "scope": "direct TLOAD/STOP linked histories; external initial KV/context; no Ethereum state authentication or complete transaction execution",
+  "trailing_proofs_rejected": 2
+}

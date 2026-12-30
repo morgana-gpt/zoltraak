@@ -1,0 +1,19 @@
+{
+  "boundedPrefixCases": 66,
+  "connectedCopyCases": 6,
+  "connectedCopyVisits": 63,
+  "connectedProofBytes": 77072,
+  "copyResourceCases": 85,
+  "copyResourceSources": 71,
+  "equalTicketZeroRemainingJoinRejected": 1,
+  "fullLinkedProofsAccepted": 2,
+  "localProofBytes": 139600,
+  "locallyValidForgedMemoryCallResultRejected": 1,
+  "locallyValidForgedWholeCopyTicketRejected": 1,
+  "malformedResourceBoundaryRejected": 1,
+  "memoryCases": 288,
+  "memoryOpcodeSources": 42,
+  "scope": "independent opcode/fragment byte results and connected forward/backward/overlap/zero-padding copy traces, with complete linked word proofs; no full EVM transaction/world-state equivalence claim",
+  "terminalProofBytes": 58312,
+  "terminalTupleForgeriesRejected": 4
+}
