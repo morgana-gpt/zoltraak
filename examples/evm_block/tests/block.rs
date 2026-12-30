@@ -185,6 +185,7 @@ enum Case {
     Messages,
     Deployment,
     StorageReset,
+    SparseInsert,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Alter {
@@ -243,7 +244,10 @@ fn fixture(case: Case, alter: Alter) -> Input {
             code.extend([0x40, 0x5f, 0x55, 0x5f, 0x49, 0x60, 1, 0x55, 0]);
             install(STORE, &code);
         }
-        if matches!(case, Case::Messages | Case::Authorization) {
+        if matches!(
+            case,
+            Case::Messages | Case::Authorization | Case::SparseInsert
+        ) {
             install(LOGGER, &[0x5f, 0x5f, 0xa0, 0]);
             install(REVERTER, &[0x5f, 0x5f, 0xa0, 0x5f, 0x5f, 0xfd]);
         }
@@ -274,6 +278,26 @@ fn fixture(case: Case, alter: Alter) -> Input {
             );
         }
     }
+    let mut beacon_slots = Vec::new();
+    let mut state = Vec::new();
+    if case == Case::SparseInsert {
+        // Keys 6 and 8 start with f6 and f3. The write to slot zero
+        // (29…) consumes the entire extension. Supply just the root,
+        // omitting the referenced branch and both untouched leaves.
+        beacon_slots.extend([6u64, 8].map(|n| (B256::from(U256::from(n)), U256::from(n))));
+        let hash = storage_root_unhashed(beacon_slots.iter().copied());
+        before.get_mut(&BEACON).unwrap().storage_root = hash;
+        let leaves = beacon_slots
+            .iter()
+            .map(|(k, v)| (keccak256(k), encode(v)))
+            .collect();
+        let proof = openings(leaves, number(hash.as_slice()));
+        let extension = &proof[0];
+        assert_eq!(keccak256(extension), hash);
+        assert_eq!(&extension[..3], &[0xe2, 0x1f, 0xa0]);
+        state.push(extension.clone());
+    }
+    state.extend(nodes(&before));
     let mut after = before.clone();
     let mut transactions = vec![];
     let mut receipts = vec![];
@@ -282,8 +306,8 @@ fn fixture(case: Case, alter: Alter) -> Input {
     let mut blob_gas = 0u64;
     let mut withdrawals = vec![];
     if case != Case::Empty {
-        after.get_mut(&BEACON).unwrap().storage_root =
-            storage_root_unhashed([(B256::ZERO, U256::from_be_bytes(BEACON_ROOT))]);
+        beacon_slots.push((B256::ZERO, U256::from_be_bytes(BEACON_ROOT)));
+        after.get_mut(&BEACON).unwrap().storage_root = storage_root_unhashed(beacon_slots);
         let calls = if case == Case::Deployment {
             // The only STOP preimage is created by the first transaction.
             vec![(None, 53_274), (Some(sender.create(5)), 21_000)]
@@ -468,7 +492,7 @@ fn fixture(case: Case, alter: Alter) -> Input {
     ]);
     let witness = ExecutionWitness {
         headers,
-        state: nodes(&before),
+        state,
         codes: codes.into_values().collect(),
     };
     Input::from_rlp(&raw, witness).unwrap()
@@ -499,6 +523,7 @@ fn stateless_execution() {
             Case::Messages,
             Case::Deployment,
             Case::StorageReset,
+            Case::SparseInsert,
             Case::System,
             Case::Requests,
             Case::Mainnet,
@@ -545,6 +570,7 @@ fn proof_binds_both_headers() {
             Case::BlobLimit,
             Case::Environment(256),
             Case::StorageReset,
+            Case::SparseInsert,
         ] {
             let input = fixture(case, Alter::None);
             let mut parent = keccak256(input.witness.headers.last().unwrap()).0;

@@ -80,9 +80,9 @@ impl<'a> Link<'a> {
             _ => panic!("invalid trie reference"),
         }
     }
-    fn opaque(self) -> Proof {
+    fn encoded(self) -> Option<(u8, Word)> {
         let raw = match &self {
-            Self::Empty => return Proof::Empty,
+            Self::Empty => return None,
             Self::Digest(h) => h.as_slice(),
             Self::Inline(v) => *v,
         };
@@ -90,8 +90,20 @@ impl<'a> Link<'a> {
         for (i, &x) in raw.iter().enumerate() {
             bytes[i / 8] |= u64::from(x) << (8 * (i % 8));
         }
-        Proof::Opaque {
-            len: raw.len() as u8,
+        Some((raw.len() as u8, bytes))
+    }
+    fn opaque(self) -> Proof {
+        match self.encoded() {
+            None => Proof::Empty,
+            Some((len, bytes)) => Proof::Opaque { len, bytes },
+        }
+    }
+    fn extension(self, path: Path, end: usize) -> Proof {
+        let (len, bytes) = self.encoded().expect("empty extension child");
+        Proof::Extension {
+            path: path_word(path),
+            depth: end as u8,
+            len,
             bytes,
         }
     }
@@ -302,7 +314,7 @@ fn sibling(nodes: &Nodes, link: Link<'_>, path: Path, at: usize) -> Proof {
             path: path_word(key),
             payload: value.to_vec(),
         },
-        Node::Extension(p, end, next) => sibling(nodes, next, p, end),
+        Node::Extension(p, end, next) => next.extension(p, end),
         Node::Branch(children) => Proof::Split {
             path: path_word(path),
             depth: at as u8,
@@ -348,7 +360,17 @@ fn collect<'a>(
         Node::Extension(p, end, child) => {
             let lo = keys.partition_point(|k| k[..end] < p[..end]);
             let hi = keys.partition_point(|k| k[..end] <= p[..end]);
-            collect(nodes, child, p, end, &keys[lo..hi], out);
+            if lo == hi {
+                // Every lookup diverged inside the compact path. Only the
+                // extension itself is supplied in a sparse absence proof.
+                out.push(Entry {
+                    path: p,
+                    present: [true; 2],
+                    value: Value::Known(child.extension(p, end)),
+                });
+            } else {
+                collect(nodes, child, p, end, &keys[lo..hi], out);
+            }
         }
         Node::Branch(children) => {
             let mut rest = keys;

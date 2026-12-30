@@ -14,7 +14,7 @@ pub use rlp::creation_address;
 pub(crate) use rlp::index_chunk;
 use rlp::*;
 
-component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward]);
+component_registry!(pub TRIE: [keep,storage,account,sibling,fork,branch,forward,extension]);
 
 fn resize(b: &mut Builder<impl Config>, x: Wire, n: usize) -> Wire {
     if x.bits() > n {
@@ -97,7 +97,8 @@ impl Visit {
         let a = select(b, lo, id!(storage), id!(keep));
         let c = select(b, lo, id!(sibling), id!(account));
         let terminal = select(b, mid, c, a);
-        let target = select(b, hi, id!(fork), terminal);
+        let tree = select(b, lo, id!(extension), id!(fork));
+        let target = select(b, hi, tree, terminal);
         let [x, y] = self.start;
         let args = [self.storage, self.owner, self.depth, self.prefix, x, y];
         let [a, n, c, m] = b.call_sync(target, &args, [256, 16, 256, 16]);
@@ -150,12 +151,7 @@ fn reply(b: &mut Builder<impl Config>, [x, y]: [Ref; 2]) {
     b.wtns_return([x.bytes, x.len, y.bytes, y.len]);
 }
 
-// Any nonempty unopened reference must already be at its physical
-// position on BOTH sides. Otherwise it could conceal an absent-key query.
-#[component(wtns_inputs=VISIT)]
-pub fn keep(b: &mut Builder) {
-    let v = Visit::receive(b);
-    let [len, bytes] = proof::kept::apply(b, []).map(|x| b.to_wtns(x));
+fn checked_ref(b: &mut Builder<impl Config>, len: Wire, bytes: Wire) -> Ref {
     Chunk::checked(b, bytes, len);
     let empty = is_zero(b, len);
     // An embedded child must occupy exactly one RLP list. Otherwise
@@ -168,12 +164,44 @@ pub fn keep(b: &mut Builder) {
     let exempt = b.apply(xor, (digest, empty));
     let checked = select(b, exempt, tag, header);
     equal(b, checked, tag);
+    Ref {
+        bytes,
+        len: resize(b, len, 16),
+    }
+}
+
+// Any nonempty unopened reference must already be at its physical
+// position on BOTH sides. Otherwise it could conceal an absent-key query.
+#[component(wtns_inputs=VISIT)]
+pub fn keep(b: &mut Builder) {
+    let v = Visit::receive(b);
+    let [len, bytes] = proof::kept::apply(b, []).map(|x| b.to_wtns(x));
+    let child = checked_ref(b, len, bytes);
+    let empty = is_zero(b, len);
     for start in v.start {
         let depth = select(b, empty, start, v.depth);
         equal(b, depth, start);
     }
-    let len = resize(b, len, 16);
-    reply(b, [Ref { bytes, len }; 2]);
+    reply(b, [child; 2]);
+}
+
+#[component(wtns_inputs=VISIT)]
+pub fn extension(b: &mut Builder) {
+    let v = Visit::receive(b);
+    let [key, depth, len, bytes] = proof::extension::apply(b, []).map(|x| b.to_wtns(x));
+    v.check(b, key);
+    at_most(b, v.depth, depth);
+    let limit = b.constant(7, &[64]);
+    before(b, depth, limit);
+    // A nonempty old path authenticates the child as a branch. On the
+    // new side an insertion may consume the entire path.
+    before(b, v.start[0], depth);
+    let nil = zero(b, 6);
+    before(b, nil, len);
+    let child = checked_ref(b, len, bytes);
+    let prefix = top(b, key, depth);
+    let sides = v.start.map(|start| attach(b, prefix, depth, start, child));
+    reply(b, sides)
 }
 
 #[component(wtns_inputs=VISIT)]
@@ -267,6 +295,17 @@ pub fn branch(b: &mut Builder) {
     items.push(Bytes(b.constant(8, &[128]), num(b, 1)));
     let at_root = is_zero(b, depth);
     let branch = node(b, &items, at_root);
+    let child = attach(b, key, depth, start, branch);
+    b.wtns_return([child.bytes, child.len]);
+}
+
+fn attach(
+    b: &mut Builder<impl CallConvention>,
+    key: Wire,
+    depth: Wire,
+    start: Wire,
+    branch: Ref,
+) -> Ref {
     let n = checked_sub(b, depth, start);
     let path = compact(b, key, n, false);
     let child = child_field(b, branch);
@@ -275,7 +314,7 @@ pub fn branch(b: &mut Builder) {
     let direct = is_zero(b, n);
     let bytes = select(b, direct, branch.bytes, ext.bytes);
     let len = select(b, direct, branch.len, ext.len);
-    b.wtns_return([bytes, len]);
+    Ref { bytes, len }
 }
 
 fn leaf(b: &mut Builder<impl CallConvention>, path: Wire, start: Wire, payload: Bytes) -> Ref {

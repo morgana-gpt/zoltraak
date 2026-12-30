@@ -184,6 +184,45 @@ fn check_state() {
         bytes: word(&single),
     };
     assert!(!run(0, 0, one, one, hidden));
+
+    // Replace B with an untouched branch under 26e. An insertion at
+    // 29 shortens the extension to e, and deletion lengthens it again.
+    let mut nested = vec![vec![0x80]; 17];
+    for n in [1, 2] {
+        let leaf = [vec![0xe1, 0x9f, 0x20], vec![0; 30], vec![n]].concat();
+        nested[n as usize] = [vec![0xa0], hash(&leaf)].concat();
+    }
+    let child = hash(&[vec![0xf8, 81], nested.concat()].concat());
+    let long = account_root(&hash(
+        &[&[0xe4, 0x82, 0x12, 0x6e, 0xa0][..], &child].concat(),
+    ));
+    let short = hash(&[&[0xe2, 0x1e, 0xa0][..], &child].concat());
+    let old_leaf = std::mem::replace(&mut fields[digit(&b)], [vec![0xa0], short].concat());
+    let pair = hash(&[vec![0xf8, 81], fields.concat()].concat());
+    let split = account_root(&hash(&[vec![0xe2, 0x12, 0xa0], pair].concat()));
+    let extension = |prefix: u64, depth, data: &[u8]| Proof::Extension {
+        path: [0, 0, 0, prefix << 52],
+        depth,
+        len: data.len() as u8,
+        bytes: super::limbs(data).try_into().unwrap(),
+    };
+    let untouched = || extension(0x26e, 3, &child);
+    assert!(run(0, 0, long, long, untouched()));
+    assert!(run(0, 7, long, split, untouched()));
+    assert!(run(7, 0, split, long, untouched()));
+    assert!(!run(7, 7, split, split, extension(0x27e, 3, &child)));
+    assert!(!run(0, 7, long, split, extension(0x26e, 3, &old_leaf[1..])));
+
+    // A zero-length old extension would let a leaf masquerade as a
+    // branch. After deletion this would create an extension above a leaf.
+    let invalid = account_root(&hash(&[&[0xe4, 0x82, 0, 0x26][..], &old_leaf].concat()));
+    assert!(!run(
+        7,
+        0,
+        two,
+        invalid,
+        extension(0x260, 2, &old_leaf[1..])
+    ));
 }
 
 #[test]

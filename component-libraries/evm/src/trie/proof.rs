@@ -36,6 +36,14 @@ pub enum Proof {
         path: Word,
         payload: Vec<u8>,
     },
+    /// Untouched branch behind a pre-state extension. The first depth
+    /// nibbles of path locate the child on both sides.
+    Extension {
+        path: Word,
+        depth: u8,
+        len: u8,
+        bytes: Word,
+    },
     /// Use the first depth nibbles of path as the common prefix.
     Split {
         path: Word,
@@ -175,7 +183,27 @@ pub fn kind<S: EvmState>(s: &mut S) -> U<3> {
         Proof::Account { .. } => 2,
         Proof::Sibling { .. } => 3,
         Proof::Split { .. } => 4,
+        Proof::Extension { .. } => 5,
     }])
+}
+
+#[advice(ordered)]
+pub fn extension<S: EvmState>(s: &mut S) -> (U<256>, U<7>, U<6>, U<256>) {
+    let Proof::Extension {
+        path,
+        depth,
+        len,
+        bytes,
+    } = pop(s)
+    else {
+        unreachable!()
+    };
+    (
+        U::from_words(path),
+        U::from_words([depth as u64]),
+        U::from_words([len as u64]),
+        U::from_words(bytes),
+    )
 }
 
 #[advice(ordered)]
