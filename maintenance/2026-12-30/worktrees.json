@@ -9,7 +9,7 @@
     "index_commit": "942443ba491543c399db7ade80475af95b0796a4",
     "working_tree": "eaf773151b1b6203a68fe35d352f77c2f329f159",
     "snapshot_commit": "2c6b07222cef8e2eca539c191112bbc13f960425",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -691,7 +691,8 @@
         "blob": "05e40f7a1f776287985b27ef319cf8728668ba2c",
         "bytes": 282
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean"
   },
   {
     "path": "lean-agents/active-matrix-review",
@@ -703,10 +704,11 @@
     "index_commit": "52da76253bf64c63fb5994741f73fb3b29380779",
     "working_tree": "7d0f58c76e8b04159d014c376e541c1e7b6c1504",
     "snapshot_commit": "52da76253bf64c63fb5994741f73fb3b29380779",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/active-matrix-review",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/active-matrix-review",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/active-matrix-review"
   },
   {
     "path": "lean-agents/adjacent-dot-fixed-xor",
@@ -718,7 +720,7 @@
     "index_commit": "4ff3028f4187c98ec1742b46527fe845c9c97ece",
     "working_tree": "75fa9a12ca3e8c5a38d8ab7260f4ec7683f80520",
     "snapshot_commit": "0f31cdb1e54fa3873d0d0fa36fffc99fc3f25a40",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/adjacent-dot-fixed-xor",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/adjacent-dot-fixed-xor",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -782,7 +784,8 @@
         "blob": "5d909bfa9e471a5913aa53ebb74f0b3964f2613d",
         "bytes": 301
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/adjacent-dot-fixed-xor"
   },
   {
     "path": "lean-agents/airbender-review",
@@ -794,7 +797,7 @@
     "index_commit": "9f4e4ffa5404b651c1fa6a92e90124672c5f5a2c",
     "working_tree": "f2d84e0c9bb7db8a1fdd8316b21bb03c38dba079",
     "snapshot_commit": "790d7a644bd643d58e80af30417c954b902e7032",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/airbender-review",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/airbender-review",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -972,7 +975,8 @@
         "blob": "33c936f20134fffdb46f3c151119c04b0e0eea91",
         "bytes": 795
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/airbender-review"
   },
   {
     "path": "lean-agents/all30-frontend-map",
@@ -984,10 +988,11 @@
     "index_commit": "1e182dda590d34898ddad81014b06c8fdd59a0dd",
     "working_tree": "c2d8006e392f33d9e0d0bef35d98bf758d3fe744",
     "snapshot_commit": "1e182dda590d34898ddad81014b06c8fdd59a0dd",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/all30-frontend-map",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/all30-frontend-map",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/all30-frontend-map"
   },
   {
     "path": "lean-agents/all30-public-byte-preimages",
@@ -999,10 +1004,11 @@
     "index_commit": "a720ba6d7959f775a747bec88611850d38f9f569",
     "working_tree": "43a2ca049ec2b40c1752d8769d4e6f34b112e4e2",
     "snapshot_commit": "a720ba6d7959f775a747bec88611850d38f9f569",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/all30-public-byte-preimages",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/all30-public-byte-preimages",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/all30-public-byte-preimages"
   },
   {
     "path": "lean-agents/axis-rmfe-subprotocols",
@@ -1014,7 +1020,7 @@
     "index_commit": "effc97fc084d5ba1c6b26f50065f3cb1e981e77b",
     "working_tree": "82634700eaa85184ddc86417fdca3468c84f5ec3",
     "snapshot_commit": "3869449e4d590282fa2574126099df66f018357f",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/axis-rmfe-subprotocols",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/axis-rmfe-subprotocols",
     "changes": [
       {
         "status": "M ",
@@ -1272,7 +1278,8 @@
         "blob": "23d592f928964576e7c140c92db1ce58881297a8",
         "bytes": 4008
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/axis-rmfe-subprotocols"
   },
   {
     "path": "lean-agents/block-input-audit",
@@ -1284,10 +1291,11 @@
     "index_commit": "c97d43383b08b9c1d3235ebe93dddd8430b87e90",
     "working_tree": "00d694dfa01febed09ccd6f54eaf6028cb35b02d",
     "snapshot_commit": "c97d43383b08b9c1d3235ebe93dddd8430b87e90",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-input-audit",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-input-audit",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-input-audit"
   },
   {
     "path": "lean-agents/block-input-identity",
@@ -1299,10 +1307,11 @@
     "index_commit": "6882546c91e1fe5d57402bf7e7192333d4ac6ec2",
     "working_tree": "d0cd9d4d5c61bb139ecf8e762312f6e730af8d53",
     "snapshot_commit": "6882546c91e1fe5d57402bf7e7192333d4ac6ec2",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-input-identity",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-input-identity",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-input-identity"
   },
   {
     "path": "lean-agents/block-message-accounting",
@@ -1314,10 +1323,11 @@
     "index_commit": "cb98a675dae13de4ace1b01ec04309b35ea9651d",
     "working_tree": "704a7d05afd0bb3082c9cf1224f5622ce815d29e",
     "snapshot_commit": "cb98a675dae13de4ace1b01ec04309b35ea9651d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-message-accounting",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-message-accounting",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-message-accounting"
   },
   {
     "path": "lean-agents/block-message-context",
@@ -1329,10 +1339,11 @@
     "index_commit": "364a9fd71b5e5b2f5f03218f7a294e75f5297ca4",
     "working_tree": "c6dfab89740b2898a18870cc86a88282c9c80d74",
     "snapshot_commit": "364a9fd71b5e5b2f5f03218f7a294e75f5297ca4",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-message-context",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-message-context",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/block-message-context"
   },
   {
     "path": "lean-agents/boolean-first-message",
@@ -1344,7 +1355,7 @@
     "index_commit": "3f4ad04bc21076919c0d81d26ad6e076bfe5aafd",
     "working_tree": "7bb5d2dce24643c0c5f25d8db919d9c762350805",
     "snapshot_commit": "7a886acb08ccafb96e773886df8e55598bff0690",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-first-message",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-first-message",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -1420,7 +1431,8 @@
         "blob": "af23647b8bf072a7b5680caf339420884db49fc2",
         "bytes": 5686
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-first-message"
   },
   {
     "path": "lean-agents/boolean-fixed-xor",
@@ -1432,7 +1444,7 @@
     "index_commit": "a8ccc6a9b01bebf5c449f57e1fb4d0d98ccabbe7",
     "working_tree": "61618cd5aa10b7238981de9b128bff0a437604ad",
     "snapshot_commit": "2cd2f4e7f951d3f45d9cce4e08d3abebc4c47965",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-fixed-xor",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-fixed-xor",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -1520,7 +1532,8 @@
         "blob": "de613ae41d034762960c90004f7a37dc46fe5844",
         "bytes": 1994
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-fixed-xor"
   },
   {
     "path": "lean-agents/boolean-matrix-levels",
@@ -1532,7 +1545,7 @@
     "index_commit": "0d84857ccf1c8c627f29011a49895315a8958ed6",
     "working_tree": "0d4fa40903df75b1afb6cd298635a9f73d6b497c",
     "snapshot_commit": "68fef9416367bbc28f51ba39671f31d68004f93b",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-matrix-levels",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-matrix-levels",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -1620,7 +1633,8 @@
         "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
         "bytes": 0
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/boolean-matrix-levels"
   },
   {
     "path": "lean-agents/closed-workload-scaling",
@@ -1632,7 +1646,7 @@
     "index_commit": "6e03f3b7485d422afe57f40790512abf7af03d24",
     "working_tree": "db81a0fac72fce18119fbe7dac82febb21705d29",
     "snapshot_commit": "7751198ec904e611042c7af58d2cfcdf63bee8eb",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/closed-workload-scaling",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/closed-workload-scaling",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -1684,7 +1698,8 @@
         "blob": "acba8c1d5d4c5e658f337dfd4f9fe8b8b5548b8f",
         "bytes": 3216
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/closed-workload-scaling"
   },
   {
     "path": "lean-agents/combined-prover-runtime",
@@ -1696,7 +1711,7 @@
     "index_commit": "60d0e473d0f085d80609c4c65236e1531f6aa7dc",
     "working_tree": "2cad7a9f84c57f16b9ab1c78659c327dc8bcd3cd",
     "snapshot_commit": "03f26a4a293c332d377ebbd308eb4e1b059fb162",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/combined-prover-runtime",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/combined-prover-runtime",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -1736,7 +1751,8 @@
         "blob": "de613ae41d034762960c90004f7a37dc46fe5844",
         "bytes": 1994
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/combined-prover-runtime"
   },
   {
     "path": "lean-agents/common-layer-profiling",
@@ -1748,10 +1764,11 @@
     "index_commit": "806658fbb07141e9d7d8f9d3a3d3601f85da7fdf",
     "working_tree": "73bf352ec20bd1516731c5ca1f54aa6bb3535b70",
     "snapshot_commit": "806658fbb07141e9d7d8f9d3a3d3601f85da7fdf",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/common-layer-profiling",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/common-layer-profiling",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/common-layer-profiling"
   },
   {
     "path": "lean-agents/component-input-gatherer",
@@ -1763,10 +1780,11 @@
     "index_commit": "9c0d8a340304b1a466abd1fa84d4916c1508fa4d",
     "working_tree": "43e5f2b13894f9e38871b36393e8fbe941757e99",
     "snapshot_commit": "9c0d8a340304b1a466abd1fa84d4916c1508fa4d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/component-input-gatherer",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/component-input-gatherer",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/component-input-gatherer"
   },
   {
     "path": "lean-agents/component-input-template",
@@ -1778,10 +1796,11 @@
     "index_commit": "48046dade4454142f9d52287146365d40ba127b8",
     "working_tree": "6d953b5ac3926a7c02e708c3d8e79c068fc175da",
     "snapshot_commit": "48046dade4454142f9d52287146365d40ba127b8",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/component-input-template",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/component-input-template",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/component-input-template"
   },
   {
     "path": "lean-agents/contraction-global-batch",
@@ -1793,10 +1812,11 @@
     "index_commit": "47af4de22bd8a6d5330968a9e3813735b8c4ed40",
     "working_tree": "13db393078e711f2cdb2bb697811c2ec4ba3aad6",
     "snapshot_commit": "47af4de22bd8a6d5330968a9e3813735b8c4ed40",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/contraction-global-batch",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/contraction-global-batch",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/contraction-global-batch"
   },
   {
     "path": "lean-agents/copy-opcodes",
@@ -1808,7 +1828,7 @@
     "index_commit": "be4e8b03ab637c5fa9d05473ab5e3059d94a106c",
     "working_tree": "376770f98cb1037e9a3838cb20a675f838ccb09a",
     "snapshot_commit": "686191da78fa4bebef15a08c19057532eacef8c7",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/copy-opcodes",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/copy-opcodes",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -1818,7 +1838,8 @@
         "blob": "a80e51bcdeb0098106e385b40191b9bcb334f587",
         "bytes": 36
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/copy-opcodes"
   },
   {
     "path": "lean-agents/dense-boolean-benchmark",
@@ -1830,10 +1851,11 @@
     "index_commit": "16c7c440b1c16a9de175bb997c42d88382cb0d70",
     "working_tree": "cb7ba571b1ee72a358619f0cba8d08b0c5b19261",
     "snapshot_commit": "16c7c440b1c16a9de175bb997c42d88382cb0d70",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/dense-boolean-benchmark",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/dense-boolean-benchmark",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/dense-boolean-benchmark"
   },
   {
     "path": "lean-agents/ethereum-header-identity",
@@ -1845,10 +1867,11 @@
     "index_commit": "9d50d6512ae2e9e84f0c516d577b680dc9b45eb4",
     "working_tree": "3fb2279bafbc5d22c24a3f5fa4ddee76c6532500",
     "snapshot_commit": "9d50d6512ae2e9e84f0c516d577b680dc9b45eb4",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethereum-header-identity",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethereum-header-identity",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethereum-header-identity"
   },
   {
     "path": "lean-agents/ethproofs-offline-replay",
@@ -1860,10 +1883,11 @@
     "index_commit": "24217f4c3f01a6fccbee775661c6982c0ec3d8df",
     "working_tree": "17576e889f5bec467f7e19afb2fe29ebafb0425a",
     "snapshot_commit": "24217f4c3f01a6fccbee775661c6982c0ec3d8df",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-offline-replay",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-offline-replay",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-offline-replay"
   },
   {
     "path": "lean-agents/ethproofs-public-inputs",
@@ -1875,10 +1899,11 @@
     "index_commit": "71c5798a20bb0e355947f31d93a7c95b043f9969",
     "working_tree": "36a86d1ac14bfc19af4ee528d06f206d8c17ec42",
     "snapshot_commit": "71c5798a20bb0e355947f31d93a7c95b043f9969",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-public-inputs",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-public-inputs",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-public-inputs"
   },
   {
     "path": "lean-agents/ethproofs-rcs-route",
@@ -1890,10 +1915,11 @@
     "index_commit": "be26c3e9d8c0de1c361aa4f00a4fa534a372fce9",
     "working_tree": "3c29daa12177a164bc783c9cc09961436e6e1771",
     "snapshot_commit": "be26c3e9d8c0de1c361aa4f00a4fa534a372fce9",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-rcs-route",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-rcs-route",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/ethproofs-rcs-route"
   },
   {
     "path": "lean-agents/evm-authenticated-provider",
@@ -1905,10 +1931,11 @@
     "index_commit": "71be98833d0b58153933d8c83ed4d5c11cc21fa3",
     "working_tree": "d4aa6c1f7151fe5b18f638f1f579964993a0c847",
     "snapshot_commit": "71be98833d0b58153933d8c83ed4d5c11cc21fa3",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-authenticated-provider",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-authenticated-provider",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-authenticated-provider"
   },
   {
     "path": "lean-agents/evm-benchmark",
@@ -1920,10 +1947,11 @@
     "index_commit": "ef3eb39645f3fbe7efc919d4a755990c33b0ece8",
     "working_tree": "fb598af976475b64840a33fde87cbd3894e3f35d",
     "snapshot_commit": "ef3eb39645f3fbe7efc919d4a755990c33b0ece8",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-benchmark",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-benchmark",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-benchmark"
   },
   {
     "path": "lean-agents/evm-creation-scheduler",
@@ -1935,10 +1963,11 @@
     "index_commit": "550c03279e312aaee5b24e673225f0fdcfd1f718",
     "working_tree": "5ed6a3cf61cacb8d2b9e7688ab70aee31771b6d3",
     "snapshot_commit": "550c03279e312aaee5b24e673225f0fdcfd1f718",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-creation-scheduler",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-creation-scheduler",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-creation-scheduler"
   },
   {
     "path": "lean-agents/evm-keccak-fault-phase",
@@ -1950,10 +1979,11 @@
     "index_commit": "4bdd3b49ae1c196b7405ddd7d891c83df01b1f27",
     "working_tree": "89df894c9548b8d699d5dba555b5734d82e14d08",
     "snapshot_commit": "4bdd3b49ae1c196b7405ddd7d891c83df01b1f27",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-keccak-fault-phase",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-keccak-fault-phase",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-keccak-fault-phase"
   },
   {
     "path": "lean-agents/evm-lazy-input-expressions",
@@ -1965,10 +1995,11 @@
     "index_commit": "e06586f7ccaaf9c384e3eba00104d4d893d9b21c",
     "working_tree": "9c0ce096f1ccd680b0489d7a2ad5582f83ad746d",
     "snapshot_commit": "e06586f7ccaaf9c384e3eba00104d4d893d9b21c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-lazy-input-expressions",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-lazy-input-expressions",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-lazy-input-expressions"
   },
   {
     "path": "lean-agents/evm-message-generator",
@@ -1980,10 +2011,11 @@
     "index_commit": "8245795b0434324795d05dc2a75c0ea9818e0338",
     "working_tree": "67de5b4bbb09b1b14ff0914a0aa9dca71c841673",
     "snapshot_commit": "8245795b0434324795d05dc2a75c0ea9818e0338",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-message-generator",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-message-generator",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-message-generator"
   },
   {
     "path": "lean-agents/evm-native-external",
@@ -1995,10 +2027,11 @@
     "index_commit": "b89bbeca991d5136248beba51e48223639c6911f",
     "working_tree": "ae4e56aee3d15e57ce15bd4a022539ba13281b5d",
     "snapshot_commit": "b89bbeca991d5136248beba51e48223639c6911f",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-external",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-external",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-external"
   },
   {
     "path": "lean-agents/evm-native-hash-service",
@@ -2010,10 +2043,11 @@
     "index_commit": "c35e72b5fcee684482b034f542aaa7fbe14c420a",
     "working_tree": "d32e2dea204684938401b64fb3876afed6376133",
     "snapshot_commit": "c35e72b5fcee684482b034f542aaa7fbe14c420a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-hash-service",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-hash-service",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-hash-service"
   },
   {
     "path": "lean-agents/evm-native-stream-services",
@@ -2025,10 +2059,11 @@
     "index_commit": "ec195423ccb8af688b9d103da7ec05a3fb6c8d1b",
     "working_tree": "8f4bcae9608bf1d68d04bc68714d0391ed8d5411",
     "snapshot_commit": "ec195423ccb8af688b9d103da7ec05a3fb6c8d1b",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-stream-services",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-stream-services",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-native-stream-services"
   },
   {
     "path": "lean-agents/evm-prover-stage-timings",
@@ -2040,10 +2075,11 @@
     "index_commit": "f29307cac02358fa07d205cefe41289f83b19a26",
     "working_tree": "d0e18f83055e7951d261435c1177c903f8d7cbd0",
     "snapshot_commit": "f29307cac02358fa07d205cefe41289f83b19a26",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-prover-stage-timings",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-prover-stage-timings",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-prover-stage-timings"
   },
   {
     "path": "lean-agents/evm-pure-advice-parity",
@@ -2055,10 +2091,11 @@
     "index_commit": "5a70915157866f2d00f865db54d0c49ed44baa78",
     "working_tree": "a5a210ee95a474b4156e57cda24fccc9b97663a8",
     "snapshot_commit": "5a70915157866f2d00f865db54d0c49ed44baa78",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-pure-advice-parity",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-pure-advice-parity",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-pure-advice-parity"
   },
   {
     "path": "lean-agents/evm-retained-provider-frames",
@@ -2070,10 +2107,11 @@
     "index_commit": "612aebaa41e47e467db81c8984cf39a08f09eb95",
     "working_tree": "c0dea864a2dd987d9898444e61ea45ed6d3abcac",
     "snapshot_commit": "612aebaa41e47e467db81c8984cf39a08f09eb95",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-retained-provider-frames",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-retained-provider-frames",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-retained-provider-frames"
   },
   {
     "path": "lean-agents/evm-root-admission-capture",
@@ -2085,10 +2123,11 @@
     "index_commit": "663f136dc35008715cba436ec65770ec30f670d7",
     "working_tree": "9ee188a1f835d8dff659e190bf6685cb43baf72c",
     "snapshot_commit": "663f136dc35008715cba436ec65770ec30f670d7",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-root-admission-capture",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-root-admission-capture",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-root-admission-capture"
   },
   {
     "path": "lean-agents/evm-shared-node-index",
@@ -2100,10 +2139,11 @@
     "index_commit": "a6a854ec316a38ecaebb39701e1f552a99c1279c",
     "working_tree": "2dcbb10ebffc6b462c67959312186a9441b043e3",
     "snapshot_commit": "a6a854ec316a38ecaebb39701e1f552a99c1279c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-shared-node-index",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-shared-node-index",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-shared-node-index"
   },
   {
     "path": "lean-agents/evm-transient-mcopy-advice",
@@ -2115,10 +2155,11 @@
     "index_commit": "a001419bd7144105b1407792d13189c7a3647d78",
     "working_tree": "45645f79c42156beb1cfa034768356431989e9c5",
     "snapshot_commit": "a001419bd7144105b1407792d13189c7a3647d78",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-transient-mcopy-advice",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-transient-mcopy-advice",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-transient-mcopy-advice"
   },
   {
     "path": "lean-agents/evm-trie-boundary-range",
@@ -2130,10 +2171,11 @@
     "index_commit": "122b2ea01dc516177a31b36c9d61e7300ffa050f",
     "working_tree": "f2bdd6417fec00b3250a2628aed27543ef36025b",
     "snapshot_commit": "122b2ea01dc516177a31b36c9d61e7300ffa050f",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-trie-boundary-range",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-trie-boundary-range",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-trie-boundary-range"
   },
   {
     "path": "lean-agents/evm-trie-route-preimages",
@@ -2145,10 +2187,11 @@
     "index_commit": "b23ddf7c9a17234b5e09144dc6bbb56b7289943e",
     "working_tree": "1bc501f9c1239f6cfa8b3e149b9d5e267485143f",
     "snapshot_commit": "b23ddf7c9a17234b5e09144dc6bbb56b7289943e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-trie-route-preimages",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-trie-route-preimages",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-trie-route-preimages"
   },
   {
     "path": "lean-agents/evm-wg-timings",
@@ -2160,10 +2203,11 @@
     "index_commit": "6f1a7fa7c0cc991bc31869c01adec78a048f8b75",
     "working_tree": "915ac3af3d2d782cc58f5d1e4c1336a4ebce74a9",
     "snapshot_commit": "6f1a7fa7c0cc991bc31869c01adec78a048f8b75",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-wg-timings",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-wg-timings",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-wg-timings"
   },
   {
     "path": "lean-agents/evm-witness-resources",
@@ -2175,10 +2219,11 @@
     "index_commit": "448fa64f662199868e6dc10d18bb82e83054adf0",
     "working_tree": "cfed4f31eb061f6cfe33e1ef41b42952f3d351ed",
     "snapshot_commit": "448fa64f662199868e6dc10d18bb82e83054adf0",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-resources",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-resources",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-resources"
   },
   {
     "path": "lean-agents/evm-witness-root-create",
@@ -2190,10 +2235,11 @@
     "index_commit": "f000e0c7566c254d9d404788c9d82379baff3ae7",
     "working_tree": "54c1000b6e78ec647fe1fe3db4b29ff39e815c05",
     "snapshot_commit": "f000e0c7566c254d9d404788c9d82379baff3ae7",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-root-create",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-root-create",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-root-create"
   },
   {
     "path": "lean-agents/evm-witness-root-execute",
@@ -2205,10 +2251,11 @@
     "index_commit": "ebe1bedfbd02ca67ad9350a4eb06f2c918218620",
     "working_tree": "3f9a0438ab7698ed4560d5dcf076f9d8b6a36ea7",
     "snapshot_commit": "ebe1bedfbd02ca67ad9350a4eb06f2c918218620",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-root-execute",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-root-execute",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/evm-witness-root-execute"
   },
   {
     "path": "lean-agents/exp-runtime-policy",
@@ -2220,10 +2267,11 @@
     "index_commit": "2272f01abcec758abfa602ae772e813b1517b912",
     "working_tree": "de3c9fcc7bfd244b46d93e2087a3f21dd79bbfe1",
     "snapshot_commit": "2272f01abcec758abfa602ae772e813b1517b912",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/exp-runtime-policy",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/exp-runtime-policy",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/exp-runtime-policy"
   },
   {
     "path": "lean-agents/fast-prover-dag-scalar",
@@ -2235,7 +2283,7 @@
     "index_commit": "75ac5978bdd50d01d0396f72d8290efa71350b1f",
     "working_tree": "486aa83271652de6ed61ed595ae43448b10ce89d",
     "snapshot_commit": "43c5214674005f885d3c573a458e1da87e3022f3",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fast-prover-dag-scalar",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fast-prover-dag-scalar",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -2269,7 +2317,8 @@
         "blob": "6dcb333712838a58010dfbae4fd67a5cd3f9a942",
         "bytes": 202
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fast-prover-dag-scalar"
   },
   {
     "path": "lean-agents/fixed-key-overlap-audit",
@@ -2281,10 +2330,11 @@
     "index_commit": "74963655ed67066fa77330c0cf9d76e2a8b9cca6",
     "working_tree": "7f70dfbedad9a29c52c0e406bbaa141cd7e22c7e",
     "snapshot_commit": "74963655ed67066fa77330c0cf9d76e2a8b9cca6",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fixed-key-overlap-audit",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fixed-key-overlap-audit",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fixed-key-overlap-audit"
   },
   {
     "path": "lean-agents/fixed-root-evaluation-plan",
@@ -2296,7 +2346,7 @@
     "index_commit": "3f16f0c56b846ca5f7ad4828638fa37415d37289",
     "working_tree": "8146774fdab05c8c9c07e640615995b230aa0e7a",
     "snapshot_commit": "4dce4e2543d42f799db094f2ebcf95c139f1c1ab",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fixed-root-evaluation-plan",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fixed-root-evaluation-plan",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -2414,7 +2464,8 @@
         "blob": "04e959eb4321dcf7a61ab2015e1fdb346c55d384",
         "bytes": 1113
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/fixed-root-evaluation-plan"
   },
   {
     "path": "lean-agents/generic-block-boundary",
@@ -2426,10 +2477,11 @@
     "index_commit": "bfa70c26e4b9f3ed676cbe5deb124324a794247a",
     "working_tree": "f5461dc5f7c027b3996c29adf2f7b2135257675d",
     "snapshot_commit": "bfa70c26e4b9f3ed676cbe5deb124324a794247a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/generic-block-boundary",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/generic-block-boundary",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/generic-block-boundary"
   },
   {
     "path": "lean-agents/generic-message-admission",
@@ -2441,10 +2493,11 @@
     "index_commit": "5c8c689c1485530af562788e04f693bdd222e946",
     "working_tree": "8cd9b29fa711ca9fa41b473b9f22be464dd108ee",
     "snapshot_commit": "5c8c689c1485530af562788e04f693bdd222e946",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/generic-message-admission",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/generic-message-admission",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/generic-message-admission"
   },
   {
     "path": "lean-agents/guarded-message-verifier",
@@ -2456,10 +2509,11 @@
     "index_commit": "d7dfbefd61f7813a080c16976737c82922bdb498",
     "working_tree": "a21cbfcb5af34fd2089a101639b26ffe5233bf3a",
     "snapshot_commit": "d7dfbefd61f7813a080c16976737c82922bdb498",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-message-verifier",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-message-verifier",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-message-verifier"
   },
   {
     "path": "lean-agents/guarded-outer-overlap",
@@ -2471,10 +2525,11 @@
     "index_commit": "1ffff85d1e19d1bcff36854f9e7fa1740d86bc56",
     "working_tree": "c10c3f1c770083272eb7f732059be22b440ca9df",
     "snapshot_commit": "1ffff85d1e19d1bcff36854f9e7fa1740d86bc56",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-outer-overlap",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-outer-overlap",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-outer-overlap"
   },
   {
     "path": "lean-agents/guarded-outer-policy",
@@ -2486,10 +2541,11 @@
     "index_commit": "c6f756327950fba8138287e00b49d24aa8ab5af9",
     "working_tree": "5016f6b0e4854345813e67dfdfb17a5bd2490367",
     "snapshot_commit": "c6f756327950fba8138287e00b49d24aa8ab5af9",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-outer-policy",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-outer-policy",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/guarded-outer-policy"
   },
   {
     "path": "lean-agents/hash-kernel-optimization",
@@ -2501,7 +2557,7 @@
     "index_commit": "7a3ee8f42d2e589fccebde2b252e5be0a0544e53",
     "working_tree": "b41d6e57db6a915921a453b3f2b5aaff9f6e5405",
     "snapshot_commit": "df4846a2d727e5264cccb98b2be9c89b8eb74f45",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/hash-kernel-optimization",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/hash-kernel-optimization",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -2565,7 +2621,8 @@
         "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
         "bytes": 0
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/hash-kernel-optimization"
   },
   {
     "path": "lean-agents/inactive-contraction",
@@ -2577,7 +2634,7 @@
     "index_commit": "345a93606e30a6220e16a38ad294da85bafd27b4",
     "working_tree": "598dfe5aba4129e34d2fe5a666170b9de8a07ef4",
     "snapshot_commit": "635ccd7226818edb9589bb8e58bb356f713c110d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/inactive-contraction",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/inactive-contraction",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -2629,7 +2686,8 @@
         "blob": "e15a9b5e52b0eb6f7b3785a50ba7d851796edafb",
         "bytes": 19328
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/inactive-contraction"
   },
   {
     "path": "lean-agents/indexed-empty-root",
@@ -2641,10 +2699,11 @@
     "index_commit": "f5a240604914a03e279a8fba8c0f49dad404be49",
     "working_tree": "2af2eea0fdb51f144a46c1df2450c6938373e61b",
     "snapshot_commit": "f5a240604914a03e279a8fba8c0f49dad404be49",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-empty-root",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-empty-root",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-empty-root"
   },
   {
     "path": "lean-agents/indexed-empty-root-dispatch",
@@ -2656,10 +2715,11 @@
     "index_commit": "c66ff15847c2e234604fbd402608cffe8ac2b282",
     "working_tree": "bf6e17d75586c4ff8455022be16b0cc6e908af83",
     "snapshot_commit": "c66ff15847c2e234604fbd402608cffe8ac2b282",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-empty-root-dispatch",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-empty-root-dispatch",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-empty-root-dispatch"
   },
   {
     "path": "lean-agents/indexed-message-inputs",
@@ -2671,10 +2731,11 @@
     "index_commit": "03091869846450ab8a3186ac11fc8dc52374af7f",
     "working_tree": "1ff2f4bcdf71f69617e9d25f5f1640e419148f5d",
     "snapshot_commit": "03091869846450ab8a3186ac11fc8dc52374af7f",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-message-inputs",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-message-inputs",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/indexed-message-inputs"
   },
   {
     "path": "lean-agents/lazy-component-maps",
@@ -2686,7 +2747,7 @@
     "index_commit": "6c8fb6ec2c1207737275e40fee97bffbedb67d20",
     "working_tree": "578fc5d180132f02b4615ac820eb0e02223d0823",
     "snapshot_commit": "1102278d489c94c6aad59f307ad27138b4735e4b",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/lazy-component-maps",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/lazy-component-maps",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -2828,7 +2889,8 @@
         "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
         "bytes": 0
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/lazy-component-maps"
   },
   {
     "path": "lean-agents/matrix-level-geometry",
@@ -2840,10 +2902,11 @@
     "index_commit": "26ee1e33b800f2526d38e2eadf85b46968bbc0a5",
     "working_tree": "082ec45a7a84471f39f4e8495692f2c977859169",
     "snapshot_commit": "26ee1e33b800f2526d38e2eadf85b46968bbc0a5",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/matrix-level-geometry",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/matrix-level-geometry",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/matrix-level-geometry"
   },
   {
     "path": "lean-agents/message-aggregate-all30-evidence",
@@ -2855,10 +2918,11 @@
     "index_commit": "d25278682b51db5874e75303c932382434a510d1",
     "working_tree": "82165422ba8f6b09458767991037a8b08c8f14e0",
     "snapshot_commit": "d25278682b51db5874e75303c932382434a510d1",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-aggregate-all30-evidence",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-aggregate-all30-evidence",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-aggregate-all30-evidence"
   },
   {
     "path": "lean-agents/message-aggregate-scaling",
@@ -2870,10 +2934,11 @@
     "index_commit": "6237adf90405af9a50cf608341053e0c4fbf4e02",
     "working_tree": "19d2fa4788a6f5eea5bf5f9407e7909e5e7f455b",
     "snapshot_commit": "6237adf90405af9a50cf608341053e0c4fbf4e02",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-aggregate-scaling",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-aggregate-scaling",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-aggregate-scaling"
   },
   {
     "path": "lean-agents/message-batch-metrics",
@@ -2885,10 +2950,11 @@
     "index_commit": "9b674c814b7e8c6e28ae4ea433258d1c1cfabecc",
     "working_tree": "d6ec543865c2df7cbc4106c9b8005a936ccadef8",
     "snapshot_commit": "9b674c814b7e8c6e28ae4ea433258d1c1cfabecc",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-batch-metrics",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-batch-metrics",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-batch-metrics"
   },
   {
     "path": "lean-agents/message-batch-verifier",
@@ -2900,10 +2966,11 @@
     "index_commit": "460ec0377163a46879388b661c2dcaeddc5f2972",
     "working_tree": "1cb4e46d06afc00c7fd39a318746ae03214d0d07",
     "snapshot_commit": "460ec0377163a46879388b661c2dcaeddc5f2972",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-batch-verifier",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-batch-verifier",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-batch-verifier"
   },
   {
     "path": "lean-agents/message-empty-transfer",
@@ -2915,10 +2982,11 @@
     "index_commit": "438e781374637eef30b0f6b27d65998494b86990",
     "working_tree": "466b150c407bf4fa9c794487860d927997f461e4",
     "snapshot_commit": "438e781374637eef30b0f6b27d65998494b86990",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-empty-transfer",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-empty-transfer",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-empty-transfer"
   },
   {
     "path": "lean-agents/message-input-batch",
@@ -2930,10 +2998,11 @@
     "index_commit": "ac0e3b70ea9542da77ab146e45971d5627446424",
     "working_tree": "f8ff7b3a7b8020d82cacf211ad0e695546c9d38a",
     "snapshot_commit": "ac0e3b70ea9542da77ab146e45971d5627446424",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-input-batch",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-input-batch",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-input-batch"
   },
   {
     "path": "lean-agents/message-iop-profile",
@@ -2945,10 +3014,11 @@
     "index_commit": "b786ed01b0a06f41436e1c4d3fa143b06f6c9c40",
     "working_tree": "10685c31f6463f3fe6a2da4286a98f845d90cd7b",
     "snapshot_commit": "b786ed01b0a06f41436e1c4d3fa143b06f6c9c40",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-iop-profile",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-iop-profile",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-iop-profile"
   },
   {
     "path": "lean-agents/message-native-fragment",
@@ -2960,10 +3030,11 @@
     "index_commit": "28680e3d873248259af5afe355ee7ed680462a89",
     "working_tree": "391e2e8e156a514d85becb995f350c7dc32c6f56",
     "snapshot_commit": "28680e3d873248259af5afe355ee7ed680462a89",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-native-fragment",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-native-fragment",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-native-fragment"
   },
   {
     "path": "lean-agents/message-node-resume",
@@ -2975,10 +3046,11 @@
     "index_commit": "1bf25ce2c33e18a6be7971769a58874b26eb85bd",
     "working_tree": "043177c44546ff7829757f61caca921bac21fb4a",
     "snapshot_commit": "1bf25ce2c33e18a6be7971769a58874b26eb85bd",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-node-resume",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-node-resume",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-node-resume"
   },
   {
     "path": "lean-agents/message-outer-verifier-plan",
@@ -2990,10 +3062,11 @@
     "index_commit": "4c77e433bc456d7bd0945ae657eec6b005baf6db",
     "working_tree": "0876cc35f90c0271d1e1b7a0bfea6934c1196bc0",
     "snapshot_commit": "4c77e433bc456d7bd0945ae657eec6b005baf6db",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-outer-verifier-plan",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-outer-verifier-plan",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-outer-verifier-plan"
   },
   {
     "path": "lean-agents/message-pair-proof",
@@ -3005,10 +3078,11 @@
     "index_commit": "e2ce09ec6a26f5b85aef2115ece31e4301e2b82a",
     "working_tree": "91988765d10c31533cd329456441f334779e5428",
     "snapshot_commit": "e2ce09ec6a26f5b85aef2115ece31e4301e2b82a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-pair-proof",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-pair-proof",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-pair-proof"
   },
   {
     "path": "lean-agents/message-prefix-pair",
@@ -3020,10 +3094,11 @@
     "index_commit": "973b91ca3341edb5da1bac33d7a923279d0caae3",
     "working_tree": "f6bb93229a42b9b891924fd0b35efda3b8c664b7",
     "snapshot_commit": "973b91ca3341edb5da1bac33d7a923279d0caae3",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-prefix-pair",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-prefix-pair",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-prefix-pair"
   },
   {
     "path": "lean-agents/message-resolver-replay",
@@ -3035,10 +3110,11 @@
     "index_commit": "37d51bb189e94666bc13f54b7c4133ff211705b3",
     "working_tree": "7c8ff3f65aff9f59d04b1d345a023baf4e43636f",
     "snapshot_commit": "37d51bb189e94666bc13f54b7c4133ff211705b3",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-resolver-replay",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-resolver-replay",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/message-resolver-replay"
   },
   {
     "path": "lean-agents/modexp-message",
@@ -3050,7 +3126,7 @@
     "index_commit": "4050f99c595b67a270e0518e2647de062046d774",
     "working_tree": "315d7c3a742a9f572cdb0239dcb1c4d141793122",
     "snapshot_commit": "65b058ef6c4f490b4a0242bf19c246e30e6ad732",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/modexp-message",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/modexp-message",
     "changes": [
       {
         "status": " M",
@@ -3065,7 +3141,8 @@
         "bytes": 4780
       }
     ],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/modexp-message"
   },
   {
     "path": "lean-agents/native-receipt-checker",
@@ -3077,10 +3154,11 @@
     "index_commit": "716d5cc921b1041c4b7f9cdeb6ea26414985613e",
     "working_tree": "618aafcda9e5bb8082c0d204f10af93d9918719a",
     "snapshot_commit": "716d5cc921b1041c4b7f9cdeb6ea26414985613e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/native-receipt-checker",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/native-receipt-checker",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/native-receipt-checker"
   },
   {
     "path": "lean-agents/native-receipts-v2",
@@ -3092,10 +3170,11 @@
     "index_commit": "b482d2eabdea180f7e371406314e0ca37b9f531a",
     "working_tree": "ea4e4351b857b52bdad4852f99ca2e0a30c5cb5d",
     "snapshot_commit": "b482d2eabdea180f7e371406314e0ca37b9f531a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/native-receipts-v2",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/native-receipts-v2",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/native-receipts-v2"
   },
   {
     "path": "lean-agents/original-block-path",
@@ -3107,10 +3186,11 @@
     "index_commit": "a73a1593651f47d4b83c6d19117ed5555f420eaf",
     "working_tree": "9b103804abe682ca5149ae272de35df47d523e21",
     "snapshot_commit": "a73a1593651f47d4b83c6d19117ed5555f420eaf",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-block-path",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-block-path",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-block-path"
   },
   {
     "path": "lean-agents/original-ecrecover-worker",
@@ -3122,10 +3202,11 @@
     "index_commit": "11378b4ce4290b20908af79209df44d0c429bdb6",
     "working_tree": "8e4c0fbde0716c0da778281c2ca8294b912fbcbf",
     "snapshot_commit": "11378b4ce4290b20908af79209df44d0c429bdb6",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-ecrecover-worker",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-ecrecover-worker",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-ecrecover-worker"
   },
   {
     "path": "lean-agents/original-evm-cold-once",
@@ -3137,10 +3218,11 @@
     "index_commit": "8c3c36b0160099c1fd1a561648a7c5be33ea2201",
     "working_tree": "86b34615ab2f4553efc848255d82d8721d434a1e",
     "snapshot_commit": "8c3c36b0160099c1fd1a561648a7c5be33ea2201",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-evm-cold-once",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-evm-cold-once",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-evm-cold-once"
   },
   {
     "path": "lean-agents/original-frame-geometry",
@@ -3152,10 +3234,11 @@
     "index_commit": "94ba4eaf4e3539c99523ef54148bcceee7927d65",
     "working_tree": "81a3410490da1ce5a1169614fcb5469230342d2c",
     "snapshot_commit": "94ba4eaf4e3539c99523ef54148bcceee7927d65",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-frame-geometry",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-frame-geometry",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-frame-geometry"
   },
   {
     "path": "lean-agents/original-message-batch",
@@ -3167,10 +3250,11 @@
     "index_commit": "8e58a09d745e0f9d90fac107f077f436398b2359",
     "working_tree": "42ad1712a99df81abb8279b8b7061b7ab506c633",
     "snapshot_commit": "8e58a09d745e0f9d90fac107f077f436398b2359",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-message-batch",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-message-batch",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-message-batch"
   },
   {
     "path": "lean-agents/original-native-profile-transition",
@@ -3182,10 +3266,11 @@
     "index_commit": "b438ac1f0b8896c553fe2c75473a80084e0624a6",
     "working_tree": "081e928a666c41095effb5ce4fa229dfce5159e4",
     "snapshot_commit": "b438ac1f0b8896c553fe2c75473a80084e0624a6",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-native-profile-transition",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-native-profile-transition",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-native-profile-transition"
   },
   {
     "path": "lean-agents/original-rs64-guide",
@@ -3197,10 +3282,11 @@
     "index_commit": "00a8036503a60c548253e0d78038e7dc1690802e",
     "working_tree": "3cb777eddf3ecee5151cbbea1b0f5af862e9685d",
     "snapshot_commit": "00a8036503a60c548253e0d78038e7dc1690802e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-rs64-guide",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-rs64-guide",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/original-rs64-guide"
   },
   {
     "path": "lean-agents/outer-forward-accounting",
@@ -3212,10 +3298,11 @@
     "index_commit": "88a9d27d62cc9957674a16061f6065610f46b97a",
     "working_tree": "b55009eda4fcdd9b7a69f8ce4bc52e09ad8bc622",
     "snapshot_commit": "88a9d27d62cc9957674a16061f6065610f46b97a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/outer-forward-accounting",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/outer-forward-accounting",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/outer-forward-accounting"
   },
   {
     "path": "lean-agents/outer-public-bytes",
@@ -3227,10 +3314,11 @@
     "index_commit": "327cb7daabe406ab0c9c6290f7b57a83cafe4f1d",
     "working_tree": "d5577716c3e1739409d73a0d18cb31ee5a6e96f8",
     "snapshot_commit": "327cb7daabe406ab0c9c6290f7b57a83cafe4f1d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/outer-public-bytes",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/outer-public-bytes",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/outer-public-bytes"
   },
   {
     "path": "lean-agents/packed-boolean-folds",
@@ -3242,7 +3330,7 @@
     "index_commit": "c8de53db0bfb481315b769223c56053c4d18057b",
     "working_tree": "ad945f2578a79e0bdececada6076c1931cb0e868",
     "snapshot_commit": "e93d5c880946097cfcc0a4e00e05957562d14d5d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/packed-boolean-folds",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/packed-boolean-folds",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -3276,7 +3364,8 @@
         "blob": "1bbaed25bc843bfa4ee80c80e051aa98fea71cc2",
         "bytes": 5343
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/packed-boolean-folds"
   },
   {
     "path": "lean-agents/packed-u32-prototype",
@@ -3288,7 +3377,7 @@
     "index_commit": "1f3880276885452ed06677355db8f4985e08223c",
     "working_tree": "f9c282e906256f8e79a53a4dc98e979690414159",
     "snapshot_commit": "47b1c9b7a9b79a55d6c988e38f414127bdcea0e3",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/packed-u32-prototype",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/packed-u32-prototype",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -3424,7 +3513,8 @@
         "blob": "b62ad63f3fdfb62d841d5670e1d03a1fd1a4da7a",
         "bytes": 1619
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/packed-u32-prototype"
   },
   {
     "path": "lean-agents/parallel-gate-rows",
@@ -3436,7 +3526,7 @@
     "index_commit": "c813d009bfa64efe517d5e0bc2e615e6701aa083",
     "working_tree": "44a59cbc86612022e27fe8af72424c299e84bdbf",
     "snapshot_commit": "96fd4a2af3eb3c4b2f00500d79412d3970ff2888",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/parallel-gate-rows",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/parallel-gate-rows",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -3446,7 +3536,8 @@
         "blob": "a80e51bcdeb0098106e385b40191b9bcb334f587",
         "bytes": 36
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/parallel-gate-rows"
   },
   {
     "path": "lean-agents/parallel-matrix-groups",
@@ -3458,7 +3549,7 @@
     "index_commit": "33c39b9ee2d90edb70942f3beb4e7ab0ea47c9ea",
     "working_tree": "09f17c126f3a8efa9700cdd38bdfae1845806748",
     "snapshot_commit": "0d647c9ba30f1435154b75116b8e37856606436e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/parallel-matrix-groups",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/parallel-matrix-groups",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -3480,7 +3571,8 @@
         "blob": "848934b0e94af80dd0a77fd1b9fd648f79fb6260",
         "bytes": 209
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/parallel-matrix-groups"
   },
   {
     "path": "lean-agents/provider-generated-preimages",
@@ -3492,10 +3584,11 @@
     "index_commit": "b05cea050e1c98a07f885641b3b3fe725638ed5b",
     "working_tree": "32964abf13d7f95ed96ee7c26450584e6ce2ba8a",
     "snapshot_commit": "b05cea050e1c98a07f885641b3b3fe725638ed5b",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/provider-generated-preimages",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/provider-generated-preimages",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/provider-generated-preimages"
   },
   {
     "path": "lean-agents/rcs-real-occupancy",
@@ -3507,10 +3600,11 @@
     "index_commit": "55ff3229de8bd0a53c3afe3179eb2b9f2d2104a8",
     "working_tree": "3832ac7864373cf6fd45209d38d2a3c825e6bfd5",
     "snapshot_commit": "55ff3229de8bd0a53c3afe3179eb2b9f2d2104a8",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rcs-real-occupancy",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rcs-real-occupancy",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rcs-real-occupancy"
   },
   {
     "path": "lean-agents/real-transaction-corpus",
@@ -3522,10 +3616,11 @@
     "index_commit": "a18991fccd8cec17d884aaa7e613746ee5a72e15",
     "working_tree": "46848fde7308e079fb7cac75f15c50ac0b80cfbd",
     "snapshot_commit": "a18991fccd8cec17d884aaa7e613746ee5a72e15",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-transaction-corpus",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-transaction-corpus",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-transaction-corpus"
   },
   {
     "path": "lean-agents/real-tx0-prefix",
@@ -3537,10 +3632,11 @@
     "index_commit": "ff102ede302127defa50ac7549e4194bf102b33f",
     "working_tree": "45108b06ac01dac50b36653bc9d67d8d3758d4fd",
     "snapshot_commit": "ff102ede302127defa50ac7549e4194bf102b33f",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-tx0-prefix",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-tx0-prefix",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-tx0-prefix"
   },
   {
     "path": "lean-agents/real-tx29-message",
@@ -3552,10 +3648,11 @@
     "index_commit": "a93ca8cebf0352458f2f69ab96971e9e1e3e0228",
     "working_tree": "408b7f113d4d19570d7e1ab48e3f99a7615af29a",
     "snapshot_commit": "a93ca8cebf0352458f2f69ab96971e9e1e3e0228",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-tx29-message",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-tx29-message",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/real-tx29-message"
   },
   {
     "path": "lean-agents/repeated-block-adjoint",
@@ -3567,7 +3664,7 @@
     "index_commit": "9453f5e643015ff31f112975edff0101e58d6c7c",
     "working_tree": "3abe033ba5b6f404cf4355d3a07571d8c63f351e",
     "snapshot_commit": "69f03a52fcf1482d98c82576409f484f3c33cd55",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-adjoint",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-adjoint",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -3601,7 +3698,8 @@
         "blob": "c3cd0dfd98d71d016834343322b3d16e93787d82",
         "bytes": 570
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-adjoint"
   },
   {
     "path": "lean-agents/repeated-block-chiplets",
@@ -3613,10 +3711,11 @@
     "index_commit": "1228b8f80510bcd8d1844ed3e46c6ee890ccc99a",
     "working_tree": "281000a4abc38a3644b604a396d5d149d90b0764",
     "snapshot_commit": "1228b8f80510bcd8d1844ed3e46c6ee890ccc99a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-chiplets",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-chiplets",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-chiplets"
   },
   {
     "path": "lean-agents/repeated-block-transport",
@@ -3628,7 +3727,7 @@
     "index_commit": "fce02ac190bab9aa490d82f3ae2fe55933403049",
     "working_tree": "9da25e29f093be2f539e1f3a9b7eac67ec49c74b",
     "snapshot_commit": "14844a7d1b0b4d35145016d9a520fbdee1077104",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-transport",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-transport",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -3674,7 +3773,8 @@
         "blob": "fdd421bedd7909c45441731f419493ef5d255b1c",
         "bytes": 4825
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/repeated-block-transport"
   },
   {
     "path": "lean-agents/resource-optimization",
@@ -3686,7 +3786,7 @@
     "index_commit": "7712f530854e4362a2b750411180bb6b1137346c",
     "working_tree": "57c1d31ec06d7603d13ac841a6a2153a01b3bef4",
     "snapshot_commit": "10bcdbe0df60fadc6ca5ba6f3c02b3144f25286a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/resource-optimization",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/resource-optimization",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -3972,7 +4072,8 @@
         "blob": "03a7a5044eab34de55759f49fba2555d19f910c9",
         "bytes": 5625
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/resource-optimization"
   },
   {
     "path": "lean-agents/root-cpu-profile",
@@ -3984,10 +4085,11 @@
     "index_commit": "ed3a316a2e11ebf43f41e9faa0262e4f36a9b2cc",
     "working_tree": "9834e0f69451901db0327ccb1c987dd3f4334796",
     "snapshot_commit": "ed3a316a2e11ebf43f41e9faa0262e4f36a9b2cc",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/root-cpu-profile",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/root-cpu-profile",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/root-cpu-profile"
   },
   {
     "path": "lean-agents/rs64-benchmark-audit",
@@ -3999,7 +4101,7 @@
     "index_commit": "4f59bfe1a6ba22a502d95b73983f2361ab924996",
     "working_tree": "1115e75c87980ca15a1a76651feddf419f6f6c2f",
     "snapshot_commit": "8eda104aa51b00d6684f0c49b7e0eaafd2cf4966",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rs64-benchmark-audit",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rs64-benchmark-audit",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -4015,7 +4117,8 @@
         "blob": "982b60f02c7ab783e6448609ef9163e3fcbcbd8b",
         "bytes": 9476
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rs64-benchmark-audit"
   },
   {
     "path": "lean-agents/rs64-cherry-pick",
@@ -4027,7 +4130,7 @@
     "index_commit": "341a649d9b860154dd8fcd5bb06c2b04df0708ce",
     "working_tree": "2d583cd5293f4d0af965ef26c04cb7fa8306276c",
     "snapshot_commit": "e2fc6ca0b59e34eb75338d2d11ad002e2a7e95fd",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rs64-cherry-pick",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rs64-cherry-pick",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -4133,7 +4236,8 @@
         "blob": "635547571c080e1b8e3f8262fa5bd750b0f50ad5",
         "bytes": 2202
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rs64-cherry-pick"
   },
   {
     "path": "lean-agents/rsp-offline-replay",
@@ -4145,10 +4249,11 @@
     "index_commit": "e51606a717b317b4010cdf715056219996cf5110",
     "working_tree": "75f2eee5a2c0a45d66ab785b6c4f95b40bf2241b",
     "snapshot_commit": "e51606a717b317b4010cdf715056219996cf5110",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rsp-offline-replay",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rsp-offline-replay",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rsp-offline-replay"
   },
   {
     "path": "lean-agents/rsp-resource-advice",
@@ -4160,10 +4265,11 @@
     "index_commit": "2b73c1c25aa1749b906a316d3bd274282faf02c7",
     "working_tree": "68111e31a46cdc47b74f8ea298393c6e3949b2b0",
     "snapshot_commit": "2b73c1c25aa1749b906a316d3bd274282faf02c7",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rsp-resource-advice",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rsp-resource-advice",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/rsp-resource-advice"
   },
   {
     "path": "lean-agents/serial-gate-profile",
@@ -4175,7 +4281,7 @@
     "index_commit": "e16ec9bde94c5254374f05747a09ed3016de7922",
     "working_tree": "d5d181a0b0100644d5d2ba773f8d65f5ddaccdd6",
     "snapshot_commit": "a772dbe8d2ae1b091967cbb914648dab865413d9",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/serial-gate-profile",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/serial-gate-profile",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -4185,7 +4291,8 @@
         "blob": "a80e51bcdeb0098106e385b40191b9bcb334f587",
         "bytes": 36
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/serial-gate-profile"
   },
   {
     "path": "lean-agents/shanghai-gas-audit",
@@ -4197,10 +4304,11 @@
     "index_commit": "d1e01bf65e88b326997b819aee9c724a354e3a7e",
     "working_tree": "4f10127dbea5320f809d34fda71ef500deab55b1",
     "snapshot_commit": "d1e01bf65e88b326997b819aee9c724a354e3a7e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/shanghai-gas-audit",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/shanghai-gas-audit",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/shanghai-gas-audit"
   },
   {
     "path": "lean-agents/sparse-component-fold",
@@ -4212,7 +4320,7 @@
     "index_commit": "3c231617e7ec955ed01d4bf936cf978beb4d597e",
     "working_tree": "f5ccce63c060f3045e5c5da8b29a495133d564c3",
     "snapshot_commit": "f459ffa49ce6939f1c22172a06235541b9e223a2",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/sparse-component-fold",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/sparse-component-fold",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -4222,7 +4330,8 @@
         "blob": "a80e51bcdeb0098106e385b40191b9bcb334f587",
         "bytes": 36
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/sparse-component-fold"
   },
   {
     "path": "lean-agents/sparse-support-cache",
@@ -4234,7 +4343,7 @@
     "index_commit": "da27c9979122caec2191949f331117cdef185c55",
     "working_tree": "7dd3b6715cb66e124a5a3c194be42a8001b5617d",
     "snapshot_commit": "8bb48ed7e49f78d92855a0888c3d59350ed19695",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/sparse-support-cache",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/sparse-support-cache",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -4400,7 +4509,8 @@
         "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
         "bytes": 0
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/sparse-support-cache"
   },
   {
     "path": "lean-agents/static-memory-port-cancellation",
@@ -4412,7 +4522,7 @@
     "index_commit": "c38bbd88e072516c2f1ee3bcf3996c1caa0172f3",
     "working_tree": "2cdd09a97cbf725a8199aac78e1f776d030d1779",
     "snapshot_commit": "ccd9a8eafa1ea6a13ec037830ff53121e3ef018d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/static-memory-port-cancellation",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/static-memory-port-cancellation",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -4518,7 +4628,8 @@
         "blob": "fad320a06b32dc0c9c498ed5fabb040e24f18712",
         "bytes": 118
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/static-memory-port-cancellation"
   },
   {
     "path": "lean-agents/storage-access-benchmark",
@@ -4530,7 +4641,7 @@
     "index_commit": "1ba0b35ba20d0d95f9380510bc845b3a97188a8e",
     "working_tree": "8fc8edac97d070c8877cb30a9e67aaf57be505d1",
     "snapshot_commit": "df45e63d78b2ddd782bcfeac332a0a11d52c0716",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-access-benchmark",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-access-benchmark",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -4546,7 +4657,8 @@
         "blob": "a28d6fee8b1b2a6d6b9b8aef94cd6290c799cfc4",
         "bytes": 50197
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-access-benchmark"
   },
   {
     "path": "lean-agents/storage-control-harness",
@@ -4558,10 +4670,11 @@
     "index_commit": "73870a75ed506d76e104d8141cb7045d5756cd7c",
     "working_tree": "bc8cf5fe08d62953e2d0be62eb4a0b5f7f8da98b",
     "snapshot_commit": "73870a75ed506d76e104d8141cb7045d5756cd7c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-control-harness",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-control-harness",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-control-harness"
   },
   {
     "path": "lean-agents/storage-matched-gas-harness",
@@ -4573,10 +4686,11 @@
     "index_commit": "f36739541cc0dbe85218d4b05eea969fe4c3eaa9",
     "working_tree": "09b6afa410a17f9df131118f4e03a7893bcafbf7",
     "snapshot_commit": "f36739541cc0dbe85218d4b05eea969fe4c3eaa9",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-matched-gas-harness",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-matched-gas-harness",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-matched-gas-harness"
   },
   {
     "path": "lean-agents/storage-opcodes",
@@ -4588,7 +4702,7 @@
     "index_commit": "6db7ba32e996b66bf6d02fb7f1da9db7f2b6562f",
     "working_tree": "a987ed5d7048438d225eb1e00b0dec854a01a082",
     "snapshot_commit": "4df50c2a7422ba3e47bdc14832f07741bf127e66",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-opcodes",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-opcodes",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -5702,7 +5816,8 @@
         "blob": "a56c66acfd34029f2cb5cfd5f3bb7e0711e9586b",
         "bytes": 71
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/storage-opcodes"
   },
   {
     "path": "lean-agents/tx0-call-map",
@@ -5714,10 +5829,11 @@
     "index_commit": "3efc8ab6eb798a1344ca74c522741a06aba0823f",
     "working_tree": "17ac9890a35e9f75e55b0c9d618c902cb48ab211",
     "snapshot_commit": "3efc8ab6eb798a1344ca74c522741a06aba0823f",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-call-map",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-call-map",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-call-map"
   },
   {
     "path": "lean-agents/tx0-copy-fragment",
@@ -5729,10 +5845,11 @@
     "index_commit": "aaefda42d1e7bf36269fef71d2956dbdc759526c",
     "working_tree": "72a4d8ae06fd9ca70d1008796bd716dc2c43d490",
     "snapshot_commit": "aaefda42d1e7bf36269fef71d2956dbdc759526c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-copy-fragment",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-copy-fragment",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-copy-fragment"
   },
   {
     "path": "lean-agents/tx0-exp-power-two",
@@ -5744,10 +5861,11 @@
     "index_commit": "4ee6ce429364bb0c2f1034ef949a086fb59ab991",
     "working_tree": "7ad1fddae405e69f4714bf6320037562fc456456",
     "snapshot_commit": "4ee6ce429364bb0c2f1034ef949a086fb59ab991",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-exp-power-two",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-exp-power-two",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-exp-power-two"
   },
   {
     "path": "lean-agents/tx0-guarded-replay",
@@ -5759,10 +5877,11 @@
     "index_commit": "62f454a88157620f907dedab4881cd9803698bdc",
     "working_tree": "e3e61a3e9bb8a06ec8de79cac4bd4353a064aaa1",
     "snapshot_commit": "62f454a88157620f907dedab4881cd9803698bdc",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-guarded-replay",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-guarded-replay",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-guarded-replay"
   },
   {
     "path": "lean-agents/tx0-message-claim",
@@ -5774,10 +5893,11 @@
     "index_commit": "e9b5b86aa5ddf0fba80ef9a79d29fcc1b75dd0ae",
     "working_tree": "3ecc443210374f975338ea5907e09321b45a4463",
     "snapshot_commit": "e9b5b86aa5ddf0fba80ef9a79d29fcc1b75dd0ae",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-message-claim",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-message-claim",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-message-claim"
   },
   {
     "path": "lean-agents/tx0-remainder-map",
@@ -5789,10 +5909,11 @@
     "index_commit": "8c430bf89805f6e2e187b1c685f6daef78b87733",
     "working_tree": "2fe6b3e15da79d2f020a784ec5958bdd80331c2c",
     "snapshot_commit": "8c430bf89805f6e2e187b1c685f6daef78b87733",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-remainder-map",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-remainder-map",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-remainder-map"
   },
   {
     "path": "lean-agents/tx0-remaining-families",
@@ -5804,10 +5925,11 @@
     "index_commit": "6c4c2ef1e512b61978b6189f1c5f0fab827e5101",
     "working_tree": "8e28b21dbf39c833294eec3cf42969da3a8422be",
     "snapshot_commit": "6c4c2ef1e512b61978b6189f1c5f0fab827e5101",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-remaining-families",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-remaining-families",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-remaining-families"
   },
   {
     "path": "lean-agents/tx0-return-fragment",
@@ -5819,10 +5941,11 @@
     "index_commit": "b3781fd4bee4c948ba40b25073225381b5ada9a9",
     "working_tree": "96ad81f192de49ac8abeab89d3e30f5714a2bbdc",
     "snapshot_commit": "b3781fd4bee4c948ba40b25073225381b5ada9a9",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-return-fragment",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-return-fragment",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-return-fragment"
   },
   {
     "path": "lean-agents/tx0-root-completion",
@@ -5834,10 +5957,11 @@
     "index_commit": "99c14901f2c37740e8bf4c5748c1a7c23274deb6",
     "working_tree": "c4cd5d7b38ef9b8fd613eb067b43e040389b36c5",
     "snapshot_commit": "99c14901f2c37740e8bf4c5748c1a7c23274deb6",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-root-completion",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-root-completion",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-root-completion"
   },
   {
     "path": "lean-agents/tx0-trie-inputs",
@@ -5849,10 +5973,11 @@
     "index_commit": "d34c9cb3c219105c0b75af88b21a86150d0bdbae",
     "working_tree": "c5374bbc7ddbf031e0a96ea5f773a13eb4cbb91f",
     "snapshot_commit": "d34c9cb3c219105c0b75af88b21a86150d0bdbae",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-trie-inputs",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-trie-inputs",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/tx0-trie-inputs"
   },
   {
     "path": "lean-agents/unvisited-components-experiment",
@@ -5864,10 +5989,11 @@
     "index_commit": "d68d8effc8c01c91a268f4c19cc9db1039fef3b6",
     "working_tree": "a72759e1f8763f2b6da3d0c1b6ab3af0430724ee",
     "snapshot_commit": "d68d8effc8c01c91a268f4c19cc9db1039fef3b6",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/unvisited-components-experiment",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/unvisited-components-experiment",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/unvisited-components-experiment"
   },
   {
     "path": "lean-agents/weighted-boolean-xor",
@@ -5879,7 +6005,7 @@
     "index_commit": "4800835aa329068550e2cb103e95a9169c4dc7e8",
     "working_tree": "0ba56f681a981177339c3a870de5a316668cff1f",
     "snapshot_commit": "0e82eb685e1476ba54a8cfda06fc45b3355cdbcb",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-boolean-xor",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-boolean-xor",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -5889,7 +6015,8 @@
         "blob": "a80e51bcdeb0098106e385b40191b9bcb334f587",
         "bytes": 36
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-boolean-xor"
   },
   {
     "path": "lean-agents/weighted-domain-cutoff",
@@ -5901,7 +6028,7 @@
     "index_commit": "5a1731f52ec5ef2aad57487736e9b25460174a69",
     "working_tree": "de3a53eecc4624954aff874d3acc77c49e3707b5",
     "snapshot_commit": "994f9440e87b4f270e4c2c12509aba5cff5ee57d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-domain-cutoff",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-domain-cutoff",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -5911,7 +6038,8 @@
         "blob": "a80e51bcdeb0098106e385b40191b9bcb334f587",
         "bytes": 36
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-domain-cutoff"
   },
   {
     "path": "lean-agents/weighted-row-scheduler",
@@ -5923,7 +6051,7 @@
     "index_commit": "554f23bc1630744b89f5c2fb071419eda192413b",
     "working_tree": "c52502b34c8f4190e9614300aef8e83098ac4d59",
     "snapshot_commit": "5700be3a16d1b56b8dd9405aa801a0246cc16369",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-row-scheduler",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-row-scheduler",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -5933,7 +6061,8 @@
         "blob": "a80e51bcdeb0098106e385b40191b9bcb334f587",
         "bytes": 36
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/weighted-row-scheduler"
   },
   {
     "path": "lean-agents/word-account-opcodes",
@@ -5945,10 +6074,11 @@
     "index_commit": "f2c4d83ab0b124b2ad7d74854d9afa9a8bd17d65",
     "working_tree": "6f79370fdab0f4fe38cdde755913aa4f1a2b88aa",
     "snapshot_commit": "f2c4d83ab0b124b2ad7d74854d9afa9a8bd17d65",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-account-opcodes",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-account-opcodes",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-account-opcodes"
   },
   {
     "path": "lean-agents/word-add-attribution",
@@ -5960,10 +6090,11 @@
     "index_commit": "5046ed0ec278ef3bb0e98a5327a20e4a14fe6331",
     "working_tree": "9389cf265f5edb4d6414aad7ca4e784deedb65b4",
     "snapshot_commit": "5046ed0ec278ef3bb0e98a5327a20e4a14fe6331",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-attribution",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-attribution",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-attribution"
   },
   {
     "path": "lean-agents/word-add-four",
@@ -5975,7 +6106,7 @@
     "index_commit": "5f2454048ff91667dbd1faa46ff037f2992d8756",
     "working_tree": "eeb67a304fbd0bb58439709fc5649123b44bdeef",
     "snapshot_commit": "92ced88ec4d9976e81abf4fd86eb0dede2d10f6d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-four",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-four",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -5991,7 +6122,8 @@
         "blob": "619ee3baaf9839b094d81f4b6d3efdf18d45245f",
         "bytes": 1475
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-four"
   },
   {
     "path": "lean-agents/word-add-single",
@@ -6003,7 +6135,7 @@
     "index_commit": "07481622368fcc35665a5b973ddeb77864fda145",
     "working_tree": "acb6c068daed81dec86d2a0774407d1130710725",
     "snapshot_commit": "2b59dabad0def1675270ee7e86fe58d4d362458c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-single",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-single",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -6019,7 +6151,8 @@
         "blob": "19254aff9ead7cd6810197ebf54199f9a9a063c6",
         "bytes": 5470
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-add-single"
   },
   {
     "path": "lean-agents/word-adjoint-column-groups",
@@ -6031,7 +6164,7 @@
     "index_commit": "6138de62d13784c32b3efba4281ebbdc027247ca",
     "working_tree": "be7352d746bfa3ddc2a6778f97e0c7807b6d7ce1",
     "snapshot_commit": "e5d756a77d780576be127a41491bccd1049412e4",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-adjoint-column-groups",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-adjoint-column-groups",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -6077,7 +6210,8 @@
         "blob": "45ee8d5d1148ccb3a7284e3464ed2634ca02579c",
         "bytes": 596
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-adjoint-column-groups"
   },
   {
     "path": "lean-agents/word-adjoint-grouping-review",
@@ -6089,10 +6223,11 @@
     "index_commit": "a1d477fd2bdbae2e2a6277e03481a866088f7111",
     "working_tree": "189df662061ace95e7f1ab5f75aa28f1d45b2716",
     "snapshot_commit": "a1d477fd2bdbae2e2a6277e03481a866088f7111",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-adjoint-grouping-review",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-adjoint-grouping-review",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-adjoint-grouping-review"
   },
   {
     "path": "lean-agents/word-arithmetic-migration",
@@ -6104,7 +6239,7 @@
     "index_commit": "c1a65360fb9af3d3f509038331b57470cbf87ca2",
     "working_tree": "495625721ea16431f6c57f41895c2fa83e86b368",
     "snapshot_commit": "917457e78ba6878ce57da0f705a72cac26e4ddb9",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-arithmetic-migration",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-arithmetic-migration",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -6600,7 +6735,8 @@
         "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
         "bytes": 0
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-arithmetic-migration"
   },
   {
     "path": "lean-agents/word-block-composition-audit",
@@ -6612,10 +6748,11 @@
     "index_commit": "e13ad41fefdc27176c3aa2fd411bdc603a69fd5c",
     "working_tree": "08d9f87cdc691bed62ecf68b16b6d7da7843f596",
     "snapshot_commit": "e13ad41fefdc27176c3aa2fd411bdc603a69fd5c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-block-composition-audit",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-block-composition-audit",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-block-composition-audit"
   },
   {
     "path": "lean-agents/word-chiplet-algebra",
@@ -6627,7 +6764,7 @@
     "index_commit": "fcef3fd572748f25528c71980433117ec7a94d4d",
     "working_tree": "b029a1ac3d60a59a51a2d6dd6396b854f0df12d3",
     "snapshot_commit": "0c6941b3b3d3430ff2db096446f160a6addc64db",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-algebra",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-algebra",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -6763,7 +6900,8 @@
         "blob": "76cbab8356438be6e26d55790b21584c4b685e42",
         "bytes": 175
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-algebra"
   },
   {
     "path": "lean-agents/word-chiplet-benchmarks",
@@ -6775,10 +6913,11 @@
     "index_commit": "a4485558db4f1669e2b65c59fa8f77fbe0e39d91",
     "working_tree": "74a087f30eba095771371038bd7aa4dfa6e56953",
     "snapshot_commit": "a4485558db4f1669e2b65c59fa8f77fbe0e39d91",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-benchmarks",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-benchmarks",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-benchmarks"
   },
   {
     "path": "lean-agents/word-chiplet-dsl",
@@ -6790,7 +6929,7 @@
     "index_commit": "4aca1c74d335d44b4e6e8b7565dd925b79c765a6",
     "working_tree": "0ecfc256978d49a1f15b02ff56010587f184f72f",
     "snapshot_commit": "2b54273a59f5386b37bfe446d515ed837fce77b0",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-dsl",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-dsl",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -6854,7 +6993,8 @@
         "blob": "1e73204854443d78cb6c4bb674900218e02229fd",
         "bytes": 58
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-dsl"
   },
   {
     "path": "lean-agents/word-chiplet-tiling",
@@ -6866,7 +7006,7 @@
     "index_commit": "56939c452404479b02fa9ac4db19bdc901037584",
     "working_tree": "b2e60c91f6fa20e256cdddaa605865d439674e52",
     "snapshot_commit": "e91d4063de61533afe9f06a618b02d25ba80a40a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-tiling",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-tiling",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -6882,7 +7022,8 @@
         "blob": "a106b7b5e675f46656166e2e13bec74989115411",
         "bytes": 730
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplet-tiling"
   },
   {
     "path": "lean-agents/word-chiplets",
@@ -6894,7 +7035,7 @@
     "index_commit": "77e00a81b9127032f435c0581aa168b1729e7aea",
     "working_tree": "945b196463fad2c5e6fa8344726e303c858ae67b",
     "snapshot_commit": "7971490c8462ae726898815bbae06444557ecc6e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplets",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplets",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7024,7 +7165,8 @@
         "blob": "3598ea03b980468e545fb984b9c506fd577e1e94",
         "bytes": 4013
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-chiplets"
   },
   {
     "path": "lean-agents/word-cold-row-inventory",
@@ -7036,10 +7178,11 @@
     "index_commit": "c67c0abe40026a778d02544411d13f06281e5b55",
     "working_tree": "0a830edb7efe4c2189b8be0bdad6b9ba04462c1f",
     "snapshot_commit": "c67c0abe40026a778d02544411d13f06281e5b55",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-cold-row-inventory",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-cold-row-inventory",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-cold-row-inventory"
   },
   {
     "path": "lean-agents/word-common-rounds",
@@ -7051,10 +7194,11 @@
     "index_commit": "8949f6f4d2495d12ae1faf597b2c9016f2ed72b1",
     "working_tree": "17af07edfcfd3327b1c74d112ea045afec3a1298",
     "snapshot_commit": "8949f6f4d2495d12ae1faf597b2c9016f2ed72b1",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-common-rounds",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-common-rounds",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-common-rounds"
   },
   {
     "path": "lean-agents/word-controlled-bg",
@@ -7066,10 +7210,11 @@
     "index_commit": "ee743a42c9ac347fdad729f6211f49832edf8ae0",
     "working_tree": "b3f4772de1501248c3ad3203ebb8cd0468516f60",
     "snapshot_commit": "ee743a42c9ac347fdad729f6211f49832edf8ae0",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-controlled-bg",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-controlled-bg",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-controlled-bg"
   },
   {
     "path": "lean-agents/word-covered-once",
@@ -7081,10 +7226,11 @@
     "index_commit": "0e78e1ea05cb10a433d06760b207a3b927005b16",
     "working_tree": "0cdc6ecad6a2c453e21965beace2e0641cb0c72a",
     "snapshot_commit": "0e78e1ea05cb10a433d06760b207a3b927005b16",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once"
   },
   {
     "path": "lean-agents/word-covered-once-filtered",
@@ -7096,10 +7242,11 @@
     "index_commit": "f9b34acdaa0b70ad01617eeb5e8dd8b6b99ad2f2",
     "working_tree": "31d97f9133ae45b8053710a1459ca1226fb67d66",
     "snapshot_commit": "f9b34acdaa0b70ad01617eeb5e8dd8b6b99ad2f2",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once-filtered",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once-filtered",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once-filtered"
   },
   {
     "path": "lean-agents/word-covered-once-stock",
@@ -7111,10 +7258,11 @@
     "index_commit": "f840c892127e75234e4dd82abe2e4c64bdd4cfad",
     "working_tree": "2d9fd56f31849d9603504bd4e337819bd94b793a",
     "snapshot_commit": "f840c892127e75234e4dd82abe2e4c64bdd4cfad",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once-stock",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once-stock",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-covered-once-stock"
   },
   {
     "path": "lean-agents/word-evm-current-matrix",
@@ -7126,10 +7274,11 @@
     "index_commit": "984f6ce16954b25f83979db2e68db88bc2ad4d57",
     "working_tree": "f2c2bb3b7c77c9f1d38fa0d97aa9cddfd5803662",
     "snapshot_commit": "984f6ce16954b25f83979db2e68db88bc2ad4d57",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-evm-current-matrix",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-evm-current-matrix",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-evm-current-matrix"
   },
   {
     "path": "lean-agents/word-evm-trace",
@@ -7141,10 +7290,11 @@
     "index_commit": "3d611300ff2d963d06ebbea2cdbb4cbc5ef48131",
     "working_tree": "d47cd81796156970aeeb9a58bf1b0a57aad60658",
     "snapshot_commit": "3d611300ff2d963d06ebbea2cdbb4cbc5ef48131",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-evm-trace",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-evm-trace",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-evm-trace"
   },
   {
     "path": "lean-agents/word-factored-cubic",
@@ -7156,7 +7306,7 @@
     "index_commit": "c91683ecb104e042d7470f5313e06d9d9431424b",
     "working_tree": "d0927392243868af3ced5e383c2ed43ee8a26ad5",
     "snapshot_commit": "961bcca4283dc58069480350c831d6783d96d2e1",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-cubic",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-cubic",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7172,7 +7322,8 @@
         "blob": "2c94ee2987df3fc9f023d4a1df57140399e05d59",
         "bytes": 251
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-cubic"
   },
   {
     "path": "lean-agents/word-factored-distribution",
@@ -7184,7 +7335,7 @@
     "index_commit": "5a81c57a38996a21b17af06d4dbd30467f03ce0a",
     "working_tree": "287c31a4b7cb56f153362be4763471504d27a47e",
     "snapshot_commit": "10bbb6925e90ecb20008711f0f7368ae9cb15016",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-distribution",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-distribution",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7194,7 +7345,8 @@
         "blob": "07a2ac3352d4fceb792d6e57f5244112d7aa2a5b",
         "bytes": 590
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-distribution"
   },
   {
     "path": "lean-agents/word-factored-opening",
@@ -7206,7 +7358,7 @@
     "index_commit": "e39fb804a63e9182987b90622f80b2c905546527",
     "working_tree": "417480707da6feb3e68a5bf6bed1d20358a0dcf8",
     "snapshot_commit": "b9bb118c23e092ab9282a9f34cbf4703fb69a37c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-opening",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-opening",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7222,7 +7374,8 @@
         "blob": "f533cfb80fcf0d659a329911200e5b24afad8f4b",
         "bytes": 255
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-opening"
   },
   {
     "path": "lean-agents/word-fee-affordability",
@@ -7234,10 +7387,11 @@
     "index_commit": "06f1e195655196720711da2b771828637849c111",
     "working_tree": "369f00b30134272a121fc5340286536be969d059",
     "snapshot_commit": "06f1e195655196720711da2b771828637849c111",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fee-affordability",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fee-affordability",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fee-affordability"
   },
   {
     "path": "lean-agents/word-fold-blocks",
@@ -7249,7 +7403,7 @@
     "index_commit": "d6c66420d40cbd73b4d5532b17f11216d030fd44",
     "working_tree": "64c0d7ec53919837fb50558284bb3ee1f7b05807",
     "snapshot_commit": "1dc3d8a49b6549905038e81e2e756b712b615536",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fold-blocks",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fold-blocks",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7259,7 +7413,8 @@
         "blob": "da7759b5c74b4b63f99d5b9af3a86ab3521abece",
         "bytes": 540
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fold-blocks"
   },
   {
     "path": "lean-agents/word-fresh-zero-provider",
@@ -7271,10 +7426,11 @@
     "index_commit": "a7cf5ca055be7c5c7da947e459a37eae3d0395cf",
     "working_tree": "0deb2830e05c497d8a3e460d751fad231b3fcf44",
     "snapshot_commit": "a7cf5ca055be7c5c7da947e459a37eae3d0395cf",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fresh-zero-provider",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fresh-zero-provider",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fresh-zero-provider"
   },
   {
     "path": "lean-agents/word-frontier-profile",
@@ -7286,7 +7442,7 @@
     "index_commit": "a1f5811c353a23558f2386f992eb012974ae81c1",
     "working_tree": "74821393487bee39b9535556598337caa93f2187",
     "snapshot_commit": "f4adf2476c929d47684d2bb529bdf7d2b8d8196e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-frontier-profile",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-frontier-profile",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7302,7 +7458,8 @@
         "blob": "5c55aa4a684b5074ecee4e027c6c89f21e5d3b93",
         "bytes": 255
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-frontier-profile"
   },
   {
     "path": "lean-agents/word-functional-ranges",
@@ -7314,10 +7471,11 @@
     "index_commit": "b35828ad4707da5a1a0524ccf6e3776ac499b358",
     "working_tree": "8c331eb4d1b6c70a9bfb9c77cb6c57e7655c5150",
     "snapshot_commit": "b35828ad4707da5a1a0524ccf6e3776ac499b358",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-functional-ranges",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-functional-ranges",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-functional-ranges"
   },
   {
     "path": "lean-agents/word-funded-header",
@@ -7329,10 +7487,11 @@
     "index_commit": "2d2958304c2125dcda0f669c0b0d9be79244f5b1",
     "working_tree": "a16ef2313feae44f653ef179631285d8525abd3b",
     "snapshot_commit": "2d2958304c2125dcda0f669c0b0d9be79244f5b1",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-funded-header",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-funded-header",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-funded-header"
   },
   {
     "path": "lean-agents/word-fused-coefficients",
@@ -7344,7 +7503,7 @@
     "index_commit": "af7c6ed624f39a7cb4a9321559883567d30bc192",
     "working_tree": "7599222edb1a1ac60360d8fbf25c48521451ed36",
     "snapshot_commit": "f4d2c55c01ec37e91b431978e3f2b016f838134b",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-coefficients",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-coefficients",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7354,7 +7513,8 @@
         "blob": "a5daa6af09d3640e79a67a8a58ff1d6c6db23a06",
         "bytes": 3567
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-coefficients"
   },
   {
     "path": "lean-agents/word-fused-global-blocks",
@@ -7366,10 +7526,11 @@
     "index_commit": "9f8ca56463a796ec3d612c39b49c021b462359d7",
     "working_tree": "a6dfb1c3f7584fc5d25f683250ed2a9a8bd10a53",
     "snapshot_commit": "9f8ca56463a796ec3d612c39b49c021b462359d7",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-global-blocks",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-global-blocks",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-global-blocks"
   },
   {
     "path": "lean-agents/word-fused-global-blocks-be",
@@ -7381,7 +7542,7 @@
     "index_commit": "82ff66473771c0c0b104d107d348e46be80148bb",
     "working_tree": "4dd1759ca1cb3657befaab0eaa9d5ea15848ff43",
     "snapshot_commit": "28e0ab08b35217da26ad3835243a20d1d8d7ccab",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-global-blocks-be",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-global-blocks-be",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7391,7 +7552,8 @@
         "blob": "8cd8bac0a7e64b03a38359bd5d7764c04c018b98",
         "bytes": 595
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-global-blocks-be"
   },
   {
     "path": "lean-agents/word-fused-prefix",
@@ -7403,7 +7565,7 @@
     "index_commit": "80161e6a06a73c9920bcbb3ee566eedf68a5e9a0",
     "working_tree": "d180e2182331d05fe7c684348ca94c2f919637fb",
     "snapshot_commit": "be5fcee098b93914c65eaef115e8f1d285b5e631",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-prefix",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-prefix",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7413,7 +7575,8 @@
         "blob": "e6fc2107b6e9aa6e587f9c8ba5263c66d2ba5902",
         "bytes": 545
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-prefix"
   },
   {
     "path": "lean-agents/word-fused-profile",
@@ -7425,7 +7588,7 @@
     "index_commit": "7f73cbcb6cf3dffa6e069e79fdf7befe51c1670b",
     "working_tree": "a1921623c6ac3db1575f07df804d86eeccf785d6",
     "snapshot_commit": "cb015e8c86a5f6456a678a74ec999fdc35113920",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-profile",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-profile",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7435,7 +7598,8 @@
         "blob": "f1850026e32b530fe17bd514df9b481a883efc46",
         "bytes": 550
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-profile"
   },
   {
     "path": "lean-agents/word-fused-t2",
@@ -7447,7 +7611,7 @@
     "index_commit": "66a445186a53bd22bc470901048afcd372346160",
     "working_tree": "caea1e6bad0793b9d577b83b403ed760c4140ac9",
     "snapshot_commit": "0a2bcb621b5202b56fe94e5ba56ebd590297ce65",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-t2",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-t2",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7475,7 +7639,8 @@
         "blob": "b4c5dca620cb3de5352f43e30327dadc215485d2",
         "bytes": 525
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-fused-t2"
   },
   {
     "path": "lean-agents/word-gas-price-product",
@@ -7487,10 +7652,11 @@
     "index_commit": "078304a2b9f4a4001fd404716e5f98e2da81d33d",
     "working_tree": "85e676753afe4e728696dbb7ce1b8c61c247aba9",
     "snapshot_commit": "078304a2b9f4a4001fd404716e5f98e2da81d33d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-gas-price-product",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-gas-price-product",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-gas-price-product"
   },
   {
     "path": "lean-agents/word-gas-product-compare",
@@ -7502,10 +7668,11 @@
     "index_commit": "21d018fd3004f88df577f1e478e9891c02b9e9c9",
     "working_tree": "d842beb671503b577a94ea62d5b68f109add2250",
     "snapshot_commit": "21d018fd3004f88df577f1e478e9891c02b9e9c9",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-gas-product-compare",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-gas-product-compare",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-gas-product-compare"
   },
   {
     "path": "lean-agents/word-header-access-list",
@@ -7517,10 +7684,11 @@
     "index_commit": "8d33a6f7fb704abe55e9d0d5eb04fe35b72ee8ef",
     "working_tree": "dea5db80c25158f00d3eecf8765fa3e7c48d1250",
     "snapshot_commit": "8d33a6f7fb704abe55e9d0d5eb04fe35b72ee8ef",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-access-list",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-access-list",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-access-list"
   },
   {
     "path": "lean-agents/word-header-catalogue",
@@ -7532,7 +7700,7 @@
     "index_commit": "385e783536f61ae3030f5c854e0a43fd0484088f",
     "working_tree": "9a2f746f6e1336ecbc588ef23258a13db0420ba2",
     "snapshot_commit": "1dc5a28603df6d322d5b6a578b35382c9ebc69a5",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-catalogue",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-catalogue",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7560,7 +7728,8 @@
         "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
         "bytes": 0
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-catalogue"
   },
   {
     "path": "lean-agents/word-header-counted-input",
@@ -7572,10 +7741,11 @@
     "index_commit": "150c6f4afc2dbecd0b2b689886fbce3b1d85ce2b",
     "working_tree": "86253c81e74cec5f128d887187ae4a45b1e62973",
     "snapshot_commit": "150c6f4afc2dbecd0b2b689886fbce3b1d85ce2b",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-counted-input",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-counted-input",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-counted-input"
   },
   {
     "path": "lean-agents/word-header-u256",
@@ -7587,10 +7757,11 @@
     "index_commit": "27bfac40a11a82b08b15c6f5cb324effaf223bbc",
     "working_tree": "c2811affa5ceb133095060491b1b4bd2048fac5e",
     "snapshot_commit": "27bfac40a11a82b08b15c6f5cb324effaf223bbc",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-u256",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-u256",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-u256"
   },
   {
     "path": "lean-agents/word-header-u64",
@@ -7602,10 +7773,11 @@
     "index_commit": "2a9815de012eef1b70d24e84021f8f7fdd023a1e",
     "working_tree": "aef568f5055e7c1f1abb8183933d9226b6657595",
     "snapshot_commit": "2a9815de012eef1b70d24e84021f8f7fdd023a1e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-u64",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-u64",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-header-u64"
   },
   {
     "path": "lean-agents/word-heterogeneous-pad",
@@ -7617,10 +7789,11 @@
     "index_commit": "c643ddbafca364efb242c0bae48d7ea0d5b8ed9e",
     "working_tree": "faf1e083d6de15714c1c32492424f9171fbd70fc",
     "snapshot_commit": "c643ddbafca364efb242c0bae48d7ea0d5b8ed9e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-heterogeneous-pad",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-heterogeneous-pad",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-heterogeneous-pad"
   },
   {
     "path": "lean-agents/word-identity",
@@ -7632,7 +7805,7 @@
     "index_commit": "e55a56d0a7fdbf26b08f21b9065fbf2972eccaf6",
     "working_tree": "169589b3605a56d9359879554b50cf529af8ac07",
     "snapshot_commit": "58f8d34755980966362d28525a964db62d98189b",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-identity",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-identity",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7642,7 +7815,8 @@
         "blob": "0c46b22e046fb9af99d6f11f051d6fe5f3ba9d1c",
         "bytes": 865
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-identity"
   },
   {
     "path": "lean-agents/word-implicit-tiles",
@@ -7654,7 +7828,7 @@
     "index_commit": "51a8e0fa155c6183fcb096b33861f5fd68fd2649",
     "working_tree": "65a578c7321f34c9a508b764f7c151053595df69",
     "snapshot_commit": "703049c69d5ed362705d068f225ce319611d86f7",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-implicit-tiles",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-implicit-tiles",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7676,7 +7850,8 @@
         "blob": "781a2ef9162d7fbf269d76b49a27958bce9fdacb",
         "bytes": 251
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-implicit-tiles"
   },
   {
     "path": "lean-agents/word-keccak-adapter",
@@ -7688,7 +7863,7 @@
     "index_commit": "e0bb86ba259bfa77444d803a106e95999ba3d174",
     "working_tree": "cd4fced14b6f5e177e6f91e26ffa2215eec47037",
     "snapshot_commit": "8caf8159b25f684dd771d01b15d9551c260bd25c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-adapter",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-adapter",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7698,7 +7873,8 @@
         "blob": "d8a98806ca9bd600837dbe481d054e087f4c1204",
         "bytes": 555
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-adapter"
   },
   {
     "path": "lean-agents/word-keccak-be",
@@ -7710,10 +7886,11 @@
     "index_commit": "20b167f2c239dd298d68b7de87cc17fea5f1d329",
     "working_tree": "9f73454a1383fd91ee80bbd762969c4900188ee4",
     "snapshot_commit": "20b167f2c239dd298d68b7de87cc17fea5f1d329",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-be",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-be",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-be"
   },
   {
     "path": "lean-agents/word-keccak-be-wiring",
@@ -7725,7 +7902,7 @@
     "index_commit": "179845baa9c44b95751e41846749f7eee51e5088",
     "working_tree": "b871c849e21ff26108098e89c81b9e422ff10157",
     "snapshot_commit": "16576bad59aaf8293a5db44e2c733494ec984ba9",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-be-wiring",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-be-wiring",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7759,7 +7936,8 @@
         "blob": "ec2d3f7759a87cb835d34040ee5a14737523da77",
         "bytes": 24361
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-be-wiring"
   },
   {
     "path": "lean-agents/word-keccak-dsl",
@@ -7771,10 +7949,11 @@
     "index_commit": "4750ad5507c7805d045dc03d7211127f4bd0b2a0",
     "working_tree": "b75999134d3b802d1e698ac5dfa3256b996da069",
     "snapshot_commit": "4750ad5507c7805d045dc03d7211127f4bd0b2a0",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-dsl",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-dsl",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-keccak-dsl"
   },
   {
     "path": "lean-agents/word-lazy-projections",
@@ -7786,10 +7965,11 @@
     "index_commit": "1bd3c7266bedac12eb055bffe6abf3c2a1ae99ae",
     "working_tree": "5817e0e8485d562dd4ac131d3c3ed9737c4efb59",
     "snapshot_commit": "1bd3c7266bedac12eb055bffe6abf3c2a1ae99ae",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-lazy-projections",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-lazy-projections",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-lazy-projections"
   },
   {
     "path": "lean-agents/word-local-rs64-audit",
@@ -7801,10 +7981,11 @@
     "index_commit": "08364c2f9dbfc252b074bdf08e991bd912ebfc63",
     "working_tree": "9df3cad9a23ad5df6aebd9d7ed2bc0a7a56537d3",
     "snapshot_commit": "08364c2f9dbfc252b074bdf08e991bd912ebfc63",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-local-rs64-audit",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-local-rs64-audit",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-local-rs64-audit"
   },
   {
     "path": "lean-agents/word-log-opcodes",
@@ -7816,10 +7997,11 @@
     "index_commit": "15f5cd9d78a76b64d605ca09d23c8648842cf29c",
     "working_tree": "c84b4f34fda10b86426a3fc2c7e7e798fb1bb16d",
     "snapshot_commit": "15f5cd9d78a76b64d605ca09d23c8648842cf29c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-log-opcodes",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-log-opcodes",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-log-opcodes"
   },
   {
     "path": "lean-agents/word-matrix-verifier",
@@ -7831,10 +8013,11 @@
     "index_commit": "29bb9973bddd88b6f5e7a39b4c2fccf364265b0e",
     "working_tree": "8c2c4d7f294239ae331c9f434becdf5f5cd12b1a",
     "snapshot_commit": "29bb9973bddd88b6f5e7a39b4c2fccf364265b0e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-matrix-verifier",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-matrix-verifier",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-matrix-verifier"
   },
   {
     "path": "lean-agents/word-matrix-verifier-combined",
@@ -7846,10 +8029,11 @@
     "index_commit": "f7c16f69c4b294ef2ab587f138db79a8eed083a0",
     "working_tree": "99a864795750e33177e6f05d84bb3095e233b4cf",
     "snapshot_commit": "f7c16f69c4b294ef2ab587f138db79a8eed083a0",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-matrix-verifier-combined",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-matrix-verifier-combined",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-matrix-verifier-combined"
   },
   {
     "path": "lean-agents/word-mixed-add-and",
@@ -7861,10 +8045,11 @@
     "index_commit": "613f87e855316f8d1348851fd11e256bcf728694",
     "working_tree": "2d155c522317ea5dc1742240948d90550e2b1ee1",
     "snapshot_commit": "613f87e855316f8d1348851fd11e256bcf728694",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-mixed-add-and",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-mixed-add-and",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-mixed-add-and"
   },
   {
     "path": "lean-agents/word-mixed-matrix",
@@ -7876,10 +8061,11 @@
     "index_commit": "5f3544b3e39e97126cd5f2361eaca6ec6f51302a",
     "working_tree": "14105ced0bd0bcba8ad281da586b65b4c0d48616",
     "snapshot_commit": "5f3544b3e39e97126cd5f2361eaca6ec6f51302a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-mixed-matrix",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-mixed-matrix",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-mixed-matrix"
   },
   {
     "path": "lean-agents/word-native-bypass",
@@ -7891,7 +8077,7 @@
     "index_commit": "48ffdb5346a5657dd1c7ef6d86fafca9fc2a08f7",
     "working_tree": "32440ec0b9686158cfa7bd36abcdff5919805abe",
     "snapshot_commit": "aa9f6c1ddebdb22e2e4a5c92eef2d31899605070",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-native-bypass",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-native-bypass",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -7907,7 +8093,8 @@
         "blob": "2c90809ac058244d79f5b4d4f357b4a579f067b1",
         "bytes": 567
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-native-bypass"
   },
   {
     "path": "lean-agents/word-netlist-importer",
@@ -7919,7 +8106,7 @@
     "index_commit": "15af04fdb4f49053ce1f2fac950496c9d0f780fe",
     "working_tree": "3515568aa3643f7149f24540988e4e08c629396c",
     "snapshot_commit": "ed450f3dfd55838afd21b67c8c7954559383268c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-netlist-importer",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-netlist-importer",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9021,7 +9208,8 @@
         "blob": "6ee7aab1ef61065280cce51ef5faedbf0e669bb4",
         "bytes": 3270
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-netlist-importer"
   },
   {
     "path": "lean-agents/word-old-new-add",
@@ -9033,7 +9221,7 @@
     "index_commit": "93b292dc1e2758c1573cd5aa6b42ffd3fb38a50c",
     "working_tree": "f6ea4843a177dadc528e226986555aae16b5ce92",
     "snapshot_commit": "b51d1690c5512337e8d193ccf5b4b420397924bc",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-old-new-add",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-old-new-add",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9061,7 +9249,8 @@
         "blob": "4a2d610007737b80a532c07b1e44d2ffd536fee3",
         "bytes": 92
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-old-new-add"
   },
   {
     "path": "lean-agents/word-opening-profile",
@@ -9073,10 +9262,11 @@
     "index_commit": "dfe1d9582ee5508d6708c5e8ed8540b6fbddbb60",
     "working_tree": "51e3a0a8138547ab3eb17b060cbb9dc59ce795d6",
     "snapshot_commit": "dfe1d9582ee5508d6708c5e8ed8540b6fbddbb60",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-opening-profile",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-opening-profile",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-opening-profile"
   },
   {
     "path": "lean-agents/word-packed-frontier",
@@ -9088,7 +9278,7 @@
     "index_commit": "f9485134ab4eac6c94544f3524c0caccc08badf7",
     "working_tree": "7cb9d8855c779f307ea0ce54611d685a4554a5f4",
     "snapshot_commit": "30ee5db87813b252e11e415fbfef445ea402b41e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-packed-frontier",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-packed-frontier",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9098,7 +9288,8 @@
         "blob": "5ca92b13ad5b1a4bce7a8d1447cd688b2b4918ca",
         "bytes": 560
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-packed-frontier"
   },
   {
     "path": "lean-agents/word-packed-images",
@@ -9110,10 +9301,11 @@
     "index_commit": "6cb0a134b04f3ced8aad97ae08eafbccfd19798d",
     "working_tree": "240476832e9a49aad725fd5a9e58bbcdb328de60",
     "snapshot_commit": "6cb0a134b04f3ced8aad97ae08eafbccfd19798d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-packed-images",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-packed-images",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-packed-images"
   },
   {
     "path": "lean-agents/word-quadratic-compare",
@@ -9125,7 +9317,7 @@
     "index_commit": "5917697493137424bea7a168cd077a60567c3364",
     "working_tree": "eadce54b223566e5b58d4224df00083873f56041",
     "snapshot_commit": "fea8fefaa15f0f2c463794b470340944ece09a06",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-quadratic-compare",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-quadratic-compare",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9195,7 +9387,8 @@
         "blob": "fcc9e10d7f177548b62b31cab212f6f4c3d8fdd8",
         "bytes": 1431
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-quadratic-compare"
   },
   {
     "path": "lean-agents/word-repeated-direct-plan",
@@ -9207,10 +9400,11 @@
     "index_commit": "b4db92d2ed746d5ae32071a1b44027e835c1cb6e",
     "working_tree": "f43add6687c7227cd24a68e3222f8000ff8bfe75",
     "snapshot_commit": "b4db92d2ed746d5ae32071a1b44027e835c1cb6e",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-repeated-direct-plan",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-repeated-direct-plan",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-repeated-direct-plan"
   },
   {
     "path": "lean-agents/word-repeated-map",
@@ -9222,10 +9416,11 @@
     "index_commit": "a581771cdc091ee3bacf23188a57e83d8a01364c",
     "working_tree": "99c67da10ffbd4424f3275663d4e40923aaff171",
     "snapshot_commit": "a581771cdc091ee3bacf23188a57e83d8a01364c",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-repeated-map",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-repeated-map",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-repeated-map"
   },
   {
     "path": "lean-agents/word-resource-permutation",
@@ -9237,7 +9432,7 @@
     "index_commit": "680983dea07f9352668a8105c68ec79642d12c36",
     "working_tree": "c696424760a0359cf9c1ebd9b695b5898430c278",
     "snapshot_commit": "5adaa8af1e097bbc59eac10548199bcfe9304129",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-resource-permutation",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-resource-permutation",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9265,7 +9460,8 @@
         "blob": "ca7600dca34c4dbb6b7f78bd426297434b7f576e",
         "bytes": 7825
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-resource-permutation"
   },
   {
     "path": "lean-agents/word-rlp-header",
@@ -9277,10 +9473,11 @@
     "index_commit": "6894495beced2a345f74de6bf03fcc029d5b65af",
     "working_tree": "3ddba534d8f2c00b55e8b510fb00ee0b9ec3b65a",
     "snapshot_commit": "6894495beced2a345f74de6bf03fcc029d5b65af",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-rlp-header",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-rlp-header",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-rlp-header"
   },
   {
     "path": "lean-agents/word-rs64-pad-audit",
@@ -9292,10 +9489,11 @@
     "index_commit": "f91996c8279af53ea487166efc12b9badca2caf2",
     "working_tree": "86e7a12ba1d905c071c5787d9c41b01533d84417",
     "snapshot_commit": "f91996c8279af53ea487166efc12b9badca2caf2",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-rs64-pad-audit",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-rs64-pad-audit",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-rs64-pad-audit"
   },
   {
     "path": "lean-agents/word-shared-basis",
@@ -9307,7 +9505,7 @@
     "index_commit": "b25a5911d921a1c703b520038772fada57479362",
     "working_tree": "4e269272e2c50d8170effcd1925f99d8472009c3",
     "snapshot_commit": "a23e1df02be4db4e99519f6dd8033418e1f7ac97",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shared-basis",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shared-basis",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9317,7 +9515,8 @@
         "blob": "1ea92bf239a771909e3d112c052e6063e4258bea",
         "bytes": 885
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shared-basis"
   },
   {
     "path": "lean-agents/word-shift-benchmark",
@@ -9329,10 +9528,11 @@
     "index_commit": "878df57aef347477883c1edce1a715ada376f673",
     "working_tree": "6167ce5fe68945c95ad4e5cc09ef438f004aa1ce",
     "snapshot_commit": "878df57aef347477883c1edce1a715ada376f673",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shift-benchmark",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shift-benchmark",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shift-benchmark"
   },
   {
     "path": "lean-agents/word-single-core-integration",
@@ -9344,10 +9544,11 @@
     "index_commit": "0ead703c04ea23cfed2db281b812064cb80f13d8",
     "working_tree": "e2dff97051c145c2c5b40791475827ef1b2d1a31",
     "snapshot_commit": "0ead703c04ea23cfed2db281b812064cb80f13d8",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-core-integration",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-core-integration",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-core-integration"
   },
   {
     "path": "lean-agents/word-single-integration",
@@ -9359,10 +9560,11 @@
     "index_commit": "077a4f03bddab7b6c72ea501a917b56d499ac34d",
     "working_tree": "561c252711d776d2e0fd1be2f5f09879ca198032",
     "snapshot_commit": "077a4f03bddab7b6c72ea501a917b56d499ac34d",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-integration",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-integration",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-integration"
   },
   {
     "path": "lean-agents/word-single-local",
@@ -9374,10 +9576,11 @@
     "index_commit": "fbf310d4225e70931b98947c7fe9b7e62778ba23",
     "working_tree": "fa05b401f471d3cc29f203af9090e2f7919d6b64",
     "snapshot_commit": "fbf310d4225e70931b98947c7fe9b7e62778ba23",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-local",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-local",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-local"
   },
   {
     "path": "lean-agents/word-single-raw-gate",
@@ -9389,10 +9592,11 @@
     "index_commit": "5d650d15996dcb91456b6eb5ff0341097bfe7f0a",
     "working_tree": "c4d828e344161c9a9e6e56e760a9c59ff6962783",
     "snapshot_commit": "5d650d15996dcb91456b6eb5ff0341097bfe7f0a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-raw-gate",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-raw-gate",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-raw-gate"
   },
   {
     "path": "lean-agents/word-single-tiling-bridge",
@@ -9404,7 +9608,7 @@
     "index_commit": "c1f0d36fd2a8d5318311aa7105e7d4fd412ccc16",
     "working_tree": "e8c6a429e074cd9937905991ec6cc951b28ffe24",
     "snapshot_commit": "788ce68c573911dafdeb1d905d3b4dddf93856e4",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-tiling-bridge",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-tiling-bridge",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9414,7 +9618,8 @@
         "blob": "60e408635b45f639803a80d1a6036ea1e4885122",
         "bytes": 585
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-tiling-bridge"
   },
   {
     "path": "lean-agents/word-single-tiling-raw",
@@ -9426,10 +9631,11 @@
     "index_commit": "9d7116c4ee9c5d38072113654b36eb10510afa70",
     "working_tree": "cb5e73af9bfa839f52cd72f88384bc553728dcdc",
     "snapshot_commit": "9d7116c4ee9c5d38072113654b36eb10510afa70",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-tiling-raw",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-tiling-raw",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-single-tiling-raw"
   },
   {
     "path": "lean-agents/word-stage-profile",
@@ -9441,7 +9647,7 @@
     "index_commit": "7fcd22d940ba0306b697155094bf57219634ecef",
     "working_tree": "c448f248eb9f7c74ca121608e1acef0b7f3cf861",
     "snapshot_commit": "9fda3b2d28ba54b3504296cdfe7249f78cbe090f",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-stage-profile",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-stage-profile",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9451,7 +9657,8 @@
         "blob": "93875eb386f1c78333172a3600c6a43c79872f99",
         "bytes": 890
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-stage-profile"
   },
   {
     "path": "lean-agents/word-staged-transport",
@@ -9463,7 +9670,7 @@
     "index_commit": "c5e04d7dda01411eabc11ea02aba1ee18ce7b179",
     "working_tree": "026658e4d3dfcb19948c7125bec668d99fe5bc30",
     "snapshot_commit": "69e23131d72a79e36aad48035c0829d05c08eadb",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-staged-transport",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-staged-transport",
     "changes": [],
     "working_overlays": [],
     "local_files": [
@@ -9473,7 +9680,8 @@
         "blob": "d0493510927428ef282ebfbd32ae0d3ecad19e52",
         "bytes": 565
       }
-    ]
+    ],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-staged-transport"
   },
   {
     "path": "lean-agents/word-tx-header",
@@ -9485,10 +9693,11 @@
     "index_commit": "d79e25e74c06b5578a53fb0f0fd77f07eecc6fbb",
     "working_tree": "b1d4d42fe504ca3ff3067b376783a03ca36c83db",
     "snapshot_commit": "d79e25e74c06b5578a53fb0f0fd77f07eecc6fbb",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-tx-header",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-tx-header",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-tx-header"
   },
   {
     "path": "lean-agents/word-type2-signing-plan",
@@ -9500,10 +9709,11 @@
     "index_commit": "b4010ba478e208d0eaced70330f8c4d40cd7cb3a",
     "working_tree": "8b2ae0b4c95f1b6429cb5c08259aeb927ac039cc",
     "snapshot_commit": "b4010ba478e208d0eaced70330f8c4d40cd7cb3a",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-type2-signing-plan",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-type2-signing-plan",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-type2-signing-plan"
   },
   {
     "path": "lean-agents/word-witness-generation",
@@ -9515,10 +9725,11 @@
     "index_commit": "3b980f4d062bbf34aa6689ca5e80d96fcc51b4b8",
     "working_tree": "2de4216186028fd49a0d629be426be13a90089e3",
     "snapshot_commit": "3b980f4d062bbf34aa6689ca5e80d96fcc51b4b8",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-witness-generation",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-witness-generation",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-witness-generation"
   },
   {
     "path": "lean-agents/word-zero-pack",
@@ -9530,10 +9741,11 @@
     "index_commit": "956f378f4c5123468657b6e736846355e404c063",
     "working_tree": "4f1667c4e22d419dadeab2747f782672b7f69a9c",
     "snapshot_commit": "956f378f4c5123468657b6e736846355e404c063",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-zero-pack",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-zero-pack",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-zero-pack"
   },
   {
     "path": "lean-agents/leanvm-keccak-be",
@@ -9545,10 +9757,11 @@
     "index_commit": "202fbd13a6e521e406ddf449320ca935b72e2cd5",
     "working_tree": "d5cce799464149aebd8632ab6bf2766b8175d577",
     "snapshot_commit": "202fbd13a6e521e406ddf449320ca935b72e2cd5",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/leanvm-keccak-be",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/leanvm-keccak-be",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/leanvm-keccak-be"
   },
   {
     "path": "lean-agents/word-factored-pcs",
@@ -9560,10 +9773,11 @@
     "index_commit": "fcb474d481facee5baa19e6dba99dd872db66db5",
     "working_tree": "e5e620bf7acd741b57218b43e511932e86ed3e2a",
     "snapshot_commit": "fcb474d481facee5baa19e6dba99dd872db66db5",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-pcs",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-pcs",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-factored-pcs"
   },
   {
     "path": "lean-agents/word-identity-pcs",
@@ -9575,10 +9789,11 @@
     "index_commit": "e1fb7dc2f668d6dd0fb61b26a77d9f5a0216d392",
     "working_tree": "ce661a0afdf8239877c11848f2c048ba397f980b",
     "snapshot_commit": "e1fb7dc2f668d6dd0fb61b26a77d9f5a0216d392",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-identity-pcs",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-identity-pcs",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-identity-pcs"
   },
   {
     "path": "lean-agents/word-shared-basis-pcs",
@@ -9590,10 +9805,11 @@
     "index_commit": "4b8eac759ef6cdeffdffb17e15ec5c5a4406bc32",
     "working_tree": "2bf9f3b3d1f4a673dc5fecc62ac272f0cd95e2b5",
     "snapshot_commit": "4b8eac759ef6cdeffdffb17e15ec5c5a4406bc32",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shared-basis-pcs",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shared-basis-pcs",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-shared-basis-pcs"
   },
   {
     "path": "lean-agents/word-stage-pcs",
@@ -9605,9 +9821,10 @@
     "index_commit": "14c0cd86e2fc3e48a52b66092a9e5950fd06d093",
     "working_tree": "fdc29cc54344625214420661ba5fa29d138e8b33",
     "snapshot_commit": "14c0cd86e2fc3e48a52b66092a9e5950fd06d093",
-    "snapshot_ref": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-stage-pcs",
+    "snapshot_ref": "refs/tags/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-stage-pcs",
     "changes": [],
     "working_overlays": [],
-    "local_files": []
+    "local_files": [],
+    "previous_snapshot_branch": "refs/heads/maintenance/disk-clean-30-dec-2026/worktrees/lean-agents/word-stage-pcs"
   }
 ]

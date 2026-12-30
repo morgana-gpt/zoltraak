@@ -10,5 +10,7 @@
   "dirty_worktrees": 2,
   "reflog_commit_ids": 2292,
   "merge_parents": 232,
-  "published_refs_including_summary": 798
+  "published_refs_including_summary": 799,
+  "maintenance_archive_tags": 798,
+  "maintenance_archive_branches": 1
 }
