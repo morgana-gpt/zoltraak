@@ -491,6 +491,12 @@ writes treat a cell last seen before frame entry as zero. Growth itself does
 no per-word work. Accessing a high index grows the backing array, and settlement
 scans the allocated range, emitting one row per touched cell.
 
+POP checks and decreases the height without accessing scratch. A later
+push consumes the inactive slot's old history, or settlement closes it.
+DUP and SWAP use the underflow check to locate the other operand. Both
+slots share the dispatch tick because their addresses are distinct. A
+SWAP consumes each old word and publishes the other word at that address.
+
 Storage, account fields and transaction-local transient storage share a sparse
 map and a single undo log. Use `Table::Storage.at(account, index)` or the
 corresponding `Account` or `Transient` handle. Child success leaves writes

@@ -413,17 +413,17 @@ fn stack_control_and_transient_storage() {
     path(opcodes::invalid::ID, &[], FAULT, (1, 1));
     path(opcodes::jumpdest::ID, &[false], NEXT, (1, 1));
     path(opcodes::jumpdest::ID, &[true], FAULT, (1, 1));
-    for (id, count) in [
-        (opcodes::pop::ID, 2),
-        (opcodes::swap::ID, 5),
-        (opcodes::tload::ID, 5),
-    ] {
-        faults(id);
-        path(id, &[false, false], NEXT, (count, count));
-    }
+    faults(opcodes::pop::ID);
+    path(opcodes::pop::ID, &[false, false], NEXT, (1, 1));
+    faults(opcodes::swap::ID);
+    let swap = path(opcodes::swap::ID, &[false, false], NEXT, (3, 3));
+    check_stack_updates(&swap, &[1, 0]);
     faults(opcodes::dup::ID);
     path(opcodes::dup::ID, &[false, false, true], FAULT, (1, 1));
-    path(opcodes::dup::ID, &[false, false, false], NEXT, (3, 3));
+    let dup = path(opcodes::dup::ID, &[false, false, false], NEXT, (3, 3));
+    check_stack_updates(&dup, &[0, 0]);
+    faults(opcodes::tload::ID);
+    path(opcodes::tload::ID, &[false, false], NEXT, (5, 5));
     faults(opcodes::tstore::ID);
     path(opcodes::tstore::ID, &[false, false, true], FAULT, (1, 1));
     path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
@@ -478,22 +478,19 @@ fn persistent_storage_journals_only_warmth_until_charged() {
     }
 }
 
-// Dispatch supplies one fresh step. The operands occupy distinct stack
-// slots, and each read advances its own history without changing the word.
-fn check_dispatch_pops(c: &BuiltComponent, count: usize) {
+// Each slot advances exactly once at the same step. For each slot in
+// read order, sources identifies the old word that should end up there.
+fn check_stack_updates(c: &BuiltComponent, sources: &[usize]) {
     let [sent, received] = &c.permutation;
-    let pops = &sent.tuples[..count];
-    for (i, new) in pops.iter().enumerate() {
-        let old = &received.tuples[i];
+    let reads = &received.tuples[..sources.len()];
+    let writes = &sent.tuples[..sources.len()];
+    for (i, &source) in sources.iter().enumerate() {
+        let addr = reads[i][2].expression;
+        assert!(reads[..i].iter().all(|t| t[2].expression != addr));
+        let new = writes.iter().find(|t| t[2].expression == addr).unwrap();
         assert_eq!(c.expression(new[0].expression).constant, [5]); // Scratch
-        assert_eq!(new[2].expression, old[2].expression);
-        assert!(
-            pops[..i]
-                .iter()
-                .all(|t| t[2].expression != new[2].expression)
-        );
-        assert_eq!(new[3].expression, pops[0][3].expression);
-        assert_eq!(new[4].expression, old[4].expression);
+        assert_eq!(new[3].expression, writes[0][3].expression);
+        assert_eq!(new[4].expression, reads[source][4].expression);
     }
 }
 
@@ -551,7 +548,7 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         *route.last_mut().unwrap() = memory;
         let c = path(id, &route, NEXT, (n + 1, n + 1));
         assert_opcode(&c, byte);
-        check_dispatch_pops(&c, 3);
+        check_stack_updates(&c, &[0, 1, 2]);
         let request = &c.permutation[0].tuples[n - 1];
         let reply = &c.permutation[1].tuples[n - 1];
         assert_eq!(
@@ -758,7 +755,7 @@ fn byte_accesses_include_implicit_helper_decisions() {
         assert!(check(full).boolean.layout.bits < check(tail).boolean.layout.bits);
     }
     let byte = path(store, &[false, false, true, true, false], NEXT, (4, 4));
-    check_dispatch_pops(&byte, 2);
+    check_stack_updates(&byte, &[0, 1]);
     path(store, &[false, false, true, false], FAULT, (3, 3));
     path(opcodes::finish::ID, &[true], FAULT, (1, 1));
     for bit in [true, false] {
@@ -986,7 +983,7 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
             &[&[false, false][..], rest].concat(),
             Some(target),
         );
-        check_dispatch_pops(&c, 4);
+        check_stack_updates(&c, &[0, 1, 2, 3]);
         assert_eq!(sends(&c, 1), 1 + calls);
         assert_eq!(sends(&c, 8), if calls == 0 { 1 } else { 3 });
     }

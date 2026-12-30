@@ -183,57 +183,66 @@ pub(crate) fn run_jumpdest(mut ctx: Context<impl OpcodeRunner>) -> Handoff {
 
 #[opcode]
 pub fn pop(mut ctx: Context) -> Handoff {
-    if operands::<1>(&mut ctx, 2).is_none() {
+    if !prepare(&mut ctx, 1, 2) {
         return ctx.exit(Outcome::Fault);
     }
+    ctx.discard_top();
     ctx.next()
 }
 
-// The low nibble is n - 1 for both DUPn and SWAPn. After popping the top
-// for SWAP the other operand is at exactly the same distance as for DUP.
-fn stack_operand(ctx: &mut Context<impl Config>, minimum: u64) -> (Wire, Wire) {
+struct StackOperand {
+    distance: Wire,
+    index: Wire,
+    short: Wire,
+}
+
+// The low nibble is n - 1. The underflow subtraction also locates the
+// operand at height - n for DUPn and height - n - 1 for SWAPn.
+fn stack_operand(ctx: &mut Context<impl Config>, minimum: u64) -> StackOperand {
     let (n, _) = ctx.b.apply(split, (ctx.hot().opcode(), 4));
-    let at = ctx.b.apply(zero_ext_high, (n, 10));
+    let distance = ctx.b.apply(zero_ext_high, (n, 10));
     let n = ctx.b.apply(zero_ext_high, (n, 5));
     let base = ctx.b.constant(5, &[minimum]);
     let required = checked_add(ctx.b, n, base);
     let required = ctx.b.apply(zero_ext_high, (required, 11));
-    let (_, short) = overflowing_sub(ctx.b, ctx.hot().height(), required);
-    (at, short)
+    let (index, short) = overflowing_sub(ctx.b, ctx.hot().height(), required);
+    StackOperand {
+        distance,
+        index,
+        short,
+    }
 }
 
 /// DUP1 through DUP16. Return the peek distance, underflow and overflow.
 pub fn dup_operand(ctx: &mut Context<impl Config>) -> (Wire, Wire, Wire) {
-    let (at, short) = stack_operand(ctx, 1);
-    (at, short, full(ctx))
+    let operand = stack_operand(ctx, 1);
+    (operand.distance, operand.short, full(ctx))
 }
 
 /// SWAP1 through SWAP16. Return the peek distance after popping and underflow.
 pub fn swap_operand(ctx: &mut Context<impl Config>) -> (Wire, Wire) {
-    stack_operand(ctx, 2)
+    let operand = stack_operand(ctx, 2);
+    (operand.distance, operand.short)
 }
 
 #[opcode]
 pub fn dup(mut ctx: Context) -> Handoff {
-    let (at, short, overflow) = dup_operand(&mut ctx);
-    if ctx.b.branch(short) || ctx.b.branch(overflow) || !charge(&mut ctx, 3) {
+    let operand = stack_operand(&mut ctx, 1);
+    let overflow = full(&mut ctx);
+    if ctx.b.branch(operand.short) || ctx.b.branch(overflow) || !charge(&mut ctx, 3) {
         return ctx.exit(Outcome::Fault);
     }
-    let value = ctx.peek(at);
-    ctx.push(value);
+    ctx.dup_at_dispatch(operand.index);
     ctx.next()
 }
 
 #[opcode]
 pub fn swap(mut ctx: Context) -> Handoff {
-    let (at, short) = swap_operand(&mut ctx);
-    if ctx.b.branch(short) || !charge(&mut ctx, 3) {
+    let operand = stack_operand(&mut ctx, 2);
+    if ctx.b.branch(operand.short) || !charge(&mut ctx, 3) {
         return ctx.exit(Outcome::Fault);
     }
-    let top = ctx.pop();
-    let other = ctx.peek(at);
-    ctx.replace(at, top);
-    ctx.push(other);
+    ctx.swap_at_dispatch(operand.index);
     ctx.next()
 }
 

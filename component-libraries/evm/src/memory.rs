@@ -85,20 +85,44 @@ impl<C: Config> Context<'_, '_, C> {
         checked_sub(self.b, self.hot.height, one)
     }
 
+    // POP needs no value. A later push overwrites the inactive slot and
+    // consumes its previous history, just as settlement does if it stays idle.
+    pub(crate) fn discard_top(&mut self) {
+        self.hot.height = self.top_index();
+    }
+
+    fn stack_at_current_step(
+        &mut self,
+        index: Wire,
+        update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
+    ) -> Wire {
+        self.access_at_current_step(Bank::Stack, self.hot.depth, self.hot.born, index, update)
+    }
+
     // Only for the first stack accesses after dispatch. Each checked
     // decrement selects a distinct slot, so the predecessor checks can
     // share the incoming step. Do not reuse this step to write a result.
     pub(crate) fn pop_at_dispatch<const N: usize>(&mut self) -> [Wire; N] {
         std::array::from_fn(|_| {
-            self.hot.height = self.top_index();
-            self.access_at_current_step(
-                Bank::Stack,
-                self.hot.depth,
-                self.hot.born,
-                self.hot.height,
-                |_, _| None,
-            )
+            self.discard_top();
+            self.stack_at_current_step(self.hot.height, |_, _| None)
         })
+    }
+
+    // The opcode's underflow check gives the absolute index. For DUP it
+    // is below the new slot, and for SWAP it is strictly below the top.
+    // Each operation can therefore use the dispatch step for both slots.
+    pub(crate) fn dup_at_dispatch(&mut self, index: Wire) {
+        let value = self.stack_at_current_step(index, |_, _| None);
+        self.push_at_current_step(value);
+    }
+
+    pub(crate) fn swap_at_dispatch(&mut self, index: Wire) {
+        let top = self.top_index();
+        self.stack_at_current_step(top, |ctx, value| {
+            let other = ctx.write_at_current_step(Bank::Stack, index, value);
+            Some(other)
+        });
     }
 
     fn stack_index(&mut self, distance: Wire) -> Wire {
@@ -162,7 +186,9 @@ impl<C: Config> Context<'_, '_, C> {
         self.write_at_current_step(bank, index, value);
     }
 
-    fn write_at_current_step(&mut self, bank: Bank, index: Wire, value: Wire) {
+    // Return the displaced raw word. Only an active stack slot is
+    // guaranteed to contain a live value without a frame birth check.
+    fn write_at_current_step(&mut self, bank: Bank, index: Wire, value: Wire) -> Wire {
         let time = self.hot.clock;
         let b = &mut *self.b;
         let addr = bank.address(b, self.hot.depth, index);
@@ -171,6 +197,7 @@ impl<C: Config> Context<'_, '_, C> {
         before(b, prev, time.step);
         Channel::Scratch.receive(b, &[time.tx, addr, prev, old]);
         Channel::Scratch.send(b, &[time.tx, addr, time.step, value]);
+        old
     }
 
     fn access_cell(

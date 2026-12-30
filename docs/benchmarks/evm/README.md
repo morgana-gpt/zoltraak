@@ -291,3 +291,27 @@ together. They cannot be added directly to sizes from other groups.
 | Witness words | 8,049 | 7,641 |
 | V-Spark bytes | 1,261,710 | 1,150,068 |
 | Placements | 28,039 | 24,366 |
+
+### Stack instructions
+
+POP checks the height and drops the slot without reading its value. DUP
+and SWAP reuse the index computed by the underflow check. Each touches
+two distinct slots at the dispatch step. SWAP writes the displaced word
+back to the top in the same operation. All 16 depths share one success
+path per family. The seven fault paths have unchanged sizes.
+
+Lowering the ten POP, DUP and SWAP paths together reduces the V-Spark
+description from 30,182 to 20,782 bytes and placements from 545 to 329.
+The table weights each success path by the corresponding nonfault visits
+in [the 15-block sample](costs.csv). It covers these handlers alone and
+excludes instruction fetch. Witness words count 64-bit slots per row.
+
+| Family | Visits | Boolean bits per visit | Witness words per visit | Scratch accesses per visit |
+| --- | ---: | ---: | ---: | ---: |
+| POP | 1,301,107 | 338 → 209 | 14 → 7 | 1 → 0 |
+| DUP1–16 | 3,648,795 | 466 → 306 | 22 → 19 | 2 → 2 |
+| SWAP1–16 | 2,345,964 | 771 → 304 | 36 → 19 | 4 → 2 |
+
+Across 7,295,866 visits, the estimated reduction is 1,847,215,191 Boolean
+bits (46.8%), 59,935,522 witness words (32.8%) and 5,993,035 scratch
+accesses. These are counts of work, with no new wall-time measurements.

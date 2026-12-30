@@ -214,4 +214,14 @@ MSTORE8,invalid destination,opcodes::store/FFTF,opcodes::store/FFTF,1,1,587,459,
 MSTORE8,large expansion out of gas,opcodes::store/FFTTTFT,opcodes::store/FFTTTFT,1,1,2713,2585,0,0,3382,3254,53,51,6,6,2138,2138,36,36
 MSTORE,aligned without growth,opcodes::store/FFFTFT,opcodes::store/FFFTFT,1,1,894,766,0,0,1870,1742,30,28,8,8,2806,2806,48,48
 MSTORE,unaligned without growth,opcodes::store/FFFTFF,opcodes::store/FFFTFF,1,1,3767,3639,0,0,5057,4929,80,78,10,10,3526,3526,60,60
-Block registry,one of every path,all,all,1384,1491,5599903,5662936,0,0,11740803,11827016,184184,185586,19375,20285,17627190,17250545,286783,281628
+POP,success,opcodes::pop/FF,opcodes::pop/FF,1,1,338,209,0,0,848,400,14,7,4,2,1366,646,24,12
+POP,out of gas,opcodes::pop/FT,opcodes::pop/FT,1,1,97,97,0,0,288,288,5,5,2,2,698,698,12,12
+POP,underflow,opcodes::pop/T,opcodes::pop/T,1,1,80,80,0,0,256,256,4,4,2,2,698,698,12,12
+DUP,success at depths 1 to 16,opcodes::dup/FFF,opcodes::dup/FFF,1,1,466,306,0,0,1351,1191,22,19,6,6,2086,2086,36,36
+DUP,out of gas,opcodes::dup/FFT,opcodes::dup/FFT,1,1,63,63,0,0,311,311,5,5,2,2,698,698,12,12
+DUP,overflow,opcodes::dup/FT,opcodes::dup/FT,1,1,30,30,0,0,279,279,5,5,2,2,698,698,12,12
+DUP,underflow,opcodes::dup/T,opcodes::dup/T,1,1,29,29,0,0,279,279,5,5,2,2,698,698,12,12
+SWAP,success at depths 1 to 16,opcodes::swap/FF,opcodes::swap/FF,1,1,771,304,0,0,2295,1191,36,19,10,6,3526,2086,60,36
+SWAP,out of gas,opcodes::swap/FT,opcodes::swap/FT,1,1,62,62,0,0,311,311,5,5,2,2,698,698,12,12
+SWAP,underflow,opcodes::swap/T,opcodes::swap/T,1,1,29,29,0,0,279,279,5,5,2,2,698,698,12,12
+Block registry,one of every path,all,all,1384,1491,5599903,5662180,0,0,11740803,11825304,184184,185559,19375,20279,17627190,17248385,286783,281592
