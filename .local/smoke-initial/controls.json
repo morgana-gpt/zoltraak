@@ -1,0 +1,40 @@
+[
+  {
+    "accepted_valid_old_and_word": true,
+    "count": 257,
+    "rejecting_controls": [
+      "old: trailing byte",
+      "old: truncated proof",
+      "old: altered proof",
+      "old: wrong context",
+      "word: trailing byte",
+      "word: truncated proof",
+      "word: altered proof",
+      "word: wrong context",
+      "old: generated false result with matching endpoint data",
+      "word: generated false result with matching endpoint data",
+      "old: original endpoint data changed",
+      "word: original endpoint data changed"
+    ]
+  },
+  {
+    "accepted_valid_old_and_word": true,
+    "count": 257,
+    "rejecting_controls": [
+      "old: trailing byte",
+      "old: truncated proof",
+      "old: altered proof",
+      "old: wrong context",
+      "word: trailing byte",
+      "word: truncated proof",
+      "word: altered proof",
+      "word: wrong context",
+      "old: generated false result with matching endpoint data",
+      "word: generated false result with matching endpoint data",
+      "old: original endpoint data changed",
+      "word: original endpoint data changed",
+      "word: generated false carry/residual port 3",
+      "word: generated false carry/residual port 4"
+    ]
+  }
+]

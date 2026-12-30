@@ -1,0 +1,34 @@
+{
+  "allocator": "System",
+  "balanced_order": true,
+  "count": 256,
+  "field": "GF(2^128), same pinned production Rs64 security and grinding",
+  "measured_salts": 4,
+  "native_and_word_core": "production Rs64 message/fold plus all remaining cubic rounds; decomposed spans retained",
+  "nonclaims": [
+    "not an end-to-end prover comparison",
+    "not a PCS/commitment proof",
+    "not a new production protocol"
+  ],
+  "old": {
+    "add_padded_rows": 128,
+    "add_rows": 65,
+    "and_rows": 64,
+    "common_native_bus_keccak_branches": "absent; Boolean production kernels retained",
+    "normalization_rounds": 6,
+    "packing": "64 instances per u64"
+  },
+  "scope": "conditional local Fiat-Shamir reduction; known original-data endpoint oracle; no commitment/transport/PCS",
+  "warmups": 1,
+  "word": {
+    "add_linear_boundary_checks": 1,
+    "add_products": 64,
+    "and_products": 64,
+    "normalization": "actual unmodified and64/add64 raw slice binding and local Phi/grind",
+    "packing": "64 within-word bits per u64"
+  },
+  "workers": {
+    "native": 4,
+    "rayon": 4
+  }
+}

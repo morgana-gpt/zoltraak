@@ -1,0 +1,8 @@
+{"event": "start", "ordinal": 0, "version": "baseline", "pair": 0, "command": ["/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/local-quadratic-compare", "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-fold-followup-v1/0-baseline-pair0", "1048576"], "pid": 1084094}
+{"event": "complete", "ordinal": 0, "pid": 1084094, "reaped": true}
+{"event": "start", "ordinal": 1, "version": "candidate", "pair": 0, "command": ["/home/codex/work/evm-message-proof-artifacts/word-chiplets/fold-blocks-v1/local-quadratic-compare", "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-fold-followup-v1/1-candidate-pair0", "1048576"], "pid": 1084135}
+{"event": "complete", "ordinal": 1, "pid": 1084135, "reaped": true}
+{"event": "start", "ordinal": 2, "version": "candidate", "pair": 1, "command": ["/home/codex/work/evm-message-proof-artifacts/word-chiplets/fold-blocks-v1/local-quadratic-compare", "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-fold-followup-v1/2-candidate-pair1", "1048576"], "pid": 1084144}
+{"event": "complete", "ordinal": 2, "pid": 1084144, "reaped": true}
+{"event": "start", "ordinal": 3, "version": "baseline", "pair": 1, "command": ["/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-native-v1/local-quadratic-compare", "/home/codex/work/evm-message-proof-artifacts/word-chiplets/local-quadratic-fold-followup-v1/3-baseline-pair1", "1048576"], "pid": 1084156}
+{"event": "complete", "ordinal": 3, "pid": 1084156, "reaped": true}

@@ -1,0 +1,3312 @@
+[
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.23795000000000002,
+    "generation_ms": 0.01375,
+    "local_prove_ms": 7.757139,
+    "local_verify_ms": 0.10685,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.04324,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.00249,
+      "relation_scanned": true,
+      "transpose_ms": 0.0444
+    },
+    "port_preparation_ms": 0.016589999999999997,
+    "proof_bytes": 1728,
+    "proof_file": "and-old-0.proof",
+    "relation": "and",
+    "salt": 0,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00311100000000053,
+        "inclusive_ms": 7.750599,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.15518100000000068,
+        "inclusive_ms": 7.341907,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.04456,
+        "inclusive_ms": 0.04456,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 6.145633999999999,
+        "inclusive_ms": 6.145633999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02241100000000007,
+        "inclusive_ms": 0.9965320000000001,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.046549999999999994,
+        "inclusive_ms": 0.046549999999999994,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.19118,
+        "inclusive_ms": 0.19118,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.7363909999999999,
+        "inclusive_ms": 0.7363909999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.22266100000000003,
+        "inclusive_ms": 0.405581,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.18292,
+        "inclusive_ms": 0.18292,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        7.341907
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.04456
+      ],
+      "Isolated old RS64 message": [
+        1,
+        6.145633999999999
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        7.750599
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.046549999999999994
+      ],
+      "Isolated old cubic bind": [
+        8,
+        0.19118
+      ],
+      "Isolated old cubic response": [
+        8,
+        0.7363909999999999
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        0.9965320000000001
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.405581
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.18292
+      ]
+    },
+    "warmup": true
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.830482,
+    "generation_ms": 0.01375,
+    "local_prove_ms": 3.9246489999999996,
+    "local_verify_ms": 0.487401,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.04324,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.00249,
+      "relation_scanned": true,
+      "transpose_ms": 0.0444
+    },
+    "port_preparation_ms": 0.016589999999999997,
+    "proof_bytes": 2528,
+    "proof_file": "and-word-0.proof",
+    "relation": "and",
+    "salt": 0,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.09955999999999987,
+        "inclusive_ms": 2.602846,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01376,
+        "inclusive_ms": 0.01376,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.821914,
+        "inclusive_ms": 1.821914,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00041,
+        "inclusive_ms": 0.00041,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.018180000000000085,
+        "inclusive_ms": 0.667202,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.21265000000000003,
+        "inclusive_ms": 0.21265000000000003,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.4363720000000001,
+        "inclusive_ms": 0.4363720000000001,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.1494,
+        "inclusive_ms": 0.1494,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.280071,
+        "inclusive_ms": 0.280071,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.6224919999999999,
+        "inclusive_ms": 0.6224919999999999,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01376
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.821914
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.602846
+      ],
+      "Word chiplet direct slice normalization": [
+        1,
+        0.1494
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.00041
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.21265000000000003
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.667202
+      ],
+      "Word factored cubic response": [
+        8,
+        0.4363720000000001
+      ],
+      "Word ring map construction": [
+        1,
+        0.280071
+      ],
+      "Word ring map grind": [
+        1,
+        0.6224919999999999
+      ]
+    },
+    "warmup": true
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.268311,
+    "generation_ms": 0.017121,
+    "local_prove_ms": 4.577081000000001,
+    "local_verify_ms": 0.11009,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.03727,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.00219,
+      "relation_scanned": true,
+      "transpose_ms": 0.041440000000000005
+    },
+    "port_preparation_ms": 0.00476,
+    "proof_bytes": 1776,
+    "proof_file": "add-old-0.proof",
+    "relation": "add",
+    "salt": 0,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.002160000000000828,
+        "inclusive_ms": 4.574021,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.11287000000000003,
+        "inclusive_ms": 4.161309999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.03146,
+        "inclusive_ms": 0.03146,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 2.956047,
+        "inclusive_ms": 2.956047,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.022308999999999912,
+        "inclusive_ms": 1.060933,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.03314,
+        "inclusive_ms": 0.03314,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.22563099999999997,
+        "inclusive_ms": 0.22563099999999997,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.779853,
+        "inclusive_ms": 0.779853,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.24923099999999998,
+        "inclusive_ms": 0.410551,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.16132000000000002,
+        "inclusive_ms": 0.16132000000000002,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.161309999999999
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.03146
+      ],
+      "Isolated old RS64 message": [
+        1,
+        2.956047
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        4.574021
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.03314
+      ],
+      "Isolated old cubic bind": [
+        9,
+        0.22563099999999997
+      ],
+      "Isolated old cubic response": [
+        9,
+        0.779853
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.060933
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.410551
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.16132000000000002
+      ]
+    },
+    "warmup": true
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 1.347963,
+    "generation_ms": 0.017121,
+    "local_prove_ms": 4.703780999999999,
+    "local_verify_ms": 0.614391,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.03727,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.00219,
+      "relation_scanned": true,
+      "transpose_ms": 0.041440000000000005
+    },
+    "port_preparation_ms": 0.00476,
+    "proof_bytes": 6624,
+    "proof_file": "add-word-0.proof",
+    "relation": "add",
+    "salt": 0,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.14062999999999998,
+        "inclusive_ms": 0.14062999999999998,
+        "path": [
+          "Word Add claim construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.042620000000000005,
+        "inclusive_ms": 0.042620000000000005,
+        "path": [
+          "Word Add packed affine operands"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.10001099999999985,
+        "inclusive_ms": 2.694176,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01452,
+        "inclusive_ms": 0.01452,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.843664,
+        "inclusive_ms": 1.843664,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00038,
+        "inclusive_ms": 0.00038,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.016160000000000063,
+        "inclusive_ms": 0.7356010000000001,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.24944,
+        "inclusive_ms": 0.24944,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.470001,
+        "inclusive_ms": 0.470001,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 5,
+        "exclusive_ms": 0.405321,
+        "inclusive_ms": 0.405321,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.265591,
+        "inclusive_ms": 0.265591,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.795032,
+        "inclusive_ms": 0.795032,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01452
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.843664
+      ],
+      "Word Add claim construction": [
+        1,
+        0.14062999999999998
+      ],
+      "Word Add packed affine operands": [
+        1,
+        0.042620000000000005
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.694176
+      ],
+      "Word chiplet direct slice normalization": [
+        5,
+        0.405321
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.00038
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.24944
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.7356010000000001
+      ],
+      "Word factored cubic response": [
+        8,
+        0.470001
+      ],
+      "Word ring map construction": [
+        1,
+        0.265591
+      ],
+      "Word ring map grind": [
+        1,
+        0.795032
+      ]
+    },
+    "warmup": true
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 1.3508140000000002,
+    "generation_ms": 0.02175,
+    "local_prove_ms": 4.41684,
+    "local_verify_ms": 0.5971219999999999,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.03885,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.00177,
+      "relation_scanned": true,
+      "transpose_ms": 0.02867
+    },
+    "port_preparation_ms": 0.0058000000000000005,
+    "proof_bytes": 6624,
+    "proof_file": "add-word-1.proof",
+    "relation": "add",
+    "salt": 1,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.13973999999999998,
+        "inclusive_ms": 0.13973999999999998,
+        "path": [
+          "Word Add claim construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.034749999999999996,
+        "inclusive_ms": 0.034749999999999996,
+        "path": [
+          "Word Add packed affine operands"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.08799000000000046,
+        "inclusive_ms": 2.697006,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01324,
+        "inclusive_ms": 0.01324,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.792964,
+        "inclusive_ms": 1.792964,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00046,
+        "inclusive_ms": 0.00046,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.018670000000000075,
+        "inclusive_ms": 0.802352,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.28779,
+        "inclusive_ms": 0.28779,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.495892,
+        "inclusive_ms": 0.495892,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 5,
+        "exclusive_ms": 0.475201,
+        "inclusive_ms": 0.475201,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.265531,
+        "inclusive_ms": 0.265531,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.46348100000000003,
+        "inclusive_ms": 0.46348100000000003,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01324
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.792964
+      ],
+      "Word Add claim construction": [
+        1,
+        0.13973999999999998
+      ],
+      "Word Add packed affine operands": [
+        1,
+        0.034749999999999996
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.697006
+      ],
+      "Word chiplet direct slice normalization": [
+        5,
+        0.475201
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.00046
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.28779
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.802352
+      ],
+      "Word factored cubic response": [
+        8,
+        0.495892
+      ],
+      "Word ring map construction": [
+        1,
+        0.265531
+      ],
+      "Word ring map grind": [
+        1,
+        0.46348100000000003
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.323081,
+    "generation_ms": 0.02175,
+    "local_prove_ms": 4.8063020000000005,
+    "local_verify_ms": 0.10773,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.03885,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.00177,
+      "relation_scanned": true,
+      "transpose_ms": 0.02867
+    },
+    "port_preparation_ms": 0.0058000000000000005,
+    "proof_bytes": 1776,
+    "proof_file": "add-old-1.proof",
+    "relation": "add",
+    "salt": 1,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0026900000000003033,
+        "inclusive_ms": 4.803091,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.11950899999999987,
+        "inclusive_ms": 4.39332,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.029,
+        "inclusive_ms": 0.029,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.062728,
+        "inclusive_ms": 3.062728,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02232299999999965,
+        "inclusive_ms": 1.182083,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.03388,
+        "inclusive_ms": 0.03388,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.252317,
+        "inclusive_ms": 0.252317,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.8735629999999999,
+        "inclusive_ms": 0.8735629999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.248541,
+        "inclusive_ms": 0.407081,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.15854000000000001,
+        "inclusive_ms": 0.15854000000000001,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.39332
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.029
+      ],
+      "Isolated old RS64 message": [
+        1,
+        3.062728
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        4.803091
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.03388
+      ],
+      "Isolated old cubic bind": [
+        9,
+        0.252317
+      ],
+      "Isolated old cubic response": [
+        9,
+        0.8735629999999999
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.182083
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.407081
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.15854000000000001
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.812312,
+    "generation_ms": 0.02063,
+    "local_prove_ms": 3.995559,
+    "local_verify_ms": 0.491001,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.0363,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.0022299999999999998,
+      "relation_scanned": true,
+      "transpose_ms": 0.033
+    },
+    "port_preparation_ms": 0.0040999999999999995,
+    "proof_bytes": 2528,
+    "proof_file": "and-word-1.proof",
+    "relation": "and",
+    "salt": 1,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.09697999999999984,
+        "inclusive_ms": 2.821396,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01333,
+        "inclusive_ms": 0.01333,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.844154,
+        "inclusive_ms": 1.844154,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00045,
+        "inclusive_ms": 0.00045,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01862100000000011,
+        "inclusive_ms": 0.866482,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.32032,
+        "inclusive_ms": 0.32032,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.5275409999999999,
+        "inclusive_ms": 0.5275409999999999,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.178151,
+        "inclusive_ms": 0.178151,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.265791,
+        "inclusive_ms": 0.265791,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.546921,
+        "inclusive_ms": 0.546921,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01333
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.844154
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.821396
+      ],
+      "Word chiplet direct slice normalization": [
+        1,
+        0.178151
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.00045
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.32032
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.866482
+      ],
+      "Word factored cubic response": [
+        8,
+        0.5275409999999999
+      ],
+      "Word ring map construction": [
+        1,
+        0.265791
+      ],
+      "Word ring map grind": [
+        1,
+        0.546921
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.25864,
+    "generation_ms": 0.02063,
+    "local_prove_ms": 4.701271,
+    "local_verify_ms": 0.10573099999999999,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.0363,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.0022299999999999998,
+      "relation_scanned": true,
+      "transpose_ms": 0.033
+    },
+    "port_preparation_ms": 0.0040999999999999995,
+    "proof_bytes": 1728,
+    "proof_file": "and-old-1.proof",
+    "relation": "and",
+    "salt": 1,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.003051000000000137,
+        "inclusive_ms": 4.697782,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.10434000000000054,
+        "inclusive_ms": 4.30664,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02853,
+        "inclusive_ms": 0.02853,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.0423669999999996,
+        "inclusive_ms": 3.0423669999999996,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0190699999999997,
+        "inclusive_ms": 1.131403,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.043859999999999996,
+        "inclusive_ms": 0.043859999999999996,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.22998100000000002,
+        "inclusive_ms": 0.22998100000000002,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.838492,
+        "inclusive_ms": 0.838492,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.22748100000000002,
+        "inclusive_ms": 0.388091,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.16061,
+        "inclusive_ms": 0.16061,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.30664
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.02853
+      ],
+      "Isolated old RS64 message": [
+        1,
+        3.0423669999999996
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        4.697782
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.043859999999999996
+      ],
+      "Isolated old cubic bind": [
+        8,
+        0.22998100000000002
+      ],
+      "Isolated old cubic response": [
+        8,
+        0.838492
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.131403
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.388091
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.16061
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.26131,
+    "generation_ms": 0.02145,
+    "local_prove_ms": 4.713590999999999,
+    "local_verify_ms": 0.10958999999999999,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.034319999999999996,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.00218,
+      "relation_scanned": true,
+      "transpose_ms": 0.028971
+    },
+    "port_preparation_ms": 0.00426,
+    "proof_bytes": 1728,
+    "proof_file": "and-old-2.proof",
+    "relation": "and",
+    "salt": 2,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0019499999999998963,
+        "inclusive_ms": 4.710341,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.1545399999999999,
+        "inclusive_ms": 4.32803,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.03033,
+        "inclusive_ms": 0.03033,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.020477,
+        "inclusive_ms": 3.020477,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.018230999999999886,
+        "inclusive_ms": 1.1226829999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.042630999999999995,
+        "inclusive_ms": 0.042630999999999995,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.23107,
+        "inclusive_ms": 0.23107,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.8307509999999999,
+        "inclusive_ms": 0.8307509999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.220021,
+        "inclusive_ms": 0.380361,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.16034,
+        "inclusive_ms": 0.16034,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.32803
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.03033
+      ],
+      "Isolated old RS64 message": [
+        1,
+        3.020477
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        4.710341
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.042630999999999995
+      ],
+      "Isolated old cubic bind": [
+        8,
+        0.23107
+      ],
+      "Isolated old cubic response": [
+        8,
+        0.8307509999999999
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.1226829999999999
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.380361
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.16034
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.8144610000000001,
+    "generation_ms": 0.02145,
+    "local_prove_ms": 3.585578,
+    "local_verify_ms": 0.487591,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.034319999999999996,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.00218,
+      "relation_scanned": true,
+      "transpose_ms": 0.028971
+    },
+    "port_preparation_ms": 0.00426,
+    "proof_bytes": 2528,
+    "proof_file": "and-word-2.proof",
+    "relation": "and",
+    "salt": 2,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.08993900000000021,
+        "inclusive_ms": 2.7448170000000003,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0134,
+        "inclusive_ms": 0.0134,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.818754,
+        "inclusive_ms": 1.818754,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.000471,
+        "inclusive_ms": 0.000471,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01836099999999996,
+        "inclusive_ms": 0.822253,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.30029199999999995,
+        "inclusive_ms": 0.30029199999999995,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.5036,
+        "inclusive_ms": 0.5036,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.17997,
+        "inclusive_ms": 0.17997,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.26571,
+        "inclusive_ms": 0.26571,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.203781,
+        "inclusive_ms": 0.203781,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.0134
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.818754
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.7448170000000003
+      ],
+      "Word chiplet direct slice normalization": [
+        1,
+        0.17997
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.000471
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.30029199999999995
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.822253
+      ],
+      "Word factored cubic response": [
+        8,
+        0.5036
+      ],
+      "Word ring map construction": [
+        1,
+        0.26571
+      ],
+      "Word ring map grind": [
+        1,
+        0.203781
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.288091,
+    "generation_ms": 0.020061,
+    "local_prove_ms": 4.776021,
+    "local_verify_ms": 0.10948000000000001,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.03766,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.00226,
+      "relation_scanned": true,
+      "transpose_ms": 0.03035
+    },
+    "port_preparation_ms": 0.00586,
+    "proof_bytes": 1776,
+    "proof_file": "add-old-2.proof",
+    "relation": "add",
+    "salt": 2,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0021300000000001873,
+        "inclusive_ms": 4.772261,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.1062000000000003,
+        "inclusive_ms": 4.34858,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02581,
+        "inclusive_ms": 0.02581,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.020137,
+        "inclusive_ms": 3.020137,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.020750000000000268,
+        "inclusive_ms": 1.196433,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.03479,
+        "inclusive_ms": 0.03479,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.27267,
+        "inclusive_ms": 0.27267,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.868223,
+        "inclusive_ms": 0.868223,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.24838100000000002,
+        "inclusive_ms": 0.421551,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.17317,
+        "inclusive_ms": 0.17317,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.34858
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.02581
+      ],
+      "Isolated old RS64 message": [
+        1,
+        3.020137
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        4.772261
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.03479
+      ],
+      "Isolated old cubic bind": [
+        9,
+        0.27267
+      ],
+      "Isolated old cubic response": [
+        9,
+        0.868223
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.196433
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.421551
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.17317
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 1.347563,
+    "generation_ms": 0.020061,
+    "local_prove_ms": 4.574199999999999,
+    "local_verify_ms": 0.591322,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.03766,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.00226,
+      "relation_scanned": true,
+      "transpose_ms": 0.03035
+    },
+    "port_preparation_ms": 0.00586,
+    "proof_bytes": 6624,
+    "proof_file": "add-word-2.proof",
+    "relation": "add",
+    "salt": 2,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.13699999999999998,
+        "inclusive_ms": 0.13699999999999998,
+        "path": [
+          "Word Add claim construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0204,
+        "inclusive_ms": 0.0204,
+        "path": [
+          "Word Add packed affine operands"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.09909999999999997,
+        "inclusive_ms": 2.628616,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01354,
+        "inclusive_ms": 0.01354,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.8242939999999999,
+        "inclusive_ms": 1.8242939999999999,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00047,
+        "inclusive_ms": 0.00047,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.014839999999999964,
+        "inclusive_ms": 0.6912119999999999,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.23028099999999999,
+        "inclusive_ms": 0.23028099999999999,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.446091,
+        "inclusive_ms": 0.446091,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 5,
+        "exclusive_ms": 0.48011100000000007,
+        "inclusive_ms": 0.48011100000000007,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.265531,
+        "inclusive_ms": 0.265531,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.697531,
+        "inclusive_ms": 0.697531,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01354
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.8242939999999999
+      ],
+      "Word Add claim construction": [
+        1,
+        0.13699999999999998
+      ],
+      "Word Add packed affine operands": [
+        1,
+        0.0204
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.628616
+      ],
+      "Word chiplet direct slice normalization": [
+        5,
+        0.48011100000000007
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.00047
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.23028099999999999
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.6912119999999999
+      ],
+      "Word factored cubic response": [
+        8,
+        0.446091
+      ],
+      "Word ring map construction": [
+        1,
+        0.265531
+      ],
+      "Word ring map grind": [
+        1,
+        0.697531
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 1.349153,
+    "generation_ms": 0.01916,
+    "local_prove_ms": 6.098604,
+    "local_verify_ms": 0.593881,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.041780000000000005,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.002431,
+      "relation_scanned": true,
+      "transpose_ms": 0.034530000000000005
+    },
+    "port_preparation_ms": 0.00612,
+    "proof_bytes": 6624,
+    "proof_file": "add-word-3.proof",
+    "relation": "add",
+    "salt": 3,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.13728100000000001,
+        "inclusive_ms": 0.13728100000000001,
+        "path": [
+          "Word Add claim construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0339,
+        "inclusive_ms": 0.0339,
+        "path": [
+          "Word Add packed affine operands"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.10257100000000019,
+        "inclusive_ms": 2.679367,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01358,
+        "inclusive_ms": 0.01358,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.853234,
+        "inclusive_ms": 1.853234,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00047,
+        "inclusive_ms": 0.00047,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.017755999999999994,
+        "inclusive_ms": 0.709512,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.231313,
+        "inclusive_ms": 0.231313,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.46044299999999994,
+        "inclusive_ms": 0.46044299999999994,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 5,
+        "exclusive_ms": 0.482991,
+        "inclusive_ms": 0.482991,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.26642,
+        "inclusive_ms": 0.26642,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 2.155975,
+        "inclusive_ms": 2.155975,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01358
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.853234
+      ],
+      "Word Add claim construction": [
+        1,
+        0.13728100000000001
+      ],
+      "Word Add packed affine operands": [
+        1,
+        0.0339
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.679367
+      ],
+      "Word chiplet direct slice normalization": [
+        5,
+        0.482991
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.00047
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.231313
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.709512
+      ],
+      "Word factored cubic response": [
+        8,
+        0.46044299999999994
+      ],
+      "Word ring map construction": [
+        1,
+        0.26642
+      ],
+      "Word ring map grind": [
+        1,
+        2.155975
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.28572,
+    "generation_ms": 0.01916,
+    "local_prove_ms": 4.803980999999999,
+    "local_verify_ms": 0.10906,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.041780000000000005,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.002431,
+      "relation_scanned": true,
+      "transpose_ms": 0.034530000000000005
+    },
+    "port_preparation_ms": 0.00612,
+    "proof_bytes": 1776,
+    "proof_file": "add-old-3.proof",
+    "relation": "add",
+    "salt": 3,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0025199999999996336,
+        "inclusive_ms": 4.800871,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.13466000000000022,
+        "inclusive_ms": 4.38937,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02512,
+        "inclusive_ms": 0.02512,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.0314970000000003,
+        "inclusive_ms": 3.0314970000000003,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.022919999999999385,
+        "inclusive_ms": 1.1980929999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.032380000000000006,
+        "inclusive_ms": 0.032380000000000006,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.266361,
+        "inclusive_ms": 0.266361,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.8764319999999999,
+        "inclusive_ms": 0.8764319999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.248881,
+        "inclusive_ms": 0.408981,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.1601,
+        "inclusive_ms": 0.1601,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.38937
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.02512
+      ],
+      "Isolated old RS64 message": [
+        1,
+        3.0314970000000003
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        4.800871
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.032380000000000006
+      ],
+      "Isolated old cubic bind": [
+        9,
+        0.266361
+      ],
+      "Isolated old cubic response": [
+        9,
+        0.8764319999999999
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.1980929999999999
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.408981
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.1601
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.811732,
+    "generation_ms": 0.018439999999999998,
+    "local_prove_ms": 5.409452,
+    "local_verify_ms": 0.492741,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.03598,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.002189,
+      "relation_scanned": true,
+      "transpose_ms": 0.0329
+    },
+    "port_preparation_ms": 0.00512,
+    "proof_bytes": 2528,
+    "proof_file": "and-word-3.proof",
+    "relation": "and",
+    "salt": 3,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.08929899999999957,
+        "inclusive_ms": 2.8247459999999998,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01328,
+        "inclusive_ms": 0.01328,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.827765,
+        "inclusive_ms": 1.827765,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00065,
+        "inclusive_ms": 0.00065,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02046900000000007,
+        "inclusive_ms": 0.893752,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.299692,
+        "inclusive_ms": 0.299692,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.573591,
+        "inclusive_ms": 0.573591,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.178141,
+        "inclusive_ms": 0.178141,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.265721,
+        "inclusive_ms": 0.265721,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.955534,
+        "inclusive_ms": 1.955534,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01328
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.827765
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.8247459999999998
+      ],
+      "Word chiplet direct slice normalization": [
+        1,
+        0.178141
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.00065
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.299692
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.893752
+      ],
+      "Word factored cubic response": [
+        8,
+        0.573591
+      ],
+      "Word ring map construction": [
+        1,
+        0.265721
+      ],
+      "Word ring map grind": [
+        1,
+        1.955534
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.239341,
+    "generation_ms": 0.018439999999999998,
+    "local_prove_ms": 4.711441000000001,
+    "local_verify_ms": 0.10837,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.03598,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.002189,
+      "relation_scanned": true,
+      "transpose_ms": 0.0329
+    },
+    "port_preparation_ms": 0.00512,
+    "proof_bytes": 1728,
+    "proof_file": "and-old-3.proof",
+    "relation": "and",
+    "salt": 3,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.002329999999999721,
+        "inclusive_ms": 4.707821,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.1369000000000007,
+        "inclusive_ms": 4.318350000000001,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02844,
+        "inclusive_ms": 0.02844,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.031057,
+        "inclusive_ms": 3.031057,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01971999999999996,
+        "inclusive_ms": 1.121953,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.037360000000000004,
+        "inclusive_ms": 0.037360000000000004,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.23999,
+        "inclusive_ms": 0.23999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.8248829999999999,
+        "inclusive_ms": 0.8248829999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.22111000000000003,
+        "inclusive_ms": 0.387141,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.16603099999999998,
+        "inclusive_ms": 0.16603099999999998,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.318350000000001
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.02844
+      ],
+      "Isolated old RS64 message": [
+        1,
+        3.031057
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        4.707821
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.037360000000000004
+      ],
+      "Isolated old cubic bind": [
+        8,
+        0.23999
+      ],
+      "Isolated old cubic response": [
+        8,
+        0.8248829999999999
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.121953
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.387141
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.16603099999999998
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.275031,
+    "generation_ms": 0.01749,
+    "local_prove_ms": 4.640731000000001,
+    "local_verify_ms": 0.10801000000000001,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.034589999999999996,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.00188,
+      "relation_scanned": true,
+      "transpose_ms": 0.02968
+    },
+    "port_preparation_ms": 0.00435,
+    "proof_bytes": 1728,
+    "proof_file": "and-old-4.proof",
+    "relation": "and",
+    "salt": 4,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0020100000000011775,
+        "inclusive_ms": 4.637291,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.08978899999999967,
+        "inclusive_ms": 4.2544699999999995,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.028241,
+        "inclusive_ms": 0.028241,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.027257,
+        "inclusive_ms": 3.027257,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.02031999999999945,
+        "inclusive_ms": 1.1091829999999998,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.040029999999999996,
+        "inclusive_ms": 0.040029999999999996,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.22919900000000004,
+        "inclusive_ms": 0.22919900000000004,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.8196339999999999,
+        "inclusive_ms": 0.8196339999999999,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.22052000000000002,
+        "inclusive_ms": 0.380811,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.160291,
+        "inclusive_ms": 0.160291,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.2544699999999995
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.028241
+      ],
+      "Isolated old RS64 message": [
+        1,
+        3.027257
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        4.637291
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.040029999999999996
+      ],
+      "Isolated old cubic bind": [
+        8,
+        0.22919900000000004
+      ],
+      "Isolated old cubic response": [
+        8,
+        0.8196339999999999
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.1091829999999998
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.380811
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.160291
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.813921,
+    "generation_ms": 0.01749,
+    "local_prove_ms": 3.744878,
+    "local_verify_ms": 0.478921,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.034589999999999996,
+      "packed_abc_bytes": 6144,
+      "relation_scan_ms": 0.00188,
+      "relation_scanned": true,
+      "transpose_ms": 0.02968
+    },
+    "port_preparation_ms": 0.00435,
+    "proof_bytes": 2528,
+    "proof_file": "and-word-4.proof",
+    "relation": "and",
+    "salt": 4,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.09718899999999975,
+        "inclusive_ms": 2.665896,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01347,
+        "inclusive_ms": 0.01347,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.843685,
+        "inclusive_ms": 1.843685,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00047999999999999996,
+        "inclusive_ms": 0.00047999999999999996,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.017527999999999988,
+        "inclusive_ms": 0.711072,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.23312100000000002,
+        "inclusive_ms": 0.23312100000000002,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.460423,
+        "inclusive_ms": 0.460423,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.17033,
+        "inclusive_ms": 0.17033,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.276801,
+        "inclusive_ms": 0.276801,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.448461,
+        "inclusive_ms": 0.448461,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01347
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.843685
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.665896
+      ],
+      "Word chiplet direct slice normalization": [
+        1,
+        0.17033
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.00047999999999999996
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.23312100000000002
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.711072
+      ],
+      "Word factored cubic response": [
+        8,
+        0.460423
+      ],
+      "Word ring map construction": [
+        1,
+        0.276801
+      ],
+      "Word ring map grind": [
+        1,
+        0.448461
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 0.33635099999999996,
+    "generation_ms": 0.01753,
+    "local_prove_ms": 5.144012,
+    "local_verify_ms": 0.11167099999999999,
+    "mode": "old",
+    "old_preparation": {
+      "affine_ms": 0.040661,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.00262,
+      "relation_scanned": true,
+      "transpose_ms": 0.03033
+    },
+    "port_preparation_ms": 0.005071,
+    "proof_bytes": 1776,
+    "proof_file": "add-old-4.proof",
+    "relation": "add",
+    "salt": 4,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.00247099999999989,
+        "inclusive_ms": 5.140383,
+        "path": [
+          "Isolated old complete Boolean reduction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.11863299999999999,
+        "inclusive_ms": 4.696442,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.026989,
+        "inclusive_ms": 0.026989,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 3.252497,
+        "inclusive_ms": 3.252497,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.022370000000000223,
+        "inclusive_ms": 1.2983230000000001,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck"
+        ]
+      },
+      {
+        "calls": 2,
+        "exclusive_ms": 0.03655,
+        "inclusive_ms": 0.03655,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic axis transition"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.286852,
+        "inclusive_ms": 0.286852,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic bind"
+        ]
+      },
+      {
+        "calls": 9,
+        "exclusive_ms": 0.952551,
+        "inclusive_ms": 0.952551,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old Boolean RS64 arithmetic",
+          "Isolated old cubic sumcheck",
+          "Isolated old cubic response"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.24830000000000002,
+        "inclusive_ms": 0.44147000000000003,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.19317,
+        "inclusive_ms": 0.19317,
+        "path": [
+          "Isolated old complete Boolean reduction",
+          "Isolated old low normalization",
+          "Isolated old original slice fold"
+        ]
+      }
+    ],
+    "spans": {
+      "Isolated old Boolean RS64 arithmetic": [
+        1,
+        4.696442
+      ],
+      "Isolated old RS64 field fold": [
+        1,
+        0.026989
+      ],
+      "Isolated old RS64 message": [
+        1,
+        3.252497
+      ],
+      "Isolated old complete Boolean reduction": [
+        1,
+        5.140383
+      ],
+      "Isolated old cubic axis transition": [
+        2,
+        0.03655
+      ],
+      "Isolated old cubic bind": [
+        9,
+        0.286852
+      ],
+      "Isolated old cubic response": [
+        9,
+        0.952551
+      ],
+      "Isolated old cubic sumcheck": [
+        1,
+        1.2983230000000001
+      ],
+      "Isolated old low normalization": [
+        1,
+        0.44147000000000003
+      ],
+      "Isolated old original slice fold": [
+        1,
+        0.19317
+      ]
+    },
+    "warmup": false
+  },
+  {
+    "accepted": true,
+    "count": 256,
+    "endpoint_oracle_ms": 1.359273,
+    "generation_ms": 0.01753,
+    "local_prove_ms": 4.01052,
+    "local_verify_ms": 0.5826709999999999,
+    "mode": "word",
+    "old_preparation": {
+      "affine_ms": 0.040661,
+      "packed_abc_bytes": 6240,
+      "relation_scan_ms": 0.00262,
+      "relation_scanned": true,
+      "transpose_ms": 0.03033
+    },
+    "port_preparation_ms": 0.005071,
+    "proof_bytes": 6624,
+    "proof_file": "add-word-4.proof",
+    "relation": "add",
+    "salt": 4,
+    "span_tree": [
+      {
+        "calls": 1,
+        "exclusive_ms": 0.137621,
+        "inclusive_ms": 0.137621,
+        "path": [
+          "Word Add claim construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01199,
+        "inclusive_ms": 0.01199,
+        "path": [
+          "Word Add packed affine operands"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.09538999999999964,
+        "inclusive_ms": 2.6465859999999997,
+        "path": [
+          "Word Boolean RS64 arithmetic"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.01408,
+        "inclusive_ms": 0.01408,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 field fold"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 1.843795,
+        "inclusive_ms": 1.843795,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word AND RS64 message"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.0005600000000000001,
+        "inclusive_ms": 0.0005600000000000001,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word cubic factor preparation"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.016338999999999992,
+        "inclusive_ms": 0.692761,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.23100099999999998,
+        "inclusive_ms": 0.23100099999999998,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic binds"
+        ]
+      },
+      {
+        "calls": 8,
+        "exclusive_ms": 0.445421,
+        "inclusive_ms": 0.445421,
+        "path": [
+          "Word Boolean RS64 arithmetic",
+          "Word factored cubic product sumcheck",
+          "Word factored cubic response"
+        ]
+      },
+      {
+        "calls": 5,
+        "exclusive_ms": 0.407771,
+        "inclusive_ms": 0.407771,
+        "path": [
+          "Word chiplet direct slice normalization"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.27375,
+        "inclusive_ms": 0.27375,
+        "path": [
+          "Word ring map construction"
+        ]
+      },
+      {
+        "calls": 1,
+        "exclusive_ms": 0.189881,
+        "inclusive_ms": 0.189881,
+        "path": [
+          "Word ring map grind"
+        ]
+      }
+    ],
+    "spans": {
+      "Word AND RS64 field fold": [
+        1,
+        0.01408
+      ],
+      "Word AND RS64 message": [
+        1,
+        1.843795
+      ],
+      "Word Add claim construction": [
+        1,
+        0.137621
+      ],
+      "Word Add packed affine operands": [
+        1,
+        0.01199
+      ],
+      "Word Boolean RS64 arithmetic": [
+        1,
+        2.6465859999999997
+      ],
+      "Word chiplet direct slice normalization": [
+        5,
+        0.407771
+      ],
+      "Word cubic factor preparation": [
+        1,
+        0.0005600000000000001
+      ],
+      "Word factored cubic binds": [
+        8,
+        0.23100099999999998
+      ],
+      "Word factored cubic product sumcheck": [
+        1,
+        0.692761
+      ],
+      "Word factored cubic response": [
+        8,
+        0.445421
+      ],
+      "Word ring map construction": [
+        1,
+        0.27375
+      ],
+      "Word ring map grind": [
+        1,
+        0.189881
+      ]
+    },
+    "warmup": false
+  }
+]
