@@ -1,0 +1,6 @@
+   Compiling zoltraak-bitz v0.1.0 (/home/codex/work/lean-agents/repeated-block-adjoint/bitz)
+   Compiling zoltraak-witness-runtime v0.1.0 (/home/codex/work/lean-agents/repeated-block-adjoint/witness-runtime)
+   Compiling zoltraak-dsl-macros v0.1.0 (/home/codex/work/lean-agents/repeated-block-adjoint/dsl-macros)
+   Compiling evm-message-proof v0.1.0 (/home/codex/work/lean-agents/repeated-block-adjoint/tools/evm-message-proof)
+   Compiling rcs v0.1.0 (/home/codex/work/lean-agents/repeated-block-adjoint)
+    Finished `release` profile [optimized] target(s) in 56.92s
