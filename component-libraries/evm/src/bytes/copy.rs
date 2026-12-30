@@ -53,6 +53,21 @@ impl<C: CallConvention> Context<'_, '_, C> {
         true
     }
 
+    // CODECOPY can always pad its source. Check the destination first so
+    // empty or faulting copies never open the code image. Only distinct
+    // stack slots have used the dispatch step, never this image header.
+    #[must_use]
+    pub(crate) fn try_codecopy(&mut self, dst: Wire, src: Wire, len: Wire) -> bool {
+        let Some((range, copy)) = self.try_copy_range(dst, len) else {
+            return false;
+        };
+        if copy {
+            let size = self.code_size_at_dispatch();
+            self.copy_image(range, src, self.hot.code, size);
+        }
+        true
+    }
+
     /// EXTCODECOPY has paid for this nonempty range before loading code.
     /// An absent image has a zero-length source. The image worker then
     /// writes zeroes without reading any image header or word.
@@ -62,18 +77,28 @@ impl<C: CallConvention> Context<'_, '_, C> {
         src: Wire,
         image: Option<crate::code::SealedImage>,
     ) {
-        let dst = range.offset();
-        let len = range.byte_len();
         let blank = zero(self.b, 32);
         let (id, length) = image.map_or((blank, blank), |img| (img.id, img.byte_len));
-        let mut view = ByteView {
-            ctx: self,
-            source: crate::code::ImageWords(id),
-            base: blank,
-            length,
-        };
-        view.skip(src);
-        view.start(dst, len, Worker::Memory(id!(image_step)), &[id]);
+        self.copy_image(range, src, id, length);
+    }
+
+    fn copy_image(&mut self, range: MemoryRange, src: Wire, id: Wire, size: Wire) {
+        // The image starts at zero. Compute max(size - src, 0) before
+        // narrowing the address. A positive remainder proves src fits
+        // in 32 bits. With no bytes left, view_step ignores the address.
+        let b = &mut *self.b;
+        let limit = b.apply(zero_ext_high, (size, 256));
+        let (left, past) = overflowing_sub(b, limit, width(src, 256));
+        let left = low(b, left, 32);
+        let empty = zero(b, 32);
+        let available = select(b, past, empty, left);
+        let base = low(b, src, 32);
+        self.start_copy(
+            Worker::Memory(id!(image_step)),
+            range.offset(),
+            range.byte_len(),
+            &[base, available, id],
+        );
     }
 
     fn start_copy(&mut self, worker: Worker, dst: Wire, len: Wire, source: &[Wire]) {
@@ -172,12 +197,14 @@ impl<C: CallConvention> ByteView<'_, '_, '_, C, RomWords> {
 
 impl<C: CallConvention> ByteView<'_, '_, '_, C, crate::code::ImageWords> {
     #[must_use]
-    pub fn try_copy_to_memory(mut self, dst: Wire, src: Wire, len: Wire) -> bool {
-        self.skip(src);
-        let image = self.source.0;
-        self.copy(dst, len, |view, dst, len| {
-            view.start(dst, len, Worker::Memory(id!(image_step)), &[image])
-        })
+    pub fn try_copy_to_memory(self, dst: Wire, src: Wire, len: Wire) -> bool {
+        let Some((range, copy)) = self.ctx.try_copy_range(dst, len) else {
+            return false;
+        };
+        if copy {
+            self.ctx.copy_image(range, src, self.source.0, self.length);
+        }
+        true
     }
 }
 
@@ -268,10 +295,16 @@ fn view_step<C: CallConvention>(b: &mut Builder<C>, source: impl WordSource<C>, 
             let end = b.apply(zero_ext_high, (n, 32));
             let (_, short) = overflowing_sub(b, last, end);
             if !b.branch(short) {
-                return fragment(ctx, &source, address, dst_lane, n, paired);
+                return fragment(ctx, &source, address, dst_lane, n, paired).0;
             }
             let last = low(b, last, 5);
-            let data = fragment(ctx, &source, address, dst_lane, last, paired);
+            let (data, crossed) = fragment(ctx, &source, address, dst_lane, last, paired);
+            // At most 32 bytes are requested. Once the live part enters
+            // word two, its checked padding covers the rest. With one
+            // word the rotation can wrap back to nonzero prefix bytes.
+            if crossed && source.zero_padded() {
+                return data;
+            }
             // A short source can stop on either side of the word boundary.
             // Zero its missing bytes even when the requested span wraps.
             let b = &mut *ctx.b;
@@ -307,7 +340,7 @@ pub fn mcopy_step(b: &mut Builder) {
         |ctx, offset, chunk, dst_lane| {
             let address = checked_add(ctx.b, src, offset);
             if let Chunk::Fragment { last, paired } = chunk {
-                fragment(ctx, &read::Current, address, dst_lane, last, paired)
+                fragment(ctx, &read::Current, address, dst_lane, last, paired).0
             } else {
                 read::read(ctx, &read::Current, address, chunk.bytes(), None)
             }
@@ -317,6 +350,7 @@ pub fn mcopy_step(b: &mut Builder) {
 
 // A fragment is at most 32 bytes. Place it in destination lanes modulo
 // 32 so both ends of a short crossing copy can share the same rotation.
+// Return whether the source crossed into a second word.
 fn fragment<C: Config>(
     ctx: &mut Context<C>,
     source: &impl WordSource<C>,
@@ -324,7 +358,7 @@ fn fragment<C: Config>(
     dst_lane: Wire,
     last: Wire,
     paired: bool,
-) -> Wire {
+) -> (Wire, bool) {
     let (src_lane, index) = ctx.b.apply(split, (address, 5));
     let (_, crosses) = overflowing_add(ctx.b, src_lane, last);
     let two = ctx.b.branch(crosses);
@@ -336,14 +370,14 @@ fn fragment<C: Config>(
         if !paired {
             // Only the source crosses, so src_lane > dst_lane.
             let data = ctx.b.apply(join, (word, second));
-            return read::align_bytes(ctx.b, data, shift, 32, true);
+            return (read::align_bytes(ctx.b, data, shift, 32, true), true);
         }
         // Lanes below src_lane come from the second word. The two live
         // ranges are disjoint because they contain at most 32 bytes in all.
         let first = write::from_lane(ctx.b, src_lane);
         word = write::blend(ctx.b, second, word, first);
     }
-    rotate(ctx.b, word, shift)
+    (rotate(ctx.b, word, shift), two)
 }
 
 // Place source bytes in destination lanes modulo 32. A caller that needs

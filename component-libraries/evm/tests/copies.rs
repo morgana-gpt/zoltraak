@@ -153,8 +153,14 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
                     let full = [&start[..], &[true, false, reads == 2]].concat();
                     let full = shifted(id, &full, count);
                     let padded = shifted(id, &choices, count);
-                    assert!(full.boolean.layout.bits < padded.boolean.layout.bits);
-                    assert!(full.witness.stride_words < padded.witness.stride_words);
+                    if id == copy::image_step::ID && reads == 2 {
+                        // Checked image padding covers the rest of a crossing fragment.
+                        assert_eq!(full.boolean.layout.bits, padded.boolean.layout.bits);
+                        assert_eq!(full.witness.stride_words, padded.witness.stride_words);
+                    } else {
+                        assert!(full.boolean.layout.bits < padded.boolean.layout.bits);
+                        assert!(full.witness.stride_words < padded.witness.stride_words);
+                    }
                     continue;
                 }
                 if reads <= words {

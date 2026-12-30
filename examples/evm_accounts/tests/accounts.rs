@@ -161,9 +161,14 @@ fn copy_windows_gas_and_warmth() {
 
 fn check_copy_windows() {
     let p = checks::build();
-    let code: Vec<u8> = (0..167).map(|i| (i * 71 + 3) as u8).collect();
+    let mut code: Vec<u8> = (0..167).map(|i| (i * 71 + 3) as u8).collect();
+    code[..2].copy_from_slice(&[0x7f, 0x5b]); // Copy from inside a PUSH32 immediate.
     for (dst, src, len) in [
         (0usize, 1usize, 128usize),
+        (0, 54, 128),  // five source words, final word only partly live
+        (1, 159, 23),  // cross the source boundary and pad within one destination
+        (30, 159, 23), // cross both boundaries before padding
+        (30, 166, 23), // a single source word must not wrap into its prefix
         (1, 0, 33),
         (31, 166, 35),
         (32, 167, 32),

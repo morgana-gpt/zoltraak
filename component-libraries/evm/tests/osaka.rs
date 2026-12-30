@@ -478,6 +478,25 @@ fn persistent_storage_journals_only_warmth_until_charged() {
     }
 }
 
+// Dispatch supplies one fresh step. The operands occupy distinct stack
+// slots, and each read advances its own history without changing the word.
+fn check_dispatch_pops(c: &BuiltComponent, count: usize) {
+    let [sent, received] = &c.permutation;
+    let pops = &sent.tuples[..count];
+    for (i, new) in pops.iter().enumerate() {
+        let old = &received.tuples[i];
+        assert_eq!(c.expression(new[0].expression).constant, [5]); // Scratch
+        assert_eq!(new[2].expression, old[2].expression);
+        assert!(
+            pops[..i]
+                .iter()
+                .all(|t| t[2].expression != new[2].expression)
+        );
+        assert_eq!(new[3].expression, pops[0][3].expression);
+        assert_eq!(new[4].expression, old[4].expression);
+    }
+}
+
 #[test]
 fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
     let id = opcodes::copy::ID;
@@ -495,7 +514,9 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         let mut route = choices(ops, byte);
         route.insert(2, true); // per-word gas paid
         let memory = byte == 0x5e;
-        let n = if memory { 4 } else { 5 }; // views read their bounds
+        // CODECOPY resolves the header only if a worker will run.
+        let n = if memory { 4 } else { 5 };
+        let no_copy = n - usize::from(byte == 0x39);
         if byte == 0x3e {
             // Even an empty return slice must pass the source check first.
             route.push(false);
@@ -504,13 +525,13 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
             *route.last_mut().unwrap() = true;
         }
         route.push(false); // expansion failed
-        let c = path(id, &route, FAULT, (n, n));
+        let c = path(id, &route, FAULT, (no_copy, no_copy));
         assert_opcode(&c, byte);
         *route.last_mut().unwrap() = true;
         for small in [true, false] {
             let mut paid = route.clone();
             paid.extend([true, small, true]);
-            path(id, &paid, FAULT, (n, n));
+            path(id, &paid, FAULT, (no_copy, no_copy));
             *paid.last_mut().unwrap() = false;
             // Only MCOPY can still skip the transfer after expansion,
             // by reading and writing the same range.
@@ -525,11 +546,12 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         route.push(false); // already paid
         // MCOPY branches on nonempty and distinct. Views branch on empty.
         route.push(!memory);
-        let c = path(id, &route, NEXT, (n, n));
+        let c = path(id, &route, NEXT, (no_copy, no_copy));
         assert_opcode(&c, byte);
         *route.last_mut().unwrap() = memory;
         let c = path(id, &route, NEXT, (n + 1, n + 1));
         assert_opcode(&c, byte);
+        check_dispatch_pops(&c, 3);
         let request = &c.permutation[0].tuples[n - 1];
         let reply = &c.permutation[1].tuples[n - 1];
         assert_eq!(
@@ -735,7 +757,8 @@ fn byte_accesses_include_implicit_helper_decisions() {
         };
         assert!(check(full).boolean.layout.bits < check(tail).boolean.layout.bits);
     }
-    path(store, &[false, false, true, true, false], NEXT, (4, 4));
+    let byte = path(store, &[false, false, true, true, false], NEXT, (4, 4));
+    check_dispatch_pops(&byte, 2);
     path(store, &[false, false, true, false], FAULT, (3, 3));
     path(opcodes::finish::ID, &[true], FAULT, (1, 1));
     for bit in [true, false] {
@@ -963,6 +986,7 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
             &[&[false, false][..], rest].concat(),
             Some(target),
         );
+        check_dispatch_pops(&c, 4);
         assert_eq!(sends(&c, 1), 1 + calls);
         assert_eq!(sends(&c, 8), if calls == 0 { 1 } else { 3 });
     }

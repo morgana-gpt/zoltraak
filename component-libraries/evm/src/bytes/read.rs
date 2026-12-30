@@ -6,6 +6,12 @@ use crate::Rom;
 /// owns the byte bounds. The first byte of each 256-bit word is low.
 pub trait WordSource<C: Config> {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire;
+
+    /// True only if every view of this source ends at a boundary whose
+    /// unused bytes in the last physical word are constrained to zero.
+    fn zero_padded(&self) -> bool {
+        false
+    }
 }
 
 pub(super) struct Current;
@@ -218,6 +224,7 @@ pub(super) fn read<C: Config>(
     // An in-bounds single byte needs no tail mask.
     if let Some(last) = last
         && bytes > 1
+        && !source.zero_padded()
     {
         let mask = through(b, last);
         data[words - 1] = b.and(data[words - 1], mask);

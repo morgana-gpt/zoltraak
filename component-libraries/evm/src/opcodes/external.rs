@@ -70,8 +70,8 @@ pub fn extcodecopy(mut ctx: Context) -> Handoff {
     if ctx.stack_underflow(4) {
         return ctx.exit(Outcome::Fault);
     }
-    let address = pop_address(&mut ctx);
-    let [dst, src, len] = std::array::from_fn(|_| ctx.pop());
+    let [word, dst, src, len] = ctx.pop_at_dispatch();
+    let address = ctx.b.apply(split, (word, 160)).0;
     if !ctx.charge_access(address) || !ctx.try_charge_words(len, 3) {
         return ctx.exit(Outcome::Fault);
     }

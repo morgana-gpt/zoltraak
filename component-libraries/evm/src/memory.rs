@@ -85,6 +85,22 @@ impl<C: Config> Context<'_, '_, C> {
         checked_sub(self.b, self.hot.height, one)
     }
 
+    // Only for the first stack accesses after dispatch. Each checked
+    // decrement selects a distinct slot, so the predecessor checks can
+    // share the incoming step. Do not reuse this step to write a result.
+    pub(crate) fn pop_at_dispatch<const N: usize>(&mut self) -> [Wire; N] {
+        std::array::from_fn(|_| {
+            self.hot.height = self.top_index();
+            self.access_at_current_step(
+                Bank::Stack,
+                self.hot.depth,
+                self.hot.born,
+                self.hot.height,
+                |_, _| None,
+            )
+        })
+    }
+
     fn stack_index(&mut self, distance: Wire) -> Wire {
         let top = self.top_index();
         let offset = self.b.apply(zero_ext_high, (width(distance, 10), 11));
@@ -165,7 +181,19 @@ impl<C: Config> Context<'_, '_, C> {
         index: Wire,
         update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> Wire {
-        let time = self.tick();
+        self.tick();
+        self.access_at_current_step(bank, depth, born, index, update)
+    }
+
+    fn access_at_current_step(
+        &mut self,
+        bank: Bank,
+        depth: Wire,
+        born: Wire,
+        index: Wire,
+        update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
+    ) -> Wire {
+        let time = self.hot.clock;
         let b = &mut *self.b;
         let addr = bank.address(b, depth, index);
         // Every active stack slot is overwritten on push. RAM instead

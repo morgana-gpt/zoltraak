@@ -85,11 +85,15 @@ impl<C: Config> Context<'_, '_, C> {
         };
         let b = &mut *self.b;
         let (lane, index) = b.apply(split, (address, 5));
-        let byte = low(b, width(value, 256), 8);
-        let ones = b.constant(8, &[255]);
-        let mask = place(b, ones, lane);
-        let payload = place(b, byte, lane);
-        self.patch(index, mask, payload);
+        // Decode the lane once. Replicating the low byte is linear, so
+        // only the selected lane needs to change in the existing word.
+        let position = crate::keccak::bounded::position(b, lane, 5);
+        let mask = b.apply(expand_mask, (position, 256));
+        let mut repeated = low(b, width(value, 256), 8);
+        for _ in 0..5 {
+            repeated = b.apply(join, (repeated, repeated));
+        }
+        self.update_word(index, |b, old| blend(b, old, repeated, mask));
         true
     }
 }

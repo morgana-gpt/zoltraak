@@ -490,6 +490,12 @@ impl<C: Config> bytes::WordSource<C> for ImageWords {
         let slot = bump(ctx.b, index);
         history::get(ctx, self.0, slot).0
     }
+
+    fn zero_padded(&self) -> bool {
+        // Both code copy instructions expose the suffix through the seal.
+        // Sealing checks the final word, including any unused lanes.
+        true
+    }
 }
 
 impl<C: Config> Context<'_, '_, C> {

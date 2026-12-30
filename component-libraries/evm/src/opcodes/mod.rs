@@ -341,9 +341,10 @@ pub fn calldata_load(ctx: Context) -> Handoff {
 pub fn copy(mut ctx: Context) -> Handoff {
     // All copy instructions share the base fee and the per-word fee.
     // The selected helper owns source bounds and memory expansion.
-    let Some([dst, src, len]) = operands(&mut ctx, 3) else {
+    if !prepare(&mut ctx, 3, 3) {
         return ctx.exit(Outcome::Fault);
-    };
+    }
+    let [dst, src, len] = ctx.pop_at_dispatch();
     if !ctx.try_charge_words(len, 3) {
         return ctx.exit(Outcome::Fault);
     }
@@ -352,9 +353,7 @@ pub fn copy(mut ctx: Context) -> Handoff {
     let (len, _) = ctx.b.apply(split, (len, gas::PAID_LENGTH_BITS));
     let ok = match instruction(&mut ctx, &[0x37, 0x39, 0x3e, 0x5e]) {
         0x37 => ctx.copy_data(DataKind::Calldata, dst, src, len),
-        0x39 => ctx
-            .code_view(ctx.hot().code_id())
-            .try_copy_to_memory(dst, src, len),
+        0x39 => ctx.try_codecopy(dst, src, len),
         0x3e => ctx.copy_data(DataKind::Returndata, dst, src, len),
         0x5e => ctx.try_mcopy(dst, src, len),
         _ => unreachable!(),
@@ -372,9 +371,10 @@ pub fn mload(ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn store(mut ctx: Context) -> Handoff {
-    let Some([offset, value]) = operands(&mut ctx, 3) else {
+    if !prepare(&mut ctx, 2, 3) {
         return ctx.exit(Outcome::Fault);
-    };
+    }
+    let [offset, value] = ctx.pop_at_dispatch();
     let byte = ctx.b.apply(broadcast, (ctx.hot().opcode(), 0, 1));
     let ok = if ctx.b.branch(byte) {
         ctx.try_mstore8(offset, value)

@@ -262,3 +262,32 @@ DELEGATECALL needs the parent account, caller and value together. Its
 entry adds 66 Boolean bits and three witness words. The successful
 child return saves 65 bits and adds one word. The combined example
 counts those two rows and excludes the child program and any copy work.
+
+Copy examples include the opcode handler, one worker step and loop
+completion. The destination is word-aligned, memory is already large
+enough and the source contains the entire request. Source lanes are
+byte offsets modulo 32. MCOPY uses distinct addresses and copies forward.
+Image publication, instruction fetch and stack setup are excluded.
+EXTCODECOPY setup counts the handler alone, including any calls it
+issues. The cost of resolving the external account's code depends on
+the image and whether it has already been loaded.
+
+CODECOPY reads the original code bytes, including PUSH immediates. A
+sealed image has zeroes in the unused lanes of its final word. A short
+one-word fragment can still rotate into earlier bytes of that word,
+so it retains a mask. MSTORE8 selects a single byte lane and merges the
+low byte of the stack operand into RAM. The same path covers all 32 lanes.
+
+The table below isolates the copy and store changes against their
+immediate parent `9c01aa9085739658111d87285e3927e8aa3dca3f`. It counts
+each path of the shared copy and store handlers, EXTCODECOPY and the
+code-image worker once. V-Spark sizes use those four components lowered
+together. They cannot be added directly to sizes from other groups.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Paths | 123 | 123 |
+| Boolean bits | 346,807 | 322,201 |
+| Witness words | 8,049 | 7,641 |
+| V-Spark bytes | 1,261,710 | 1,150,068 |
+| Placements | 28,039 | 24,366 |
