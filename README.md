@@ -55,11 +55,13 @@ and [controller guide](component-libraries/evm/CONTROLLER.md).
 cargo check --locked --no-default-features
 cargo test --locked --all-features --all-targets
 cargo test --locked --manifest-path component-libraries/evm/Cargo.toml
-cargo test --release --locked --manifest-path examples/evm_block/Cargo.toml --features proof,generated-vspark --test block -- --test-threads=1
+cargo xtask test-block
 ```
 
 The block tests use the generated crates and prepared keys from the quick start.
-The standard test command may rebuild dependencies after an incremental build.
+The first run may rebuild release dependencies after an incremental build.
+To keep test builds short, `test-block` disables optimization only for the test
+harness. The application, witness code and prover use release settings.
 The [DSL guide](src/dsl/README.md) also walks through a smaller RAM program.
 
 ## Proof system

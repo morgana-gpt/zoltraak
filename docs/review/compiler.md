@@ -25,7 +25,7 @@ sequenceDiagram
 
 | Step | Definition and handoff |
 | --- | --- |
-| 1 | [xtask](../../xtask/src/main.rs#L14 "programs") discovers example manifests. [Cargo](../../xtask/src/main.rs#L154 "run") builds the [driver](../../xtask/src/codegen.rs#L77 "main+4") with the selected program. The driver calls [Program::build](../../src/dsl/build/program.rs#L207 "Program::build"). Each implementation picks a registry, root and configuration, as in [RAM](../../examples/ram/program/src/lib.rs#L112 "Target::build"). |
+| 1 | [xtask](../../xtask/src/main.rs#L14 "programs") discovers example manifests. [Cargo](../../xtask/src/main.rs#L155 "run") builds the [driver](../../xtask/src/codegen.rs#L77 "main+4") with the selected program. The driver calls [Program::build](../../src/dsl/build/program.rs#L207 "Program::build"). Each implementation picks a registry, root and configuration, as in [RAM](../../examples/ram/program/src/lib.rs#L112 "Target::build"). |
 | 2 | The registry [resolves IDs](../../src/dsl/registry.rs#L452 "Target::resolve"), [specializes constructors](../../src/dsl/registry.rs#L498 "Target::specialize") and [builds each path once](../../src/dsl/registry.rs#L593 "Target::build"). [BuildPass::run](../../src/dsl/build/program.rs#L115 "BuildPass::run") borrows the configuration and temporarily swaps in the shared affine cache. |
 | 3 | [Builder::finish](../../src/dsl/build/mod.rs#L479 "Builder::finish") consumes the builder and finalizes the witness, Boolean, field and permutation layouts. |
 | 4 | [BuiltProgram::link_paths](../../src/dsl/build/dag.rs#L106 "BuiltProgram::link_paths") owns ID ranges, symbols and components in dense index order. [codegen](../../xtask/src/codegen.rs#L80 "codegen") takes ownership of the result. |

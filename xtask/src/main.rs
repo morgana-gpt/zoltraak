@@ -42,7 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let names = programs(root)?;
     let mut args = env::args_os().skip(1);
     let usage = format!(
-        "Usage: cargo xtask review-docs\n       cargo xtask codegen [<program> [--generated-vspark]] (programs: {})\n       cargo xtask inc-build <program> [--regenerate] [-- <cargo build arguments>...]",
+        "Usage: cargo xtask review-docs\n       cargo xtask test-block\n       cargo xtask codegen [<program> [--generated-vspark]] (programs: {})\n       cargo xtask inc-build <program> [--regenerate] [-- <cargo build arguments>...]",
         names.join("|")
     );
     let command = args.next();
@@ -50,6 +50,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut prepared = false;
     let selected = match (command.as_deref().and_then(|s| s.to_str()), program) {
         (Some("review-docs"), None) => return review::run(root),
+        (Some("test-block"), None) => return test_block(root),
         (Some("codegen"), None) => names,
         (Some(cmd @ ("codegen" | "inc-build")), Some(name)) => {
             let Some(name) = names.iter().find(|s| name == s.as_str()) else {
@@ -212,6 +213,55 @@ program = {{ package = "{name}-program", path = "../../examples/{name}/program" 
         )));
     }
     Ok(())
+}
+
+// Keep the prover, application and generated witness crates in release mode.
+// Optimizing the integration test itself can take longer than the entire build.
+fn test_block(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let example = root.join("examples/evm_block");
+    let target = env::var_os("CARGO_TARGET_DIR").unwrap_or_else(|| root.join("target").into());
+    let build = Command::new(env!("CARGO"))
+        .current_dir(root)
+        .env("CARGO_TARGET_DIR", target)
+        .args(["rustc", "--locked", "--release", "--manifest-path"])
+        .arg(example.join("Cargo.toml"))
+        .args([
+            "--features",
+            "proof,generated-vspark",
+            "--test",
+            "block",
+            "--message-format=json-render-diagnostics",
+            "--",
+            "-C",
+            "opt-level=0",
+            "-C",
+            "lto=off",
+        ])
+        .stderr(std::process::Stdio::inherit())
+        .output()?;
+    if !build.status.success() {
+        return Err("could not build the EVM block tests".into());
+    }
+    // Cargo reports the exact executable even when it reuses a cached build.
+    let source = example.join("tests/block.rs");
+    let messages = serde_json::Deserializer::from_slice(&build.stdout);
+    for message in messages.into_iter::<serde_json::Value>() {
+        let msg = message?;
+        if msg["reason"] == "compiler-artifact"
+            && msg["target"]["src_path"].as_str().map(Path::new) == Some(source.as_path())
+            && let Some(binary) = msg["executable"].as_str()
+        {
+            let status = Command::new(binary)
+                .current_dir(&example)
+                .arg("--test-threads=1")
+                .status()?;
+            if !status.success() {
+                return Err(format!("EVM block tests failed ({status})").into());
+            }
+            return Ok(());
+        }
+    }
+    Err("Cargo did not report the EVM block test executable".into())
 }
 
 #[test]
