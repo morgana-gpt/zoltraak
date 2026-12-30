@@ -1,6 +1,6 @@
-use super::{division, instruction, operands, prepare, stack_word, word};
+use super::{division, instruction, stack_result, stack_word, word};
 use crate::{
-    Clock, Context, Handoff, Outcome, Stack, TailOnly, Wire,
+    Clock, Context, Handoff, TailOnly, Wire,
     bytes::is_zero,
     channels::{equal, zero},
     opcode,
@@ -18,74 +18,54 @@ pub const BINARY: &[u8] = &[
 ];
 
 #[opcode]
-pub fn binary(mut ctx: Context) -> Handoff {
-    if !prepare(&mut ctx, 2, 3) {
-        return ctx.exit(Outcome::Fault);
-    }
-    let x = ctx.pop();
-    // The result replaces the second operand. No intervening stack access
-    // is needed, so close its original read with the computed value.
-    let replaced = ctx.update_top(|ctx, y| {
+pub fn binary(ctx: Context) -> Handoff {
+    stack_result(ctx, 3, |ctx, [x], y| {
         let op = instruction(ctx, BINARY);
         Some(word::binary(ctx.b, op, x, y))
-    });
-    assert!(replaced);
-    ctx.next()
+    })
 }
 
 #[opcode]
-pub fn product(mut ctx: Context) -> Handoff {
-    let Some([x, y]) = operands(&mut ctx, 5) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let op = instruction(&mut ctx, &[0x02, 0x04, 0x05, 0x06, 0x07]);
-    let result = match op {
-        0x02 => ctx.b.mul256(id!(mul256), x, y).0,
-        _ if division::zero_result(ctx.b, op, y) => zero(ctx.b, 256),
-        0x04 => division::div_rem(ctx.b, x, y).0,
-        0x06 => division::div_rem(ctx.b, x, y).1,
-        0x05 | 0x07 => division::signed_nonzero(ctx.b, op, x, y),
-        _ => unreachable!(),
-    };
-    ctx.push(result);
-    ctx.next()
+pub fn product(ctx: Context) -> Handoff {
+    stack_result(ctx, 5, |ctx, [x], y| {
+        let op = instruction(ctx, &[0x02, 0x04, 0x05, 0x06, 0x07]);
+        Some(match op {
+            0x02 => ctx.b.mul256(id!(mul256), x, y).0,
+            _ if division::zero_result(ctx.b, op, y) => zero(ctx.b, 256),
+            0x04 => division::div_rem(ctx.b, x, y).0,
+            0x06 => division::div_rem(ctx.b, x, y).1,
+            0x05 | 0x07 => division::signed_nonzero(ctx.b, op, x, y),
+            _ => unreachable!(),
+        })
+    })
 }
 
 #[opcode]
-pub fn modular(mut ctx: Context) -> Handoff {
-    let Some([x, y, d]) = operands(&mut ctx, 8) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    // ADDMOD and MULMOD share the zero and one modulus path.
-    let result = if division::zero_result(ctx.b, 0x08, d) {
-        zero(ctx.b, 256)
-    } else {
+pub fn modular(ctx: Context) -> Handoff {
+    stack_result(ctx, 8, |ctx, [x, y], d| {
+        // ADDMOD and MULMOD share the zero and one modulus path.
+        if division::zero_result(ctx.b, 0x08, d) {
+            return Some(zero(ctx.b, 256));
+        }
         let mul = ctx.b.apply(broadcast, (ctx.hot().opcode(), 0, 1));
-        if ctx.b.branch(mul) {
+        Some(if ctx.b.branch(mul) {
             let (lo, hi) = ctx.b.mul256(id!(mul256), x, y);
             let [reduce] = division::reduce_high::apply(ctx.b, [hi, d]);
             let reduce = ctx.b.decide(reduce);
             division::wide_rem(ctx.b, lo, hi, d, reduce)
         } else {
             division::addmod_nontrivial(ctx.b, x, y, d)
-        }
-    };
-    ctx.push(result);
-    ctx.next()
+        })
+    })
 }
 
 #[opcode]
-pub fn exp(mut ctx: Context) -> Handoff {
-    let Some([base, exponent]) = operands(&mut ctx, 0) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let (clz, gas) = word::leading_zeros_and_exp_cost(ctx.b, exponent);
-    if !ctx.try_charge(gas) {
-        return ctx.exit(Outcome::Fault);
-    }
-    let result = exponentiate(&mut ctx, base, exponent, clz);
-    ctx.push(result);
-    ctx.next()
+pub fn exp(ctx: Context) -> Handoff {
+    stack_result(ctx, 0, |ctx, [base], exponent| {
+        let (clz, gas) = word::leading_zeros_and_exp_cost(ctx.b, exponent);
+        ctx.try_charge(gas)
+            .then(|| exponentiate(ctx, base, exponent, clz))
+    })
 }
 
 // The exit accepts the same state as a step. Only the target ID changes
@@ -153,33 +133,24 @@ pub fn power_done(b: &mut Builder) {
 }
 
 #[opcode]
-pub fn unary(mut ctx: Context) -> Handoff {
-    let Some([x]) = operands(&mut ctx, 3) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let op = instruction(&mut ctx, &[0x15, 0x19]);
-    let result = word::unary(ctx.b, op, x);
-    ctx.push(result);
-    ctx.next()
+pub fn unary(ctx: Context) -> Handoff {
+    stack_result(ctx, 3, |ctx, [], x| {
+        let op = instruction(ctx, &[0x15, 0x19]);
+        Some(word::unary(ctx.b, op, x))
+    })
 }
 
 #[opcode]
-pub fn signextend(mut ctx: Context) -> Handoff {
-    let Some([index, value]) = operands(&mut ctx, 5) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let result = word::signextend(ctx.b, index, value);
-    ctx.push(result);
-    ctx.next()
+pub fn signextend(ctx: Context) -> Handoff {
+    stack_result(ctx, 5, |ctx, [index], value| {
+        Some(word::signextend(ctx.b, index, value))
+    })
 }
 
 #[opcode]
-pub fn clz(mut ctx: Context) -> Handoff {
-    let Some([x]) = operands(&mut ctx, 5) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let (count, _) = word::leading_zeros_and_exp_cost(ctx.b, x);
-    let result = stack_word(ctx.b, count);
-    ctx.push(result);
-    ctx.next()
+pub fn clz(ctx: Context) -> Handoff {
+    stack_result(ctx, 5, |ctx, [], x| {
+        let (count, _) = word::leading_zeros_and_exp_cost(ctx.b, x);
+        Some(stack_word(ctx.b, count))
+    })
 }

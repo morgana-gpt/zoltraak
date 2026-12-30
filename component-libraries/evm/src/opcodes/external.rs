@@ -25,32 +25,29 @@ fn code(ctx: &mut Context<impl OpcodeRunner>, address: Wire) -> Option<SealedIma
 // BALANCE, EXTCODESIZE and EXTCODEHASH have the same stack and access
 // checks. Only the success conformation needs to distinguish the bytes.
 #[opcode]
-pub fn inspect(mut ctx: Context) -> Handoff {
-    if ctx.stack_underflow(1) {
-        return ctx.exit(Outcome::Fault);
-    }
-    let address = pop_address(&mut ctx);
-    if !ctx.charge_access(address) {
-        return ctx.exit(Outcome::Fault);
-    }
-    let result = match instruction(&mut ctx, &[0x31, 0x3b, 0x3f]) {
-        0x31 => ctx.field(address, 2),
-        0x3b => match code(&mut ctx, address) {
-            Some(image) => stack_word(ctx.b, image.byte_len),
-            None => zero(ctx.b, 256),
-        },
-        0x3f => {
-            // EIP-1052 distinguishes a dead account from a live one with
-            // no code. The latter returns Keccak of the empty byte string.
-            let account = ctx.account(address);
-            let dead = account.dead(ctx.b);
-            let none = zero(ctx.b, 256);
-            select(ctx.b, dead, none, account.code_hash)
+pub fn inspect(ctx: Context) -> Handoff {
+    stack_result(ctx, 0, |ctx, [], word| {
+        let address = ctx.b.apply(split, (word, 160)).0;
+        if !ctx.charge_access(address) {
+            return None;
         }
-        _ => unreachable!(),
-    };
-    ctx.push(result);
-    ctx.next()
+        Some(match instruction(ctx, &[0x31, 0x3b, 0x3f]) {
+            0x31 => ctx.field(address, 2),
+            0x3b => match code(ctx, address) {
+                Some(image) => stack_word(ctx.b, image.byte_len),
+                None => zero(ctx.b, 256),
+            },
+            0x3f => {
+                // EIP-1052 distinguishes a dead account from a live one with
+                // no code. The latter returns Keccak of the empty byte string.
+                let account = ctx.account(address);
+                let dead = account.dead(ctx.b);
+                let none = zero(ctx.b, 256);
+                select(ctx.b, dead, none, account.code_hash)
+            }
+            _ => unreachable!(),
+        })
+    })
 }
 
 #[opcode]
@@ -61,7 +58,7 @@ pub fn selfbalance(mut ctx: Context) -> Handoff {
     }
     let owner = ctx.frame_account();
     let balance = ctx.field(owner, 2);
-    ctx.push(balance);
+    ctx.push_at_current_step(balance);
     ctx.next()
 }
 

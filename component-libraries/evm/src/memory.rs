@@ -101,7 +101,7 @@ impl<C: Config> Context<'_, '_, C> {
 
     // Only for the first stack accesses after dispatch. Each checked
     // decrement selects a distinct slot, so the predecessor checks can
-    // share the incoming step. Do not reuse this step to write a result.
+    // share the incoming step. Do not touch a popped slot again at this step.
     pub(crate) fn pop_at_dispatch<const N: usize>(&mut self) -> [Wire; N] {
         std::array::from_fn(|_| {
             self.discard_top();
@@ -137,10 +137,10 @@ impl<C: Config> Context<'_, '_, C> {
         equal(self.b, overflow, clear);
     }
 
-    // Pop the operand and write the result back in the same scratch access.
-    // The callback may read other cells but must leave this slot untouched.
+    // The last operand is the result slot. It is distinct from the slots
+    // already popped at dispatch. The callback must leave the stack alone.
     // On a fault, keep the pop and close the read with the original value.
-    pub(crate) fn update_top(
+    pub(crate) fn update_top_at_dispatch(
         &mut self,
         update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> bool {
@@ -148,21 +148,15 @@ impl<C: Config> Context<'_, '_, C> {
         let index = self.top_index();
         self.hot.height = index;
         let mut success = false;
-        self.access_cell(
-            Bank::Stack,
-            self.hot.depth,
-            self.hot.born,
-            index,
-            |ctx, old| {
-                let new = update(ctx, old);
-                assert_eq!(ctx.hot.height, index, "load changed stack height");
-                let new = new?;
-                ctx.check_push(index);
-                ctx.hot.height = height;
-                success = true;
-                Some(new)
-            },
-        );
+        self.stack_at_current_step(index, |ctx, old| {
+            let new = update(ctx, old);
+            assert_eq!(ctx.hot.height, index, "operation changed stack height");
+            let new = new?;
+            ctx.check_push(index);
+            ctx.hot.height = height;
+            success = true;
+            Some(new)
+        });
         success
     }
 

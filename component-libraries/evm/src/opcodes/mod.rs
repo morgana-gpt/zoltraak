@@ -111,6 +111,24 @@ fn operands<const N: usize>(ctx: &mut Context<impl OpcodeRunner>, gas: u32) -> O
     prepare(ctx, N, gas).then(|| std::array::from_fn(|_| ctx.pop()))
 }
 
+// Consume N + 1 operands and write the result to the deepest one's slot.
+// A failed computation still pops it and closes the read unchanged.
+fn stack_result<C: OpcodeRunner, const N: usize>(
+    mut ctx: Context<C>,
+    gas: u32,
+    compute: impl FnOnce(&mut Context<C>, [Wire; N], Wire) -> Option<Wire>,
+) -> Handoff {
+    if !prepare(&mut ctx, N + 1, gas) {
+        return ctx.exit(Outcome::Fault);
+    }
+    let args = ctx.pop_at_dispatch();
+    if ctx.update_top_at_dispatch(|ctx, last| compute(ctx, args, last)) {
+        ctx.next()
+    } else {
+        ctx.exit(Outcome::Fault)
+    }
+}
+
 fn full(ctx: &mut Context<impl Config>) -> Wire {
     ctx.b.apply(broadcast, (ctx.hot().height(), 10, 1))
 }
@@ -260,7 +278,7 @@ pub(crate) fn push_from_bytes(mut ctx: Context<impl OpcodeRunner>) -> Handoff {
     let ids: [u8; 32] = std::array::from_fn(|i| 0x60 + i as u8);
     let n = instruction(&mut ctx, &ids) - 0x5f;
     let value = ctx.push_immediate(n.into());
-    ctx.push(value);
+    ctx.push_at_current_step(value);
     let advance = ctx.b.constant(32, &[u64::from(n) + 1]);
     let pc = checked_add(ctx.b, ctx.hot().pc(), advance);
     ctx.next_at(pc)
@@ -274,7 +292,8 @@ pub(crate) fn begin_push(ctx: &mut Context<impl OpcodeRunner>) -> bool {
 /// The instruction ROM binds both the opcode and the complete stack
 /// value. Use one shape for every width on repeated reads.
 pub(crate) fn push_decoded(mut ctx: Context<impl OpcodeRunner>, value: Wire) -> Handoff {
-    ctx.push(value);
+    // Instruction and image reads have not touched the new stack slot.
+    ctx.push_at_current_step(value);
     let (size_minus_one, _) = ctx.b.apply(split, (ctx.hot().opcode(), 5));
     let size_minus_one = ctx.b.apply(zero_ext_high, (size_minus_one, 6));
     let two = ctx.b.constant(6, &[2]);
@@ -315,35 +334,19 @@ pub fn read(mut ctx: Context) -> Handoff {
 }
 
 #[opcode]
-pub fn keccak256(mut ctx: Context) -> Handoff {
-    let Some([offset, len]) = operands(&mut ctx, 30) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    if !ctx.try_charge_words(len, 6) {
-        return ctx.exit(Outcome::Fault);
-    }
-    let Some(range) = ctx.try_memory_range(offset, len) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let digest = ctx.keccak256(range);
-    ctx.push(digest);
-    ctx.next()
-}
-
-fn load<C: OpcodeRunner>(
-    mut ctx: Context<C>,
-    read: impl FnOnce(&mut Context<C>, Wire) -> Option<Wire>,
-) -> Handoff {
-    if prepare(&mut ctx, 1, 3) && ctx.update_top(read) {
-        ctx.next()
-    } else {
-        ctx.exit(Outcome::Fault)
-    }
+pub fn keccak256(ctx: Context) -> Handoff {
+    stack_result(ctx, 30, |ctx, [offset], len| {
+        if !ctx.try_charge_words(len, 6) {
+            return None;
+        }
+        let range = ctx.try_memory_range(offset, len)?;
+        Some(ctx.keccak256(range))
+    })
 }
 
 #[opcode]
 pub fn calldata_load(ctx: Context) -> Handoff {
-    load(ctx, |ctx, offset| Some(ctx.load_calldata(offset)))
+    stack_result(ctx, 3, |ctx, [], offset| Some(ctx.load_calldata(offset)))
 }
 
 #[opcode]
@@ -375,7 +378,7 @@ pub fn copy(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn mload(ctx: Context) -> Handoff {
-    load(ctx, |ctx, offset| ctx.try_mload(offset))
+    stack_result(ctx, 3, |ctx, [], offset| ctx.try_mload(offset))
 }
 
 #[opcode]
@@ -429,19 +432,14 @@ pub fn log(mut ctx: Context) -> Handoff {
 }
 
 #[opcode]
-pub fn sload(mut ctx: Context) -> Handoff {
-    let Some([index]) = operands(&mut ctx, 0) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let owner = ctx.frame_account();
-    let warm = ctx.touch_slot(owner, index);
-    let fee = gas::sload(ctx.b, warm);
-    if !ctx.try_charge(fee) {
-        return ctx.exit(Outcome::Fault);
-    }
-    let value = ctx.get(Table::Storage.at(owner, index));
-    ctx.push(value);
-    ctx.next()
+pub fn sload(ctx: Context) -> Handoff {
+    stack_result(ctx, 0, |ctx, [], index| {
+        let owner = ctx.frame_account();
+        let warm = ctx.touch_slot(owner, index);
+        let fee = gas::sload(ctx.b, warm);
+        ctx.try_charge(fee)
+            .then(|| ctx.get(Table::Storage.at(owner, index)))
+    })
 }
 
 #[opcode]
@@ -469,14 +467,11 @@ pub fn sstore(mut ctx: Context) -> Handoff {
 }
 
 #[opcode]
-pub fn tload(mut ctx: Context) -> Handoff {
-    let Some([key]) = operands(&mut ctx, 100) else {
-        return ctx.exit(Outcome::Fault);
-    };
-    let slot = Table::Transient.at(ctx.frame_account(), key);
-    let value = ctx.get(slot);
-    ctx.push(value);
-    ctx.next()
+pub fn tload(ctx: Context) -> Handoff {
+    stack_result(ctx, 100, |ctx, [], key| {
+        let slot = Table::Transient.at(ctx.frame_account(), key);
+        Some(ctx.get(slot))
+    })
 }
 
 #[opcode]

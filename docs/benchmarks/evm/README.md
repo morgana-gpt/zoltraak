@@ -242,6 +242,7 @@ operation overwrites the second operand in its existing stack access.
 The following sizes are for the binary opcode family lowered in isolation.
 The V-Spark estimate counts static declarations and slice payloads before
 compiler pooling. The full block can share definitions with other families.
+The final row repeats the three-bit design after the stack changes below.
 
 | Variable shift bits | Binary paths including faults | Max Boolean bits per shift | Max witness words per shift | V-Spark bytes | Placements |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -249,6 +250,7 @@ compiler pooling. The full block can share definitions with other families.
 | 4 | 64 | 1,717 | 37 | 192,160 | 2,797 |
 | 3 | 112 | 1,462 | 33 | 363,336 | 5,987 |
 | 2 | 208 | 1,207 | 29 | 536,450 | 8,330 |
+| 3 with shared dispatch tick | 112 | 1,334 | 31 | 350,146 | 5,729 |
 
 The getter rows include successful stack writes. CALLDATASIZE includes
 the baseline bounds helper. Nested calls read the length from the input
@@ -315,3 +317,49 @@ excludes instruction fetch. Witness words count 64-bit slots per row.
 Across 7,295,866 visits, the estimated reduction is 1,847,215,191 Boolean
 bits (46.8%), 59,935,522 witness words (32.8%) and 5,993,035 scratch
 accesses. These are counts of work, with no new wall-time measurements.
+
+### Operand reads and result writes
+
+This comparison starts at `3227614bee52d31bd99abfefaa9023b6f8e9706d`,
+which includes the POP, DUP and SWAP changes. Independent operand reads
+share the dispatch tick. When an instruction has a synchronous result, the
+deepest operand's read also writes its replacement. PUSH1 through PUSH32
+save one tick on both initial and repeated fetches. A timestamp epoch in
+[the area table](opcode-area.csv) means matching high 32 bits of the
+instruction timestamps. EXP and KECCAK256 count setup only. Arithmetic
+rows include the handler's multiplication requests and exclude their workers.
+
+The table gives **savings per successful instruction**. Visits use only
+the opcode rows with method `mainnet_estimate` in [costs.csv](costs.csv).
+Within each group the savings are identical on every successful path.
+
+| Operations | Visits | Boolean bits saved | Witness words saved | Scratch accesses saved |
+| --- | ---: | ---: | ---: | ---: |
+| PUSH1–32 | 5,046,861 | 64 | 1 | 0 |
+| ADD, SUB, comparisons, AND, OR, XOR, BYTE, SHL, SHR, SAR | 2,970,384 | 128 | 2 | 0 |
+| ISZERO, NOT, CLZ | 570,342 | 209 | 8 | 1 |
+| MUL, DIV, SDIV, MOD, SMOD, EXP, SIGNEXTEND | 233,319 | 273 | 9 | 1 |
+| ADDMOD, MULMOD | 35,077 | 337 | 11 | 1 |
+| MLOAD, CALLDATALOAD, SELFBALANCE | 583,543 | 64 | 1 | 0 |
+| SLOAD, TLOAD, BLOCKHASH, BLOBHASH | 96,283 | 209 | 8 | 1 |
+| KECCAK256 | 73,151 | 273 | 9 | 1 |
+| BALANCE, EXTCODESIZE, EXTCODEHASH | 4,730 | 226 | 8 | 1 |
+
+Across 9,613,690 visits the estimated savings are 976,435,872 Boolean
+bits, 20,086,089 witness words and 1,012,902 scratch accesses. Each
+eliminated scratch access removes one send and one receive.
+
+Of the 289 paths in the 17 affected handlers, 254 use fewer Boolean bits,
+253 use fewer rounded witness words and none increase either measure.
+Lowering those paths together gives the following fixed costs. The maximum
+nesting of sums increases by one in the shared description. When lowered
+individually, the largest depth stays at six. Two individual fee failure
+descriptions grow, by 494 bytes for account inspection and 1,218 for SLOAD.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Boolean bits, one visit per path | 365,144 | 335,603 |
+| Witness words, one visit per path | 9,743 | 9,131 |
+| V-Spark bytes | 1,495,026 | 1,427,976 |
+| Placements | 29,636 | 27,854 |
+| Maximum nested sums | 9 | 10 |

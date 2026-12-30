@@ -497,6 +497,15 @@ DUP and SWAP use the underflow check to locate the other operand. Both
 slots share the dispatch tick because their addresses are distinct. A
 SWAP consumes each old word and publishes the other word at that address.
 
+For an instruction with a synchronous stack result, read the operands at
+the incoming dispatch tick. Each checked decrement selects a different
+address. Keep the deepest slot open through the computation, including any
+worker calls. On success, publish the result at that address and restore
+one unit of height. On a late fault, close the read with its old value
+and keep the reduced height. A callback must leave the stack untouched.
+PUSH1 through PUSH32 can also use the current tick because the code and
+instruction histories are independent of the destination slot.
+
 Storage, account fields and transaction-local transient storage share a sparse
 map and a single undo log. Use `Table::Storage.at(account, index)` or the
 corresponding `Account` or `Transient` handle. Child success leaves writes

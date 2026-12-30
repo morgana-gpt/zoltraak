@@ -238,23 +238,28 @@ fn assert_opcode(c: &BuiltComponent, byte: u8) {
 fn keccak_checks_the_full_gas_path_before_calling_the_sponge() {
     let id = opcodes::keccak256::ID;
     faults(id);
-    path(id, &[false, false, false], FAULT, (3, 3));
-    path(id, &[false, false, true, false], FAULT, (3, 3));
+    let fee = path(id, &[false, false, false], FAULT, (3, 3));
+    check_result_slot(&fee, 1, false);
+    let invalid = path(id, &[false, false, true, false], FAULT, (3, 3));
+    check_result_slot(&invalid, 1, false);
     for small in [true, false] {
-        path(
+        let failure = path(
             id,
             &[false, false, true, true, true, small, true],
             FAULT,
             (3, 3),
         );
-        path(
+        check_result_slot(&failure, 1, false);
+        let success = path(
             id,
             &[false, false, true, true, true, small, false],
             NEXT,
-            (5, 5),
+            (4, 4),
         );
+        check_result_slot(&success, 1, true);
     }
-    let c = path(id, &[false, false, true, true, false], NEXT, (5, 5));
+    let c = path(id, &[false, false, true, true, false], NEXT, (4, 4));
+    check_result_slot(&c, 1, true);
     let reply = &c.permutation[1].tuples[2];
     assert!(
         reply
@@ -281,7 +286,11 @@ fn arithmetic_and_read_paths() {
     ] {
         faults(id);
         for &byte in bytes {
-            let count = if (0x58..=0x5f).contains(&byte) { 2 } else { 3 };
+            let count = if id == arithmetic::unary::ID || (0x58..=0x5f).contains(&byte) {
+                2
+            } else {
+                3
+            };
             let prefix = choices(bytes, byte);
             // A shift also selects a distance range. Inspect all leaves
             // below this opcode, including saturation above 255.
@@ -294,15 +303,19 @@ fn arithmetic_and_read_paths() {
                 if decisions.starts_with(&prefix) {
                     let c = path(id, &decisions, NEXT, (count, count));
                     assert_opcode(&c, byte);
+                    if id != opcodes::read::ID {
+                        check_result_slot(&c, count - 2, true);
+                    }
                     seen = true;
                 }
             }
             assert!(seen, "missing opcode {byte:#x}");
         }
     }
-    for (id, count) in [(arithmetic::signextend::ID, 4), (arithmetic::clz::ID, 3)] {
+    for (id, count) in [(arithmetic::signextend::ID, 3), (arithmetic::clz::ID, 2)] {
         faults(id);
-        path(id, &[false, false], NEXT, (count, count));
+        let c = path(id, &[false, false], NEXT, (count, count));
+        check_result_slot(&c, count - 2, true);
     }
 }
 
@@ -321,6 +334,7 @@ fn product_and_modular_paths_use_only_the_required_full_width_ports() {
     let port = multiplication_port();
     let check = |id, choices: &[bool], ordinary, products| {
         let c = path(id, choices, NEXT, (ordinary + products, ordinary));
+        check_result_slot(&c, ordinary - 2, true);
         let mut count = 0;
         for tuple in &c.permutation[0].tuples {
             if tuple[0].expression.bits() == 64 {
@@ -344,25 +358,27 @@ fn product_and_modular_paths_use_only_the_required_full_width_ports() {
         let mut route = choices(ops, op);
         if op != 0x02 {
             route.push(true);
-            check(product, &route, 4, 0);
+            check(product, &route, 3, 0);
             *route.last_mut().unwrap() = false;
         }
-        check(product, &route, 4, 1);
+        check(product, &route, 3, 1);
     }
     let modular = arithmetic::modular::ID;
     faults(modular);
-    check(modular, &[false, false, true], 5, 0);
-    check(modular, &[false, false, false, false], 5, 1);
-    check(modular, &[false, false, false, true, false], 5, 2);
-    check(modular, &[false, false, false, true, true], 5, 3);
+    check(modular, &[false, false, true], 4, 0);
+    check(modular, &[false, false, false, false], 4, 1);
+    check(modular, &[false, false, false, true, false], 4, 2);
+    check(modular, &[false, false, false, true, true], 4, 3);
 }
 
 #[test]
 fn exp_spends_one_ticket_and_forwards_it_unchanged_to_the_reply() {
     let exp = arithmetic::exp::ID;
     path(exp, &[true], FAULT, (1, 1));
-    path(exp, &[false, true], FAULT, (3, 3));
-    let caller = path(exp, &[false, false], NEXT, (5, 5));
+    let failure = path(exp, &[false, true], FAULT, (3, 3));
+    check_result_slot(&failure, 1, false);
+    let caller = path(exp, &[false, false], NEXT, (4, 4));
+    check_result_slot(&caller, 1, true);
     let preview = |id| {
         PREVIEW
             .target(id)
@@ -386,9 +402,9 @@ fn exp_spends_one_ticket_and_forwards_it_unchanged_to_the_reply() {
         assert!(msg.iter().map(|x| x.expression.bits()).eq(widths));
         msg[if reply { 1 } else { msg.len() - 1 }].expression
     };
-    // Two stack pops precede the call and receive. The reply is independent
-    // of which target (step or immediate exit) the first call selects.
-    assert_eq!(check(&caller, 0, 2, false), check(&caller, 1, 2, true));
+    // The exponent slot stays open until the reply supplies its new value.
+    // The ticket is independent of the first call's target.
+    assert_eq!(check(&caller, 0, 1, false), check(&caller, 1, 2, true));
     assert_eq!(check(&step, 1, 0, false), check(&step, 0, 1, false));
     assert_eq!(check(&exit, 1, 0, false), check(&exit, 0, 0, true));
     let mul = &step.permutation[0].tuples[0];
@@ -423,7 +439,8 @@ fn stack_control_and_transient_storage() {
     let dup = path(opcodes::dup::ID, &[false, false, false], NEXT, (3, 3));
     check_stack_updates(&dup, &[0, 0]);
     faults(opcodes::tload::ID);
-    path(opcodes::tload::ID, &[false, false], NEXT, (5, 5));
+    let load = path(opcodes::tload::ID, &[false, false], NEXT, (4, 4));
+    check_result_slot(&load, 0, true);
     faults(opcodes::tstore::ID);
     path(opcodes::tstore::ID, &[false, false, true], FAULT, (1, 1));
     path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
@@ -438,14 +455,20 @@ fn persistent_storage_journals_only_warmth_until_charged() {
     faults(store);
     path(store, &[false, false, true], FAULT, (1, 1));
 
-    for (id, pops, checks) in [(load, 1, 1), (store, 2, 3)] {
+    for (id, checks) in [(load, 1), (store, 3)] {
         for out_of_gas in [true, false] {
             let mut choices = vec![false; checks];
             choices.push(out_of_gas);
             let c = transfer(id, &choices, Some(if out_of_gas { FAULT } else { NEXT }));
             let sent = &c.permutation[0].tuples;
-            let key = sent[0][4].expression; // first pop
-            let owner = sent[pops][3].expression; // executing account in Frame
+            let key = c.permutation[1].tuples[0][4].expression;
+            // SLOAD keeps its operand open while reading the account.
+            let owner = if id == load {
+                check_result_slot(&c, 0, !out_of_gas);
+                sent[0][3].expression
+            } else {
+                sent[2][3].expression
+            };
             let undo: Vec<_> = sent
                 .iter()
                 .filter(|t| c.expression(t[0].expression).constant == [11])
@@ -472,7 +495,7 @@ fn persistent_storage_journals_only_warmth_until_charged() {
                 let read = slots.next_back().unwrap();
                 assert_eq!(read[2].expression, owner);
                 assert_eq!(read[3].expression, key);
-                assert_eq!(read[5].expression, sent[sent.len() - 2][4].expression); // push
+                assert_eq!(read[5].expression, sent[sent.len() - 2][4].expression); // result
             }
         }
     }
@@ -583,12 +606,21 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
     }
 }
 
-// On both load opcodes the operand and result share a stack slot.
-// An expansion fault must close the original read without replacing it.
-fn check_load_slot(c: &BuiltComponent, success: bool) {
+// The deepest operand and result share a slot. A late fault closes the
+// original read without replacing its value.
+fn check_result_slot(c: &BuiltComponent, index: usize, success: bool) {
     let [sent, received] = &c.permutation;
-    let old = &received.tuples[0];
+    let old = &received.tuples[index];
     let new = &sent.tuples[sent.tuples.len() - 2];
+    if index != 0 {
+        check_stack_updates(c, &[0, 1][..index]);
+        assert_eq!(new[3].expression, sent.tuples[0][3].expression);
+        assert!(
+            received.tuples[..index]
+                .iter()
+                .all(|arg| arg[2].expression != old[2].expression)
+        );
+    }
     for access in [old, new] {
         assert!(
             access
@@ -628,7 +660,7 @@ fn block_data_access_resolves_the_backing_store_once() {
                 .target(opcodes::calldata_load::ID)
                 .preview(&Osaka, &path)
                 .unwrap();
-            check_load_slot(&c, true);
+            check_result_slot(&c, 0, true);
             // One stack update, one frame or metadata access, backing words
             // and dispatch. The stack write follows the backing reads.
             for (side, first) in [(&c.permutation[0], 1), (&c.permutation[1], 2)] {
@@ -709,7 +741,7 @@ fn byte_accesses_include_implicit_helper_decisions() {
         ] {
             let c = path(id, &[prefix, failure].concat(), FAULT, (n, n));
             if id == mload {
-                check_load_slot(&c, false);
+                check_result_slot(&c, 0, false);
             }
         }
         for aligned in [true, false] {
@@ -721,7 +753,7 @@ fn byte_accesses_include_implicit_helper_decisions() {
                 }
                 let c = path(id, &choices, NEXT, (n, n));
                 if id == mload {
-                    check_load_slot(&c, true);
+                    check_result_slot(&c, 0, true);
                 }
                 assert_eq!(
                     c.scopes()
@@ -944,7 +976,10 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
     use opcodes::external::*;
     for id in [inspect::ID, selfbalance::ID, extcodecopy::ID] {
         transfer(id, &[true], Some(FAULT)); // stack
-        transfer(id, &[false, true], Some(FAULT)); // access or fixed fee
+        let fee = transfer(id, &[false, true], Some(FAULT));
+        if id == inspect::ID {
+            check_result_slot(&fee, 0, false);
+        }
     }
     let sends = |c: &BuiltComponent, tag| {
         c.permutation[0]
@@ -966,6 +1001,7 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
         path.extend_from_slice(extra);
         let c = transfer(inspect::ID, &path, Some(NEXT));
         assert_opcode(&c, op);
+        check_result_slot(&c, 0, true);
         assert_eq!(sends(&c, 8), 1 + fields); // warmth plus accessed account fields
         assert_eq!(sends(&c, 1), 1 + load);
     }
@@ -998,8 +1034,10 @@ fn environment_reads_only_index_in_bounds() {
     }
     for id in [blockhash::ID, blobhash::ID] {
         faults(id);
-        path(id, &[false, false, false], NEXT, (4, 4));
-        path(id, &[false, false, true], NEXT, (5, 5));
+        for (valid, count) in [(false, 3), (true, 4)] {
+            let c = path(id, &[false, false, valid], NEXT, (count, count));
+            check_result_slot(&c, 0, true);
+        }
     }
 }
 
