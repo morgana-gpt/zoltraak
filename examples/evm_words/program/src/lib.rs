@@ -1,5 +1,5 @@
 //! Direct WG1 harness for the word circuits used by the Osaka paths.
-//! No control-flow decisions or simulated runner services in this fixture.
+//! One shared shift decode, with no simulated runner services.
 pub use evm::opcodes::arithmetic::{power, power_done};
 use evm::{
     Context, Evm, HOT_WIDTHS,
@@ -18,8 +18,14 @@ use rcs::dsl::build::{
 #[component(unconstr_inputs = [256,256])]
 pub fn words(b: &mut Builder<Evm>) {
     let [x, y] = [0, 1].map(|i| b.to_wtns(b.unconstr_input(i)));
+    // All three shifts use the same x. Decode once to avoid generating
+    // a Cartesian product of mutually inconsistent distance ranges.
+    let shift = word::Shift::decode(b, x);
     for &op in BINARY {
-        let out = word::binary(b, op, x, y);
+        let out = match op {
+            0x1b..=0x1d => shift.apply(b, op, y),
+            _ => word::binary(b, op, x, y),
+        };
         b.unconstr_return([out]);
     }
     let iszero = word::unary(b, 0x15, x);

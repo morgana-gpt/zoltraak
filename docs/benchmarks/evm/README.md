@@ -233,3 +233,19 @@ loop completion and one chunk returned to the parent. It excludes dispatch,
 frame settlement and all other unchanged caller work. Each return chunk
 stops at the first word boundary or the requested length, whichever comes
 first. Offset differences use source minus destination modulo 32.
+
+SHL, SHR and SAR use the same 32 distance ranges and a saturating case.
+Each shift keeps three variable bits. The high part determines how many
+bits of the operand can still affect the answer. Every successful binary
+operation overwrites the second operand in its existing stack access.
+
+The following sizes are for the binary opcode family lowered in isolation.
+The V-Spark estimate counts static declarations and slice payloads before
+compiler pooling. The full block can share definitions with other families.
+
+| Variable shift bits | Binary paths including faults | Max Boolean bits per shift | Max witness words per shift | V-Spark bytes | Placements |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 16 | 3,138 | 68 | 67,066 | 1,016 |
+| 4 | 64 | 1,717 | 37 | 192,160 | 2,797 |
+| 3 | 112 | 1,462 | 33 | 363,336 | 5,987 |
+| 2 | 208 | 1,207 | 29 | 536,450 | 8,330 |

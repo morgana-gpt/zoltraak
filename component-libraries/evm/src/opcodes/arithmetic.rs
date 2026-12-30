@@ -1,4 +1,4 @@
-use super::{division, instruction, operands, stack_word, word};
+use super::{division, instruction, operands, prepare, stack_word, word};
 use crate::{
     Clock, Context, Handoff, Outcome, Stack, TailOnly, Wire,
     bytes::is_zero,
@@ -19,12 +19,17 @@ pub const BINARY: &[u8] = &[
 
 #[opcode]
 pub fn binary(mut ctx: Context) -> Handoff {
-    let Some([x, y]) = operands(&mut ctx, 3) else {
+    if !prepare(&mut ctx, 2, 3) {
         return ctx.exit(Outcome::Fault);
-    };
-    let op = instruction(&mut ctx, BINARY);
-    let result = word::binary(ctx.b, op, x, y);
-    ctx.push(result);
+    }
+    let x = ctx.pop();
+    // The result replaces the second operand. No intervening stack access
+    // is needed, so close its original read with the computed value.
+    let replaced = ctx.update_top(|ctx, y| {
+        let op = instruction(ctx, BINARY);
+        Some(word::binary(ctx.b, op, x, y))
+    });
+    assert!(replaced);
     ctx.next()
 }
 

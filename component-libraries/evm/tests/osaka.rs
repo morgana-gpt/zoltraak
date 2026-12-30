@@ -281,13 +281,23 @@ fn arithmetic_and_read_paths() {
     ] {
         faults(id);
         for &byte in bytes {
-            let count = match byte {
-                0x15 | 0x19 | 0x30..=0x3d => 3,
-                0x58..=0x5f => 2,
-                _ => 4,
-            };
-            let c = path(id, &choices(bytes, byte), NEXT, (count, count));
-            assert_opcode(&c, byte);
+            let count = if (0x58..=0x5f).contains(&byte) { 2 } else { 3 };
+            let prefix = choices(bytes, byte);
+            // A shift also selects a distance range. Inspect all leaves
+            // below this opcode, including saturation above 255.
+            let mut seen = false;
+            for (i, c) in BUILT.components.iter().enumerate() {
+                if BUILT.component_symbol(i) != id {
+                    continue;
+                }
+                let decisions: Vec<_> = c.decisions().iter().map(|d| d.taken).collect();
+                if decisions.starts_with(&prefix) {
+                    let c = path(id, &decisions, NEXT, (count, count));
+                    assert_opcode(&c, byte);
+                    seen = true;
+                }
+            }
+            assert!(seen, "missing opcode {byte:#x}");
         }
     }
     for (id, count) in [(arithmetic::signextend::ID, 4), (arithmetic::clz::ID, 3)] {

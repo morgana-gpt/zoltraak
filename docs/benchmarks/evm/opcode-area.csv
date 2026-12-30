@@ -26,4 +26,114 @@ IDENTITY input,root ROM 128 bytes lane 1,calldata_step/TFTFFF+5*input_word/TF,ro
 IDENTITY input,nested 128 bytes lane 31,calldata_step/TFTFFT+5*input_word/F,frame_step/TFTFFT,6,1,9499,8301,0,0,16990,11597,270,182,50,20,17370,7400,294,124
 IDENTITY input,root ROM 128 bytes lane 31,calldata_step/TFTFFT+5*input_word/TF,rom_step/TFTFFT,6,1,7899,6448,0,0,16025,9741,255,153,50,20,23150,7642,394,132
 IDENTITY example,nested 32 bytes aligned in and out,identity/FTF+2*input_bounds/F+calldata_step/TTTFT+input_word/F+copy_done+copy_chunk,identity/FFFF+frame_step/TTTFT+copy_done+copy_chunk/T,7,4,13480,2838,0,0,17156,5334,272,84,36,20,11005,6288,185,107
-Block registry,one of every path,all,all,1384,1393,5599903,5597702,0,0,11740803,11744623,184184,184249,19375,19417,17627190,17646150,286783,287105
+SHL,0 to 7 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFFFFF,1,1,3138,1462,0,0,4340,2092,68,33,8,6,2806,2086,48,36
+SHL,8 to 15 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFFFFT,1,1,3138,1438,0,0,4340,2068,68,33,8,6,2806,2086,48,36
+SHL,16 to 23 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFFFTF,1,1,3138,1414,0,0,4340,2044,68,32,8,6,2806,2086,48,36
+SHL,24 to 31 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFFFTT,1,1,3138,1390,0,0,4340,2020,68,32,8,6,2806,2086,48,36
+SHL,32 to 39 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFFTFF,1,1,3138,1366,0,0,4340,1996,68,32,8,6,2806,2086,48,36
+SHL,40 to 47 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFFTFT,1,1,3138,1342,0,0,4340,1972,68,31,8,6,2806,2086,48,36
+SHL,48 to 55 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFFTTF,1,1,3138,1318,0,0,4340,1948,68,31,8,6,2806,2086,48,36
+SHL,56 to 63 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFFTTT,1,1,3138,1294,0,0,4340,1924,68,31,8,6,2806,2086,48,36
+SHL,64 to 71 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFTFFF,1,1,3138,1270,0,0,4340,1900,68,30,8,6,2806,2086,48,36
+SHL,72 to 79 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFTFFT,1,1,3138,1246,0,0,4340,1876,68,30,8,6,2806,2086,48,36
+SHL,80 to 87 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFTFTF,1,1,3138,1222,0,0,4340,1852,68,29,8,6,2806,2086,48,36
+SHL,88 to 95 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFTFTT,1,1,3138,1198,0,0,4340,1828,68,29,8,6,2806,2086,48,36
+SHL,96 to 103 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFTTFF,1,1,3138,1174,0,0,4340,1804,68,29,8,6,2806,2086,48,36
+SHL,104 to 111 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFTTFT,1,1,3138,1150,0,0,4340,1780,68,28,8,6,2806,2086,48,36
+SHL,112 to 119 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFTTTF,1,1,3138,1126,0,0,4340,1756,68,28,8,6,2806,2086,48,36
+SHL,120 to 127 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTFTTTT,1,1,3138,1102,0,0,4340,1732,68,28,8,6,2806,2086,48,36
+SHL,128 to 135 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTFFFF,1,1,3138,1078,0,0,4340,1708,68,27,8,6,2806,2086,48,36
+SHL,136 to 143 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTFFFT,1,1,3138,1054,0,0,4340,1684,68,27,8,6,2806,2086,48,36
+SHL,144 to 151 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTFFTF,1,1,3138,1030,0,0,4340,1660,68,26,8,6,2806,2086,48,36
+SHL,152 to 159 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTFFTT,1,1,3138,1006,0,0,4340,1636,68,26,8,6,2806,2086,48,36
+SHL,160 to 167 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTFTFF,1,1,3138,982,0,0,4340,1612,68,26,8,6,2806,2086,48,36
+SHL,168 to 175 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTFTFT,1,1,3138,958,0,0,4340,1588,68,25,8,6,2806,2086,48,36
+SHL,176 to 183 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTFTTF,1,1,3138,934,0,0,4340,1564,68,25,8,6,2806,2086,48,36
+SHL,184 to 191 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTFTTT,1,1,3138,910,0,0,4340,1540,68,25,8,6,2806,2086,48,36
+SHL,192 to 199 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTTFFF,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SHL,200 to 207 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTTFFT,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SHL,208 to 215 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTTFTF,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SHL,216 to 223 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTTFTT,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SHL,224 to 231 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTTTFF,1,1,3138,790,0,0,4340,1420,68,23,8,6,2806,2086,48,36
+SHL,232 to 239 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTTTFT,1,1,3138,790,0,0,4340,1420,68,23,8,6,2806,2086,48,36
+SHL,240 to 247 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTTTTF,1,1,3138,742,0,0,4340,1372,68,22,8,6,2806,2086,48,36
+SHL,248 to 255 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTTTTTTT,1,1,3138,718,0,0,4340,1348,68,22,8,6,2806,2086,48,36
+SHL,at least 256 bits,arithmetic::binary/FFTTFTT,arithmetic::binary/FFTTFTTF,1,1,3138,690,0,0,4340,1572,68,25,8,6,2806,2086,48,36
+SAR,0 to 7 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFFFFF,1,1,3138,1462,0,0,4340,2092,68,33,8,6,2806,2086,48,36
+SAR,8 to 15 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFFFFT,1,1,3138,1438,0,0,4340,2068,68,33,8,6,2806,2086,48,36
+SAR,16 to 23 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFFFTF,1,1,3138,1414,0,0,4340,2044,68,32,8,6,2806,2086,48,36
+SAR,24 to 31 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFFFTT,1,1,3138,1390,0,0,4340,2020,68,32,8,6,2806,2086,48,36
+SAR,32 to 39 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFFTFF,1,1,3138,1366,0,0,4340,1996,68,32,8,6,2806,2086,48,36
+SAR,40 to 47 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFFTFT,1,1,3138,1342,0,0,4340,1972,68,31,8,6,2806,2086,48,36
+SAR,48 to 55 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFFTTF,1,1,3138,1318,0,0,4340,1948,68,31,8,6,2806,2086,48,36
+SAR,56 to 63 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFFTTT,1,1,3138,1294,0,0,4340,1924,68,31,8,6,2806,2086,48,36
+SAR,64 to 71 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFTFFF,1,1,3138,1270,0,0,4340,1900,68,30,8,6,2806,2086,48,36
+SAR,72 to 79 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFTFFT,1,1,3138,1246,0,0,4340,1876,68,30,8,6,2806,2086,48,36
+SAR,80 to 87 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFTFTF,1,1,3138,1222,0,0,4340,1852,68,29,8,6,2806,2086,48,36
+SAR,88 to 95 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFTFTT,1,1,3138,1198,0,0,4340,1828,68,29,8,6,2806,2086,48,36
+SAR,96 to 103 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFTTFF,1,1,3138,1174,0,0,4340,1804,68,29,8,6,2806,2086,48,36
+SAR,104 to 111 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFTTFT,1,1,3138,1150,0,0,4340,1780,68,28,8,6,2806,2086,48,36
+SAR,112 to 119 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFTTTF,1,1,3138,1126,0,0,4340,1756,68,28,8,6,2806,2086,48,36
+SAR,120 to 127 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTFTTTT,1,1,3138,1102,0,0,4340,1732,68,28,8,6,2806,2086,48,36
+SAR,128 to 135 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTFFFF,1,1,3138,1078,0,0,4340,1708,68,27,8,6,2806,2086,48,36
+SAR,136 to 143 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTFFFT,1,1,3138,1054,0,0,4340,1684,68,27,8,6,2806,2086,48,36
+SAR,144 to 151 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTFFTF,1,1,3138,1030,0,0,4340,1660,68,26,8,6,2806,2086,48,36
+SAR,152 to 159 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTFFTT,1,1,3138,1006,0,0,4340,1636,68,26,8,6,2806,2086,48,36
+SAR,160 to 167 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTFTFF,1,1,3138,982,0,0,4340,1612,68,26,8,6,2806,2086,48,36
+SAR,168 to 175 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTFTFT,1,1,3138,958,0,0,4340,1588,68,25,8,6,2806,2086,48,36
+SAR,176 to 183 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTFTTF,1,1,3138,934,0,0,4340,1564,68,25,8,6,2806,2086,48,36
+SAR,184 to 191 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTFTTT,1,1,3138,910,0,0,4340,1540,68,25,8,6,2806,2086,48,36
+SAR,192 to 199 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTTFFF,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SAR,200 to 207 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTTFFT,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SAR,208 to 215 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTTFTF,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SAR,216 to 223 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTTFTT,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SAR,224 to 231 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTTTFF,1,1,3138,790,0,0,4340,1420,68,23,8,6,2806,2086,48,36
+SAR,232 to 239 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTTTFT,1,1,3138,790,0,0,4340,1420,68,23,8,6,2806,2086,48,36
+SAR,240 to 247 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTTTTF,1,1,3138,742,0,0,4340,1372,68,22,8,6,2806,2086,48,36
+SAR,248 to 255 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTTTTTTT,1,1,3138,718,0,0,4340,1348,68,22,8,6,2806,2086,48,36
+SAR,at least 256 bits,arithmetic::binary/FFTTTT,arithmetic::binary/FFTTTTF,1,1,3138,690,0,0,4340,1572,68,25,8,6,2806,2086,48,36
+SHR,0 to 7 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFFFFF,1,1,3138,1462,0,0,4340,2092,68,33,8,6,2806,2086,48,36
+SHR,8 to 15 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFFFFT,1,1,3138,1438,0,0,4340,2068,68,33,8,6,2806,2086,48,36
+SHR,16 to 23 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFFFTF,1,1,3138,1414,0,0,4340,2044,68,32,8,6,2806,2086,48,36
+SHR,24 to 31 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFFFTT,1,1,3138,1390,0,0,4340,2020,68,32,8,6,2806,2086,48,36
+SHR,32 to 39 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFFTFF,1,1,3138,1366,0,0,4340,1996,68,32,8,6,2806,2086,48,36
+SHR,40 to 47 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFFTFT,1,1,3138,1342,0,0,4340,1972,68,31,8,6,2806,2086,48,36
+SHR,48 to 55 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFFTTF,1,1,3138,1318,0,0,4340,1948,68,31,8,6,2806,2086,48,36
+SHR,56 to 63 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFFTTT,1,1,3138,1294,0,0,4340,1924,68,31,8,6,2806,2086,48,36
+SHR,64 to 71 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFTFFF,1,1,3138,1270,0,0,4340,1900,68,30,8,6,2806,2086,48,36
+SHR,72 to 79 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFTFFT,1,1,3138,1246,0,0,4340,1876,68,30,8,6,2806,2086,48,36
+SHR,80 to 87 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFTFTF,1,1,3138,1222,0,0,4340,1852,68,29,8,6,2806,2086,48,36
+SHR,88 to 95 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFTFTT,1,1,3138,1198,0,0,4340,1828,68,29,8,6,2806,2086,48,36
+SHR,96 to 103 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFTTFF,1,1,3138,1174,0,0,4340,1804,68,29,8,6,2806,2086,48,36
+SHR,104 to 111 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFTTFT,1,1,3138,1150,0,0,4340,1780,68,28,8,6,2806,2086,48,36
+SHR,112 to 119 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFTTTF,1,1,3138,1126,0,0,4340,1756,68,28,8,6,2806,2086,48,36
+SHR,120 to 127 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTFTTTT,1,1,3138,1102,0,0,4340,1732,68,28,8,6,2806,2086,48,36
+SHR,128 to 135 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTFFFF,1,1,3138,1078,0,0,4340,1708,68,27,8,6,2806,2086,48,36
+SHR,136 to 143 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTFFFT,1,1,3138,1054,0,0,4340,1684,68,27,8,6,2806,2086,48,36
+SHR,144 to 151 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTFFTF,1,1,3138,1030,0,0,4340,1660,68,26,8,6,2806,2086,48,36
+SHR,152 to 159 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTFFTT,1,1,3138,1006,0,0,4340,1636,68,26,8,6,2806,2086,48,36
+SHR,160 to 167 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTFTFF,1,1,3138,982,0,0,4340,1612,68,26,8,6,2806,2086,48,36
+SHR,168 to 175 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTFTFT,1,1,3138,958,0,0,4340,1588,68,25,8,6,2806,2086,48,36
+SHR,176 to 183 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTFTTF,1,1,3138,934,0,0,4340,1564,68,25,8,6,2806,2086,48,36
+SHR,184 to 191 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTFTTT,1,1,3138,910,0,0,4340,1540,68,25,8,6,2806,2086,48,36
+SHR,192 to 199 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTTFFF,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SHR,200 to 207 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTTFFT,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SHR,208 to 215 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTTFTF,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SHR,216 to 223 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTTFTT,1,1,3138,886,0,0,4340,1516,68,24,8,6,2806,2086,48,36
+SHR,224 to 231 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTTTFF,1,1,3138,790,0,0,4340,1420,68,23,8,6,2806,2086,48,36
+SHR,232 to 239 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTTTFT,1,1,3138,790,0,0,4340,1420,68,23,8,6,2806,2086,48,36
+SHR,240 to 247 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTTTTF,1,1,3138,742,0,0,4340,1372,68,22,8,6,2806,2086,48,36
+SHR,248 to 255 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFTTTTTT,1,1,3138,718,0,0,4340,1348,68,22,8,6,2806,2086,48,36
+SHR,at least 256 bits,arithmetic::binary/FFTTTF,arithmetic::binary/FFTTTFF,1,1,3138,690,0,0,4340,1572,68,25,8,6,2806,2086,48,36
+ADD,binary stack update,arithmetic::binary/FFFF,arithmetic::binary/FFFF,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+SUB,binary stack update,arithmetic::binary/FFFT,arithmetic::binary/FFFT,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+LT,binary stack update,arithmetic::binary/FFTFFFF,arithmetic::binary/FFTFFFF,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+GT,binary stack update,arithmetic::binary/FFTFFFT,arithmetic::binary/FFTFFFT,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+SLT,binary stack update,arithmetic::binary/FFTFFTF,arithmetic::binary/FFTFFTF,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+SGT,binary stack update,arithmetic::binary/FFTFFTT,arithmetic::binary/FFTFFTT,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+EQ,binary stack update,arithmetic::binary/FFTFTF,arithmetic::binary/FFTFTF,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+AND,binary stack update,arithmetic::binary/FFTFTTF,arithmetic::binary/FFTFTTF,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+OR,binary stack update,arithmetic::binary/FFTFTTT,arithmetic::binary/FFTFTTT,1,1,842,697,0,0,2044,1580,32,25,8,6,2806,2086,48,36
+XOR,binary stack update,arithmetic::binary/FFTTFF,arithmetic::binary/FFTTFF,1,1,586,441,0,0,1788,1324,28,21,8,6,2806,2086,48,36
+BYTE,binary stack update,arithmetic::binary/FFTTFTF,arithmetic::binary/FFTTFTF,1,1,1093,948,0,0,2295,1831,36,29,8,6,2806,2086,48,36
+Block registry,one of every path,all,all,1384,1489,5599903,5693907,0,0,11740803,11896839,184184,186680,19375,19965,17627190,17836326,286783,290393

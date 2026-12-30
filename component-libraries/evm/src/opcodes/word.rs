@@ -1,7 +1,11 @@
 //! Reusable stack-word circuits. Arguments are in pop order, top first.
 use super::stack_word;
-use crate::{Wire, bytes::is_zero, channels::zero};
-use rcs::dsl::build::{Builder, Config, U, advice, affine, helpers::*, primitives::*, scoped};
+use crate::{
+    Wire,
+    bytes::{branch_zero, is_zero},
+    channels::{width, zero},
+};
+use rcs::dsl::build::{Builder, Config, Dag, U, advice, affine, helpers::*, primitives::*, scoped};
 
 /// Comparing two's-complement integers is unsigned comparison after
 /// toggling the high bit of each operand.
@@ -10,11 +14,66 @@ fn signed_key(b: &mut Builder<impl Config>, x: Wire) -> Wire {
     b.apply(xor, (x, bias))
 }
 
-fn sar(b: &mut Builder<impl Config>, value: Wire, amount: Wire) -> Wire {
-    let sign = b.apply(broadcast, (value, 255, 256));
-    let positive = b.apply(xor, (value, sign));
-    let shifted = shr(b, positive, amount);
-    b.apply(xor, (shifted, sign))
+/// A checked EVM shift distance. All three shifts can share one decode
+/// when evaluating several results for the same count.
+pub struct Shift {
+    base: usize,
+    fine: Wire,
+}
+
+impl Shift {
+    pub fn decode(b: &mut Builder<impl Config>, amount: Wire) -> Self {
+        const FINE: usize = 3;
+        let (byte, high) = b.apply(split, (width(amount, 256), 8));
+        let fine = b.apply(split, (byte, FINE)).0;
+        // Counts at least 256 saturate, even when the low byte is small.
+        if !branch_zero(b, high) {
+            return Self { base: 256, fine };
+        }
+        // The upper part selects a fixed displacement. Every selected bit
+        // is constrained on both paths. Only the low bits need a shifter.
+        let mut base = 0;
+        for bit in (FINE..8).rev() {
+            let flag = b.apply(broadcast, (byte, bit, 1));
+            base |= usize::from(b.branch(flag)) << bit;
+        }
+        Self { base, fine }
+    }
+
+    /// Apply SHL, SHR or SAR. Complement negative inputs before a logical
+    /// right shift and complement back to get sign fill, including at 256.
+    pub fn apply(&self, b: &mut Builder<impl Config>, op: u8, value: Wire) -> Wire {
+        let value = width(value, 256);
+        let sign = match op {
+            0x1b | 0x1c => zero(b, 256),
+            0x1d => b.apply(broadcast, (value, 255, 256)),
+            _ => unreachable!("expected a shift opcode"),
+        };
+        if self.base == 256 {
+            return sign;
+        }
+        // Discard the bits the fixed displacement removes before paying
+        // for any variable selections. Restore the stack width afterwards.
+        if op == 0x1b {
+            let kept = if self.base == 0 {
+                value
+            } else {
+                b.apply(split, (value, 256 - self.base)).0
+            };
+            let shifted = shl(b, kept, self.fine);
+            b.apply(zero_ext_low, (shifted, 256))
+        } else {
+            let value = b.apply(xor, (value, sign));
+            let kept = if self.base == 0 {
+                value
+            } else {
+                b.apply(split, (value, self.base)).1
+            };
+            let shifted = shr(b, kept, self.fine);
+            let shifted = stack_word(b, shifted);
+            b.apply(xor, (shifted, sign))
+        }
+    }
 }
 
 #[scoped]
@@ -116,9 +175,7 @@ pub fn binary(b: &mut Builder<impl Config>, op: u8, x: Wire, y: Wire) -> Wire {
         }
         0x18 => b.apply(xor, (x, y)),
         0x1a => byte(b, x, y),
-        0x1b => shl(b, y, x),
-        0x1c => shr(b, y, x),
-        0x1d => sar(b, y, x),
+        0x1b..=0x1d => Shift::decode(b, x).apply(b, op, y),
         _ => unreachable!("unsupported binary opcode"),
     }
 }
