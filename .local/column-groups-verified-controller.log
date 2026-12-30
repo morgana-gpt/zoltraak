@@ -1,0 +1,2 @@
+{"staged_retained_streams_byte_identical": 20, "fused_retained_streams_byte_identical": 63}
+{"cross_mode_rejections": 2, "generated_false_proof_rejections": 14, "idempotent_selector_stream_equal": true, "incompatible_selector_rejections": 5, "malformed_controls": 100, "native_workers": 4, "public_map_count_or_arity_key_rejections": 4, "rayon_workers": 4, "scope": "complete repeated-block transport, exact compact description with enumerating verifier; no timing claim", "valid_full_proofs": 28}

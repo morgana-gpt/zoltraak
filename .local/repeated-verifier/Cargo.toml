@@ -1,0 +1,11 @@
+[package]
+name="repeated-verifier-check"
+version="0.0.0"
+edition="2024"
+[workspace]
+[dependencies]
+rcs={path="../..",default-features=false,features=["word-chiplets"]}
+[patch."https://github.com/morgana-proofs/leanVM"]
+verifier={git="https://github.com/morgana-gpt/leanVM",rev="202fbd13a6e521e406ddf449320ca935b72e2cd5"}
+experimental_keccak_gkr={git="https://github.com/morgana-gpt/leanVM",rev="202fbd13a6e521e406ddf449320ca935b72e2cd5"}
+experimental_pcs={git="https://github.com/morgana-gpt/leanVM",rev="202fbd13a6e521e406ddf449320ca935b72e2cd5"}
