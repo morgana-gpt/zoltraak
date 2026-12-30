@@ -1,0 +1,52 @@
+{
+  "branch": "evm-sparse-support-cache",
+  "base": "896f305c1633e459a9c174470b9fb3fb47a2d6a2",
+  "commits": [
+    "7c4f6477e51f24539c2c7f62dab5ee0bbfeea09c",
+    "da27c9979122caec2191949f331117cdef185c55"
+  ],
+  "root_integrated_code": "67dafdc (reported by parent)",
+  "status": "clean; no active prover/build; proof slot released to parent",
+  "report": "/home/codex/work/lean-agents/sparse-support-cache/.local/sparse-support-cache/comparison.json",
+  "key_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])",
+  "proof_sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+  "proof_bytes": 114529,
+  "all_four_proofs_identical": true,
+  "independent_graph_only_verification": true,
+  "checks": [
+    "cargo check --no-default-features",
+    "cargo test --release --lib sparse_constructor (2 focused checks pass)",
+    "cargo build --release --manifest-path tools/evm-message-proof/Cargo.toml",
+    "cargo check --manifest-path tools/mul256-proof/Cargo.toml",
+    "4 actual prove/verify runs of one retained success case; changed public data and proof reject",
+    "maintained graph-only verify arm accepts the cached proof from an independent typed claim"
+  ],
+  "timing_interference": {
+    "fixture_scan_utc": [
+      "02:01:56",
+      "02:02:02"
+    ],
+    "fallback_exit_utc": "02:01:53.566",
+    "cached_start_utc": "02:02:20.232",
+    "overlap": false,
+    "evidence": "birth/mtime timestamps of arm logs; scan was entirely between arms"
+  },
+  "fallback": {
+    "key_prepare_ms": 18233.112231,
+    "cold_prove_ms": 20643.977119,
+    "warm_prove_ms": 13226.399023999998,
+    "rss_kib": 2762124
+  },
+  "cached": {
+    "key_prepare_ms": 18989.734553000002,
+    "normalization_ms": 832.610593,
+    "cold_prove_ms": 14020.472905,
+    "warm_prove_ms": 13507.850688999999,
+    "rss_kib": 2590380
+  },
+  "limitations": [
+    "One retained success case, one cold/warm pair per arm; no broad throughput claim.",
+    "Root inactive-contraction optimization is absent from both arms, as is u32 result packing.",
+    "Warm proof time differs by +0.281 s; no warm-speed improvement is claimed."
+  ]
+}

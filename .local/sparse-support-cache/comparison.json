@@ -1,0 +1,1042 @@
+{
+  "base_commit": "896f305c1633e459a9c174470b9fb3fb47a2d6a2",
+  "cache_commit": "7c4f6477e51f24539c2c7f62dab5ee0bbfeea09c",
+  "source_sha256": "b1e4ad4a4fcabfe2e32dfbff1244701a81350314cd45573ea0bf89c6abf96da4",
+  "witness_sha256": "589d940003ff82fff93c62d06451f9f1ffcfd40389a4fcca5fcde90874524127",
+  "harness_sha256": "f524c91bd4b5bdba18d88d01d43f07e732c05b673abb6e2dc228824dfd8907d2",
+  "program_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])",
+  "same_program_id": true,
+  "same_header_statement": true,
+  "all_four_proofs_identical": true,
+  "proof_sha256": "1da5a108010320829c077c5b5d45f5c7a6f272606756d28e677f31fa1310ff5d",
+  "proof_bytes": 114529,
+  "fallback": {
+    "arm": "fallback",
+    "backend_threads": 24,
+    "compile_ms": 4930.094144,
+    "components": 910,
+    "input_bits": 14,
+    "keccak_permutations": 17,
+    "key_prepare_ms": 18233.112231,
+    "log_inv_rate": 1,
+    "lower_ms": 455.161654,
+    "max_rss_kib": 2762124,
+    "output_bits": 14,
+    "packed_words": 15770,
+    "prepare_ms": 18805.560355,
+    "profile": {
+      "boolean": "Ordinary",
+      "chunk_bits": 8,
+      "x_max": 24,
+      "y_max": 24,
+      "z_max": 16
+    },
+    "program_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])",
+    "protocol_version": 14,
+    "raw_capacity": 16777216,
+    "raw_entries": 10411603,
+    "rayon_num_threads_env": null,
+    "rayon_threads": 48,
+    "runs": [
+      {
+        "accepted": true,
+        "max_rss_kib": 2729624,
+        "phase_profile": {
+          "Basis": [
+            1,
+            2.136646
+          ],
+          "Commit": [
+            2,
+            13.947828
+          ],
+          "Final level": [
+            1,
+            4.769113
+          ],
+          "Fold round": [
+            14,
+            29.619986999999995
+          ],
+          "Glue": [
+            2,
+            0.212721
+          ],
+          "Induce": [
+            2,
+            28.534365
+          ],
+          "Initial tiling": [
+            1,
+            47.098034
+          ],
+          "Lanes": [
+            1,
+            0.8603029999999999
+          ],
+          "Lift": [
+            1,
+            0.903232
+          ],
+          "Local": [
+            12,
+            1743.0706340000002
+          ],
+          "Merkle": [
+            3,
+            0.001979
+          ],
+          "Mul256 reduction": [
+            1,
+            0.00148
+          ],
+          "NTT": [
+            3,
+            32.388698
+          ],
+          "OOD": [
+            1,
+            1.0116630000000002
+          ],
+          "Open": [
+            2,
+            15.764480999999998
+          ],
+          "Opening maps": [
+            1,
+            0.022770000000000002
+          ],
+          "Power basis": [
+            12,
+            2.4873330000000005
+          ],
+          "Product": [
+            12,
+            146.448097
+          ],
+          "Project": [
+            6,
+            15.558251
+          ],
+          "Repeats": [
+            1,
+            0.039990000000000005
+          ],
+          "Ring switch": [
+            1,
+            3.2125589999999997
+          ],
+          "Skip": [
+            12,
+            867.3387739999998
+          ],
+          "Tables": [
+            12,
+            275.020355
+          ],
+          "Tail": [
+            13,
+            0.019872
+          ],
+          "Tail round": [
+            2,
+            0.00819
+          ],
+          "Tiled PCS opening": [
+            1,
+            110.454063
+          ],
+          "Tiled commitment": [
+            1,
+            18.687479
+          ],
+          "Tiled common quadratic layer": [
+            1,
+            2168.823389
+          ],
+          "Tiled packed Keccak base with R1CS": [
+            1,
+            1807.840733
+          ],
+          "Tiled paired Keccak rounds 11 through 1": [
+            1,
+            1358.559984
+          ],
+          "Tiled product preparation": [
+            1,
+            100.44429600000001
+          ],
+          "Tiled scatter and linear maps": [
+            1,
+            7391.778897
+          ],
+          "Tiled universal contraction": [
+            1,
+            9535.314348
+          ],
+          "Tiled upper product tree": [
+            1,
+            95.80768300000001
+          ],
+          "Transpose": [
+            12,
+            26.605279000000003
+          ]
+        },
+        "proof_bytes": 114529,
+        "prove_ms": 20643.977119,
+        "run": "cold",
+        "verify_ms": 210.401897
+      },
+      {
+        "accepted": true,
+        "max_rss_kib": 2761172,
+        "phase_profile": {
+          "Basis": [
+            1,
+            2.157316
+          ],
+          "Commit": [
+            2,
+            14.114238
+          ],
+          "Final level": [
+            1,
+            4.202621
+          ],
+          "Fold round": [
+            14,
+            29.014516000000004
+          ],
+          "Glue": [
+            2,
+            0.192361
+          ],
+          "Induce": [
+            2,
+            26.808210000000003
+          ],
+          "Initial tiling": [
+            1,
+            46.556042999999995
+          ],
+          "Lanes": [
+            1,
+            0.852722
+          ],
+          "Lift": [
+            1,
+            0.901582
+          ],
+          "Local": [
+            12,
+            1696.752639
+          ],
+          "Merkle": [
+            3,
+            0.00197
+          ],
+          "Mul256 reduction": [
+            1,
+            0.00129
+          ],
+          "NTT": [
+            3,
+            32.232124999999996
+          ],
+          "OOD": [
+            1,
+            1.3238729999999999
+          ],
+          "Open": [
+            2,
+            15.845602
+          ],
+          "Opening maps": [
+            1,
+            0.02586
+          ],
+          "Power basis": [
+            12,
+            2.536548
+          ],
+          "Product": [
+            12,
+            146.766979
+          ],
+          "Project": [
+            6,
+            14.981319999999998
+          ],
+          "Repeats": [
+            1,
+            0.038
+          ],
+          "Ring switch": [
+            1,
+            3.201928
+          ],
+          "Skip": [
+            12,
+            866.862244
+          ],
+          "Tables": [
+            12,
+            275.315379
+          ],
+          "Tail": [
+            13,
+            0.038650000000000004
+          ],
+          "Tail round": [
+            2,
+            0.00766
+          ],
+          "Tiled PCS opening": [
+            1,
+            107.233944
+          ],
+          "Tiled commitment": [
+            1,
+            18.357737999999998
+          ],
+          "Tiled common quadratic layer": [
+            1,
+            2130.257956
+          ],
+          "Tiled packed Keccak base with R1CS": [
+            1,
+            1760.871269
+          ],
+          "Tiled paired Keccak rounds 11 through 1": [
+            1,
+            1358.934786
+          ],
+          "Tiled product preparation": [
+            1,
+            100.501616
+          ],
+          "Tiled scatter and linear maps": [
+            1,
+            11.40809
+          ],
+          "Tiled universal contraction": [
+            1,
+            9542.176566
+          ],
+          "Tiled upper product tree": [
+            1,
+            96.151914
+          ],
+          "Transpose": [
+            12,
+            26.612710999999997
+          ]
+        },
+        "proof_bytes": 114529,
+        "prove_ms": 13226.399023999998,
+        "run": "warm",
+        "verify_ms": 216.018032
+      }
+    ],
+    "same_proof_bytes_within_arm": true,
+    "scope": "Same 896f305 success source+witness with seven empty appended hash helpers; fallback expansion versus trusted sparse constructor; one Verifier per arm, cold then warm; owned packed-buffer clone occurs outside prove timer; tracing enabled for all four proofs.",
+    "setup_profile": {
+      "Matrix graph compilation": [
+        1,
+        16951.42257
+      ],
+      "Matrix graph validation and identity": [
+        1,
+        1281.6781509999998
+      ]
+    },
+    "source_visits": 445,
+    "tiles": 409,
+    "tuple_words": 56,
+    "wide_integer_products": 0,
+    "word_bits": 14
+  },
+  "cached": {
+    "arm": "cached",
+    "backend_threads": 24,
+    "compile_ms": 4954.469698999999,
+    "components": 910,
+    "input_bits": 14,
+    "keccak_permutations": 17,
+    "key_prepare_ms": 18989.734553000002,
+    "log_inv_rate": 1,
+    "lower_ms": 456.392808,
+    "max_rss_kib": 2590380,
+    "output_bits": 14,
+    "packed_words": 15770,
+    "prepare_ms": 19564.576423,
+    "profile": {
+      "boolean": "Ordinary",
+      "chunk_bits": 8,
+      "x_max": 24,
+      "y_max": 24,
+      "z_max": 16
+    },
+    "program_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])",
+    "protocol_version": 14,
+    "raw_capacity": 16777216,
+    "raw_entries": 10411603,
+    "rayon_num_threads_env": null,
+    "rayon_threads": 48,
+    "runs": [
+      {
+        "accepted": true,
+        "max_rss_kib": 2561208,
+        "phase_profile": {
+          "Basis": [
+            1,
+            2.171885
+          ],
+          "Commit": [
+            2,
+            14.020157
+          ],
+          "Final level": [
+            1,
+            5.689965
+          ],
+          "Fold round": [
+            14,
+            30.444671
+          ],
+          "Glue": [
+            2,
+            0.26343099999999997
+          ],
+          "Induce": [
+            2,
+            28.710286
+          ],
+          "Initial tiling": [
+            1,
+            47.376915
+          ],
+          "Lanes": [
+            1,
+            0.861152
+          ],
+          "Lift": [
+            1,
+            0.907682
+          ],
+          "Local": [
+            12,
+            1975.7534269999999
+          ],
+          "Merkle": [
+            3,
+            0.00211
+          ],
+          "Mul256 reduction": [
+            1,
+            0.00171
+          ],
+          "NTT": [
+            3,
+            32.427517
+          ],
+          "OOD": [
+            1,
+            1.049663
+          ],
+          "Open": [
+            2,
+            27.340573
+          ],
+          "Opening maps": [
+            1,
+            0.02403
+          ],
+          "Power basis": [
+            12,
+            2.4849179999999995
+          ],
+          "Product": [
+            12,
+            146.91865399999998
+          ],
+          "Project": [
+            6,
+            16.390152
+          ],
+          "Repeats": [
+            1,
+            0.04104
+          ],
+          "Ring switch": [
+            1,
+            3.295509
+          ],
+          "Skip": [
+            12,
+            867.739818
+          ],
+          "Tables": [
+            12,
+            275.14979999999997
+          ],
+          "Tail": [
+            13,
+            0.0213
+          ],
+          "Tail round": [
+            2,
+            0.00773
+          ],
+          "Tiled PCS opening": [
+            1,
+            126.383144
+          ],
+          "Tiled commitment": [
+            1,
+            18.654429999999998
+          ],
+          "Tiled common quadratic layer": [
+            1,
+            2438.475382
+          ],
+          "Tiled packed Keccak base with R1CS": [
+            1,
+            2046.836805
+          ],
+          "Tiled paired Keccak rounds 11 through 1": [
+            1,
+            1359.8674179999998
+          ],
+          "Tiled product preparation": [
+            1,
+            101.329098
+          ],
+          "Tiled scatter and linear maps": [
+            1,
+            457.889791
+          ],
+          "Tiled universal contraction": [
+            1,
+            9558.414348999999
+          ],
+          "Tiled upper product tree": [
+            1,
+            96.23847400000001
+          ],
+          "Transpose": [
+            12,
+            26.626829999999998
+          ]
+        },
+        "proof_bytes": 114529,
+        "prove_ms": 14020.472905,
+        "run": "cold",
+        "verify_ms": 211.71833
+      },
+      {
+        "accepted": true,
+        "max_rss_kib": 2589444,
+        "phase_profile": {
+          "Basis": [
+            1,
+            2.1361459999999997
+          ],
+          "Commit": [
+            2,
+            13.978437
+          ],
+          "Final level": [
+            1,
+            4.6394720000000005
+          ],
+          "Fold round": [
+            14,
+            29.023037
+          ],
+          "Glue": [
+            2,
+            0.273851
+          ],
+          "Induce": [
+            2,
+            28.528375
+          ],
+          "Initial tiling": [
+            1,
+            46.453212
+          ],
+          "Lanes": [
+            1,
+            0.864773
+          ],
+          "Lift": [
+            1,
+            0.901402
+          ],
+          "Local": [
+            12,
+            1917.083253
+          ],
+          "Merkle": [
+            3,
+            0.0023390000000000004
+          ],
+          "Mul256 reduction": [
+            1,
+            0.00153
+          ],
+          "NTT": [
+            3,
+            32.331055
+          ],
+          "OOD": [
+            1,
+            1.335404
+          ],
+          "Open": [
+            2,
+            26.982111
+          ],
+          "Opening maps": [
+            1,
+            0.02622
+          ],
+          "Power basis": [
+            12,
+            2.5187159999999995
+          ],
+          "Product": [
+            12,
+            147.24765100000002
+          ],
+          "Project": [
+            6,
+            14.99584
+          ],
+          "Repeats": [
+            1,
+            0.03791
+          ],
+          "Ring switch": [
+            1,
+            3.239608
+          ],
+          "Skip": [
+            12,
+            867.749846
+          ],
+          "Tables": [
+            12,
+            275.251067
+          ],
+          "Tail": [
+            13,
+            0.051942
+          ],
+          "Tail round": [
+            2,
+            0.00792
+          ],
+          "Tiled PCS opening": [
+            1,
+            122.26943299999999
+          ],
+          "Tiled commitment": [
+            1,
+            18.60228
+          ],
+          "Tiled common quadratic layer": [
+            1,
+            2377.0889500000003
+          ],
+          "Tiled packed Keccak base with R1CS": [
+            1,
+            1985.933774
+          ],
+          "Tiled paired Keccak rounds 11 through 1": [
+            1,
+            1360.77997
+          ],
+          "Tiled product preparation": [
+            1,
+            100.361645
+          ],
+          "Tiled scatter and linear maps": [
+            1,
+            10.292176999999999
+          ],
+          "Tiled universal contraction": [
+            1,
+            9560.795636
+          ],
+          "Tiled upper product tree": [
+            1,
+            95.947164
+          ],
+          "Transpose": [
+            12,
+            26.62498
+          ]
+        },
+        "proof_bytes": 114529,
+        "prove_ms": 13507.850688999999,
+        "run": "warm",
+        "verify_ms": 206.594756
+      }
+    ],
+    "same_proof_bytes_within_arm": true,
+    "scope": "Same 896f305 success source+witness with seven empty appended hash helpers; fallback expansion versus trusted sparse constructor; one Verifier per arm, cold then warm; owned packed-buffer clone occurs outside prove timer; tracing enabled for all four proofs.",
+    "setup_profile": {
+      "Matrix graph compilation": [
+        1,
+        16917.58561
+      ],
+      "Matrix graph validation and identity": [
+        1,
+        1239.51489
+      ],
+      "Sparse support normalization": [
+        1,
+        832.610593
+      ]
+    },
+    "source_visits": 445,
+    "tiles": 409,
+    "tuple_words": 56,
+    "wide_integer_products": 0,
+    "word_bits": 14
+  },
+  "limitations": [
+    "One retained success case, one cold/warm pair per arm; no broad throughput claim.",
+    "Root inactive-contraction optimization is absent from both arms, as is u32 result packing.",
+    "Warm proof time differs by +0.281 s; no warm-speed improvement is claimed."
+  ],
+  "interference_note": {
+    "fixture_scan_utc": [
+      "02:01:56",
+      "02:02:02"
+    ],
+    "fallback_exit_utc": "02:01:53.566",
+    "cached_start_utc": "02:02:20.232",
+    "overlap": false,
+    "evidence": "birth/mtime timestamps of arm logs; scan was entirely between arms"
+  },
+  "independent_graph_only_verification": {
+    "accepted": true,
+    "adapter_components": 13,
+    "build": {
+      "backend_threads": 24,
+      "debug": "false",
+      "encoded_rustflags": "",
+      "opt_level": "3",
+      "profile": "release",
+      "rayon_num_threads_env": null,
+      "rayon_threads": 48,
+      "target": "x86_64-unknown-linux-gnu",
+      "target_features": "fxsr,sse,sse2"
+    },
+    "compile_ms": 4964.814236,
+    "layout": {
+      "component_bits": 10,
+      "input_axis_components": [
+        {
+          "id": 106,
+          "name": "declare_scratch_16",
+          "span": 9664,
+          "visits": 0
+        },
+        {
+          "id": 246,
+          "name": "declare_journal_7",
+          "span": 8320,
+          "visits": 0
+        },
+        {
+          "id": 247,
+          "name": "declare_journal_8",
+          "span": 9472,
+          "visits": 0
+        },
+        {
+          "id": 257,
+          "name": "opcode_SSTORE_0x55_variant_2",
+          "span": 8384,
+          "visits": 1
+        },
+        {
+          "id": 258,
+          "name": "opcode_SSTORE_0x55_pessimistic",
+          "span": 10112,
+          "visits": 0
+        },
+        {
+          "id": 282,
+          "name": "opcode_EXTCODECOPY_0x3C_pessimistic",
+          "span": 8512,
+          "visits": 0
+        },
+        {
+          "id": 286,
+          "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_1",
+          "span": 9024,
+          "visits": 1
+        },
+        {
+          "id": 287,
+          "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_variant_2",
+          "span": 9088,
+          "visits": 0
+        },
+        {
+          "id": 289,
+          "name": "opcode_family_LOG0_0xA0_to_LOG4_0xA4_pessimistic",
+          "span": 13120,
+          "visits": 0
+        },
+        {
+          "id": 290,
+          "name": "opcode_SELFDESTRUCT_0xFF_variant_1",
+          "span": 8704,
+          "visits": 0
+        },
+        {
+          "id": 291,
+          "name": "opcode_SELFDESTRUCT_0xFF_variant_2",
+          "span": 14912,
+          "visits": 0
+        },
+        {
+          "id": 292,
+          "name": "opcode_SELFDESTRUCT_0xFF_variant_3",
+          "span": 10304,
+          "visits": 0
+        },
+        {
+          "id": 293,
+          "name": "opcode_SELFDESTRUCT_0xFF_variant_4",
+          "span": 15040,
+          "visits": 0
+        },
+        {
+          "id": 301,
+          "name": "call_resolve_target",
+          "span": 8576,
+          "visits": 1
+        },
+        {
+          "id": 306,
+          "name": "helper_CALL_0xF1_entry_transfer",
+          "span": 12608,
+          "visits": 1
+        },
+        {
+          "id": 308,
+          "name": "helper_CALL_0xF1_entry_empty_transfer",
+          "span": 9280,
+          "visits": 0
+        },
+        {
+          "id": 309,
+          "name": "call_entry_plain_touched",
+          "span": 10112,
+          "visits": 0
+        },
+        {
+          "id": 311,
+          "name": "helper_CALL_0xF1_entry_transfer_wrap_touch",
+          "span": 12544,
+          "visits": 0
+        },
+        {
+          "id": 312,
+          "name": "helper_CALL_0xF1_entry_empty_transfer_wrap_touch",
+          "span": 9216,
+          "visits": 0
+        },
+        {
+          "id": 357,
+          "name": "keccak_slice_final_unaligned",
+          "span": 11200,
+          "visits": 0
+        },
+        {
+          "id": 390,
+          "name": "creation_target_empty_plain",
+          "span": 12288,
+          "visits": 0
+        },
+        {
+          "id": 391,
+          "name": "creation_target_empty_transfer",
+          "span": 15488,
+          "visits": 0
+        },
+        {
+          "id": 392,
+          "name": "creation_target_entered_plain",
+          "span": 12544,
+          "visits": 0
+        },
+        {
+          "id": 393,
+          "name": "creation_target_entered_transfer",
+          "span": 15744,
+          "visits": 0
+        },
+        {
+          "id": 765,
+          "name": "trie_account_value_distinct_leaf_leaf",
+          "span": 10240,
+          "visits": 2
+        },
+        {
+          "id": 892,
+          "name": "ripemd160_phase0",
+          "span": 8384,
+          "visits": 0
+        },
+        {
+          "id": 893,
+          "name": "ripemd160_phase1",
+          "span": 10048,
+          "visits": 0
+        },
+        {
+          "id": 894,
+          "name": "ripemd160_phase2",
+          "span": 10048,
+          "visits": 0
+        },
+        {
+          "id": 895,
+          "name": "ripemd160_phase3",
+          "span": 10048,
+          "visits": 0
+        },
+        {
+          "id": 896,
+          "name": "ripemd160_phase4",
+          "span": 8512,
+          "visits": 0
+        }
+      ],
+      "input_bits": 14,
+      "input_max_span": 15744,
+      "matrix_nodes": 799254,
+      "matrix_patches": 1197586,
+      "matrix_representation": "recursive_tensor",
+      "matrix_root": 799253,
+      "output_axis_components": [
+        {
+          "id": 291,
+          "name": "opcode_SELFDESTRUCT_0xFF_variant_2",
+          "span": 8556,
+          "visits": 0
+        },
+        {
+          "id": 293,
+          "name": "opcode_SELFDESTRUCT_0xFF_variant_4",
+          "span": 8616,
+          "visits": 0
+        }
+      ],
+      "output_bits": 14,
+      "output_max_span": 8616,
+      "recomputed_axes_match": true,
+      "tuple_bits": 6,
+      "tuple_max_components": [
+        {
+          "id": 898,
+          "name": "message_proof_initial_allocator",
+          "span": 56,
+          "visits": 1
+        },
+        {
+          "id": 899,
+          "name": "message_proof_message_authorization",
+          "span": 56,
+          "visits": 1
+        },
+        {
+          "id": 900,
+          "name": "message_proof_environment",
+          "span": 56,
+          "visits": 1
+        },
+        {
+          "id": 901,
+          "name": "message_proof_state_roots",
+          "span": 56,
+          "visits": 1
+        },
+        {
+          "id": 902,
+          "name": "message_proof_set_header",
+          "span": 56,
+          "visits": 3
+        },
+        {
+          "id": 903,
+          "name": "message_proof_warm_account",
+          "span": 56,
+          "visits": 20
+        },
+        {
+          "id": 904,
+          "name": "message_proof_warm_slot",
+          "span": 56,
+          "visits": 0
+        },
+        {
+          "id": 905,
+          "name": "message_proof_input_word",
+          "span": 56,
+          "visits": 2
+        },
+        {
+          "id": 906,
+          "name": "message_proof_history_word",
+          "span": 56,
+          "visits": 3
+        },
+        {
+          "id": 907,
+          "name": "message_proof_final_allocator",
+          "span": 56,
+          "visits": 1
+        },
+        {
+          "id": 908,
+          "name": "message_proof_public_summary",
+          "span": 56,
+          "visits": 1
+        },
+        {
+          "id": 909,
+          "name": "message_proof_public_event",
+          "span": 56,
+          "visits": 1
+        }
+      ],
+      "tuple_words": 56
+    },
+    "max_rss_kib": 2511472,
+    "pcs": {
+      "header_domain_words": 16384,
+      "header_word_bits": 14,
+      "initial_folding_factor": 6,
+      "lane_words": 1024,
+      "pcs_domain_words": 65536,
+      "pcs_stack_log": 16,
+      "written_lanes": 16,
+      "written_words": 16384
+    },
+    "proof_bytes": 114529,
+    "public_rows": 35,
+    "run": 1900,
+    "source_components": 897,
+    "verify_ms": 209.196203
+  }
+}

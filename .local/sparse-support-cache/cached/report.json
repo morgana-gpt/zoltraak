@@ -1,0 +1,351 @@
+{
+  "arm": "cached",
+  "backend_threads": 24,
+  "compile_ms": 4954.469698999999,
+  "components": 910,
+  "input_bits": 14,
+  "keccak_permutations": 17,
+  "key_prepare_ms": 18989.734553000002,
+  "log_inv_rate": 1,
+  "lower_ms": 456.392808,
+  "max_rss_kib": 2590380,
+  "output_bits": 14,
+  "packed_words": 15770,
+  "prepare_ms": 19564.576423,
+  "profile": {
+    "boolean": "Ordinary",
+    "chunk_bits": 8,
+    "x_max": 24,
+    "y_max": 24,
+    "z_max": 16
+  },
+  "program_id": "Digest([96, 77, 16, 142, 255, 142, 118, 250, 249, 238, 186, 41, 232, 167, 169, 254, 21, 107, 152, 11, 197, 7, 27, 199, 150, 152, 66, 143, 131, 212, 25, 4])",
+  "protocol_version": 14,
+  "raw_capacity": 16777216,
+  "raw_entries": 10411603,
+  "rayon_num_threads_env": null,
+  "rayon_threads": 48,
+  "runs": [
+    {
+      "accepted": true,
+      "max_rss_kib": 2561208,
+      "phase_profile": {
+        "Basis": [
+          1,
+          2.171885
+        ],
+        "Commit": [
+          2,
+          14.020157
+        ],
+        "Final level": [
+          1,
+          5.689965
+        ],
+        "Fold round": [
+          14,
+          30.444671
+        ],
+        "Glue": [
+          2,
+          0.26343099999999997
+        ],
+        "Induce": [
+          2,
+          28.710286
+        ],
+        "Initial tiling": [
+          1,
+          47.376915
+        ],
+        "Lanes": [
+          1,
+          0.861152
+        ],
+        "Lift": [
+          1,
+          0.907682
+        ],
+        "Local": [
+          12,
+          1975.7534269999999
+        ],
+        "Merkle": [
+          3,
+          0.00211
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00171
+        ],
+        "NTT": [
+          3,
+          32.427517
+        ],
+        "OOD": [
+          1,
+          1.049663
+        ],
+        "Open": [
+          2,
+          27.340573
+        ],
+        "Opening maps": [
+          1,
+          0.02403
+        ],
+        "Power basis": [
+          12,
+          2.4849179999999995
+        ],
+        "Product": [
+          12,
+          146.91865399999998
+        ],
+        "Project": [
+          6,
+          16.390152
+        ],
+        "Repeats": [
+          1,
+          0.04104
+        ],
+        "Ring switch": [
+          1,
+          3.295509
+        ],
+        "Skip": [
+          12,
+          867.739818
+        ],
+        "Tables": [
+          12,
+          275.14979999999997
+        ],
+        "Tail": [
+          13,
+          0.0213
+        ],
+        "Tail round": [
+          2,
+          0.00773
+        ],
+        "Tiled PCS opening": [
+          1,
+          126.383144
+        ],
+        "Tiled commitment": [
+          1,
+          18.654429999999998
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          2438.475382
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          2046.836805
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          1359.8674179999998
+        ],
+        "Tiled product preparation": [
+          1,
+          101.329098
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          457.889791
+        ],
+        "Tiled universal contraction": [
+          1,
+          9558.414348999999
+        ],
+        "Tiled upper product tree": [
+          1,
+          96.23847400000001
+        ],
+        "Transpose": [
+          12,
+          26.626829999999998
+        ]
+      },
+      "proof_bytes": 114529,
+      "prove_ms": 14020.472905,
+      "run": "cold",
+      "verify_ms": 211.71833
+    },
+    {
+      "accepted": true,
+      "max_rss_kib": 2589444,
+      "phase_profile": {
+        "Basis": [
+          1,
+          2.1361459999999997
+        ],
+        "Commit": [
+          2,
+          13.978437
+        ],
+        "Final level": [
+          1,
+          4.6394720000000005
+        ],
+        "Fold round": [
+          14,
+          29.023037
+        ],
+        "Glue": [
+          2,
+          0.273851
+        ],
+        "Induce": [
+          2,
+          28.528375
+        ],
+        "Initial tiling": [
+          1,
+          46.453212
+        ],
+        "Lanes": [
+          1,
+          0.864773
+        ],
+        "Lift": [
+          1,
+          0.901402
+        ],
+        "Local": [
+          12,
+          1917.083253
+        ],
+        "Merkle": [
+          3,
+          0.0023390000000000004
+        ],
+        "Mul256 reduction": [
+          1,
+          0.00153
+        ],
+        "NTT": [
+          3,
+          32.331055
+        ],
+        "OOD": [
+          1,
+          1.335404
+        ],
+        "Open": [
+          2,
+          26.982111
+        ],
+        "Opening maps": [
+          1,
+          0.02622
+        ],
+        "Power basis": [
+          12,
+          2.5187159999999995
+        ],
+        "Product": [
+          12,
+          147.24765100000002
+        ],
+        "Project": [
+          6,
+          14.99584
+        ],
+        "Repeats": [
+          1,
+          0.03791
+        ],
+        "Ring switch": [
+          1,
+          3.239608
+        ],
+        "Skip": [
+          12,
+          867.749846
+        ],
+        "Tables": [
+          12,
+          275.251067
+        ],
+        "Tail": [
+          13,
+          0.051942
+        ],
+        "Tail round": [
+          2,
+          0.00792
+        ],
+        "Tiled PCS opening": [
+          1,
+          122.26943299999999
+        ],
+        "Tiled commitment": [
+          1,
+          18.60228
+        ],
+        "Tiled common quadratic layer": [
+          1,
+          2377.0889500000003
+        ],
+        "Tiled packed Keccak base with R1CS": [
+          1,
+          1985.933774
+        ],
+        "Tiled paired Keccak rounds 11 through 1": [
+          1,
+          1360.77997
+        ],
+        "Tiled product preparation": [
+          1,
+          100.361645
+        ],
+        "Tiled scatter and linear maps": [
+          1,
+          10.292176999999999
+        ],
+        "Tiled universal contraction": [
+          1,
+          9560.795636
+        ],
+        "Tiled upper product tree": [
+          1,
+          95.947164
+        ],
+        "Transpose": [
+          12,
+          26.62498
+        ]
+      },
+      "proof_bytes": 114529,
+      "prove_ms": 13507.850688999999,
+      "run": "warm",
+      "verify_ms": 206.594756
+    }
+  ],
+  "same_proof_bytes_within_arm": true,
+  "scope": "Same 896f305 success source+witness with seven empty appended hash helpers; fallback expansion versus trusted sparse constructor; one Verifier per arm, cold then warm; owned packed-buffer clone occurs outside prove timer; tracing enabled for all four proofs.",
+  "setup_profile": {
+    "Matrix graph compilation": [
+      1,
+      16917.58561
+    ],
+    "Matrix graph validation and identity": [
+      1,
+      1239.51489
+    ],
+    "Sparse support normalization": [
+      1,
+      832.610593
+    ]
+  },
+  "source_visits": 445,
+  "tiles": 409,
+  "tuple_words": 56,
+  "wide_integer_products": 0,
+  "word_bits": 14
+}

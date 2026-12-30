@@ -1,0 +1,35 @@
+{
+  "scope": "read-only count and implementation plan; no production edits",
+  "components": 897,
+  "matched_components": 23,
+  "matched_pairs": 23,
+  "saved_static_port_words": 402,
+  "potential_removed_physical_columns": 106,
+  "saved_success_port_words": 108,
+  "potential_removed_success_physical_columns": 30,
+  "affected_success_visits": 6,
+  "native_external_skipped": 2,
+  "call_receipt_matches": 0,
+  "authored_box_matches": 0,
+  "all_matches_already_raw_tuple_equal": true,
+  "classes": {
+    "unchanged_journal_head_flag21": 1,
+    "inactive_memory_history_flag1": 22
+  },
+  "plan": "Remove matched multiplicities by exact Tuple equality after existing port normalization, before Projection collects columns; preserve survivor order, use_bits choice, runtime instructions/output signatures and box blocks. Native/external constructors remain separate. Replay existing plans and compare matrices/typed reports/actual frame reductions before any proof.",
+  "coordinator_review": "Trie leaf/node routers already cancel identical received/sent history records before applying updates; no continuation or own-call receipt matches in this library.",
+  "artifacts": {
+    "report.json": {
+      "path": "/home/codex/work/lean-agents/sparse-support-cache/.local/tuple-cancellation-audit/report.json",
+      "sha256": "c0e2f841e630062b272de24bcdcba72c6b54dd8dcdb6c9bfceefb12454966e3b"
+    },
+    "count.rs": {
+      "path": "/home/codex/work/lean-agents/sparse-support-cache/.local/tuple-cancellation-audit/count.rs",
+      "sha256": "1899d9ec96573eca211dc922ef9775b74554dcfa74af1766ebf4e32f3c7d2974"
+    },
+    "link.json": {
+      "path": "/home/codex/work/lean-agents/sparse-support-cache/.local/tuple-cancellation-audit/link.json",
+      "sha256": "14e5b17b26af8b4a50d9c42ed60ed16ebd199376846cf32ab293c08d8fafa321"
+    }
+  }
+}

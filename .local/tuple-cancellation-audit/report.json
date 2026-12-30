@@ -1,0 +1,578 @@
+{
+  "columns_used_only_in_cancelled_pairs": 106,
+  "components": 897,
+  "matched_components": 23,
+  "matched_pairs": 23,
+  "matches": [
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [],
+      "id": 305,
+      "name": "call_entry_plain",
+      "pairs": [
+        {
+          "left": 0,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 1,
+          "tag": 21,
+          "words_each": 3
+        }
+      ],
+      "saved_port_words": 6,
+      "visits": 0,
+      "witness_words": 119
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        14,
+        15,
+        16,
+        18
+      ],
+      "id": 539,
+      "name": "trie_path_compact_buffer_1_single",
+      "pairs": [
+        {
+          "left": 3,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 2,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 28
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        14,
+        15,
+        16,
+        18
+      ],
+      "id": 541,
+      "name": "trie_path_compact_buffer_2_single",
+      "pairs": [
+        {
+          "left": 3,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 2,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 28
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        19,
+        20,
+        21,
+        22,
+        24
+      ],
+      "id": 578,
+      "name": "trie_leaf_value_buffer_single",
+      "pairs": [
+        {
+          "left": 3,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 3,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 2,
+      "witness_words": 33
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 615,
+      "name": "trie_leaf_decode_account_buffer_0",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 616,
+      "name": "trie_leaf_decode_account_buffer_1",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 617,
+      "name": "trie_leaf_decode_account_buffer_2",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 618,
+      "name": "trie_leaf_decode_account_buffer_3",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 619,
+      "name": "trie_leaf_decode_account_buffer_4",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 620,
+      "name": "trie_leaf_decode_account_buffer_5",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 4,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 621,
+      "name": "trie_leaf_decode_account_buffer_6",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 622,
+      "name": "trie_leaf_decode_account_buffer_7",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 623,
+      "name": "trie_leaf_decode_account_buffer_8",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 624,
+      "name": "trie_leaf_decode_account_buffer_9",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 625,
+      "name": "trie_leaf_decode_account_buffer_10",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 626,
+      "name": "trie_leaf_decode_account_buffer_11",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 627,
+      "name": "trie_leaf_decode_account_buffer_12",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 628,
+      "name": "trie_leaf_decode_account_buffer_13",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 629,
+      "name": "trie_leaf_decode_account_buffer_14",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 630,
+      "name": "trie_leaf_decode_account_buffer_15",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        32,
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 631,
+      "name": "trie_leaf_decode_account_buffer_16",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 632,
+      "name": "trie_leaf_decode_account_buffer_17",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    },
+    {
+      "authored_boxes": 0,
+      "columns_used_only_in_cancelled_pairs": [
+        33,
+        34,
+        35,
+        40
+      ],
+      "id": 633,
+      "name": "trie_leaf_decode_account_buffer_18",
+      "pairs": [
+        {
+          "left": 8,
+          "own_call_receipt": false,
+          "raw_equal": true,
+          "right": 7,
+          "tag": 1,
+          "words_each": 9
+        }
+      ],
+      "saved_port_words": 18,
+      "visits": 0,
+      "witness_words": 64
+    }
+  ],
+  "native_or_external_skipped": 2,
+  "normalization": "exact tuple length; expand word sources to 64 canonical Boolean affine bits; parity-combine duplicate terms; no runtime specialization or trailing-zero trim",
+  "sample_columns_used_only_in_cancelled_pairs": 30,
+  "saved_sample_port_words": 108,
+  "saved_static_port_words": 402
+}
