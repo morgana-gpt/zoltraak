@@ -24,6 +24,18 @@ pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
     Verifier::vspark(&built, profile)
 }
 
+/// Benchmark key. Keep `verifier(profile)` available for direct tensor comparisons.
+pub fn wg2_verifier() -> rcs::Result<Verifier> {
+    #[cfg(feature = "generated-vspark")]
+    {
+        Ok(Verifier::load_vspark(prepared::VERIFIER, prepared::PROVER)?.0)
+    }
+    #[cfg(not(feature = "generated-vspark"))]
+    {
+        verifier(Profile::default())
+    }
+}
+
 /// Reuse discovery storage and image buffers across independent proofs.
 #[derive(Default)]
 pub struct WitnessGenerator {

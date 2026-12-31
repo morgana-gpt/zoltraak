@@ -2,6 +2,7 @@
 //! emits its unique successor. These components have no coordinator effects.
 use crate::{
     Context, Table, Wire,
+    bytes::{copy::rotate, is_zero, write},
     channels::*,
     hints,
     hot::Clock,
@@ -10,7 +11,7 @@ use crate::{
 };
 use rcs::dsl::build::{
     Builder, Config, Dag, component, component_registry,
-    helpers::{checked_add, checked_sub, overflowing_sub, select, shl, shr},
+    helpers::{broadcast, checked_add, checked_sub, overflowing_sub, select, wrapping_sub},
     id,
     primitives::*,
 };
@@ -224,30 +225,34 @@ pub fn copy_chunk<C: Config>(b: &mut Builder<C>) {
     Channel::Scratch.receive(b, &[tx, from, a_time, a_raw]);
     Channel::Scratch.receive(b, &[tx, to, b_time, b_raw]);
     let source = ram_value(b, a_time, child, a_raw);
-    let old = ram_value(b, b_time, parent, b_raw);
 
-    let empty = zero(b, 26);
-    before(b, empty, left);
-    let size = b.constant(26, &[32]);
-    let src_lane = b.apply(zero_ext_high, (i, 26));
-    let dst_lane = b.apply(zero_ext_high, (j, 26));
-    let src_room = checked_sub(b, size, src_lane);
-    let dst_room = checked_sub(b, size, dst_lane);
+    // n is in 1..=32 and neither span crosses a word. Compute n - 1
+    // directly, since the inclusive ends fit in five bits.
+    let one = b.constant(26, &[1]);
+    let remaining = checked_sub(b, left, one);
+    let src_room = b.apply(not, i);
+    let dst_room = b.apply(not, j);
     let room = min(b, src_room, dst_room);
-    let n = min(b, left, room);
-    let pad = checked_sub(b, size, n);
-    let (pad, _) = b.apply(split, (pad, 5));
-    let pad = b.apply(zero_ext_low, (pad, 8));
-    let i = b.apply(zero_ext_low, (i, 8));
-    let j = b.apply(zero_ext_low, (j, 8));
-    let ones = b.constant(256, &[u64::MAX; 4]);
-    let mask = shr(b, ones, pad);
-    let mask = shl(b, mask, j);
-    let bytes = shr(b, source, i);
-    let bytes = shl(b, bytes, j);
-    let delta = b.apply(xor, (old, bytes));
-    let patch = b.and(delta, mask);
-    let new = b.apply(xor, (old, patch));
+    let room = b.apply(zero_ext_high, (room, 26));
+    let last = min(b, remaining, room);
+    let n = bump(b, last);
+    let whole = b.apply(broadcast, (n, 5, 1));
+    let new = if b.branch(whole) {
+        // Both lanes are zero and the entire old word is overwritten.
+        source
+    } else {
+        let shift = wrapping_sub(b, i, j);
+        let same = is_zero(b, shift);
+        let bytes = if b.branch(same) {
+            source
+        } else {
+            rotate(b, source, shift)
+        };
+        let last = b.apply(split, (last, 5)).0;
+        let mask = write::span(b, j, last);
+        let old = ram_value(b, b_time, parent, b_raw);
+        write::blend(b, old, bytes, mask)
+    };
     Channel::Scratch.send(b, &[tx, from, read, source]);
     Channel::Scratch.send(b, &[tx, to, write, new]);
     let next = Clock { tx, step: write }.full(b);

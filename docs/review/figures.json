@@ -3,17 +3,17 @@
     [["src/dsl/build/program.rs#Program", 0, "DSL source", "Rust component functions, configuration and a selected root"]],
     [["src/dsl/build/program.rs#BuildPass::run", 1, "Build", "Run component constructors with symbolic inputs and finalize physical layouts"]],
     [["src/dsl/build/program.rs#BuiltProgram", 2, "IR  ·  BuiltProgram", "Each component contains a value graph, gate rows, tuples and layouts"]],
-    [["src/dsl/build/kernels.rs#BuiltProgram::emit_kernels", 1, "WGC  ·  witness generator compilation", "Extract affine formulas, plan dependencies and emit specialized Rust"]],
-    [["src/dsl/build/kernels.rs#BuiltProgram::binary_definitions", 0, "Affine kernels", "Shared native functions"], ["src/dsl/build/wg1.rs#BuiltProgram::emit_wg1", 3, "WG1 generator", "Discover instances and record inputs"], ["src/dsl/build/wg2.rs#BuiltProgram::emit_wg2", 2, "WG2 generator", "Write witness and gate images"]]
+    [["src/dsl/build/kernels.rs#BuiltProgram::emit_kernel_crates", 1, "WGC  ·  witness generator compilation", "Extract affine formulas, plan dependencies and emit specialized Rust"]],
+    [["src/dsl/build/kernels.rs#BuiltProgram::binary_definitions", 0, "Affine kernels", "Shared native functions"], ["src/dsl/build/wg1.rs#BuiltProgram::emit_wg1_crates", 3, "WG1 generator", "Discover instances and record inputs"], ["src/dsl/build/wg2.rs#BuiltProgram::emit_wg2_crates", 2, "WG2 generator", "Write witness and gate images"]]
   ]},
   {"page": "lowering", "title": "add_word  /  one graph, two sets of required values", "links": "00-10 01-10 02-10 10-20 20-30 20-31 20-32 30-40 31-41 32-41 40-50 41-51 50-60 51-60", "rows": [
     [["src/dsl/build/execution.rs#ExecutionPlan::build+4", 0, "v0 · x", "64 bits"], ["src/dsl/build/execution.rs#ExecutionPlan::build+4", 0, "v1 · y", "64 bits"], ["src/dsl/build/execution.rs#ExecutionPlan::build+4", 0, "v2 · cin", "1 bit"]],
     [["src/dsl/build/helpers/mod.rs#carries", 1, "advice[0]  ·  carries(x, y, cin)", "Pure result v19 becomes a witness word"]],
-    [["src/dsl/build/helpers/mod.rs#carry_terms", 1, "application 0  ·  carry_terms(v0, v1, v2, v19)", "kernel_0 produces three lanes"]],
+    [["src/dsl/build/helpers/mod.rs#carry_terms", 1, "application 0  ·  carry_terms(v0, v1, v2, v19)", "carry_terms produces three lanes"]],
     [["src/dsl/build/helpers/mod.rs#carry_terms+6", 2, "v20 · incoming", "64 bits"], ["src/dsl/build/helpers/mod.rs#carry_terms+7", 3, "v21 · sum", "64 bits"], ["src/dsl/build/helpers/mod.rs#carry_terms+7", 3, "v22 · carry out", "1 bit"]],
-    [["src/dsl/build/helpers/mod.rs#assert_majority", 2, "applications 1, 2, 3  ·  kernel_1", "XOR v20 with v0, v1 and v19"], ["src/dsl/build/sequential.rs#emit_leaf", 3, "WG1  ·  visit_0", "Return [v21, v22]"]],
+    [["src/dsl/build/helpers/mod.rs#assert_majority", 2, "applications 1, 2, 3  ·  xor", "XOR v20 with v0, v1 and v19"], ["src/dsl/build/sequential.rs#emit_leaf", 3, "WG1  ·  add_word::visit", "Return [v21, v22]"]],
     [["src/dsl/build/mod.rs#Builder::product", 2, "Boolean row  ·  A & B = C", "A = v23      B = v24      C = v25"], ["src/dsl/build/sequential.rs#emit_leaf", 3, "Instance record", "Inputs [v0, v1, v2]   ·   no advice"]],
-    [["src/dsl/build/wg2.rs#emit_writer", 1, "WG2  ·  write_0", "Replay inputs to write W = [v0, v1, v19, v2] and images [v23, v24, v25]"]]
+    [["src/dsl/build/wg2.rs#emit_writer", 1, "WG2  ·  add_word::write", "Replay inputs to write W = [v0, v1, v19, v2] and images [v23, v24, v25]"]]
   ]},
   {"page": "lowering", "title": "Formal input slices and application arguments", "bands": [
     ["v20 · incoming", "src/dsl/build/helpers/mod.rs#carry_terms+6", "cin · bit 0", "outgoing[0:63] to bits 1…63"],
@@ -24,29 +24,29 @@
   ]},
   {"page": "lowering", "title": "Emitter cache  /  new IDs and work performed, in emission order", "bands": [
     ["WG1 · bind", "src/dsl/build/codegen.rs#Emitter::load_borrowed", "0, 1, 2", "Borrow inputs"],
-    ["require 21", "src/dsl/build/codegen.rs#Emitter::require", "19, 21", "kernel_0 returns three lanes"],
+    ["require 21", "src/dsl/build/codegen.rs#Emitter::require", "19, 21", "carry_terms returns three lanes"],
     ["require 22", "src/dsl/build/codegen.rs#Emitter::application", "22", "Reuse a0_2 and mask to one bit"],
     ["WG2 · w[0,1,3]", "src/dsl/build/codegen.rs#Emitter::load_record", "0, 1, 2", "Load and normalize"],
     ["w[2]", "src/dsl/build/codegen.rs#Emitter::define+13", "19", "Recompute pure carries"],
-    ["b0[0]", "src/dsl/build/codegen.rs#Emitter::application", "20, 23", "kernel_0 then kernel_1(v0, v20)"],
-    ["b1[0]", "src/dsl/build/codegen.rs#Emitter::require", "24", "kernel_1(v1, v20)"],
-    ["b2[0]", "src/dsl/build/codegen.rs#Emitter::require", "25", "kernel_1(v19, v20)"]
+    ["b0[0]", "src/dsl/build/codegen.rs#Emitter::application", "20, 23", "carry_terms then xor(v0, v20)"],
+    ["b1[0]", "src/dsl/build/codegen.rs#Emitter::require", "24", "xor(v1, v20)"],
+    ["b2[0]", "src/dsl/build/codegen.rs#Emitter::require", "25", "xor(v19, v20)"]
   ]},
   {"page": "lowering", "title": "Two exports of the same physical layout", "links": "00-10 00-11 10-20 11-21", "rows": [
     [["src/dsl/build/mod.rs#BuiltComponent", 0, "BuiltComponent  ·  193 witness bits", "x @ 0     y @ 64     outgoing @ 128     cin @ 192"]],
-    [["src/dsl/build/export.rs#BuiltProgram::emit_matrices+33", 1, "Compact formula IDs", "Keep formulas and applications"], ["src/dsl/build/vspark/lower.rs#count_reads", 2, "Count reads from image targets", "Start at v23, v24 and v25"]],
-    [["src/dsl/build/export.rs#BuiltProgram::emit_matrices+84", 1, "matrices.rs", "RowBlock  ·  abc = [23, 24, 25]"], ["src/dsl/build/vspark/export.rs#BuiltProgram::emit_vspark", 2, "vspark.rs", "Composed map IDs 4, 5 and 7"]]
+    [["src/dsl/build/export.rs#BuiltProgram::emit_matrices_crates+44", 1, "Compact formula IDs", "Keep formulas and applications"], ["src/dsl/build/vspark/lower.rs#count_reads", 2, "Count reads from image targets", "Start at v23, v24 and v25"]],
+    [["src/dsl/build/export.rs#BuiltProgram::emit_matrices_crates+101", 1, "matrices crate", "RowBlock  ·  abc = [23, 24, 25]"], ["src/dsl/build/vspark/export.rs#BuiltProgram::emit_vspark_crates", 2, "vspark crate", "Composed map IDs 4, 5 and 7"]]
   ]},
   {"page": "lowering", "title": "Dictionary placements  /  source offsets relative to each map", "bands": [
     ["#3 · incoming", "src/dsl/build/vspark/lower.rs#map_images", "#1 @ 0 · shift", "XOR #2 @ 64 · insert cin"],
     ["#4 · A", "src/dsl/build/vspark/lower.rs#component", "#0 @ 0 · x", "XOR #3 @ 128"],
     ["#5 · B", "src/dsl/build/vspark/lower.rs#component", "#0 @ 64 · y", "XOR #3 @ 128"],
-    ["#7 · C", "src/dsl/build/vspark/export.rs#BuiltProgram::emit_vspark", "#6 @ 128 · outgoing and shift", "XOR #2 @ 192"]
+    ["#7 · C", "src/dsl/build/vspark/export.rs#BuiltProgram::emit_vspark_crates", "#6 @ 128 · outgoing and shift", "XOR #2 @ 192"]
   ]},
   {"page": "kernels", "title": "One specialization produces executable code and matrix terms", "links": "00-10 10-20 20-30 20-31 30-40 31-41 40-50", "rows": [
     [["src/dsl/build/affine.rs#NativeFunction", 0, "NativeFunction", "Path, widths, arguments and output shape"]],
     [["src/dsl/build/affine.rs#AffineCache::bind", 1, "Intern signature and flatten shapes", "Arc<AffineDefinition>  ·  binary case"]],
-    [["src/dsl/build/kernels.rs#BuiltProgram::binary_definitions", 1, "Deduplicate definitions and enumerate", "kernel_0 receives &[u64; 1] and returns a pair"]],
+    [["src/dsl/build/kernels.rs#BuiltProgram::binary_definitions", 1, "Deduplicate definitions and enumerate", "split receives &[u64; 1] and returns a pair"]],
     [["src/dsl/build/affine.rs#probe", 2, "Compile and probe", "Zero input and each basis vector"], ["src/dsl/build/codegen.rs#Emitter::application", 3, "Emit native application", "One kernel call per application"]],
     [["src/dsl/build/kernels.rs#BuiltProgram::install_extraction", 2, "Install terms.json", "Output constants and XOR runs"], ["src/dsl/build/wg2.rs#emit_writer", 3, "Witness writer", "Materialize requested lanes"]],
     [["src/dsl/build/vspark/lower.rs#transforms", 2, "Matrix lowering", "Compose runs over witness coordinates"]]
@@ -55,8 +55,8 @@
     ["Split", "src/dsl/build/affine.rs#Shape::flatten", "Input [64]", "Output [32, 32]", "Fixed 64, 32, 32"],
     ["Broadcast bit 5", "src/dsl/build/affine.rs#Shape::flatten", "Input [64]", "Output [32]", "Fixed 64, 32, 5usize"],
     ["BinaryDefinition", "src/dsl/build/affine.rs#BinaryDefinition", "Native function", "Lane widths", "Empty OnceLock"],
-    ["kernel_0", "src/dsl/build/kernels.rs#BuiltProgram::emit_kernels+14", "&[u64; 1]", "([u64; 1], [u64; 1])"],
-    ["kernel_1", "src/dsl/build/kernels.rs#BuiltProgram::emit_kernels+14", "&[u64; 1]", "([u64; 1],)"]
+    ["split", "src/dsl/build/kernels.rs#BuiltProgram::emit_kernel_crates+16", "&[u64; 1]", "([u64; 1], [u64; 1])"],
+    ["broadcast", "src/dsl/build/kernels.rs#BuiltProgram::emit_kernel_crates+16", "&[u64; 1]", "([u64; 1],)"]
   ]},
   {"page": "kernels", "title": "Split probe  /  low lane, high lane and compressed runs", "bands": [
     ["Zero input", "src/dsl/build/affine.rs#probe", "0", "0", "Save constants"],
@@ -69,7 +69,7 @@
     ["Output 1", "src/dsl/build/kernels.rs#BuiltProgram::install_extraction", "32 bits · constant 0", "(source 0, from 32, to 0, length 32)"]
   ]},
   {"page": "kernels", "title": "One split call feeds both halves of a destination word", "links": "00-10 00-11 10-20 11-21", "rows": [
-    [["src/dsl/build/codegen.rs#Emitter::application", 0, "kernel_0(&v11)", "Bind a0_0 and a0_1 once"]],
+    [["src/dsl/build/codegen.rs#Emitter::application", 0, "split(&v11)", "Bind a0_0 and a0_1 once"]],
     [["src/dsl/build/codegen.rs#Emitter::expression", 1, "Low half  ·  v12", "NOT produces v16"], ["src/dsl/build/codegen.rs#Emitter::expression", 2, "High half  ·  v13", "Use unchanged"]],
     [["src/dsl/build/wg2.rs#Output::assign", 1, "b1[1]  ·  bits 0…31", "v16"], ["src/dsl/build/wg2.rs#Output::assign", 2, "b1[1]  ·  bits 32…63", "v13"]]
   ]},
@@ -83,7 +83,7 @@
     ["Logical source", "src/dsl/build/layout.rs#Layout::allocate+3", "x", "x", "x", "pad", "y", "y", "y", "pad", "c", "c"],
     ["Reserved bags", "src/dsl/build/layout.rs#group", "v0 · 4 bits", "v1 · 4 bits", "v19 · 2 bits"],
     ["Part (start, offset, width)", "src/dsl/build/layout.rs#Layout::finish", "(0, 0, 3)", "(0, 4, 3)", "(0, 8, 2)"],
-    ["Word strides", "src/dsl/build/wg2.rs#BuiltProgram::emit_wg2+6", "W · 10 bits in 1 word", "A, B, C · 4 bits in 1 word each"]
+    ["Word strides", "src/dsl/build/wg2.rs#BuiltProgram::emit_wg2_crates+6", "W · 10 bits in 1 word", "A, B, C · 4 bits in 1 word each"]
   ]},
   {"page": "wg2", "title": "Inverted store plan  /  cumulative reservation mask and emitted piece", "bands": [
     ["w[0] · v0", "src/dsl/build/wg2.rs#Output::assign", "0x00f", "v0[0] & 7"],
@@ -102,7 +102,7 @@
   {"page": "wg2", "title": "Static dispatch  /  checked_sum", "links": "00-10 01-10 10-20 20-30 20-31 20-32 20-33", "rows": [
     [["src/dsl/build/wg2.rs#ENTRY+68", 0, "Flat batch", "Indices into records"], ["src/dsl/build/wg2.rs#ENTRY+53", 2, "Grouped stream", "Rows in producer order"]],
     [["src/dsl/build/wg2.rs#ENTRY+76", 1, "write_rows", "Match component 3, then iterate over rows"]],
-    [["src/dsl/build/wg2.rs#emit_writer", 1, "write_3", "inputs[2]   ·   advice[0]"]],
+    [["src/dsl/build/wg2.rs#emit_writer", 1, "checked_sum::write", "inputs[2]   ·   advice[0]"]],
     [["src/dsl/build/wg2.rs#emit_writer", 3, "w[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b0[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b1[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b2[1]", ""]]
   ]},
   {"page": "ir", "title": "A multiplication has both an execution dependency and a matrix expression", "links": "00-10 10-20 20-30 30-40 30-41 40-50 41-50", "rows": [

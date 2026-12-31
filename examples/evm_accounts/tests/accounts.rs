@@ -96,6 +96,10 @@ fn empty_program_stops() {
 
 #[test]
 fn balance_and_code_reads() {
+    checks::generated(check_account_reads);
+}
+
+fn check_account_reads() {
     let p = checks::build();
     let mut designation = vec![0xef, 1, 0];
     designation.extend([0; 19]);
@@ -161,9 +165,14 @@ fn copy_windows_gas_and_warmth() {
 
 fn check_copy_windows() {
     let p = checks::build();
-    let code: Vec<u8> = (0..167).map(|i| (i * 71 + 3) as u8).collect();
+    let mut code: Vec<u8> = (0..167).map(|i| (i * 71 + 3) as u8).collect();
+    code[..2].copy_from_slice(&[0x7f, 0x5b]); // Copy from inside a PUSH32 immediate.
     for (dst, src, len) in [
         (0usize, 1usize, 128usize),
+        (0, 54, 128),  // five source words, final word only partly live
+        (1, 159, 23),  // cross the source boundary and pad within one destination
+        (30, 159, 23), // cross both boundaries before padding
+        (30, 166, 23), // a single source word must not wrap into its prefix
         (1, 0, 33),
         (31, 166, 35),
         (32, 167, 32),
@@ -257,6 +266,10 @@ fn check_copy_binding() {
 
 #[test]
 fn environment_scalars_and_index_bounds() {
+    checks::generated(check_environment);
+}
+
+fn check_environment() {
     let p = checks::build();
     let field = |v| [v, 0, 0, 1 << 63];
     for op in [0x32, 0x3a, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x48, 0x4a] {
@@ -307,6 +320,10 @@ fn ram_word(i: usize) -> u64 {
 
 #[test]
 fn logs_bind_topics_emitter_and_exact_memory() {
+    checks::generated(check_log_memory);
+}
+
+fn check_log_memory() {
     let p = checks::build();
     for n in 0..=4u64 {
         let op = [0xa0 + n as u8];

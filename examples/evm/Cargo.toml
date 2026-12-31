@@ -12,6 +12,8 @@ witness = { package = "zoltraak-wg1-witness", path = "../../.local/evm-wg1-witne
 writer = { package = "zoltraak-wg2-witness", path = "../../.local/evm-wg2-witness" }
 
 [dev-dependencies]
+vspark = { package = "zoltraak-vspark", path = "../../.local/evm-vspark" }
+matrices = { package = "zoltraak-matrices", path = "../../.local/evm-matrices" }
 affine-kernels = { path = "../../.local/evm-affine-kernels", features = ["extract"] }
 
 [features]

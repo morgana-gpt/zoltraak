@@ -55,11 +55,12 @@ use rcs::dsl::build::{
 
 // All 256 byte IDs are pinned by OPCODES. Workers receive free IDs from
 // the enclosing registry, alongside the runner's own entries and handlers.
-component_registry!(pub EXECUTION: [
-    ...opcodes::OPCODES, ...precompile::PRECOMPILES, ...RESOURCES, ...COPIES, ...code::IMAGES, ...keccak::HASHING,
+component_registry!(pub(crate) EXECUTION_CORE: [
+    ...opcodes::OPCODES, ...precompile::PRECOMPILES, ...RESOURCES, ...code::IMAGES, ...keccak::HASHING,
     opcodes::arithmetic::power, opcodes::arithmetic::power_done, logs::data_step,
     custom::keccak, custom::mul256, opcodes::gas::call_expansion,
 ]);
+component_registry!(pub EXECUTION: [...EXECUTION_CORE, ...COPIES]);
 
 /// A program can also supply a custom configuration using the same channel
 /// convention. Worker dispatch uses 64-bit dispatch IDs.

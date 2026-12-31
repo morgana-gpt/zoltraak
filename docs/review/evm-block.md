@@ -21,19 +21,18 @@ availability and later fork rules are outside this execution proof.
 
 ## Reproduce the request block
 
-Run from the repository root with the pinned nightly toolchain. Keep the
-generated crates paired with this checkout. These commands limit build
-concurrency on a 64 GiB host. Both generated witness passes, the prover
-and the verifier use release optimization.
+Run from the repository root on Linux with the pinned nightly toolchain.
+The release build prepares both keys and compiles the witness passes, prover
+and verifier. Use the generated crates and keys from this checkout together.
+If you already built the [quick start](../../README.md#prove-and-verify-a-mainnet-block)
+and the program is unchanged, you can reuse the binary.
 
 ```sh
 export RUSTFLAGS="-C target-cpu=native"
 export CARGO_BUILD_JOBS=1
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
-CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo xtask codegen evm_block
-manifest=examples/evm_block/Cargo.toml
-cargo build --locked --manifest-path "$manifest" --release --features proof --bin evm-block
-cargo test --locked --manifest-path "$manifest" --release --features proof --test block -- --test-threads=1
+CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 \
+    cargo xtask inc-build evm_block --regenerate -- --features proof,generated-vspark --bin evm-block
 ```
 
 The following commands use a fresh output directory. The prover verifies
@@ -114,8 +113,8 @@ a sibling head to establish its node kind and path.
 ## Rust interface
 
 Decode the JSON with `evm_block::decode_witness` and the raw block with
-`Input::from_rlp`. Build a `Key` once and reuse it across blocks. Pass the
-hash pair, input and a positive worker count to `Key::prove`. Serialize the
+`Input::from_rlp`. Call [`Key::new()`](https://github.com/morgana-gpt/zoltraak/blob/0cf5ba3251804806989d3b977fd49f58bcd800d7/examples/evm_block/src/lib.rs#L134-L145) once and reuse the key across blocks.
+Pass the hash pair, input and a positive worker count to `Key::prove`. Serialize the
 returned `BlockProof` with Serde. The verifier needs only its own key, the
 two expected hashes and this object. `Key::verify` checks the proof including
 the execution counts and packing layout. `execute` alone produces a diagnostic

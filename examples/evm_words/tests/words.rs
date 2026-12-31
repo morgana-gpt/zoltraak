@@ -1,11 +1,14 @@
-use rcs::dsl::build::{BuiltComponent, Program};
+#[path = "../../common/stack.rs"]
+mod stack;
+
+use rcs::dsl::build::{BuiltComponent, BuiltProgram, Program};
 use ruint::aliases::U256;
 
-fn circuit() -> BuiltComponent {
-    let mut p = program::Target::build();
+fn circuit() -> BuiltProgram {
+    let p = program::Target::build();
     p.install_extraction(&affine_kernels::extract().unwrap())
         .unwrap();
-    p.components.swap_remove(p.root)
+    p
 }
 
 // Independent native oracle in EVM pop order. BYTE selects from the left,
@@ -51,13 +54,14 @@ fn expected(x: U256, y: U256) -> [U256; 18] {
     ]
 }
 
-fn check(c: &BuiltComponent, x: U256, y: U256) -> Box<[u64]> {
+fn check(p: &BuiltProgram, x: U256, y: U256) -> (&BuiltComponent, Box<[u64]>) {
     let mut inputs = [0; 8];
     inputs[..4].copy_from_slice(x.as_limbs());
     inputs[4..].copy_from_slice(y.as_limbs());
     let expected = expected(x, y).map(U256::into_limbs);
     let (records, out) = witness::wg1(&mut (), &inputs);
     assert_eq!(records.len(), 1);
+    let c = &p.components[records[0].component];
     let result = writer::write(writer::allocate(
         &records,
         1,
@@ -89,11 +93,15 @@ fn check(c: &BuiltComponent, x: U256, y: U256) -> Box<[u64]> {
             "WG2 result {i} on {x:#x}, {y:#x}"
         );
     }
-    w
+    (c, w)
 }
 
 #[test]
 fn boundaries_and_high_limbs() {
+    stack::generated(check_boundaries);
+}
+
+fn check_boundaries() {
     let c = circuit();
     let sign = U256::ONE << 255_usize;
     let word = U256::from_limbs([
@@ -114,7 +122,7 @@ fn boundaries_and_high_limbs() {
             check(&c, x, y);
         }
     }
-    for k in (0..=33).chain([63, 64, 65, 127, 128, 129, 191, 192, 193, 254, 255, 256, 257]) {
+    for k in 0..=257 {
         let x = U256::from(k);
         check(&c, x, word);
         check(&c, x, !word);
@@ -124,6 +132,10 @@ fn boundaries_and_high_limbs() {
 
 #[test]
 fn each_byte_is_independently_addressable_from_both_ends() {
+    stack::generated(check_byte_addresses);
+}
+
+fn check_byte_addresses() {
     let c = circuit();
     for i in 0..32_usize {
         // The sign of the selected byte disagrees with every other byte.
@@ -138,12 +150,16 @@ fn each_byte_is_independently_addressable_from_both_ends() {
 
 #[test]
 fn leading_zero_count_and_tamper_detection() {
+    stack::generated(check_leading_zeros);
+}
+
+fn check_leading_zeros() {
     let c = circuit();
     for bit in 0..256_usize {
         let x = U256::ONE << bit;
         check(&c, x, x - U256::ONE);
     }
-    let mut w = check(&c, U256::from(7), U256::MAX);
+    let (c, mut w) = check(&c, U256::from(7), U256::MAX);
     // The final advice witness is the CLZ suffix mask. Alter an interior bit.
     let mask = c.witnesses().last().unwrap();
     assert_eq!(mask.expression.bits(), 256);

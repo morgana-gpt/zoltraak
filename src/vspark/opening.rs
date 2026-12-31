@@ -10,12 +10,24 @@ pub(crate) type Wire = usize;
 const ZERO: Wire = 0;
 const ONE: Wire = 1;
 
+#[cfg_attr(
+    feature = "generated-vspark",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 enum Step {
     Table(Range<usize>),
-    Constant(E),
+    Constant(#[cfg_attr(feature = "generated-vspark", serde(with = "EncodedE"))] E),
     Input(usize),
     Product(Wire, Wire),
     Sum(Range<usize>),
+}
+
+#[cfg(feature = "generated-vspark")]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(remote = "E")]
+struct EncodedE {
+    c0: u64,
+    c1: u64,
 }
 
 /// Logical cost of one evaluation, excluding program preparation.
@@ -33,6 +45,10 @@ pub struct OpeningStats {
 
 /// A reusable straight-line evaluation of a fixed matrix. All challenge
 /// dependent data, including the equality tables, is built on each call.
+#[cfg_attr(
+    feature = "generated-vspark",
+    derive(serde::Serialize, serde::Deserialize)
+)]
 pub struct MatrixOpening {
     dimensions: usize,
     steps: Vec<Step>,

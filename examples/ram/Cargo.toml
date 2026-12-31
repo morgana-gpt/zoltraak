@@ -16,6 +16,8 @@ witness = { package = "zoltraak-wg1-witness", path = "../../.local/ram-wg1-witne
 writer = { package = "zoltraak-wg2-witness", path = "../../.local/ram-wg2-witness" }
 
 [dev-dependencies]
+vspark = { package = "zoltraak-vspark", path = "../../.local/ram-vspark" }
+matrices = { package = "zoltraak-matrices", path = "../../.local/ram-matrices" }
 program = { package = "ram-program", path = "program" }
 rcs = { path = "../..", default-features = false }
 affine-kernels = { path = "../../.local/ram-affine-kernels", features = ["extract"] }

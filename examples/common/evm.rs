@@ -5,16 +5,9 @@ use rcs::dsl::build::{
 };
 use witness::Instance;
 
-/// Reserve stack space for unoptimized WG1 frames, including the nested RLP,
-/// receipt and trie calls made even for a single envelope.
-pub fn generated(test: fn()) {
-    std::thread::Builder::new()
-        .stack_size(128 << 20)
-        .spawn(test)
-        .unwrap()
-        .join()
-        .unwrap();
-}
+#[path = "stack.rs"]
+mod stack;
+pub use stack::generated;
 
 pub fn build() -> BuiltProgram {
     let built = program::Target::build();

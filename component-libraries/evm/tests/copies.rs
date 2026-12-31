@@ -32,6 +32,14 @@ fn path(id: &'static str, choices: &[bool], accesses: usize) -> BuiltComponent {
     c
 }
 
+// When both halves use the entire shift width, their access counts
+// and Boolean costs must agree.
+fn shifted(id: &'static str, prefix: &[bool], accesses: usize) -> BuiltComponent {
+    let [lo, hi] = [false, true].map(|half| path(id, &[prefix, &[half]].concat(), accesses));
+    assert_eq!(lo.boolean.layout.bits, hi.boolean.layout.bits);
+    lo
+}
+
 #[test]
 fn guard_paths_do_no_copy_work() {
     for (id, paths) in [
@@ -61,7 +69,10 @@ fn guard_paths_do_no_copy_work() {
             assert_eq!(c.permutation[1].tuples.len(), 1);
         }
         for fee in [&[false][..], &[true, true, false], &[true, false, false]] {
-            let choices = [&[true, true][..], fee, &[copy]].concat();
+            let mut choices = [&[true, true][..], fee].concat();
+            if copy || !fee[0] {
+                choices.push(copy); // same-range test or prepaid length test
+            }
             let c = ACCESS.target(id).preview(&Fixture, &choices).unwrap();
             assert_eq!(c.permutation[0].tuples.len(), 1);
             assert_eq!(c.permutation[1].tuples.len(), 2);
@@ -79,10 +90,15 @@ fn mcopy_touches_only_intersecting_words() {
         (&[true, false, false], 5, 4),
         (&[true, true, true], 1, 1),
         (&[true, true, false], 2, 1),
-        (&[false, false], 1, 1),
-        (&[false, true], 2, 1),
+        (&[false, false, false], 1, 1),
+        (&[false, false, true], 2, 1),
+        (&[false, true, false], 1, 2),
+        (&[false, true, true], 2, 2),
     ] {
-        let c = path(copy::mcopy_step::ID, choices, reads + writes);
+        // Only a whole chunk with an aligned source needs no shift.
+        let whole_aligned = matches!(choices, [true, _, true]);
+        let access = if whole_aligned { path } else { shifted };
+        let c = access(copy::mcopy_step::ID, choices, reads + writes);
         for access in &c.permutation[0].tuples[..reads + writes] {
             assert!(
                 access
@@ -99,19 +115,64 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
     for (id, cost) in [
         (copy::calldata_step::ID, 2),
         (copy::returndata_step::ID, 2),
+        (copy::frame_step::ID, 1),
         (copy::rom_step::ID, 1),
         (copy::image_step::ID, 1),
     ] {
-        // The default data adapter reads a frame and a scratch word. ROM
-        // uses a single lookup. No source access is needed for pure padding.
-        for (start, words) in [(&[false][..], 1), (&[true, true], 1), (&[true, false], 4)] {
+        // The default adapter reads a frame and a scratch word. A resolved
+        // frame or ROM needs only the word. Pure padding needs neither.
+        for (start, words, writes) in [
+            ([false, false], 1, 1),
+            ([false, true], 1, 2),
+            ([true, true], 1, 1),
+            ([true, false], 4, 4),
+        ] {
+            if start[0] {
+                for aligned in [true, false] {
+                    let choices = [&start[..], &[true, false, aligned]].concat();
+                    let reads = words + usize::from(!aligned);
+                    let access = if aligned { path } else { shifted };
+                    access(id, &choices, words + cost * reads);
+                }
+            }
             for reads in 0..=words + 1 {
                 let mut choices = start.to_vec();
+                if reads != 0 {
+                    choices.push(true); // short source
+                }
                 choices.extend(std::iter::repeat_n(true, reads));
                 if reads <= words {
                     choices.push(false);
                 }
-                path(id, &choices, words + cost * reads);
+                let count = writes + cost * reads;
+                if reads == 0 {
+                    path(id, &choices, count);
+                    continue;
+                }
+                if !start[0] {
+                    let full = [&start[..], &[true, false, reads == 2]].concat();
+                    let full = shifted(id, &full, count);
+                    let padded = shifted(id, &choices, count);
+                    if id == copy::image_step::ID && reads == 2 {
+                        // Checked image padding covers the rest of a crossing fragment.
+                        assert_eq!(full.boolean.layout.bits, padded.boolean.layout.bits);
+                        assert_eq!(full.witness.stride_words, padded.witness.stride_words);
+                    } else {
+                        assert!(full.boolean.layout.bits < padded.boolean.layout.bits);
+                        assert!(full.witness.stride_words < padded.witness.stride_words);
+                    }
+                    continue;
+                }
+                if reads <= words {
+                    path(id, &[&choices[..], &[true]].concat(), count);
+                    choices.push(false);
+                    let [lo, hi] = [false, true]
+                        .map(|half| path(id, &[&choices[..], &[half]].concat(), count));
+                    // Four shifts of a prefix that is 16 bytes shorter.
+                    assert_eq!(lo.boolean.layout.bits - hi.boolean.layout.bits, 4 * 128);
+                } else {
+                    shifted(id, &choices, count);
+                }
             }
         }
     }
@@ -121,8 +182,9 @@ fn view_copies_stop_reading_at_the_end_and_keep_writing_zeroes() {
 fn four_word_step_saves_witness_space_for_both_source_alignments() {
     for aligned in [true, false] {
         let extra = usize::from(!aligned);
-        let one = path(copy::mcopy_step::ID, &[true, true, aligned], 2 + extra);
-        let four = path(copy::mcopy_step::ID, &[true, false, aligned], 8 + extra);
+        let access = if aligned { path } else { shifted };
+        let one = access(copy::mcopy_step::ID, &[true, true, aligned], 2 + extra);
+        let four = access(copy::mcopy_step::ID, &[true, false, aligned], 8 + extra);
         assert!(four.frame_words() < 4 * one.frame_words());
         assert!(four.boolean.layout.bits < 4 * one.boolean.layout.bits);
     }

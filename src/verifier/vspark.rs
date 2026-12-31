@@ -18,6 +18,8 @@ use std::ops::Range;
 #[cfg(feature = "prover")]
 mod dag;
 mod identity;
+#[cfg(feature = "generated-vspark")]
+mod prepared;
 #[cfg(feature = "prover")]
 mod products;
 

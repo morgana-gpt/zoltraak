@@ -26,6 +26,8 @@ source = "git+https://github.com/morgana-proofs/leanVM?rev=14dd27313b57f291d5480
 name = "left_shift-example"
 version = "0.1.0"
 dependencies = [
+ "zoltraak-vspark",
+ "zoltraak-matrices",
  "affine-kernels",
  "left_shift-program",
  "rcs",
@@ -236,4 +238,18 @@ dependencies = [
  "keccak256",
  "tracing",
  "verifier",
+]
+
+[[package]]
+name = "zoltraak-matrices"
+version = "0.1.0"
+dependencies = [
+ "rcs",
+]
+
+[[package]]
+name = "zoltraak-vspark"
+version = "0.1.0"
+dependencies = [
+ "rcs",
 ]

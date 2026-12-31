@@ -40,7 +40,7 @@ and records its component index for WG2.
 An opcode consumes one [`Context`](src/hot.rs#L171). The [macro](../../dsl-macros/src/lib.rs#L161)
 receives the authenticated registers, binds the opcode to the accepted ID,
 runs your body and closes the incoming call with an empty result list.
-A [`Handoff`](src/opcode.rs#L48) is the Rust token returned after consuming the cursor.
+A [`Handoff`](src/opcode.rs#L82) is the Rust token returned after consuming the cursor.
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -204,12 +204,12 @@ The instruction owns base gas and other dynamic charges.
 
 | Method | Success | Failure |
 | --- | --- | --- |
-| [`try_memory_range(offset, len)`](src/bytes.rs#L93) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
-| [`try_mload(offset)`](src/bytes/read.rs#L136) | `Some(word)` in stack byte order | `None` |
-| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L141) | `Some([Wire; N])` in stack byte order | `None` |
-| [`try_mstore(offset, value)`](src/bytes/write.rs#L36) | Writes 32 bytes, returns `true` | `false` |
-| [`try_mstore_words(offset, words)`](src/bytes/write.rs#L43) | Writes an array of stack words in order, returns `true` | `false` |
-| [`try_mstore8(offset, value)`](src/bytes/write.rs#L85) | Writes the low byte, returns `true` | `false` |
+| [`try_memory_range(offset, len)`](src/bytes.rs#L149) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
+| [`try_mload(offset)`](src/bytes/read.rs#L261) | `Some(word)` in stack byte order | `None` |
+| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L266) | `Some([Wire; N])` in stack byte order | `None` |
+| [`try_mstore(offset, value)`](src/bytes/write.rs#L32) | Writes 32 bytes, returns `true` | `false` |
+| [`try_mstore_words(offset, words)`](src/bytes/write.rs#L39) | Writes an array of stack words in order, returns `true` | `false` |
+| [`try_mstore8(offset, value)`](src/bytes/write.rs#L82) | Writes the low byte, returns `true` | `false` |
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -229,6 +229,12 @@ pub fn mload(mut ctx: Context) -> Handoff {
 }
 ```
 
+This example shows the public stack operations. The built-in MLOAD and
+CALLDATALOAD replace the offset in its stack slot with a single scratch
+access. They pop before reading the backing store and restore the original
+height on success. If memory expansion fails, MLOAD leaves the height
+decremented and closes the access with the original offset.
+
 For [MSTORE and MSTORE8](tests/opcode.rs#L72), pop the offset first, then
 the value. Exit with `Outcome::Fault` on `false`. A failed range check leaves
 gas and extent as they were on entry to the helper and does no RAM access.
@@ -236,7 +242,7 @@ It does not refund earlier charges or undo previous stack operations.
 
 The helper checks the full sum and rounding before accepting a 21-bit extent.
 It expands to `max(old_words, ceil(end / 32))` and charges the difference in
-[`3w + floor(w² / 512)`](src/memory.rs#L177) using 34-bit arithmetic.
+[`3w + floor(w² / 512)`](src/memory.rs#L213) using 34-bit arithmetic.
 A zero-length request ignores even a maximal offset and yields the empty range at zero.
 
 For a fixed positive width the helper checks that `offset + bytes + 31`
@@ -253,9 +259,11 @@ the low byte of the old word count affects that remainder. Both word counts
 still contribute their full width to the product.
 
 Larger increases subtract the two rounded quadratic costs and add `3d`.
-Both paths check the gas balance at 34 bits. The independent alignment
-decision gives MLOAD and MSTORE six successful paths each. MSTORE8 has
-three successful paths because it always updates a single word.
+Both paths check the gas balance at 34 bits. For each of the three pricing
+cases, MLOAD has one aligned path and two unaligned paths, split by the top
+bit of the byte lane. That gives nine successful paths. MSTORE has six,
+one per pricing case and alignment. MSTORE8 has three because it always
+updates a single word.
 
 CALL, CALLCODE, DELEGATECALL and STATICCALL check their input and output
 ranges independently. They use a shared component to price the farther
@@ -272,17 +280,17 @@ See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpape
 
 ## Calldata and returndata
 
-The [views](src/bytes.rs#L145) borrow the cursor so it cannot change frames
+The [views](src/bytes.rs#L265) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L175) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L340) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L179) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L190) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L346) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L373) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L215) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L400) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
@@ -315,19 +323,33 @@ fn copy_128(ctx: &mut Context<impl OpcodeRunner>, dst: Wire, src: Wire) -> bool 
 }
 ```
 
-[`load_words_padded`](src/bytes/read.rs#L181) returns stack words in increasing
-address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L166) returns a
+[`load_words_padded`](src/bytes/read.rs#L301) returns stack words in increasing
+address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L289) returns a
 136-bit wire with the first byte low. Both pad missing bytes on the right and
 work on calldata or a checked return slice. Use the raw form for 1–8160 bytes.
+
+Alignment is relative to the backing store. A complete aligned word needs a
+single read. A complete unaligned word uses two reads and a shift. A short
+window also masks the last word, since parent RAM or the transaction envelope
+may contain unrelated bytes immediately after the slice. Aligned prefixes
+skip the shift after masking. When a word access needs a shift, its top
+lane bit selects between offsets 0–15 and 16–31. Both paths select the
+remaining four bits in the circuit. If a masked prefix already fits in
+the result width and starts in lanes 16–31, the shift drops 16 bytes
+first. The caller restores the result width by appending zeroes.
 
 ### Copying a runtime byte range
 
 The [shared copy handler](src/opcodes/mod.rs) accepts CALLDATACOPY (0x37),
-RETURNDATACOPY (0x3e) and MCOPY (0x5e). It checks the stack and pays three
-gas, then pops destination, source and length in that order. After charging
-three gas per started word, it binds the selected instruction byte. The
-[copy helper](src/bytes/copy.rs) checks the source and pays for expansion
-once. Any failure faults. Here is the MCOPY path in isolation.
+CODECOPY (0x39), RETURNDATACOPY (0x3e) and MCOPY (0x5e). It charges three gas
+and pops destination, source and length in that order. Charging three gas per
+started word checks all 256 bits of the length. A 32-bit balance buys fewer
+than 2³² words, so a paid length fits in 37 bits. The handler carries those
+bits into the [copy helper](src/bytes/copy.rs), which still checks the
+26-bit memory limit and charges for expansion once. Source offsets keep
+their full width. Any failure faults.
+
+The standalone MCOPY path can also pass the original length.
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -358,19 +380,38 @@ For other sources replace the second call with one of the following.
 
 MCOPY expands through the larger endpoint and copies backwards when the
 destination starts higher. Both directions read the entire chunk before
-writing. Each step handles four aligned destination words, one word, or a
-fragment within a single word. A zero-length copy issues no worker call.
+writing. Equal addresses still pay for expansion, then skip the transfer.
+For a nonempty range the larger address must fit in 26 bits. This also
+bounds the smaller address, so comparing their low 26 bits suffices.
+
+A zero-length copy issues no worker call. An empty range needs zero words,
+so either expansion path proves a nonzero length. Copies into prepaid
+memory reuse the length check from the range calculation.
+
+For an aligned destination the worker stores four whole words or one
+whole word when possible. For an unaligned destination
+it copies up to the next word boundary. When at most
+32 bytes remain, one step can finish both destination words. It gathers up
+to two source words, aligns the bytes once and masks each write separately.
+When all requested bytes are present, the write masks suffice. If a fragment
+extends beyond the authenticated calldata slice, a separate mask zeroes the
+missing bytes even when the rest of the backing word is nonzero.
 
 Register the workers separately from the opcode bytes. CODECOPY reads
 the sealed image with `image_step`. The raw catalogue uses `rom_step`.
-Assign six free IDs above 255 when registering both sources.
+The transaction engine uses `frame_step` for parent calldata and child
+returndata. Its call carries the source depth and memory handle alongside
+the byte interval. Osaka omits the generic return worker. Runners using
+the complete set need seven free IDs above 255.
 
 ```rust
-use evm::bytes::copy::{mcopy_step, calldata_step, returndata_step, rom_step, copy_done, image_step};
+use evm::bytes::copy::{
+    mcopy_step, calldata_step, returndata_step, rom_step, copy_done, image_step, frame_step,
+};
 use rcs::dsl::build::component_registry;
 component_registry!(COPY_WORKERS: [
     mcopy_step = 270, calldata_step = 271, returndata_step = 272,
-    rom_step = 273, copy_done = 274, image_step = 275,
+    rom_step = 273, copy_done = 274, image_step = 275, frame_step = 276,
 ]);
 ```
 
@@ -393,7 +434,7 @@ pub fn revert(mut ctx: Context) -> Handoff {
 }
 ```
 
-[`ctx.return_bytes` and `ctx.revert`](src/opcode.rs#L102) pay for expansion
+[`ctx.return_bytes` and `ctx.revert`](src/opcode.rs#L140) pay for expansion
 and pass the exact checked range to the runner. Unaffordable output becomes a
 fault. Revert preserves unspent gas and the selected bytes while undoing writes.
 See [EIP-140](https://eips.ethereum.org/EIPS/eip-140).
@@ -456,7 +497,7 @@ Even a zero-length destination keeps the complete CALL result per
 Use `ctx.next()` for single-byte fallthrough. For PUSH, pass the PC after the
 immediate to `ctx.next_at(pc)`. For a taken jump, prove that the destination
 fits in 32 bits and names a valid JUMPDEST. The runner fetches at the exact
-PC you supply. See [control transfers](src/opcode.rs#L85). Use the
+PC you supply. See [control transfers](src/opcode.rs#L123). Use the
 [code reader hooks](HELPERS.md#code-and-environment) for PUSH data and
 destination checks.
 
@@ -473,12 +514,12 @@ Read [`ctx.hot()`](src/hot.rs#L177) for registers. Import `evm::Frames` to use
 Import `evm::Kv` for `ctx.get(slot)` and `ctx.set(slot, value)`. Check static
 restrictions and charge gas first. The controller journals writes.
 
-Use `ctx.frame_info().account` as the storage owner even under DELEGATECALL.
+Use `ctx.frame_account()` to read just the storage owner, including under DELEGATECALL.
 Both handlers check stack depth before touching a slot. Pricing uses [the gas helpers](src/opcodes/gas.rs).
 
-- [**SLOAD**](src/opcodes/mod.rs#L373) gets `warm = ctx.touch_slot(owner, index)`, charges
+- [**SLOAD**](src/opcodes/mod.rs#L425) gets `warm = ctx.touch_slot(owner, index)`, charges
   `gas::sload(ctx.b, warm)` via `ctx.try_charge`, then reads and pushes the word.
-- [**SSTORE**](src/opcodes/mod.rs#L389) faults in a static frame or when `gas::below_sstore_sentry`
+- [**SSTORE**](src/opcodes/mod.rs#L441) faults in a static frame or when `gas::below_sstore_sentry`
   reports at most 2,300 gas, even for an unchanged value. Check both before
   touching the slot. Then price the write as follows.
 
@@ -518,9 +559,14 @@ previous counter if that child later reverts.
 | --- | --- | ---: |
 | Stack underflow | T | 0 |
 | Base gas short | F T | 0 |
-| Expansion rejected | F F F | 0 |
-| Aligned load | F F T T | 1 |
-| Unaligned load | F F T F | 2 |
+| Address out of range | F F F | 0 |
+| Already paid, aligned | F F T F T | 1 |
+| Already paid, unaligned | F F T F F H | 2 |
+| Expansion gas short | F F T T S T | 0 |
+| Expansion paid, aligned | F F T T S F T | 1 |
+| Expansion paid, unaligned | F F T T S F F H | 2 |
+
+S is true for growth of one through four words. H is true for byte lanes 16–31.
 
 4. For memory changes, cover offsets 0, 1, 31 and 32, a high nonzero limb, overflow, zero length, exact gas and one less. Check adjacent bytes and both sides of any slice boundary.
 5. Run the focused checks from the repository root. Report which paths were previewed and which were executed. Previewing a path checks construction only. Witness execution and constraint validation are separate checks.

@@ -35,8 +35,14 @@ impl BuiltProgram {
     }
 
     pub fn emit_kernels(&self) -> String {
+        self.emit_kernel_crates().inline()
+    }
+
+    pub fn emit_kernel_crates(&self) -> GeneratedCrates {
+        let mut crates = GeneratedCrates::default();
+        let mut names = std::collections::BTreeMap::new();
         let defs = self.binary_definitions();
-        let mut out = String::from("//! Generated native affine specializations.\n");
+        crates.parent = String::from("//! Generated native affine specializations.\n");
         let mut probes = String::from(
             "#[cfg(feature=\"extract\")]\npub fn extract() -> Result<Vec<u8>,rcs::dsl::build::AffineError> {\nuse rcs::dsl::build::affine;\n",
         );
@@ -48,7 +54,12 @@ impl BuiltProgram {
             defs.len()
         )
         .unwrap();
-        for (id, d) in defs.into_iter().enumerate() {
+        for d in defs {
+            let (module, name) = d.kernel_name();
+            let unit = crates.children.entry(module.clone()).or_default();
+            unit.libraries
+                .insert(d.native.path.split("::").next().unwrap().into());
+            let mut out = String::new();
             let f = &d.native;
             let params = d
                 .input_bits
@@ -64,7 +75,7 @@ impl BuiltProgram {
                 .collect::<String>();
             writeln!(
                 out,
-                "// {}\n#[inline(always)]\npub fn kernel_{id}({params})->({results}){{",
+                "// {}\n#[inline(always)]\npub fn {name}({params})->({results}){{",
                 f.path
             )
             .unwrap();
@@ -106,6 +117,11 @@ impl BuiltProgram {
                 writeln!(out, "{call};\n({})", bytes.join("")).unwrap();
             }
             out.push_str("}\n");
+            if let Some((previous, _)) = names.insert((module.clone(), name.clone()), (d, out)) {
+                assert_eq!(previous.native, d.native, "kernel name collision");
+                assert_eq!(previous.input_bits, d.input_bits);
+                assert_eq!(previous.output_bits, d.output_bits);
+            }
             let args = (0..d.input_bits.len())
                 .map(|i| format!("input[{i}].as_slice().try_into().unwrap()"))
                 .collect::<Vec<_>>()
@@ -113,11 +129,22 @@ impl BuiltProgram {
             let results = (0..d.output_bits.len())
                 .map(|i| format!("value.{i}.to_vec(),"))
                 .collect::<String>();
-            writeln!(probes,"outputs.push(affine::probe({:?}, &{:?}, &{:?}, |input|{{let value=kernel_{id}({args}); vec![{results}]}})?);",f.path,d.input_bits,d.output_bits).unwrap();
+            writeln!(probes,"outputs.push(affine::probe({:?}, &{:?}, &{:?}, |input|{{let value={module}::{name}({args}); vec![{results}]}})?);",f.path,d.input_bits,d.output_bits).unwrap();
         }
+        // Registry traversal determines probe order, but should never reorder
+        // specializations in a helper package.
+        for ((module, _), (_, body)) in names {
+            crates
+                .children
+                .get_mut(&module)
+                .unwrap()
+                .source
+                .push_str(&body);
+        }
+        let out = &mut crates.parent;
         out.push_str(&probes);
         out.push_str("Ok(serde_json::to_vec(&outputs).unwrap())\n}\n");
-        out
+        crates
     }
 }
 fn input(shape: &Shape, lane: &mut usize) -> String {

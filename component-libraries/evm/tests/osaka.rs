@@ -238,23 +238,28 @@ fn assert_opcode(c: &BuiltComponent, byte: u8) {
 fn keccak_checks_the_full_gas_path_before_calling_the_sponge() {
     let id = opcodes::keccak256::ID;
     faults(id);
-    path(id, &[false, false, false], FAULT, (3, 3));
-    path(id, &[false, false, true, false], FAULT, (3, 3));
+    let fee = path(id, &[false, false, false], FAULT, (3, 3));
+    check_result_slot(&fee, 1, false);
+    let invalid = path(id, &[false, false, true, false], FAULT, (3, 3));
+    check_result_slot(&invalid, 1, false);
     for small in [true, false] {
-        path(
+        let failure = path(
             id,
             &[false, false, true, true, true, small, true],
             FAULT,
             (3, 3),
         );
-        path(
+        check_result_slot(&failure, 1, false);
+        let success = path(
             id,
             &[false, false, true, true, true, small, false],
             NEXT,
-            (5, 5),
+            (4, 4),
         );
+        check_result_slot(&success, 1, true);
     }
-    let c = path(id, &[false, false, true, true, false], NEXT, (5, 5));
+    let c = path(id, &[false, false, true, true, false], NEXT, (4, 4));
+    check_result_slot(&c, 1, true);
     let reply = &c.permutation[1].tuples[2];
     assert!(
         reply
@@ -281,18 +286,36 @@ fn arithmetic_and_read_paths() {
     ] {
         faults(id);
         for &byte in bytes {
-            let count = match byte {
-                0x15 | 0x19 | 0x30..=0x3d => 3,
-                0x58..=0x5f => 2,
-                _ => 4,
+            let count = if id == arithmetic::unary::ID || (0x58..=0x5f).contains(&byte) {
+                2
+            } else {
+                3
             };
-            let c = path(id, &choices(bytes, byte), NEXT, (count, count));
-            assert_opcode(&c, byte);
+            let prefix = choices(bytes, byte);
+            // A shift also selects a distance range. Inspect all leaves
+            // below this opcode, including saturation above 255.
+            let mut seen = false;
+            for (i, c) in BUILT.components.iter().enumerate() {
+                if BUILT.component_symbol(i) != id {
+                    continue;
+                }
+                let decisions: Vec<_> = c.decisions().iter().map(|d| d.taken).collect();
+                if decisions.starts_with(&prefix) {
+                    let c = path(id, &decisions, NEXT, (count, count));
+                    assert_opcode(&c, byte);
+                    if id != opcodes::read::ID {
+                        check_result_slot(&c, count - 2, true);
+                    }
+                    seen = true;
+                }
+            }
+            assert!(seen, "missing opcode {byte:#x}");
         }
     }
-    for (id, count) in [(arithmetic::signextend::ID, 4), (arithmetic::clz::ID, 3)] {
+    for (id, count) in [(arithmetic::signextend::ID, 3), (arithmetic::clz::ID, 2)] {
         faults(id);
-        path(id, &[false, false], NEXT, (count, count));
+        let c = path(id, &[false, false], NEXT, (count, count));
+        check_result_slot(&c, count - 2, true);
     }
 }
 
@@ -311,6 +334,7 @@ fn product_and_modular_paths_use_only_the_required_full_width_ports() {
     let port = multiplication_port();
     let check = |id, choices: &[bool], ordinary, products| {
         let c = path(id, choices, NEXT, (ordinary + products, ordinary));
+        check_result_slot(&c, ordinary - 2, true);
         let mut count = 0;
         for tuple in &c.permutation[0].tuples {
             if tuple[0].expression.bits() == 64 {
@@ -334,25 +358,27 @@ fn product_and_modular_paths_use_only_the_required_full_width_ports() {
         let mut route = choices(ops, op);
         if op != 0x02 {
             route.push(true);
-            check(product, &route, 4, 0);
+            check(product, &route, 3, 0);
             *route.last_mut().unwrap() = false;
         }
-        check(product, &route, 4, 1);
+        check(product, &route, 3, 1);
     }
     let modular = arithmetic::modular::ID;
     faults(modular);
-    check(modular, &[false, false, true], 5, 0);
-    check(modular, &[false, false, false, false], 5, 1);
-    check(modular, &[false, false, false, true, false], 5, 2);
-    check(modular, &[false, false, false, true, true], 5, 3);
+    check(modular, &[false, false, true], 4, 0);
+    check(modular, &[false, false, false, false], 4, 1);
+    check(modular, &[false, false, false, true, false], 4, 2);
+    check(modular, &[false, false, false, true, true], 4, 3);
 }
 
 #[test]
 fn exp_spends_one_ticket_and_forwards_it_unchanged_to_the_reply() {
     let exp = arithmetic::exp::ID;
     path(exp, &[true], FAULT, (1, 1));
-    path(exp, &[false, true], FAULT, (3, 3));
-    let caller = path(exp, &[false, false], NEXT, (5, 5));
+    let failure = path(exp, &[false, true], FAULT, (3, 3));
+    check_result_slot(&failure, 1, false);
+    let caller = path(exp, &[false, false], NEXT, (4, 4));
+    check_result_slot(&caller, 1, true);
     let preview = |id| {
         PREVIEW
             .target(id)
@@ -376,9 +402,9 @@ fn exp_spends_one_ticket_and_forwards_it_unchanged_to_the_reply() {
         assert!(msg.iter().map(|x| x.expression.bits()).eq(widths));
         msg[if reply { 1 } else { msg.len() - 1 }].expression
     };
-    // Two stack pops precede the call and receive. The reply is independent
-    // of which target (step or immediate exit) the first call selects.
-    assert_eq!(check(&caller, 0, 2, false), check(&caller, 1, 2, true));
+    // The exponent slot stays open until the reply supplies its new value.
+    // The ticket is independent of the first call's target.
+    assert_eq!(check(&caller, 0, 1, false), check(&caller, 1, 2, true));
     assert_eq!(check(&step, 1, 0, false), check(&step, 0, 1, false));
     assert_eq!(check(&exit, 1, 0, false), check(&exit, 0, 0, true));
     let mul = &step.permutation[0].tuples[0];
@@ -403,20 +429,31 @@ fn stack_control_and_transient_storage() {
     path(opcodes::invalid::ID, &[], FAULT, (1, 1));
     path(opcodes::jumpdest::ID, &[false], NEXT, (1, 1));
     path(opcodes::jumpdest::ID, &[true], FAULT, (1, 1));
-    for (id, count) in [
-        (opcodes::pop::ID, 2),
-        (opcodes::swap::ID, 5),
-        (opcodes::tload::ID, 5),
-    ] {
-        faults(id);
-        path(id, &[false, false], NEXT, (count, count));
-    }
+    faults(opcodes::pop::ID);
+    path(opcodes::pop::ID, &[false, false], NEXT, (1, 1));
+    faults(opcodes::swap::ID);
+    let swap = path(opcodes::swap::ID, &[false, false], NEXT, (3, 3));
+    check_stack_updates(&swap, [1, 0].into_iter());
     faults(opcodes::dup::ID);
     path(opcodes::dup::ID, &[false, false, true], FAULT, (1, 1));
-    path(opcodes::dup::ID, &[false, false, false], NEXT, (3, 3));
+    let dup = path(opcodes::dup::ID, &[false, false, false], NEXT, (3, 3));
+    check_stack_updates(&dup, [0, 0].into_iter());
+    faults(opcodes::tload::ID);
+    let load = path(opcodes::tload::ID, &[false, false], NEXT, (4, 4));
+    check_result_slot(&load, 0, true);
+    check_owner_step(&load, 0, 2);
     faults(opcodes::tstore::ID);
     path(opcodes::tstore::ID, &[false, false, true], FAULT, (1, 1));
-    path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
+    let store = path(opcodes::tstore::ID, &[false, false, false], NEXT, (7, 6));
+    check_stack_updates(&store, 0..2);
+    check_owner_step(&store, 2, 0);
+}
+
+// The frame owner and a stack slot have distinct history keys.
+fn check_owner_step(c: &BuiltComponent, owner: usize, stack: usize) {
+    let sent = &c.permutation[0].tuples;
+    assert_eq!(c.expression(sent[owner][0].expression).constant, [4]);
+    assert_eq!(sent[owner][2].expression, sent[stack][3].expression);
 }
 
 #[test]
@@ -428,14 +465,23 @@ fn persistent_storage_journals_only_warmth_until_charged() {
     faults(store);
     path(store, &[false, false, true], FAULT, (1, 1));
 
-    for (id, pops, checks) in [(load, 1, 1), (store, 2, 3)] {
+    for (id, checks) in [(load, 1), (store, 3)] {
         for out_of_gas in [true, false] {
             let mut choices = vec![false; checks];
             choices.push(out_of_gas);
             let c = transfer(id, &choices, Some(if out_of_gas { FAULT } else { NEXT }));
             let sent = &c.permutation[0].tuples;
-            let key = sent[0][4].expression; // first pop
-            let owner = sent[pops][3].expression; // executing account in Frame
+            let key = c.permutation[1].tuples[0][4].expression;
+            // SLOAD keeps its operand open while reading the account.
+            let owner = if id == load {
+                check_result_slot(&c, 0, !out_of_gas);
+                check_owner_step(&c, 0, sent.len() - 2);
+                sent[0][3].expression
+            } else {
+                check_stack_updates(&c, 0..2);
+                check_owner_step(&c, 2, 0);
+                sent[2][3].expression
+            };
             let undo: Vec<_> = sent
                 .iter()
                 .filter(|t| c.expression(t[0].expression).constant == [11])
@@ -462,9 +508,25 @@ fn persistent_storage_journals_only_warmth_until_charged() {
                 let read = slots.next_back().unwrap();
                 assert_eq!(read[2].expression, owner);
                 assert_eq!(read[3].expression, key);
-                assert_eq!(read[5].expression, sent[sent.len() - 2][4].expression); // push
+                assert_eq!(read[5].expression, sent[sent.len() - 2][4].expression); // result
             }
         }
+    }
+}
+
+// Each slot advances exactly once at the same step. For each slot in
+// read order, sources identifies the old word that should end up there.
+fn check_stack_updates(c: &BuiltComponent, sources: impl ExactSizeIterator<Item = usize>) {
+    let [sent, received] = &c.permutation;
+    let reads = &received.tuples[..sources.len()];
+    let writes = &sent.tuples[..sources.len()];
+    for (i, source) in sources.enumerate() {
+        let addr = reads[i][2].expression;
+        assert!(reads[..i].iter().all(|t| t[2].expression != addr));
+        let new = writes.iter().find(|t| t[2].expression == addr).unwrap();
+        assert_eq!(c.expression(new[0].expression).constant, [5]); // Scratch
+        assert_eq!(new[3].expression, writes[0][3].expression);
+        assert_eq!(new[4].expression, reads[source][4].expression);
     }
 }
 
@@ -485,7 +547,9 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         let mut route = choices(ops, byte);
         route.insert(2, true); // per-word gas paid
         let memory = byte == 0x5e;
-        let n = if memory { 4 } else { 5 }; // views read their bounds
+        // CODECOPY resolves the header only if a worker will run.
+        let n = if memory { 4 } else { 5 };
+        let no_copy = n - usize::from(byte == 0x39);
         if byte == 0x3e {
             // Even an empty return slice must pass the source check first.
             route.push(false);
@@ -494,25 +558,33 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
             *route.last_mut().unwrap() = true;
         }
         route.push(false); // expansion failed
-        let c = path(id, &route, FAULT, (n, n));
+        let c = path(id, &route, FAULT, (no_copy, no_copy));
         assert_opcode(&c, byte);
         *route.last_mut().unwrap() = true;
         for small in [true, false] {
             let mut paid = route.clone();
             paid.extend([true, small, true]);
-            path(id, &paid, FAULT, (n, n));
+            path(id, &paid, FAULT, (no_copy, no_copy));
             *paid.last_mut().unwrap() = false;
-            paid.push(memory);
+            // Only MCOPY can still skip the transfer after expansion,
+            // by reading and writing the same range.
+            if memory {
+                let mut same = paid.clone();
+                same.push(false);
+                path(id, &same, NEXT, (n, n));
+                paid.push(true);
+            }
             path(id, &paid, NEXT, (n + 1, n + 1));
         }
         route.push(false); // already paid
         // MCOPY branches on nonempty and distinct. Views branch on empty.
         route.push(!memory);
-        let c = path(id, &route, NEXT, (n, n));
+        let c = path(id, &route, NEXT, (no_copy, no_copy));
         assert_opcode(&c, byte);
         *route.last_mut().unwrap() = memory;
         let c = path(id, &route, NEXT, (n + 1, n + 1));
         assert_opcode(&c, byte);
+        check_stack_updates(&c, 0..3);
         let request = &c.permutation[0].tuples[n - 1];
         let reply = &c.permutation[1].tuples[n - 1];
         assert_eq!(
@@ -524,7 +596,13 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
             [worker as u64]
         );
         let source = if memory { [26, 1] } else { [32, 32] };
-        let mut layout = vec![8, 64, 64, 64, 59, 26, 26, 26, source[0], source[1]];
+        let mut layout = vec![8, 64];
+        layout.extend(if memory || byte == 0x39 {
+            [21, 40, 10]
+        } else {
+            [64, 64, 59]
+        });
+        layout.extend([26, 26, 26, source[0], source[1]]);
         if byte == 0x39 {
             // Pass the same image that supplied the logical length.
             let seal = &c.permutation[0].tuples[3];
@@ -539,6 +617,117 @@ fn copy_paths_share_gas_checks_and_call_only_the_selected_source() {
         assert_eq!(c.expression(reply[0].expression).constant, [2]);
         assert_eq!(request[request.len() - 2].expression, reply[1].expression);
     }
+}
+
+// The deepest operand and result share a slot. A late fault closes the
+// original read without replacing its value.
+fn check_result_slot(c: &BuiltComponent, index: usize, success: bool) {
+    let [sent, received] = &c.permutation;
+    let old = &received.tuples[index];
+    let new = &sent.tuples[sent.tuples.len() - 2];
+    if index != 0 {
+        check_stack_updates(c, 0..index);
+        assert_eq!(new[3].expression, sent.tuples[0][3].expression);
+        assert!(
+            received.tuples[..index]
+                .iter()
+                .all(|arg| arg[2].expression != old[2].expression)
+        );
+    }
+    for access in [old, new] {
+        assert!(
+            access
+                .iter()
+                .map(|v| v.expression.bits())
+                .eq([8, 24, 32, 40, 256])
+        );
+        assert_eq!(c.expression(access[0].expression).constant, [5]); // Scratch
+    }
+    assert_eq!(old[1].expression, new[1].expression); // transaction
+    assert_eq!(old[2].expression, new[2].expression); // address
+    assert_ne!(old[3].expression, new[3].expression); // step
+    assert_eq!(old[4].expression != new[4].expression, success);
+}
+
+#[test]
+fn block_data_access_resolves_the_backing_store_once() {
+    use evm::block::runner::{BLOCK, Osaka};
+
+    for (source, read) in [
+        (&[false][..], [8, 24, 32, 40, 256]),   // parent RAM
+        (&[true, false], [8, 32, 32, 64, 256]), // signed transaction ROM
+    ] {
+        for (window, words) in [
+            (&[false][..], 0),                 // outside
+            (&[true, false, true], 1),         // full aligned
+            (&[true, false, false, false], 2), // full unaligned
+            (&[true, false, false, true], 2),
+            (&[true, true, false, true], 1), // partial aligned
+            (&[true, true, false, false, false], 1), // partial unaligned
+            (&[true, true, false, false, true], 1),
+            (&[true, true, true, false], 2), // partial across two words
+            (&[true, true, true, true], 2),
+        ] {
+            let path = [&[false, false][..], source, window].concat();
+            let c = BLOCK
+                .target(opcodes::calldata_load::ID)
+                .preview(&Osaka, &path)
+                .unwrap();
+            check_result_slot(&c, 0, true);
+            // One stack update, one frame or metadata access, backing words
+            // and dispatch. The stack write follows the backing reads.
+            for (side, first) in [(&c.permutation[0], 1), (&c.permutation[1], 2)] {
+                assert_eq!(side.tuples.len(), 3 + words);
+                for access in &side.tuples[first..first + words] {
+                    assert!(access.iter().map(|v| v.expression.bits()).eq(read));
+                }
+            }
+        }
+    }
+
+    let worker = BLOCK.id(rcs::dsl::registry::ComponentId::new(copy::frame_step::ID));
+    let mut tags = Vec::new();
+    for byte in [0x37, 0x3e] {
+        let mut path = choices(&[0x37, 0x39, 0x3e, 0x5e], byte);
+        path.insert(2, true); // per-word gas paid
+        path.push(byte == 0x3e); // parent calldata or valid return slice
+        path.extend([true, false, false]); // nonempty and already paid
+        let c = BLOCK
+            .target(opcodes::copy::ID)
+            .preview(&Osaka, &path)
+            .unwrap();
+        let sent = &c.permutation[0].tuples;
+        assert_eq!(sent.len(), 6); // three pops, frame, worker, dispatch
+        // A read advances only this view's clock. The backing handle and
+        // byte interval stay together and the frame key must be unchanged.
+        let previous = &c.permutation[1].tuples[3];
+        let current = &sent[3];
+        for view in [previous, current] {
+            assert!(
+                view.iter()
+                    .map(|v| v.expression.bits())
+                    .eq([8, 64, 40, 113])
+            );
+        }
+        let tag = &c.expression(current[0].expression).constant;
+        assert_eq!(tag, &c.expression(previous[0].expression).constant);
+        tags.push(tag[0]);
+        assert_eq!(current[1].expression, previous[1].expression);
+        assert_ne!(current[2].expression, previous[2].expression);
+        assert_eq!(current[3].expression, previous[3].expression);
+        let request = &sent[4];
+        assert_eq!(
+            c.expression(request[1].expression).constant,
+            [worker as u64]
+        );
+        assert!(
+            request
+                .iter()
+                .map(|v| v.expression.bits())
+                .eq([8, 64, 21, 40, 10, 26, 26, 26, 32, 32, 10, 61, 64, 40,])
+        );
+    }
+    assert_ne!(tags[0], tags[1]); // calldata and returndata have separate histories
 }
 
 #[test]
@@ -563,12 +752,22 @@ fn byte_accesses_include_implicit_helper_decisions() {
             &[true, true, true, true],
             &[true, true, false, true],
         ] {
-            path(id, &[prefix, failure].concat(), FAULT, (n, n));
+            let c = path(id, &[prefix, failure].concat(), FAULT, (n, n));
+            if id == mload {
+                check_result_slot(&c, 0, false);
+            }
         }
         for aligned in [true, false] {
-            let n = if aligned { 4 } else { 5 };
+            let n = n + if aligned { 1 } else { 2 };
             let size = |access: &[bool], fees| {
-                let c = path(id, &[prefix, access].concat(), NEXT, (n, n));
+                let mut choices = [prefix, access].concat();
+                if id == mload && !aligned {
+                    choices.push(false);
+                }
+                let c = path(id, &choices, NEXT, (n, n));
+                if id == mload {
+                    check_result_slot(&c, 0, true);
+                }
                 assert_eq!(
                     c.scopes()
                         .iter()
@@ -584,22 +783,36 @@ fn byte_accesses_include_implicit_helper_decisions() {
             assert!(prepaid < small && small < large);
         }
     }
-    path(input, &[false, false, false], NEXT, (4, 4));
-    for aligned in [true, false] {
-        let n = if aligned { 6 } else { 8 };
-        path(input, &[false, false, true, !aligned], NEXT, (n, n));
+    path(input, &[false, false, false], NEXT, (3, 3));
+    for (full, tail, n) in [
+        (&[false, true][..], &[true, false, true][..], 5),
+        (&[false, false, false], &[true, true, false], 7),
+        (&[false, false, true], &[true, true, true], 7),
+    ] {
+        let check = |suffix: &[bool]| {
+            path(
+                input,
+                &[&[false, false, true][..], suffix].concat(),
+                NEXT,
+                (n, n),
+            )
+        };
+        assert!(check(full).boolean.layout.bits < check(tail).boolean.layout.bits);
     }
-    path(store, &[false, false, true, true, false], NEXT, (4, 4));
+    let byte = path(store, &[false, false, true, true, false], NEXT, (4, 4));
+    check_stack_updates(&byte, 0..2);
     path(store, &[false, false, true, false], FAULT, (3, 3));
     path(opcodes::finish::ID, &[true], FAULT, (1, 1));
     for bit in [true, false] {
-        path(opcodes::finish::ID, &[false, bit, false], FAULT, (3, 3));
-        path(
+        let failure = path(opcodes::finish::ID, &[false, bit, false], FAULT, (3, 3));
+        check_stack_updates(&failure, 0..2);
+        let success = path(
             opcodes::finish::ID,
             &[false, bit, true, false],
             if bit { REVERT } else { STOP },
             (3, 3),
         );
+        check_stack_updates(&success, 0..2);
     }
 }
 
@@ -619,10 +832,13 @@ fn push_width_and_jump_decisions() {
     faults(jump);
     faults(jumpi);
     // Untaken JUMPI only pops the operands and falls through. No lookup.
-    path(jumpi, &[false, false, true], NEXT, (3, 3));
+    let fallthrough = path(jumpi, &[false, false, true], NEXT, (3, 3));
+    check_stack_updates(&fallthrough, 0..2);
     for (valid, target) in [(false, FAULT), (true, NEXT)] {
-        path(jump, &[false, false, valid], target, (4, 4));
-        path(jumpi, &[false, false, false, valid], target, (5, 5));
+        let taken = path(jump, &[false, false, valid], target, (4, 4));
+        check_stack_updates(&taken, 0..1);
+        let taken = path(jumpi, &[false, false, false, valid], target, (5, 5));
+        check_stack_updates(&taken, 0..2);
     }
 }
 
@@ -727,7 +943,9 @@ fn call_previews_keep_delegation_and_direct_precompiles_distinct() {
                 transfer(id, &path, target); // zero or alias
                 *path.last_mut().unwrap() = true;
             }
-            transfer(id, &path, target);
+            let c = transfer(id, &path, target);
+            let count = if value { 7 } else { 6 };
+            check_stack_updates(&c, 0..count);
         }
     }
 }
@@ -760,6 +978,8 @@ fn create_previews_isolate_attempt_and_child_writes() {
             (&[true, true], &[11, 11, 3, 11, 11, 11, 11, 11, 11]), // checkpoint then child writes
         ] {
             let c = transfer(id, &[&p[..], attempt].concat(), Some(NEXT));
+            let count = if id == create2::ID { 4 } else { 3 };
+            check_stack_updates(&c, 0..count);
             let sent: Vec<_> = c.permutation[0]
                 .tuples
                 .iter()
@@ -778,7 +998,10 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
     use opcodes::external::*;
     for id in [inspect::ID, selfbalance::ID, extcodecopy::ID] {
         transfer(id, &[true], Some(FAULT)); // stack
-        transfer(id, &[false, true], Some(FAULT)); // access or fixed fee
+        let fee = transfer(id, &[false, true], Some(FAULT));
+        if id == inspect::ID {
+            check_result_slot(&fee, 0, false);
+        }
     }
     let sends = |c: &BuiltComponent, tag| {
         c.permutation[0]
@@ -800,21 +1023,25 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
         path.extend_from_slice(extra);
         let c = transfer(inspect::ID, &path, Some(NEXT));
         assert_opcode(&c, op);
+        check_result_slot(&c, 0, true);
         assert_eq!(sends(&c, 8), 1 + fields); // warmth plus accessed account fields
         assert_eq!(sends(&c, 1), 1 + load);
     }
     for (rest, target, calls) in [
-        (&[false][..], FAULT, 0),                      // per-word charge
-        (&[true, false], FAULT, 0),                    // expansion
-        (&[true, true, false, true], NEXT, 0),         // no bytes
-        (&[true, true, false, false, true], NEXT, 1),  // zero-fill only
-        (&[true, true, false, false, false], NEXT, 2), // authenticate image and copy
+        (&[false][..], FAULT, 0),                           // per-word charge
+        (&[true, false], FAULT, 0),                         // expansion
+        (&[true, true, false, true], NEXT, 0),              // no bytes
+        (&[true, true, false, false, true], NEXT, 1),       // zero-fill only
+        (&[true, true, false, false, false], NEXT, 2),      // authenticate image and copy
+        (&[true, true, true, true, false, false], NEXT, 2), // small growth
+        (&[true, true, true, false, false, true], NEXT, 1), // large growth, empty image
     ] {
         let c = transfer(
             extcodecopy::ID,
             &[&[false, false][..], rest].concat(),
             Some(target),
         );
+        check_stack_updates(&c, 0..4);
         assert_eq!(sends(&c, 1), 1 + calls);
         assert_eq!(sends(&c, 8), if calls == 0 { 1 } else { 3 });
     }
@@ -824,11 +1051,15 @@ fn external_queries_share_guards_and_only_load_code_for_size() {
 fn environment_reads_only_index_in_bounds() {
     use opcodes::environment::{blobhash, blockhash, scalar};
     faults(scalar::ID);
-    path(scalar::ID, &[false, false], NEXT, (3, 3));
+    for block in [false, true] {
+        path(scalar::ID, &[false, false, block], NEXT, (3, 3));
+    }
     for id in [blockhash::ID, blobhash::ID] {
         faults(id);
-        path(id, &[false, false, false], NEXT, (4, 4));
-        path(id, &[false, false, true], NEXT, (5, 5));
+        for (valid, count) in [(false, 3), (true, 4)] {
+            let c = path(id, &[false, false, valid], NEXT, (count, count));
+            check_result_slot(&c, 0, true);
+        }
     }
 }
 
@@ -847,6 +1078,8 @@ fn logs_share_static_stack_and_expansion_guards() {
         for (tail, target) in [(&[true][..], FAULT), (&[false][..], NEXT)] {
             let c = transfer(id, &[&path[..], tail].concat(), Some(target));
             assert_opcode(&c, op);
+            let topics = if target == NEXT { op - 0xa0 } else { 0 };
+            check_stack_updates(&c, 0..2 + usize::from(topics));
         }
     }
 }

@@ -518,3 +518,50 @@ fn dag_products_match_explicit_equality_weights() {
         }
     }
 }
+
+#[cfg(all(feature = "generated-vspark", feature = "prover"))]
+#[test]
+fn prepared_keys_bind_program_and_version() {
+    use rcs::Verifier;
+    let built = component_registry!(mixed)
+        .target(mixed::ID)
+        .build(&())
+        .unwrap();
+    let profile = Profile::default();
+    let (common, extra) = Verifier::prepare_vspark(&built, profile).unwrap();
+    // Production borrows embedded data from include_bytes!.
+    let common: &'static [u8] = common.leak();
+    let extra: &'static [u8] = extra.leak();
+    let (loaded, paths) = Verifier::load_vspark(common, extra).unwrap();
+    let reference = Verifier::vspark_wg2_only(&built, profile).unwrap();
+    assert_eq!(paths, built.paths(built.root));
+    assert_eq!(loaded.program_id(), reference.program_id());
+    assert_eq!(
+        loaded.program_stats().unwrap(),
+        reference.program_stats().unwrap()
+    );
+    assert_eq!(
+        loaded.channel_stats().unwrap(),
+        reference.channel_stats().unwrap()
+    );
+    assert_eq!(
+        loaded.matrix().linear_layer_stats(),
+        reference.matrix().linear_layer_stats()
+    );
+    assert!(Verifier::load_vspark(extra, common).is_err());
+    assert!(Verifier::load_vspark(common, &extra[..extra.len() - 1]).is_err());
+    for offset in [8, 12, 16] {
+        let mut wrong = common.to_vec();
+        wrong[offset] ^= 1;
+        assert!(Verifier::load_vspark(wrong.leak(), extra).is_err());
+    }
+    let (_, other) = Verifier::prepare_vspark(
+        &built,
+        Profile {
+            x_max: 23,
+            ..profile
+        },
+    )
+    .unwrap();
+    assert!(Verifier::load_vspark(common, other.leak()).is_err());
+}

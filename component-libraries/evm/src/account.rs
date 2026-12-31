@@ -1,6 +1,6 @@
 //! The account leaf binds four 256-bit histories. Image handles are local
 //! to execution, never stored as account fields.
-use crate::{Context, Frames, Kv, Table, Wire, bytes::is_zero, channels::*, storage::Local};
+use crate::{Context, Kv, Table, Wire, bytes::is_zero, channels::*, storage::Local};
 use rcs::dsl::build::{Builder, Config, Dag, helpers::*, primitives::*};
 
 /// Keccak-256 of an empty byte string in stack limb order.
@@ -144,7 +144,7 @@ impl<C: Config> Context<'_, '_, C> {
     pub fn selfdestruct(&mut self, beneficiary: Wire) -> bool {
         let writable = zero(self.b, 1);
         equal(self.b, self.hot().read_only(), writable);
-        let owner = self.frame_info().account;
+        let owner = self.frame_account();
         let warm = self.touch_account(beneficiary);
         let balance = self.field(owner, 2);
         let to = self.account(beneficiary);

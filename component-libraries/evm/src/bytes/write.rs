@@ -85,35 +85,61 @@ impl<C: Config> Context<'_, '_, C> {
         };
         let b = &mut *self.b;
         let (lane, index) = b.apply(split, (address, 5));
-        let byte = low(b, width(value, 256), 8);
-        let ones = b.constant(8, &[255]);
-        let mask = place(b, ones, lane);
-        let payload = place(b, byte, lane);
-        self.patch(index, mask, payload);
+        // Decode the lane once. Replicating the low byte is linear, so
+        // only the selected lane needs to change in the existing word.
+        let position = crate::keccak::bounded::position(b, lane, 5);
+        let mask = b.apply(expand_mask, (position, 256));
+        let mut repeated = low(b, width(value, 256), 8);
+        for _ in 0..5 {
+            repeated = b.apply(join, (repeated, repeated));
+        }
+        self.update_word(index, |b, old| blend(b, old, repeated, mask));
         true
     }
 }
 
-// Write 1..=32 bytes within one destination word. The caller bounds the
-// fragment by the space left in the word and supplies a zero-padded payload.
+pub(super) fn from_lane(b: &mut Builder<impl Config>, lane: Wire) -> Wire {
+    let from = b.apply(not, lane);
+    let start = through(b, from);
+    b.apply(swap_bytes, start)
+}
+
+pub(crate) fn blend(b: &mut Builder<impl Config>, old: Wire, raw: Wire, mask: Wire) -> Wire {
+    let diff = b.apply(xor, (old, raw));
+    let patch = b.and(mask, diff);
+    b.apply(xor, (old, patch))
+}
+
+// The caller has gathered the complete payload in destination lane order.
+// Only the selected bytes belong to this copy. Preserve all other bytes.
 pub(super) fn fragment(
     ctx: &mut Context<impl Config>,
     index: Wire,
     lane: Wire,
-    n: Wire,
+    last: Wire,
+    paired: bool,
     raw: Wire,
 ) {
     let b = &mut *ctx.b;
-    let one = b.constant(26, &[1]);
-    let last = checked_sub(b, n, one);
-    let last = low(b, last, 5);
+    if paired {
+        let start = from_lane(b, lane);
+        let last = wrapping_add(b, lane, last);
+        let end = through(b, last);
+        ctx.update_word(index, |b, old| blend(b, old, raw, start));
+        let next = bump(ctx.b, index);
+        ctx.update_word(next, |b, old| blend(b, old, raw, end));
+    } else {
+        let mask = span(b, lane, last);
+        ctx.update_word(index, |b, old| blend(b, old, raw, mask));
+    }
+}
+
+// A nonempty span wholly inside one word. The prefix before the start
+// is contained in the prefix through the end, so XOR removes it exactly.
+pub(crate) fn span(b: &mut Builder<impl Config>, lane: Wire, last: Wire) -> Wire {
+    let start = from_lane(b, lane);
     let last = checked_add(b, lane, last);
     let end = through(b, last);
-    let from = b.apply(not, lane);
-    let start = through(b, from);
-    let start = b.apply(swap_bytes, start);
-    let mask = b.and(start, end);
-    let data = place(b, raw, lane);
-    let data = low(b, data, 256);
-    ctx.patch(index, mask, data);
+    let before = b.apply(not, start);
+    b.apply(xor, (before, end))
 }

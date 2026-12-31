@@ -27,7 +27,7 @@ const SEQUENCES: &[&str] = &[
     "07-verifier",
 ];
 const LIFETIMES: &[(&str, usize, usize, &str)] = &[
-    ("Generated crates", 1, 6, "xtask/src/codegen.rs#codegen+44"),
+    ("Generated crates", 1, 6, "xtask/src/codegen.rs#codegen+48"),
     ("Program key", 2, 7, "src/verifier/mod.rs#Verifier::new"),
     ("Discovery records", 3, 4, "src/dsl/build/wg2.rs#ENTRY+5"),
     ("WG2 witness", 4, 6, "src/dsl/build/wg2.rs#ENTRY+19"),
