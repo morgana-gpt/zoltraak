@@ -23,6 +23,8 @@ one transfer using 21,000 gas and 16 withdrawals. Run these commands from the
 repository root on Linux with Rustup and the pinned [nightly toolchain](rust-toolchain.toml).
 The first build generates the witness crates and prepares the proving and
 verification keys. Use `--regenerate` after program or generator changes.
+Even reordering equivalent constraints can change the program ID. Keep
+the matching verifier for any proofs you need to verify again.
 For CLI-only edits you can omit that flag and reuse the generated files.
 The example limits compiler concurrency to one job to save memory.
 

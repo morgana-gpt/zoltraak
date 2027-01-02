@@ -9,7 +9,7 @@ use crate::description::{Component, Relation, WordSource};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum CustomComponent {
-    /// Keccak-f[1600] with a private midpoint in the commitment.
+    /// `Keccak-f[1600]` with a private midpoint in the commitment.
     Keccak = 1,
     /// Two 256-bit integers and their full 512-bit product, checked by BitZ.
     Mul256 = 2,
