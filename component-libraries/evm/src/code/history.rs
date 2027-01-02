@@ -271,11 +271,9 @@ pub(super) fn get_at(
 }
 
 pub(super) fn word_count(b: &mut Builder<impl Config>, len: Wire) -> Wire {
-    let wide = b.apply(zero_ext_high, (width(len, 32), 33));
-    let bias = b.constant(33, &[31]);
-    let rounded = checked_add(b, wide, bias);
-    let (_, words) = b.apply(split, (rounded, 5));
-    b.apply(zero_ext_high, (words, 32))
+    crate::bytes::word_count(b, width(len, 32))
+        .zero_extend::<32>(b)
+        .untyped()
 }
 
 /// Invoke exactly once at the block boundary, after the last code read.

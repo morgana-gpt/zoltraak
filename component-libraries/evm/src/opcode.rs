@@ -1,5 +1,7 @@
 //! Instruction bodies use the same cursor and resource traits as continuations.
-use crate::{Context, DataKind, Frames, MemoryRange, Outcome, Wire, channels::*};
+use crate::{
+    Bits, Context, DataKind, Frames, MemoryRange, Outcome, Wire, channels::*, opcodes::gas,
+};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag,
     helpers::{assert_equal, overflowing_sub, zero},
@@ -175,11 +177,23 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
             width(len, 256);
             return true;
         }
-        let (remaining, errors) = crate::opcodes::gas::word_charge(self.b, self.hot.gas, len, rate);
-        if !crate::bytes::branch_zero(self.b, errors) {
-            return false;
+        self.try_pay_words(len, rate).is_some()
+    }
+
+    /// A positive fee proves the length fits in 37 bits on success. Propagate
+    /// that fact without splitting or constraining the stack operand again.
+    pub(crate) fn try_pay_words(
+        &mut self,
+        len: Wire,
+        rate: u32,
+    ) -> Option<Bits<{ gas::PAID_LENGTH_BITS }>> {
+        let gas = self.b.typed(self.hot.gas);
+        let len = self.b.typed(len);
+        let quote = gas::word_charge(self.b, gas, len, rate);
+        if !crate::bytes::branch_zero(self.b, quote.errors.untyped()) {
+            return None;
         }
-        self.hot.gas = remaining;
-        true
+        self.hot.gas = quote.remaining.untyped();
+        Some(quote.bytes)
     }
 }

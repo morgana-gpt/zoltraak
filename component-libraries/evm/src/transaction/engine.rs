@@ -163,13 +163,7 @@ pub fn execute<C: TransactionRunner>(
     available: Available,
 ) {
     let blank = zero(b, 32);
-    let address = zero(b, 160);
-    let frame = FrameInfo {
-        account: address,
-        caller: address,
-        value: zero(b, 256),
-        read_only: zero(b, 1),
-    };
+    let frame = FrameInfo::empty(b);
     let mut ctx = Context::begin(b, tx, blank, blank, frame);
     let chain = ctx.block_field(BlockField::ChainId);
     let chain = checked_narrow(ctx.b, chain, 64);
@@ -181,7 +175,7 @@ pub fn execute<C: TransactionRunner>(
         start: envelope.data.start,
         end: envelope.data.end,
         limit: envelope.gas_limit,
-        floor: admission.gas.floor,
+        floor: admission.gas.floor.untyped(),
         blobs: admission.blobs,
         kind: envelope.kind,
         creation: envelope.creation,
@@ -194,7 +188,7 @@ pub fn execute<C: TransactionRunner>(
         value: envelope.value,
         ..frame
     };
-    ctx.begin_execution(info, admission.gas.execution);
+    ctx.begin_execution(info, admission.gas.execution.untyped());
     let target = select(ctx.b, meta.creation, id!(launch_create), id!(launch_call));
     ctx.dispatch(target);
 }

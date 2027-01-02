@@ -1,4 +1,4 @@
-use crate::{Context, Wire, channels::*, hints};
+use crate::{Bits, Context, Wire, channels::*, hints};
 use rcs::dsl::build::{Builder, Config, Dag, helpers::*, primitives::*, scoped};
 
 pub trait Stack {
@@ -279,60 +279,78 @@ impl<C: Config> Stack for Context<'_, '_, C> {
 // For w < 2^21, 3w + floor(w²/512) fits 34 bits, even for quotes
 // exceeding the entire gas budget. Never truncate before checking the fee.
 #[scoped]
-pub(crate) fn memory_cost(b: &mut Builder, words: Wire) -> Wire {
+fn memory_cost(b: &mut Builder, words: Bits<21>) -> Bits<34> {
     let quadratic = quadratic_cost(b, words);
     with_linear_cost(b, words, quadratic)
 }
 
-fn quadratic_cost(b: &mut Builder<impl Config>, words: Wire) -> Wire {
-    let square = mul(b, words, words);
-    b.apply(split, (square, 9)).1
+// Both straight-line users pay the full difference. The path-sensitive
+// runner below uses the separate no-growth, small and large formulas.
+pub(crate) fn cost_difference(
+    b: &mut Builder<impl Config>,
+    old: Bits<21>,
+    new: Bits<21>,
+) -> Bits<34> {
+    let before = memory_cost(b, old);
+    let after = memory_cost(b, new);
+    after.checked_sub(b, before)
 }
 
-fn with_linear_cost(b: &mut Builder<impl Config>, words: Wire, quadratic: Wire) -> Wire {
-    let quadratic = b.apply(zero_ext_high, (quadratic, 34));
-    let w = b.apply(zero_ext_high, (words, 34));
-    let double = b.apply(shift_up, (w, 1));
-    let linear = checked_add(b, w, double);
-    checked_add(b, linear, quadratic)
+fn quadratic_cost(b: &mut Builder<impl Config>, words: Bits<21>) -> Bits<33> {
+    let square = words.full_mul::<42>(b, words);
+    square.split::<9, 33>(b).1
+}
+
+fn with_linear_cost(
+    b: &mut Builder<impl Config>,
+    words: Bits<21>,
+    quadratic: Bits<33>,
+) -> Bits<34> {
+    let quadratic = quadratic.zero_extend(b);
+    let linear: Bits<34> = crate::opcodes::gas::triple(b, words);
+    linear.checked_add(b, quadratic)
 }
 
 // For w = 16h + l, w² mod 512 = l² + 32lh + 256(h mod 2) mod 512.
 // Only four bits of h matter. The cross term affects bits 5 through 8.
-fn square_remainder(b: &mut Builder<impl Config>, words: Wire) -> Wire {
-    let (lo, rest) = b.apply(split, (words, 4));
-    let (hi, _) = b.apply(split, (rest, 4));
-    let (parity, _) = b.apply(split, (hi, 1));
-    let square = mul(b, lo, lo);
-    let ends = b.apply(join, (square, parity));
-    let (bottom, top) = b.apply(split, (ends, 5));
-    let cross = mul(b, lo, hi);
-    let (cross, _) = b.apply(split, (cross, 4));
-    let top = wrapping_add(b, top, cross);
-    b.apply(join, (bottom, top))
+fn square_remainder(b: &mut Builder<impl Config>, words: Bits<21>) -> Bits<9> {
+    let (lo, rest) = words.split::<4, 17>(b);
+    let hi = rest.low::<4>(b);
+    let parity = hi.low::<1>(b);
+    let square = lo.full_mul::<8>(b, lo);
+    let ends: Bits<9> = square.join(b, parity);
+    let (bottom, top) = ends.split::<5, 4>(b);
+    let cross = lo.full_mul::<8>(b, hi).low::<4>(b);
+    let (top, _) = top.overflowing_add(b, cross);
+    bottom.join(b, top)
 }
 
 // None means the requested extent is already paid. In the growing branch
 // !(old - needed) is exactly the increment minus one, in 21 bits.
-pub(crate) fn growth_fee(b: &mut Builder<impl Config>, old: Wire, needed: Wire) -> Option<Wire> {
-    let (difference, grow) = overflowing_sub(b, old, needed);
-    if !b.branch(grow) {
+pub(crate) fn growth_fee(
+    b: &mut Builder<impl Config>,
+    old: Bits<21>,
+    needed: Bits<21>,
+) -> Option<Bits<34>> {
+    let (difference, grow) = old.overflowing_sub(b, needed);
+    if !b.branch(grow.untyped()) {
         return None;
     }
-    let extra = b.apply(not, difference);
+    let extra = difference.not(b);
     Some(word_growth_cost(b, old, needed, extra))
 }
 
 #[scoped]
-fn word_growth_cost(b: &mut Builder, old: Wire, new: Wire, extra: Wire) -> Wire {
-    let (low, high) = b.apply(split, (extra, 2));
-    let small = is_zero(b, high);
-    if !b.branch(small) {
+fn word_growth_cost(b: &mut Builder, old: Bits<21>, new: Bits<21>, extra: Bits<21>) -> Bits<34> {
+    let (low, high) = extra.split::<2, 19>(b);
+    let small = high.is_zero(b);
+    if !b.branch(small.untyped()) {
         // Subtract the rounded squares separately. Charge 3d just once.
         let before = quadratic_cost(b, old);
         let after = quadratic_cost(b, new);
-        let quadratic = checked_sub(b, after, before);
-        let delta = bump(b, extra);
+        let quadratic = after.checked_sub(b, before);
+        let one = b.literal(1);
+        let delta = extra.checked_add(b, one);
         return with_linear_cost(b, delta, quadratic);
     }
 
@@ -341,35 +359,31 @@ fn word_growth_cost(b: &mut Builder, old: Wire, new: Wire, extra: Wire) -> Wire 
     // For 1..=4 words the fee is
     // floor((d * (old + new + 3 * 512) + (old² mod 512)) / 512).
     // The factor fits 23 bits, and four times its maximum plus 511 fits 25.
-    let residue = square_remainder(b, old);
-    let residue = b.apply(zero_ext_high, (residue, 25));
-    let old = b.apply(zero_ext_high, (old, 25));
-    let new = b.apply(zero_ext_high, (new, 25));
-    let sum = checked_add(b, old, new);
-    let linear = b.constant(25, &[3 * 512]);
-    let factor = checked_add(b, sum, linear);
-    let twice = b.apply(shift_up, (factor, 1));
+    let residue = square_remainder(b, old).zero_extend::<25>(b);
+    let old = old.zero_extend::<25>(b);
+    let new = new.zero_extend::<25>(b);
+    let sum = old.checked_add(b, new);
+    let linear = b.literal(3 * 512);
+    let factor = sum.checked_add(b, linear);
+    let twice = factor.shift_up(b, 1);
     // d = 1 + bit0 + 2 * bit1.
-    let (bit0, bit1) = b.apply(split, (low, 1));
-    let first = select(b, bit0, twice, factor);
-    let none = zero(b, 25);
-    let second = select(b, bit1, twice, none);
-    let product = checked_add(b, first, second);
-    let total = checked_add(b, product, residue);
-    let (_, fee) = b.apply(split, (total, 9));
-    b.apply(zero_ext_high, (fee, 34))
+    let (bit0, bit1) = low.split::<1, 1>(b);
+    let first = bit0.select(b, twice, factor);
+    let none = b.literal(0);
+    let second = bit1.select(b, twice, none);
+    let product = first.checked_add(b, second);
+    let total = product.checked_add(b, residue);
+    let (_, fee) = total.split::<9, 16>(b);
+    fee.zero_extend(b)
 }
 
 impl<C: Config> Ram<C> for Context<'_, '_, C> {
     fn grow_memory(&mut self, words: Wire) {
         let b = &mut *self.b;
-        let old = memory_cost(b, self.hot.words);
-        let new = memory_cost(b, width(words, 21));
-        let fee = checked_sub(b, new, old);
-        let (low, high) = b.apply(split, (fee, 32));
-        let empty = zero(b, 2);
-        assert_equal(b, high, empty);
-        self.charge(low);
+        let old = b.typed(self.hot.words);
+        let new = b.typed(words);
+        let fee = cost_difference(b, old, new).checked_narrow::<32>(b);
+        self.charge(fee.untyped());
         self.hot.words = words;
     }
     fn load(&mut self, index: Wire) -> Wire {

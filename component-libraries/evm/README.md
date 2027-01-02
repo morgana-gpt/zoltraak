@@ -42,6 +42,23 @@ pub fn mstore8(mut ctx: Context) -> Handoff {
 }
 ```
 
+## Working with fixed-width values
+
+`Bits<N>` is the DSL's `AffineU<N>` handle. Use it for fixed-width fields
+and arithmetic. Convert an incoming dynamic lane with `b.typed::<N>(lane)`.
+Use `.untyped()` for mixed-width calls and channels. These conversions
+check the program at build time. A checked narrowing additionally constrains
+the witness. For example, `fee.checked_narrow::<32>(b)` proves that a fee
+fits in the gas counter. Use `fee.low::<32>(b)` only when truncation is
+intended or the discarded bits have already been checked.
+
+Memory sizes have several distinct widths. A positive per-word charge
+proves a byte count fits in 37 bits. Expansion still checks the 26-bit
+byte limit and rounds to a 21-bit word count. The full fee needs 34 bits
+until the gas check. Straight-line quotes use the difference of two total
+costs. The runner keeps separate paths for no growth, one to four extra
+words and larger increases.
+
 ## Opcode API
 
 | Task | Use |

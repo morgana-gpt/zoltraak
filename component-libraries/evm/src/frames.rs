@@ -16,6 +16,19 @@ pub struct FrameInfo {
     pub read_only: Wire,
 }
 
+impl FrameInfo {
+    /// Initial context before the transaction's sender and destination are known.
+    pub(crate) fn empty(b: &mut Builder<impl Config>) -> Self {
+        let address = zero(b, 160);
+        Self {
+            account: address,
+            caller: address,
+            value: zero(b, 256),
+            read_only: zero(b, 1),
+        }
+    }
+}
+
 /// The surrounding component authenticates which exit is taken.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {

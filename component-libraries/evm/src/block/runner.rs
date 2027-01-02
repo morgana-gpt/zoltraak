@@ -212,13 +212,7 @@ impl Progress {
 fn begin<'a, 'cfg>(b: &'a mut Builder<'cfg, Osaka>, id: u64) -> Context<'a, 'cfg, Osaka> {
     let tx = b.constant(24, &[id]);
     let zero32 = zero(b, 32);
-    let empty = zero(b, 160);
-    let frame = FrameInfo {
-        account: empty,
-        caller: empty,
-        value: zero(b, 256),
-        read_only: zero(b, 1),
-    };
+    let frame = FrameInfo::empty(b);
     Context::begin(b, tx, zero32, zero32, frame)
 }
 

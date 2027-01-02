@@ -2,7 +2,7 @@
 //! The precompile accepts 0..=1024 bytes per integer. Read and price the
 //! header first. Operand reads and writes each walk just their own range.
 use super::*;
-use crate::{Clock, Clocked, bytes::swap_bytes};
+use crate::{Bits, Clock, Clocked, bytes::swap_bytes};
 use rcs::dsl::build::{
     CallConvention, Dag, component_registry,
     helpers::{assert_equal, checked_narrow, is_zero, zero},
@@ -30,37 +30,53 @@ where
 fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
     let [_, a, c, d] = ctx.hot.pack(ctx.b);
     let full = ctx.b.constant(11, &[32]);
-    let [base, exp, modulus] = [0, 32, 64].map(|i| {
+    let lengths = [0, 32, 64].map(|i| {
         let start = ctx.b.constant(12, &[i]);
-        ctx.call_clocked(id!(piece), &[a, c, d, start, full], [256])[0]
+        let [length] = ctx.call_clocked(id!(piece), &[a, c, d, start, full], [256]);
+        ctx.b.typed(length)
     });
-    let valid = gas::valid_lengths(ctx.b, base, exp, modulus);
-    if !ctx.b.branch(valid) {
+    let valid = gas::valid_lengths(ctx.b, lengths);
+    if !ctx.b.branch(valid.untyped()) {
         return C::exit(ctx, Outcome::Fault, None);
     }
-    let [bl, el, ml] = [base, exp, modulus].map(|len| checked_narrow(ctx.b, len, 11));
-    let bs = ctx.b.constant(12, &[96]);
-    let bsize = ctx.b.apply(zero_ext_high, (bl, 12));
-    let es = checked_add(ctx.b, bs, bsize);
-    let esize = ctx.b.apply(zero_ext_high, (el, 12));
-    let ms = checked_add(ctx.b, es, esize);
-    let head_len = gas::head_size(ctx.b, el);
-    let [head] = ctx.call_clocked(id!(piece), &[a, c, d, es, head_len], [256]);
-    let cost = gas::cost(ctx.b, bl, el, ml, head);
-    if !ctx.try_charge(cost) {
+    let [base_len, exp_len, mod_len] = lengths.map(|len| len.checked_narrow::<11>(ctx.b));
+    let base_start = ctx.b.literal::<12>(96);
+    let base_size = base_len.zero_extend(ctx.b);
+    let exp_start = base_start.checked_add(ctx.b, base_size);
+    let exp_size = exp_len.zero_extend(ctx.b);
+    let mod_start = exp_start.checked_add(ctx.b, exp_size);
+    let head_len = gas::head_size(ctx.b, exp_len);
+    let [head] = ctx.call_clocked(
+        id!(piece),
+        &[a, c, d, exp_start.untyped(), head_len.untyped()],
+        [256],
+    );
+    let head = ctx.b.typed(head);
+    let cost = gas::cost(ctx.b, base_len, exp_len, mod_len, head);
+    if !ctx.try_charge(cost.untyped()) {
         return C::exit(ctx, Outcome::Fault, None);
     }
-    let empty = is_zero(ctx.b, ml);
-    if ctx.b.branch(empty) {
+    let empty = mod_len.is_zero(ctx.b);
+    if ctx.b.branch(empty.untyped()) {
         return C::exit(ctx, Outcome::Success, None);
     }
     let clear = zero(ctx.b, MAX_BITS);
-    let [base, exp, p] = [(bs, bl), (es, el), (ms, ml)]
-        .map(|(start, n)| ctx.call_clocked(id!(read), &[a, c, d, start, n, clear], [MAX_BITS])[0]);
+    let [base, exp, p] = [
+        (base_start, base_len),
+        (exp_start, exp_len),
+        (mod_start, mod_len),
+    ]
+    .map(|(start, n)| {
+        ctx.call_clocked(
+            id!(read),
+            &[a, c, d, start.untyped(), n.untyped(), clear],
+            [MAX_BITS],
+        )[0]
+    });
     let [result] = ctx.call_clocked(id!(arithmetic::power), &[base, exp, p], [MAX_BITS]);
     // Put the least significant word at the high end of the reservation.
     // The memory view then skips the unused prefix of the first word.
-    let length = ctx.b.apply(zero_ext_high, (ml, 26));
+    let length = mod_len.zero_extend::<26>(ctx.b).untyped();
     let _window = ctx.precompile_output(length);
     let words = ctx.hot.words;
     let end = ctx.b.apply(zero_ext_low, (words, 26));

@@ -45,6 +45,8 @@ pub use frames::{FrameInfo, Frames, Outcome};
 pub use hot::{Context, HOT_WIDTHS, Hot};
 pub use memory::{Ram, Rom, Stack, WriteOnceRom};
 pub use opcode::{Handoff, OpcodeRunner};
+/// Fixed-width DSL handle for a lane of an EVM circuit.
+pub use rcs::dsl::build::AffineU as Bits;
 pub use rcs::dsl::build::opcode;
 pub use storage::{Kv, Slot, Table};
 pub use workers::RESOURCES;

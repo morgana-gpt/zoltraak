@@ -1,16 +1,21 @@
 //! Osaka intrinsic gas, calldata floor and EIP-2930 access-list effects.
 use super::*;
 use crate::{
-    Context,
+    Bits, Context,
     keccak::{mask, take_word},
 };
 
 component_registry!(pub INTRINSIC:[calldata,data_done,accounts,slots,warmed]);
 
 pub struct Gas {
-    pub regular: Wire,
-    pub floor: Wire,
-    pub execution: Wire,
+    pub regular: Bits<32>,
+    pub floor: Bits<32>,
+    pub execution: Bits<32>,
+}
+
+fn token_cost(b: &mut Builder<impl Config>, tokens: Bits<32>, rate: u64) -> Bits<32> {
+    let rate = b.literal(rate);
+    tokens.full_mul::<64>(b, rate).checked_narrow(b)
 }
 
 impl Envelope {
@@ -45,27 +50,32 @@ impl Envelope {
             );
         }
         let b = &mut *ctx.b;
-        let base = b.constant(32, &[21000]);
-        let floor_rate = b.constant(32, &[10]);
-        let floor_cost = mul(b, tokens, floor_rate);
-        let floor_cost = checked_narrow(b, floor_cost, 32);
-        let floor = checked_add(b, base, floor_cost);
-        at_most(b, floor, self.gas_limit);
-        let rate = b.constant(32, &[4]);
-        let data = mul(b, tokens, rate);
-        let data = checked_narrow(b, data, 32);
-        let creation = b.constant(32, &[32000]);
-        let creation = select(b, self.creation, creation, empty);
-        let bias = b.constant(32, &[31]);
-        let rounded = checked_add(b, init_code, bias);
-        let words = b.apply(split, (rounded, 5)).1;
-        let word_charge = b.apply(zero_ext_low, (words, 28));
-        let word_charge = b.apply(zero_ext_high, (word_charge, 32));
+        let tokens = b.typed(tokens);
+        let limit = b.typed::<32>(self.gas_limit);
+        let base = b.literal(21000);
+        let floor_cost = token_cost(b, tokens, 10);
+        let floor = base.checked_add(b, floor_cost);
+        limit.checked_sub(b, floor);
+        let data = token_cost(b, tokens, 4);
+        let creation = b.literal(32000);
+        let creation = b
+            .typed::<1>(self.creation)
+            .select(b, creation, b.typed(empty));
+        // Initcode has already been bounded by 49,152 bytes.
+        let init_code = b.typed::<32>(init_code);
+        let words: Bits<27> = crate::bytes::checked_word_count(b, init_code);
+        let word_charge = words.pad_low::<28>(b).zero_extend(b);
         let mut regular = base;
-        for item in [data, creation, word_charge, list_cost, authorization_gas] {
-            regular = checked_add(b, regular, item);
+        for item in [
+            data,
+            creation,
+            word_charge,
+            b.typed(list_cost),
+            b.typed(authorization_gas),
+        ] {
+            regular = regular.checked_add(b, item);
         }
-        let execution = checked_sub(b, self.gas_limit, regular);
+        let execution = limit.checked_sub(b, regular);
         Gas {
             regular,
             floor,
@@ -105,12 +115,10 @@ fn count_tokens(b: &mut Builder, raw: Wire, n: Wire) -> Wire {
             })
             .collect();
     }
-    let nonzero = b.apply(zero_ext_high, (counts[0], 8));
-    let two = b.apply(shift_up, (nonzero, 1));
-    let three = checked_add(b, two, nonzero);
-    let n = b.apply(zero_ext_high, (n, 8));
-    let tokens = checked_add(b, n, three);
-    b.apply(zero_ext_high, (tokens, 32))
+    let nonzero = b.typed::<6>(counts[0]);
+    let three = crate::opcodes::gas::triple(b, nonzero);
+    let n = b.typed::<6>(n).zero_extend::<8>(b);
+    n.checked_add(b, three).zero_extend::<32>(b).untyped()
 }
 
 const DATA: [usize; 6] = [32, 32, 32, 32, 64, 40];

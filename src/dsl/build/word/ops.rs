@@ -53,6 +53,11 @@ impl<const N: usize> AffineU<N> {
         less.select(b, rhs, self)
     }
 
+    pub fn unsigned_min(self, b: &mut Builder<impl Config>, rhs: Self) -> Self {
+        let (_, less) = self.overflowing_sub(b, rhs);
+        less.select(b, self, rhs)
+    }
+
     /// Full unsigned product. OUT must be twice the width of either input.
     pub fn full_mul<const OUT: usize>(
         self,
@@ -130,6 +135,12 @@ impl<const N: usize> AffineU<N> {
     pub fn zero_extend<const M: usize>(self, b: &mut Builder<impl Config>) -> AffineU<M> {
         const { assert!(M >= N) }
         AffineU(b.apply(primitives::zero_ext_high, (self.0, M)))
+    }
+
+    /// Widen by appending M - N zero bits at the low end.
+    pub fn pad_low<const M: usize>(self, b: &mut Builder<impl Config>) -> AffineU<M> {
+        const { assert!(M >= N) }
+        AffineU(b.apply(primitives::zero_ext_low, (self.0, M)))
     }
 
     pub fn sign_extend<const M: usize>(self, b: &mut Builder<impl Config>) -> AffineU<M> {

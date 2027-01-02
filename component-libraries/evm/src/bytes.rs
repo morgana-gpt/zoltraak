@@ -1,6 +1,6 @@
 //! Byte offsets and stack values are 256-bit wires. RAM stores the first byte
 //! in the low bits. Stack integers use EVM byte order at the boundary.
-use crate::{Context, OpcodeRunner, Ram, Wire, channels::*, opcodes::gas};
+use crate::{Bits, Context, OpcodeRunner, Ram, Wire, channels::*, opcodes::gas};
 use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*, scoped, uint};
 
 /// The paid half-open interval in the current frame. Empty ranges start at zero.
@@ -120,21 +120,45 @@ pub(crate) fn through(b: &mut Builder, last: Wire) -> Wire {
     b.apply(expand_mask, (mask, 8 * mask.bits()))
 }
 
-// The price and the size of a precompile result use the same rounded
-// length. A full u32 input needs 33 bits for len + 31 before the gas check.
+// The caller either widens first or has already proved room for the bias.
+pub(crate) fn checked_word_count<const N: usize, const W: usize>(
+    b: &mut Builder<impl Config>,
+    bytes: Bits<N>,
+) -> Bits<W> {
+    let bias = b.literal(31);
+    bytes.checked_add(b, bias).split::<5, W>(b).1
+}
+
+// The carry is part of the failure condition, even if the low count is zero.
+pub(crate) fn overflowing_word_count<const N: usize, const W: usize>(
+    b: &mut Builder<impl Config>,
+    bytes: Bits<N>,
+) -> (Bits<W>, Bits<1>) {
+    let bias = b.literal(31);
+    let (rounded, carry) = bytes.overflowing_add(b, bias);
+    (rounded.split::<5, W>(b).1, carry)
+}
+
+// A full u32 input needs 33 bits for len + 31 before the gas check.
+pub(crate) fn word_count(b: &mut Builder<impl Config>, bytes: Wire) -> Bits<28> {
+    assert!(matches!(bytes.bits(), 26 | 32));
+    let wide = b.apply(zero_ext_high, (bytes, 33));
+    let wide = b.typed::<33>(wide);
+    checked_word_count(b, wide)
+}
+
+// The fee and the reservation must use the same rounded length.
 struct OutputSize {
     bytes: Wire,
-    words: Wire,
+    words: Bits<28>,
 }
 
 impl OutputSize {
     fn new(b: &mut Builder<impl Config>, bytes: Wire) -> Self {
-        assert!(matches!(bytes.bits(), 26 | 32));
-        let len = b.apply(zero_ext_high, (bytes, 33));
-        let bias = b.constant(33, &[31]);
-        let rounded = checked_add(b, len, bias);
-        let words = b.apply(split, (rounded, 5)).1;
-        Self { bytes, words }
+        Self {
+            bytes,
+            words: word_count(b, bytes),
+        }
     }
 
     fn reserve(self, ctx: &mut Context<impl Config>) -> MemoryRange {
@@ -145,7 +169,7 @@ impl OutputSize {
         assert_equal(b, ctx.hot.words, empty);
         // ceil(bytes / 32) fitting in 21 bits proves both that the output
         // fits in 26 bits and that its exclusive end is paid.
-        ctx.hot.words = checked_narrow(b, self.words, 21);
+        ctx.hot.words = self.words.checked_narrow::<21>(b).untyped();
         MemoryRange {
             offset: zero(b, 256),
             length: b.apply(zero_ext_high, (self.bytes, 256)),
@@ -192,13 +216,13 @@ impl<C: Config> Context<'_, '_, C> {
         }
         let grew = self.try_expand(request.needed)?;
         let range = MemoryRange {
-            offset: request.offset,
+            offset: request.offset.untyped(),
             length: self.b.apply(zero_ext_high, (length, 256)),
             frame: self.frame_id(),
         };
         Some(Reservation {
             range,
-            nonempty: request.nonempty,
+            nonempty: request.nonempty.untyped(),
             grew,
         })
     }
@@ -213,20 +237,22 @@ impl<C: Config> Context<'_, '_, C> {
         let limit = b.constant(26, &[(1 << 26) - (bytes + 31) as u64]);
         let (address, rounded) = offset_delta(b, offset, limit)?;
         let (_, needed) = b.apply(split, (rounded, 5));
-        self.try_expand(needed)?;
+        self.try_expand(self.b.typed(needed))?;
         Some(address)
     }
 
     // Report whether the successful reservation grew memory. An empty
     // range always needs zero words and cannot take either growth path.
-    fn try_expand(&mut self, needed: Wire) -> Option<bool> {
-        if let Some(fee) = crate::memory::growth_fee(self.b, self.hot.words, needed) {
-            let (remaining, short) = gas::expansion_balance(self.b, self.hot.gas, fee);
-            if self.b.branch(short) {
+    fn try_expand(&mut self, needed: Bits<21>) -> Option<bool> {
+        let old = self.b.typed(self.hot.words);
+        if let Some(fee) = crate::memory::growth_fee(self.b, old, needed) {
+            let gas = self.b.typed(self.hot.gas);
+            let (remaining, short) = gas::expansion_balance(self.b, gas, fee);
+            if self.b.branch(short.untyped()) {
                 return None;
             }
-            self.hot.words = needed;
-            self.hot.gas = remaining;
+            self.hot.words = needed.untyped();
+            self.hot.gas = remaining.untyped();
             return Some(true);
         }
         Some(false)
@@ -333,20 +359,26 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         let output = gas::memory_request(b, dst, len);
         let [words, fee] = b.call_sync(
             id!(gas::call_expansion),
-            &[self.hot.words, input.needed, output.needed],
+            &[
+                self.hot.words,
+                input.needed.untyped(),
+                output.needed.untyped(),
+            ],
             [21, 34],
         );
-        let (remaining, short) = gas::expansion_balance(b, self.hot.gas, fee);
-        let paid = b.apply(not, short);
+        let gas = b.typed(self.hot.gas);
+        let fee = b.typed(fee);
+        let (remaining, short) = gas::expansion_balance(b, gas, fee);
+        let paid = short.not(b);
         if !gas::MemoryRequest::accept(b, &[input, output], Some(paid)) {
             return None;
         }
         self.hot.words = words;
-        self.hot.gas = remaining;
+        self.hot.gas = remaining.untyped();
         let frame = self.hot.frame_id(b);
         Some(
             [(input.offset, size), (output.offset, len)].map(|(offset, length)| MemoryRange {
-                offset,
+                offset: offset.untyped(),
                 length,
                 frame,
             }),

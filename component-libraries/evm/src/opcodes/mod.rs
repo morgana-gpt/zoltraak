@@ -352,12 +352,10 @@ pub fn copy(mut ctx: Context) -> Handoff {
     let Some([dst, src, len]) = operands(&mut ctx, 3) else {
         return ctx.exit(Outcome::Fault);
     };
-    if !ctx.try_charge_words(len, 3) {
+    let Some(len) = ctx.try_pay_words(len, 3) else {
         return ctx.exit(Outcome::Fault);
-    }
-    // The positive per-word charge proved all higher bits zero. Keep
-    // the remaining excess bits for the independent 26-bit memory limit.
-    let (len, _) = ctx.b.apply(split, (len, gas::PAID_LENGTH_BITS));
+    };
+    let len = len.untyped();
     let ok = match instruction(&mut ctx, &[0x37, 0x39, 0x3e, 0x5e]) {
         0x37 => ctx.copy_data(DataKind::Calldata, dst, src, len),
         0x39 => ctx.try_codecopy(dst, src, len),

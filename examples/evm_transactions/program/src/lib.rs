@@ -99,9 +99,9 @@ pub fn run(b: &mut Builder<Evm>) {
     let [sender, to] =
         [envelope.sender, envelope.destination].map(|v| b.apply(zero_ext_high, (v, 256)));
     let [regular, floor, execution, blob_gas] = [
-        admitted.gas.regular,
-        admitted.gas.floor,
-        admitted.gas.execution,
+        admitted.gas.regular.untyped(),
+        admitted.gas.floor.untyped(),
+        admitted.gas.execution.untyped(),
         admitted.blob_gas,
     ]
     .map(|v| b.apply(zero_ext_high, (v, 64)));

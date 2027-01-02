@@ -133,10 +133,8 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
         let b = &mut *view.ctx.b;
         let size = OutputSize::new(b, view.length);
         // At most 2^27 words even for the largest u32 input.
-        let words = b.apply(zero_ext_high, (size.words, 32));
-        let twice = b.apply(shift_up, (words, 1));
-        let fee = checked_add(b, words, twice);
-        if !view.ctx.try_charge(fee) {
+        let fee: Bits<32> = gas::triple(b, size.words);
+        if !view.ctx.try_charge(fee.untyped()) {
             return None;
         }
         let output = size.reserve(view.ctx);
