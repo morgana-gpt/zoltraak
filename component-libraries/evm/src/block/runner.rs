@@ -164,7 +164,7 @@ impl Progress {
 
     // Store through the existing immutable environment history. This
     // avoids carrying a 2048-bit block bloom through every instruction.
-    fn save(&self, b: &mut Builder<impl Config>, tx: Wire) {
+    fn save(&self, b: &mut Builder<impl Config>, tx: Bits<24>) {
         let p = self.pack(b);
         let bloom: [Bits<256>; 8] = b.unpack_lanes(p.bloom);
         let words = [
@@ -175,7 +175,7 @@ impl Progress {
             p.request,
         ];
         for (i, word) in words.into_iter().chain(bloom).enumerate() {
-            publish_aux(b, tx, 2 + i as u8, word.untyped());
+            publish_aux(b, tx, 2 + i as u8, word);
         }
     }
 
@@ -187,10 +187,7 @@ impl Progress {
             withdrawals_root,
             request,
             bloom @ ..,
-        ]: [Bits<256>; 13] = std::array::from_fn(|i| {
-            let word = ctx.close_aux(2 + i as u8);
-            ctx.b.typed(word)
-        });
+        ]: [Bits<256>; 13] = std::array::from_fn(|i| ctx.close_aux(2 + i as u8));
         let packed = PackedProgress {
             bloom: ctx.b.pack_lanes(bloom),
             totals: totals.checked_narrow(ctx.b),
@@ -234,6 +231,7 @@ fn begin<'a, 'cfg>(b: &'a mut Builder<'cfg, Osaka>, id: u64) -> Context<'a, 'cfg
 #[component(unconstr_inputs=[32,32,8])]
 pub fn run(b: &mut Builder<Osaka>) {
     let [count, withdrawals, extra] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
+    let extra = b.typed(extra);
     // Even one byte per envelope would be bounded by the block size.
     let max = b.constant(32, &[1 << 23]);
     assert_le(b, count, max);
@@ -245,9 +243,9 @@ pub fn run(b: &mut Builder<Osaka>) {
     body::open_history(&mut ctx, env, &parent, extra);
     let _ = ctx.settle(Outcome::Success);
     for (id, word) in [(2, child.beacon), (3, parent.hash)] {
-        let tx = b.constant(24, &[id]);
+        let tx = b.literal(id);
         let raw = b.apply(swap_bytes, word.untyped());
-        publish_aux(b, tx, SYSTEM_DATA, raw);
+        publish_aux(b, tx, SYSTEM_DATA, b.typed(raw));
     }
     let tag = b.constant(64, &[TAG]);
     b.right(&[tag, parent.hash.untyped(), child.hash.untyped()]);
@@ -269,7 +267,7 @@ pub fn run(b: &mut Builder<Osaka>) {
             index: empty,
             count: b.typed(count),
             withdrawals: b.typed(withdrawals),
-            extra: b.typed(extra),
+            extra,
             gas: b.literal(0),
             blobs: empty,
             size: empty,
@@ -307,7 +305,7 @@ pub fn signed(b: &mut Builder<Osaka>) {
     let image = p.image(b);
     let gas = p.limits.gas.checked_sub(b, p.totals.gas);
     let blob_gas = p.limits.blob_gas.checked_sub(b, p.totals.blobs);
-    p.save(b, tx.untyped());
+    p.save(b, tx);
     engine::execute(
         b,
         tx.untyped(),
@@ -391,7 +389,7 @@ pub fn consolidation_requests(b: &mut Builder<Osaka>) {
 
 fn system(b: &mut Builder<Osaka>, id: u64, address: [u64; 3]) {
     let p = Progress::receive(b);
-    let tx = b.constant(24, &[id]);
+    let tx = b.literal(id);
     p.save(b, tx);
     let account = b.constant(160, &address);
     let caller = b.constant(160, &[u64::MAX - 1, u64::MAX, u32::MAX as u64]);
@@ -403,10 +401,10 @@ fn system(b: &mut Builder<Osaka>, id: u64, address: [u64; 3]) {
     };
     let gas = b.constant(32, &[30_000_000]);
     let code = zero(b, 32);
-    let mut ctx = Context::begin(b, tx, code, gas, info);
+    let mut ctx = Context::begin(b, tx.untyped(), code, gas, info);
     let gas_price = ctx.block_field(crate::BlockField::BaseFee);
     TxEnvironment {
-        origin: caller,
+        origin: info.caller,
         gas_price,
     }
     .open(ctx.b, tx, &[]);
@@ -443,7 +441,7 @@ impl TransactionRunner for Osaka {
         if ctx.b.branch(system) {
             let first = zero(ctx.b, 32);
             assert_equal(ctx.b, index, first);
-            ctx.read_aux(SYSTEM_DATA)
+            ctx.read_aux(SYSTEM_DATA).untyped()
         } else {
             ctx.lookup(image, index)
         }
@@ -519,12 +517,12 @@ pub fn system_return(b: &mut Builder<Osaka>) {
             let deposit = p.deposits.finish(&mut ctx);
             let last = Request::system(&mut ctx, 2, Some(range));
             final_hash = Some(requests::root(&mut ctx, [deposit, p.request, last]));
-            body::close_history(&mut ctx, p.totals.extra.untyped());
+            body::close_history(&mut ctx, p.totals.extra);
             id!(finish)
         }
     };
     ctx.close_meta();
-    TxEnvironment::close(ctx.b, tx, 0);
+    TxEnvironment::close(ctx.b, ctx.hot.clock.tx, 0);
     // The two unchecked system calls ignore gas and output on failure.
     // Both a revert and an exceptional exit rewind the system checkpoint.
     let outcome = if ctx.b.branch(ok) {

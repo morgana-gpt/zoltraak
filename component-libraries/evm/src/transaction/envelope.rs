@@ -45,10 +45,9 @@ impl Envelope {
     pub fn read<'cfg, C: CallConvention + 'cfg>(
         call: &mut impl Clock<'cfg, C>,
         input: &Buffer,
-        chain_id: Wire,
+        chain: Bits<64>,
     ) -> Self {
         let image = input.image;
-        let chain = call.clock().b.typed(chain_id);
         let request = Decode {
             image,
             end: input.len,

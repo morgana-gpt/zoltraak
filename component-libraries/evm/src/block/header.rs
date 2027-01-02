@@ -75,14 +75,14 @@ impl Header {
         let b = call.clock().b;
         let max = schedule.max_gas.checked_narrow::<32>(b);
         let env = BlockEnvironment {
-            coinbase: self.miner.untyped(),
-            timestamp: self.time.zero_extend::<256>(b).untyped(),
-            number: number.zero_extend::<256>(b).untyped(),
-            gas_limit: self.limit.zero_extend::<256>(b).untyped(),
-            chain_id: b.constant(256, &[1, 0, 0, 0]),
-            prev_randao: self.random.untyped(),
-            base_fee: fee.untyped(),
-            blob_base_fee: blob_base_fee.untyped(),
+            coinbase: self.miner,
+            timestamp: self.time.zero_extend(b),
+            number: number.zero_extend(b),
+            gas_limit: self.limit.zero_extend(b),
+            chain_id: b.literal(1),
+            prev_randao: self.random,
+            base_fee: fee,
+            blob_base_fee,
         };
         (env, max)
     }

@@ -12,65 +12,73 @@ pub fn open_history<'cfg, C: CallConvention + 'cfg>(
     call: &mut impl Clock<'cfg, C>,
     env: BlockEnvironment,
     parent: &Header,
-    extra: Wire,
+    extra: Bits<8>,
 ) {
-    env.open(call.clock().b, &[(0, parent.hash.untyped())]);
-    history(call, extra, Some(parent.parent.untyped()))
+    env.open(call.clock().b, &[(0, parent.hash)]);
+    history(call, extra, Some(parent.parent))
 }
 
-pub fn close_history<'cfg, C: CallConvention + 'cfg>(call: &mut impl Clock<'cfg, C>, extra: Wire) {
+pub fn close_history<'cfg, C: CallConvention + 'cfg>(
+    call: &mut impl Clock<'cfg, C>,
+    extra: Bits<8>,
+) {
     history(call, extra, None);
     BlockEnvironment::close(call.clock().b, &[0]);
 }
 
-fn history<'cfg, C: CallConvention + 'cfg>(
-    call: &mut impl Clock<'cfg, C>,
-    extra: Wire,
-    expected: Option<Wire>,
-) {
-    let b = call.clock().b;
-    let empty = is_zero(b, extra.expect_width(8));
-    if b.branch(empty) {
-        return;
-    }
-    let first = b.constant(32, &[1]);
-    let n = b.apply(zero_ext_high, (extra, 32));
-    let open = b.constant(1, &[expected.is_some() as u64]);
-    let hash = expected.unwrap_or_else(|| zero(b, 256));
-    call.call_clocked(id!(ancestor), &[first, n, open, hash], []);
+#[derive(Lanes)]
+struct History {
+    offset: Bits<32>,
+    last: Bits<32>,
+    open: Bits<1>,
+    expected: Bits<256>,
 }
 
-const HISTORY: [usize; 6] = [32, 32, 1, 256, 64, 40];
-#[component(wtns_inputs=HISTORY)]
+fn history<'cfg, C: CallConvention + 'cfg>(
+    call: &mut impl Clock<'cfg, C>,
+    extra: Bits<8>,
+    expected: Option<Bits<256>>,
+) {
+    let b = call.clock().b;
+    if extra.is_zero(b).branch(b) {
+        return;
+    }
+    let args = History {
+        offset: b.literal(1),
+        last: extra.zero_extend(b),
+        open: b.literal(expected.is_some() as u64),
+        expected: expected.unwrap_or_else(|| b.literal(0)),
+    };
+    call.call_record::<()>(id!(ancestor), args);
+}
+
+#[component(wtns_inputs=clocked::<History>())]
 pub fn ancestor(b: &mut Builder) {
-    let [i, n, open, expected] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let next_hash = if call.b.branch(open) {
-        let base = call.b.constant(32, &[2]);
-        let image = checked_add(call.b, base, i);
-        let input = Buffer::open(&mut call, image);
+    let (mut call, mut history) = Clocked::receive_record::<History>(b);
+    let i = history.offset;
+    if history.open.branch(call.b) {
+        let base = call.b.literal(2);
+        let image = base.checked_add(call.b, i);
+        let input = Buffer::open(&mut call, image.untyped());
         let mut raw = input.bytes(call.b);
-        let hash = raw.digest(&mut call).untyped();
-        assert_equal(call.b, hash, expected);
+        let hash = raw.digest(&mut call);
+        hash.assert_equal(call.b, history.expected);
         let mut fields = raw.list(&mut call);
         raw.finish(call.b);
         // These are already accepted ancestors identified by hash.
         // Only the parent field is needed to authenticate the next link.
-        let parent = fields.fixed::<256, _>(&mut call).untyped();
+        history.expected = fields.fixed::<256, _>(&mut call);
         input.close(&mut call);
         BlockEnvironment::ancestor(call.b, i, Some(hash));
-        parent
     } else {
         BlockEnvironment::ancestor(call.b, i, None);
-        expected
-    };
-    let (_, more) = overflowing_sub(call.b, i, n);
-    let next = checked_increment(call.b, i);
-    let args = [next, n, open, next_hash];
-    call.finish_loop(more, &args, (id!(ancestors_done), &args), []);
+    }
+    let (_, more) = i.overflowing_sub(call.b, history.last);
+    history.offset = i.checked_increment(call.b);
+    call.finish_record::<()>(more, history, id!(ancestors_done));
 }
 
-#[component(wtns_inputs=HISTORY)]
+#[component(wtns_inputs=clocked::<History>())]
 pub fn ancestors_done(b: &mut Builder) {
     Clocked::receive(b).reply([]);
 }

@@ -77,8 +77,12 @@ fn keys(b: &mut Builder<Runner>) -> [evm::Slot; 5] {
 fn environment(b: &mut Builder<Runner>, tx: AffineUN) {
     let coinbase = b.constant(160, &[11, 12, 13]);
     let origin = b.constant(160, &[1, 2, 3]);
-    let number = b.constant(256, &[300, 0, 0, 0]);
-    let mut field = |v| b.constant(256, &[v, 0, 0, 1 << 63]);
+    let [coinbase, origin] = [coinbase, origin].map(|v| b.typed(v));
+    let number = b.literal(300);
+    let mut field = |v| {
+        let word = b.constant(256, &[v, 0, 0, 1 << 63]);
+        b.typed(word)
+    };
     let block = evm::BlockEnvironment {
         coinbase,
         timestamp: field(0x42),
@@ -96,7 +100,7 @@ fn environment(b: &mut Builder<Runner>, tx: AffineUN) {
     let parents = [(0, field(299)), (255, field(44))];
     let blobs = [field(1000), field(1001)];
     block.open(b, &parents);
-    transaction.open(b, tx, &blobs);
+    transaction.open(b, b.typed(tx), &blobs);
 }
 
 // A fixed, fully observed RAM prefix makes short and unaligned writes
@@ -185,7 +189,7 @@ pub fn run(b: &mut Builder<Runner>) {
 
 fn close(b: &mut Builder<Runner>) {
     let tx = b.constant(24, &[1]);
-    evm::TxEnvironment::close(b, tx, 2);
+    evm::TxEnvironment::close(b, b.typed(tx), 2);
     evm::BlockEnvironment::close(b, &[0, 255]);
     for k in keys(b) {
         b.close_slot(k);

@@ -32,13 +32,14 @@ use rcs::dsl::build::{primitives::zero_ext_high, *};
 #[component(unconstr_inputs=[64])]
 pub fn run(b: &mut Builder<Evm>) {
     let chain = b.to_wtns(b.unconstr_input(0));
+    let chain = b.typed::<64>(chain);
     let tx = b.constant(24, &[1]);
     let image = b.constant(32, &[1]);
     let blank = b.constant(32, &[0]);
-    let address = b.constant(160, &[0; 3]);
+    let address = b.literal(0);
     let frame = FrameInfo {
-        account: b.typed(address),
-        caller: b.typed(address),
+        account: address,
+        caller: address,
         value: b.literal(0),
         read_only: b.literal(0),
     };
@@ -50,11 +51,11 @@ pub fn run(b: &mut Builder<Evm>) {
     let data = envelope.data().digest(&mut ctx);
     let (z, keys, available) = {
         let b = &mut *ctx.b;
-        let z = b.constant(256, &[0; 4]);
-        let base_fee = b.constant(256, &[2, 0, 0, 0]);
-        let blob_base_fee = b.constant(256, &[3, 0, 0, 0]);
-        let chain_id = b.apply(zero_ext_high, (chain, 256));
-        let gas_limit = b.constant(256, &[60_000_000, 0, 0, 0]);
+        let z = b.literal(0);
+        let base_fee = b.literal(2);
+        let blob_base_fee = b.literal(3);
+        let chain_id = chain.zero_extend(b);
+        let gas_limit = b.literal(60_000_000);
         BlockEnvironment {
             coinbase: address,
             timestamp: z,
@@ -113,7 +114,7 @@ pub fn run(b: &mut Builder<Evm>) {
     .map(|v| b.apply(zero_ext_high, (v, 64)));
     b.right(&[
         tag,
-        chain,
+        chain.untyped(),
         digest.untyped(),
         fields.signing_hash.untyped(),
         sender,
@@ -131,7 +132,7 @@ pub fn run(b: &mut Builder<Evm>) {
         floor,
         execution,
         blob_gas,
-        hash,
+        hash.untyped(),
         admitted.price.untyped(),
         admitted.priority.untyped(),
         credit,

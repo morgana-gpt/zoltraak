@@ -8,8 +8,7 @@ component_registry!(pub BLOBS:[open,close]);
 #[derive(Lanes)]
 struct Open {
     tx: Bits<24>,
-    origin: Bits<160>,
-    gas_price: Bits<256>,
+    env: TxEnvironment,
     entries: Range,
 }
 
@@ -25,8 +24,10 @@ impl Envelope {
             id!(open),
             Open {
                 tx: ctx.hot.clock.tx,
-                origin: self.fields.sender,
-                gas_price,
+                env: TxEnvironment {
+                    origin: self.fields.sender,
+                    gas_price,
+                },
                 entries: self.hashes(),
             },
         )
@@ -34,8 +35,8 @@ impl Envelope {
 }
 
 pub fn close_environment(ctx: &mut Context<impl CallConvention>, count: Bits<32>) {
-    let tx = ctx.hot.transaction();
-    ctx.call_tail_only(id!(close), &[tx, count.untyped()], []);
+    let tx = ctx.hot.clock.tx;
+    ctx.call_tail_record::<()>(id!(close), Close { tx, count });
 }
 
 #[component(wtns_inputs=clocked::<Open>())]
@@ -44,8 +45,7 @@ pub fn open(b: &mut Builder) {
         mut call,
         Open {
             tx,
-            origin,
-            gas_price,
+            env,
             mut entries,
         },
     ) = Clocked::receive_record::<Open>(b);
@@ -55,36 +55,37 @@ pub fn open(b: &mut Builder) {
         if done.branch(call.b) {
             break;
         }
-        let hash = entries.fixed::<256, _>(&mut call).untyped();
-        let tag = call.b.apply(split, (hash, 248)).1;
-        let expected = call.b.constant(8, &[1]);
-        assert_equal(call.b, tag, expected);
+        let hash = entries.fixed::<256, _>(&mut call);
+        let (_, tag) = hash.split::<248, 8>(call.b);
+        let expected = call.b.literal(1);
+        tag.assert_equal(call.b, expected);
         hashes.push(hash);
     }
     entries.finish(call.b);
-    TxEnvironment {
-        origin: origin.untyped(),
-        gas_price: gas_price.untyped(),
-    }
-    .open(call.b, tx.untyped(), &hashes);
-    let count = call.b.constant(32, &[hashes.len() as u64]);
-    call.reply([count]);
+    env.open(call.b, tx, &hashes);
+    let count = call.b.literal::<32>(hashes.len() as u64);
+    call.reply_record(count);
 }
 
-#[component(wtns_inputs=[24,32,64])]
+#[derive(Lanes)]
+struct Close {
+    tx: Bits<24>,
+    count: Bits<32>,
+}
+
+#[component(wtns_inputs=crate::tail_only::<Close>())]
 pub fn close(b: &mut Builder) {
-    let [tx, count] = std::array::from_fn(|i| b.wtns_input(i));
+    let Close { tx, count } = b.input_lanes(0);
     let mut size = 0;
     while size < 6 {
-        let n = b.constant(32, &[size]);
-        let done = equals(b, count, n);
-        if b.branch(done) {
+        let n = b.literal(size);
+        if count.equals(b, n).branch(b) {
             break;
         }
         size += 1;
     }
-    let n = b.constant(32, &[size]);
-    assert_equal(b, count, n);
+    let n = b.literal(size);
+    count.assert_equal(b, n);
     TxEnvironment::close(b, tx, size as usize);
     TailOnly::receive(b).reply([]);
 }

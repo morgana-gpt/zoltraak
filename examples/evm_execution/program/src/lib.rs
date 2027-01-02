@@ -52,16 +52,16 @@ pub fn run(b: &mut Builder<Runner>) {
     let chain = b.to_wtns(b.unconstr_input(0));
     let expected = b.constant(64, &[1]);
     b.assert_and(chain, chain, expected);
-    let z = b.constant(256, &[0; 4]);
+    let z = b.literal(0);
     BlockEnvironment {
-        coinbase: b.constant(160, &[COINBASE, 0, 0]),
+        coinbase: b.literal(COINBASE),
         timestamp: z,
         number: z,
         prev_randao: z,
-        gas_limit: b.constant(256, &[LIMIT, 0, 0, 0]),
-        chain_id: b.apply(zero_ext_high, (chain, 256)),
-        base_fee: b.constant(256, &[2, 0, 0, 0]),
-        blob_base_fee: b.constant(256, &[3, 0, 0, 0]),
+        gas_limit: b.literal(LIMIT),
+        chain_id: b.typed::<64>(chain).zero_extend(b),
+        base_fee: b.literal(2),
+        blob_base_fee: b.literal(3),
     }
     .open(b, &[]);
     let tx = b.constant(24, &[1]);

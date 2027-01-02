@@ -103,14 +103,14 @@ pub fn headers(b: &mut Builder<Evm>) {
     let parent = Header::read(&mut ctx, parent);
     let (env, maximum) = child.validate(&mut ctx, &parent);
     let price = env.blob_base_fee;
-    let extra = ctx.b.constant(8, &[1]);
+    let extra = ctx.b.literal(1);
     body::open_history(&mut ctx, env, &parent, extra);
     let one = ctx.b.literal(1);
     let previous = parent
         .number
         .checked_sub(ctx.b, one)
         .zero_extend::<256>(ctx.b);
-    let ancestor = ctx.block_hash(previous.untyped());
+    let ancestor = ctx.block_hash(previous);
     let [image, count, empty] = [withdrawals, count, blank].map(|v| ctx.b.typed(v));
     let (root, len) = body::withdrawals(&mut ctx, image, count);
     root.assert_equal(ctx.b, child.withdrawals);
@@ -124,10 +124,10 @@ pub fn headers(b: &mut Builder<Evm>) {
         tag,
         parent.hash.untyped(),
         child.hash.untyped(),
-        ancestor,
+        ancestor.untyped(),
         size,
         maximum,
-        price,
+        price.untyped(),
     ]);
 }
 

@@ -25,7 +25,7 @@ struct Walk {
 }
 
 impl Envelope {
-    pub fn authorize(&self, ctx: &mut Context<impl CallConvention>, chain: Wire) -> Bits<32> {
+    pub fn authorize(&self, ctx: &mut Context<impl CallConvention>, chain: Bits<64>) -> Bits<32> {
         let input = self.authorizations();
         let none = input.is_empty(ctx.b);
         let gas = ctx.b.literal(0);
@@ -35,7 +35,7 @@ impl Envelope {
         let list = Authorization {
             frame: ctx.hot.registers(ctx.b),
             input,
-            chain: ctx.b.typed(chain),
+            chain,
         };
         ctx.call_record(id!(step), Walk { list, gas })
     }

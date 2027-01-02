@@ -64,14 +64,13 @@ impl Envelope {
     pub fn admit(
         &self,
         ctx: &mut Context<impl CallConvention>,
-        chain: Wire,
+        chain: Bits<64>,
         budget: Available,
     ) -> Admission {
         let tx = &self.fields;
         let limit = tx.gas_limit.zero_extend(ctx.b);
         limit.assert_le(ctx.b, budget.gas);
         let base = ctx.block_field(BlockField::BaseFee);
-        let base = ctx.b.typed(base);
         let room = tx.fee_cap.checked_sub(ctx.b, base);
         let priority = tx.tip.unsigned_min(ctx.b, room);
         let price = base.checked_add(ctx.b, priority);
@@ -82,7 +81,7 @@ impl Envelope {
         let blob_base = ctx.block_field(BlockField::BlobBaseFee);
         let no_blobs = blobs.is_zero(ctx.b);
         let zero = ctx.b.literal(0);
-        let blob_price = no_blobs.select(ctx.b, zero, ctx.b.typed(blob_base));
+        let blob_price = no_blobs.select(ctx.b, zero, blob_base);
         blob_price.assert_le(ctx.b, tx.blob_fee_cap);
 
         // Solvency uses the signed caps and the transfer value. Debit only
@@ -169,7 +168,7 @@ pub fn warm(b: &mut Builder) {
     };
     call.with_memory(input.sender.frame, |ctx| {
         let coinbase = ctx.block_field(BlockField::Coinbase);
-        let coinbase = checked_narrow(ctx.b, coinbase, 160);
+        let coinbase = coinbase.checked_narrow::<160>(ctx.b).untyped();
         for address in [sender, recipient, coinbase] {
             ctx.touch_account(address);
         }

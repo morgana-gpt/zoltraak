@@ -20,10 +20,14 @@ pub fn scalar(mut ctx: Context) -> Handoff {
 
 #[opcode]
 pub fn blockhash(ctx: Context) -> Handoff {
-    stack_result(ctx, 20, |ctx, [], n| Some(ctx.block_hash(n)))
+    stack_result(ctx, 20, |ctx, [], n| {
+        Some(ctx.block_hash(ctx.b.typed(n)).untyped())
+    })
 }
 
 #[opcode]
 pub fn blobhash(ctx: Context) -> Handoff {
-    stack_result(ctx, 3, |ctx, [], i| Some(ctx.blob_hash(i)))
+    stack_result(ctx, 3, |ctx, [], i| {
+        Some(ctx.blob_hash(ctx.b.typed(i)).untyped())
+    })
 }

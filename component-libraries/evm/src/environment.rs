@@ -1,11 +1,10 @@
 //! Immutable execution inputs. The surrounding runner authenticates the header,
 //! its parent history, the transaction fields and the versioned hash vector.
 //! A separate history binds each owner and index to its published word.
-use crate::{Context, Wire, channels::Channel, hints, storage::DOMAIN_BITS};
+use crate::{Bits, Context, Wire, channels::Channel, hints, storage::DOMAIN_BITS};
 use rcs::dsl::build::{
-    Builder, Config, Dag,
-    helpers::{assert_lt, broadcast, is_zero, join_words, overflowing_sub, zero},
-    primitives::{join, split, zero_ext_high},
+    Builder, Config, Dag, Lanes,
+    helpers::{assert_lt, broadcast, is_zero, join_words},
 };
 
 #[repr(u8)]
@@ -26,228 +25,261 @@ pub enum BlockField {
 pub enum TxField {
     Origin = 0x32,
     GasPrice = 0x3a,
+    /// BLOBHASH stores the count at its opcode and the values at vector keys.
+    BlobCount = 0x49,
 }
 
 /// Addresses are 160 bits. All other scalar fields are 256-bit stack words.
 pub struct BlockEnvironment {
-    pub coinbase: Wire,
-    pub timestamp: Wire,
-    pub number: Wire,
-    pub prev_randao: Wire,
-    pub gas_limit: Wire,
-    pub chain_id: Wire,
-    pub base_fee: Wire,
-    pub blob_base_fee: Wire,
+    pub coinbase: Bits<160>,
+    pub timestamp: Bits<256>,
+    pub number: Bits<256>,
+    pub prev_randao: Bits<256>,
+    pub gas_limit: Bits<256>,
+    pub chain_id: Bits<256>,
+    pub base_fee: Bits<256>,
+    pub blob_base_fee: Bits<256>,
 }
 
+#[derive(Lanes)]
 pub struct TxEnvironment {
-    pub origin: Wire,
+    pub origin: Bits<160>,
     /// Effective gas price after applying the base fee and priority fee.
-    pub gas_price: Wire,
+    pub gas_price: Bits<256>,
 }
 
 // Persistent slot space 3 has no public Kv write operation. Owner zero is
 // the block and nonzero owners are transaction ordinals. A vector key
 // has bit 32 set, so even a full u32 index cannot alias a scalar.
-fn scalar(b: &mut Builder<impl Config>, field: u8) -> Wire {
-    b.constant(33, &[field as u64])
+#[derive(Clone, Copy)]
+struct Key {
+    owner: Bits<24>,
+    index: Bits<33>,
 }
 
-fn vector(b: &mut Builder<impl Config>, i: Wire) -> Wire {
-    let tag = b.constant(1, &[1]);
-    b.apply(join, (i.expect_width(32), tag))
+impl Key {
+    fn scalar(b: &mut Builder<impl Config>, owner: Bits<24>, field: u8) -> Self {
+        Self {
+            owner,
+            index: b.literal(field as u64),
+        }
+    }
+
+    fn vector(b: &mut Builder<impl Config>, owner: Bits<24>, offset: Bits<32>) -> Self {
+        let tag = b.literal::<1>(1);
+        Self {
+            owner,
+            index: offset.join(b, tag),
+        }
+    }
+
+    // Runner words use scalar keys below the first environmental opcode.
+    fn aux(b: &mut Builder<impl Config>, tx: Bits<24>, index: u8) -> Self {
+        assert!(index < 0x30);
+        Self::scalar(b, tx, index)
+    }
+
+    // The coordinator addresses a full storage slot. The channel only needs
+    // the unpadded owner, index, access time and value.
+    fn slot(self, b: &mut Builder<impl Config>) -> [Wire; 3] {
+        let domain = b.constant(DOMAIN_BITS, &[3 << 24]);
+        let owner = self.owner.zero_extend::<160>(b);
+        let index = self.index.zero_extend::<256>(b);
+        [domain, owner.untyped(), index.untyped()]
+    }
+
+    fn entry(self, time: Wire, word: Bits<256>) -> [Wire; 4] {
+        [
+            self.owner.untyped(),
+            self.index.untyped(),
+            time.expect_width(64),
+            word.untyped(),
+        ]
+    }
+
+    fn publish(self, b: &mut Builder<impl Config>, value: Bits<256>) {
+        let [domain, account, key] = self.slot(b);
+        hints::open_slot::apply(b, [domain, account, key, value.untyped()]);
+        let start = b.constant(64, &[0]);
+        Channel::Environment.send(b, &self.entry(start, value));
+    }
+
+    fn close(self, b: &mut Builder<impl Config>) -> Bits<256> {
+        let key = self.slot(b);
+        let [time, value] = hints::close_slot::apply(b, key).map(|v| b.to_wtns(v));
+        let word = b.typed(value);
+        Channel::Environment.receive(b, &self.entry(time, word));
+        word
+    }
 }
 
-// Keep the coordinator's slot key unchanged. The dedicated permutation
-// channel needs only the owner and index, with no domain or high zeroes.
-fn slot(b: &mut Builder<impl Config>, owner: Wire, index: Wire) -> [Wire; 3] {
-    let domain = b.constant(DOMAIN_BITS, &[3 << 24]);
-    let owner = b.apply(zero_ext_high, (owner.expect_width(24), 160));
-    let index = b.apply(zero_ext_high, (index.expect_width(33), 256));
-    [domain, owner, index]
+impl BlockField {
+    const ALL: [Self; 8] = [
+        Self::Coinbase,
+        Self::Timestamp,
+        Self::Number,
+        Self::PrevRandao,
+        Self::GasLimit,
+        Self::ChainId,
+        Self::BaseFee,
+        Self::BlobBaseFee,
+    ];
 }
-
-fn publish(b: &mut Builder<impl Config>, owner: Wire, index: Wire, value: Wire) {
-    let [domain, account, key] = slot(b, owner, index);
-    let value = value.expect_width(256);
-    hints::open_slot::apply(b, [domain, account, key, value]);
-    let start = zero(b, 64);
-    Channel::Environment.send(b, &[owner, index, start, value]);
-}
-
-fn close(b: &mut Builder<impl Config>, owner: Wire, index: Wire) -> Wire {
-    let key = slot(b, owner, index);
-    let [time, value] = hints::close_slot::apply(b, key).map(|v| b.to_wtns(v));
-    Channel::Environment.receive(b, &[owner, index, time, value]);
-    value
-}
-
-const BLOCK: [BlockField; 8] = [
-    BlockField::Coinbase,
-    BlockField::Timestamp,
-    BlockField::Number,
-    BlockField::PrevRandao,
-    BlockField::GasLimit,
-    BlockField::ChainId,
-    BlockField::BaseFee,
-    BlockField::BlobBaseFee,
-];
-const TX: [u8; 3] = [TxField::Origin as u8, TxField::GasPrice as u8, 0x49];
 
 impl BlockEnvironment {
     /// Publish once per block. Supply the authenticated ancestors used by the
     /// program, in strictly increasing distance order. Zero is the parent and
     /// 255 is the oldest possible lookup. An omitted in-range read cannot prove.
-    pub fn open(self, b: &mut Builder<impl Config>, ancestors: &[(u8, Wire)]) {
-        let owner = zero(b, 24);
-        let miner = b.apply(zero_ext_high, (self.coinbase.expect_width(160), 256));
-        let fields = [
-            miner,
-            self.timestamp,
-            self.number,
-            self.prev_randao,
-            self.gas_limit,
-            self.chain_id,
-            self.base_fee,
-            self.blob_base_fee,
-        ];
-        for (field, word) in BLOCK.into_iter().zip(fields) {
-            let index = scalar(b, field as u8);
-            publish(b, owner, index, word);
+    pub fn open(self, b: &mut Builder<impl Config>, ancestors: &[(u8, Bits<256>)]) {
+        let owner = b.literal(0);
+        for field in BlockField::ALL {
+            let word = match field {
+                BlockField::Coinbase => self.coinbase.zero_extend(b),
+                BlockField::Timestamp => self.timestamp,
+                BlockField::Number => self.number,
+                BlockField::PrevRandao => self.prev_randao,
+                BlockField::GasLimit => self.gas_limit,
+                BlockField::ChainId => self.chain_id,
+                BlockField::BaseFee => self.base_fee,
+                BlockField::BlobBaseFee => self.blob_base_fee,
+            };
+            Key::scalar(b, owner, field as u8).publish(b, word);
         }
         assert!(ancestors.windows(2).all(|p| p[0].0 < p[1].0));
         for &(i, hash) in ancestors {
-            let offset = b.constant(32, &[i as u64]);
-            let index = vector(b, offset);
-            publish(b, owner, index, hash);
+            let offset = b.literal(i as u64);
+            Key::vector(b, owner, offset).publish(b, hash);
         }
     }
 
     pub fn close(b: &mut Builder<impl Config>, ancestors: &[u8]) {
-        let owner = zero(b, 24);
-        for field in BLOCK {
-            let index = scalar(b, field as u8);
-            close(b, owner, index);
+        let owner = b.literal(0);
+        for field in BlockField::ALL {
+            Key::scalar(b, owner, field as u8).close(b);
         }
         for &i in ancestors {
-            let offset = b.constant(32, &[i as u64]);
-            let index = vector(b, offset);
-            close(b, owner, index);
+            let offset = b.literal(i as u64);
+            Key::vector(b, owner, offset).close(b);
         }
     }
 
-    pub(crate) fn ancestor(b: &mut Builder<impl Config>, offset: Wire, hash: Option<Wire>) {
-        let owner = zero(b, 24);
-        let index = vector(b, offset);
+    pub(crate) fn ancestor(
+        b: &mut Builder<impl Config>,
+        offset: Bits<32>,
+        hash: Option<Bits<256>>,
+    ) {
+        let owner = b.literal(0);
+        let key = Key::vector(b, owner, offset);
         if let Some(hash) = hash {
-            publish(b, owner, index, hash);
+            key.publish(b, hash);
         } else {
-            close(b, owner, index);
+            key.close(b);
         }
     }
 }
 
-fn tx_owner(b: &mut Builder<impl Config>, tx: Wire) -> Wire {
-    let reserved = zero(b, 24);
-    assert_lt(b, reserved, tx.expect_width(24));
+fn tx_owner(b: &mut Builder<impl Config>, tx: Bits<24>) -> Bits<24> {
+    let reserved = b.literal(0);
+    reserved.assert_lt(b, tx);
     tx
+}
+
+impl TxField {
+    const ALL: [Self; 3] = [Self::Origin, Self::GasPrice, Self::BlobCount];
 }
 
 impl TxEnvironment {
     /// Supply the complete authenticated list, including its length.
-    pub fn open(self, b: &mut Builder<impl Config>, tx: Wire, blobs: &[Wire]) {
+    pub fn open(self, b: &mut Builder<impl Config>, tx: Bits<24>, blobs: &[Bits<256>]) {
         let owner = tx_owner(b, tx);
-        let origin = b.apply(zero_ext_high, (self.origin.expect_width(160), 256));
-        let count = b.constant(256, &[u32::try_from(blobs.len()).unwrap() as u64, 0, 0, 0]);
-        for (field, word) in TX.into_iter().zip([origin, self.gas_price, count]) {
-            let index = scalar(b, field);
-            publish(b, owner, index, word);
+        let origin = self.origin.zero_extend(b);
+        let count = b.literal(u32::try_from(blobs.len()).unwrap() as u64);
+        for field in TxField::ALL {
+            let word = match field {
+                TxField::Origin => origin,
+                TxField::GasPrice => self.gas_price,
+                TxField::BlobCount => count,
+            };
+            Key::scalar(b, owner, field as u8).publish(b, word);
         }
         for (i, &hash) in blobs.iter().enumerate() {
-            let offset = b.constant(32, &[i as u64]);
-            let index = vector(b, offset);
-            publish(b, owner, index, hash);
+            let offset = b.literal(i as u64);
+            Key::vector(b, owner, offset).publish(b, hash);
         }
     }
 
-    pub fn close(b: &mut Builder<impl Config>, tx: Wire, blobs: usize) {
+    pub fn close(b: &mut Builder<impl Config>, tx: Bits<24>, blobs: usize) {
         let owner = tx_owner(b, tx);
-        for field in TX {
-            let index = scalar(b, field);
-            close(b, owner, index);
+        for field in TxField::ALL {
+            Key::scalar(b, owner, field as u8).close(b);
         }
         for i in 0..blobs {
-            let offset = b.constant(32, &[i as u64]);
-            let index = vector(b, offset);
-            close(b, owner, index);
+            let offset = b.literal(i as u64);
+            Key::vector(b, owner, offset).close(b);
         }
     }
 }
 
-// Immutable runner words use scalar keys below the first environmental
-// opcode. They share the environment history and transaction owner.
-pub(crate) fn publish_aux(b: &mut Builder<impl Config>, tx: Wire, index: u8, word: Wire) {
-    assert!(index < 0x30);
+pub(crate) fn publish_aux(b: &mut Builder<impl Config>, tx: Bits<24>, index: u8, word: Bits<256>) {
     let owner = tx_owner(b, tx);
-    let key = scalar(b, index);
-    publish(b, owner, key, word);
+    Key::aux(b, owner, index).publish(b, word);
 }
 
 impl<C: Config> Context<'_, '_, C> {
-    pub(crate) fn publish_meta(&mut self, word: Wire) {
-        publish_aux(self.b, self.hot.transaction(), 0, word);
+    pub(crate) fn publish_meta(&mut self, word: Bits<256>) {
+        publish_aux(self.b, self.hot.clock.tx, 0, word);
     }
 
-    pub(crate) fn read_meta(&mut self) -> Wire {
+    pub(crate) fn read_meta(&mut self) -> Bits<256> {
         self.read_aux(0)
     }
-    pub(crate) fn read_aux(&mut self, index: u8) -> Wire {
-        assert!(index < 0x30);
-        let key = scalar(self.b, index);
-        self.env_word(self.hot.transaction(), key)
+
+    pub(crate) fn read_aux(&mut self, index: u8) -> Bits<256> {
+        let key = Key::aux(self.b, self.hot.clock.tx, index);
+        self.env_word(key)
     }
 
-    pub(crate) fn close_meta(&mut self) -> Wire {
+    pub(crate) fn close_meta(&mut self) -> Bits<256> {
         self.close_aux(0)
     }
-    pub(crate) fn close_aux(&mut self, index: u8) -> Wire {
-        assert!(index < 0x30);
-        let owner = tx_owner(self.b, self.hot.transaction());
-        let key = scalar(self.b, index);
-        close(self.b, owner, key)
+
+    pub(crate) fn close_aux(&mut self, index: u8) -> Bits<256> {
+        let owner = tx_owner(self.b, self.hot.clock.tx);
+        Key::aux(self.b, owner, index).close(self.b)
     }
 
-    fn env_word(&mut self, tx: Wire, index: Wire) -> Wire {
+    fn env_word(&mut self, key: Key) -> Bits<256> {
         self.tick();
-        self.env_at_current_step(tx, index)
+        self.env_at_current_step(key)
     }
 
-    pub(crate) fn meta_at_dispatch(&mut self) -> Wire {
-        let key = scalar(self.b, 0);
-        self.env_at_current_step(self.hot.transaction(), key)
+    pub(crate) fn meta_at_dispatch(&mut self) -> Bits<256> {
+        let key = Key::aux(self.b, self.hot.clock.tx, 0);
+        self.env_at_current_step(key)
     }
 
-    fn env_at_current_step(&mut self, tx: Wire, index: Wire) -> Wire {
+    fn env_at_current_step(&mut self, key: Key) -> Bits<256> {
         let b = &mut *self.b;
         let time = self.hot.clock.full(b);
-        let [domain, account, key] = slot(b, tx, index);
-        let [prev, word] =
-            hints::read_slot::apply(b, [domain, account, key, time]).map(|v| b.to_wtns(v));
+        let [domain, account, slot] = key.slot(b);
+        let [prev, value] =
+            hints::read_slot::apply(b, [domain, account, slot, time]).map(|v| b.to_wtns(v));
+        let word = b.typed(value);
         assert_lt(b, prev, time);
-        Channel::Environment.receive(b, &[tx, index, prev, word]);
-        Channel::Environment.send(b, &[tx, index, time, word]);
+        Channel::Environment.receive(b, &key.entry(prev, word));
+        Channel::Environment.send(b, &key.entry(time, word));
         word
     }
 
-    pub fn block_field(&mut self, field: BlockField) -> Wire {
-        let index = scalar(self.b, field as u8);
-        let block = zero(self.b, 24);
-        self.env_word(block, index)
+    pub fn block_field(&mut self, field: BlockField) -> Bits<256> {
+        let owner = self.b.literal(0);
+        let key = Key::scalar(self.b, owner, field as u8);
+        self.env_word(key)
     }
 
-    pub fn tx_field(&mut self, field: TxField) -> Wire {
-        let index = scalar(self.b, field as u8);
-        self.env_word(self.hot.transaction(), index)
+    pub fn tx_field(&mut self, field: TxField) -> Bits<256> {
+        let key = Key::scalar(self.b, self.hot.clock.tx, field as u8);
+        self.env_word(key)
     }
 
     // Multi-ID acceptance proves membership in the ten scalar opcodes.
@@ -256,41 +288,42 @@ impl<C: Config> Context<'_, '_, C> {
         let opcode = self.hot.opcode();
         let is_block = self.b.apply(broadcast, (opcode, 6, 1));
         let owner = if self.b.branch(is_block) {
-            zero(self.b, 24)
+            self.b.literal(0)
         } else {
-            self.hot.transaction()
+            self.hot.clock.tx
         };
-        let index = self.b.apply(zero_ext_high, (opcode, 33));
-        self.env_at_current_step(owner, index)
+        let index = self.hot.opcode.zero_extend(self.b);
+        self.env_at_current_step(Key { owner, index }).untyped()
     }
 
-    pub fn block_hash(&mut self, number: Wire) -> Wire {
+    pub fn block_hash(&mut self, number: Bits<256>) -> Bits<256> {
         let current = self.block_field(BlockField::Number);
-        let (distance, future) = overflowing_sub(self.b, current, number.expect_width(256));
-        let one = self.b.constant(256, &[1, 0, 0, 0]);
-        let (offset, present) = overflowing_sub(self.b, distance, one);
-        let (low, high) = self.b.apply(split, (offset, 8));
-        let bad = join_words(self.b, &[high, future, present]);
+        let (distance, future) = current.overflowing_sub(self.b, number);
+        let one = self.b.literal(1);
+        let (offset, present) = distance.overflowing_sub(self.b, one);
+        let (low, high) = offset.split::<8, 248>(self.b);
+        let bad = join_words(
+            self.b,
+            &[high.untyped(), future.untyped(), present.untyped()],
+        );
         let in_range = is_zero(self.b, bad);
         if !self.b.branch(in_range) {
-            return zero(self.b, 256);
+            return self.b.literal(0);
         }
-        let offset = self.b.apply(zero_ext_high, (low, 32));
-        let index = vector(self.b, offset);
-        let block = zero(self.b, 24);
-        self.env_word(block, index)
+        let offset = low.zero_extend(self.b);
+        let block = self.b.literal(0);
+        let key = Key::vector(self.b, block, offset);
+        self.env_word(key)
     }
 
-    pub fn blob_hash(&mut self, i: Wire) -> Wire {
-        let tx = self.hot.transaction();
-        let count = scalar(self.b, 0x49);
-        let length = self.env_word(tx, count);
-        let (_, inside) = overflowing_sub(self.b, i.expect_width(256), length);
-        if !self.b.branch(inside) {
-            return zero(self.b, 256);
+    pub fn blob_hash(&mut self, i: Bits<256>) -> Bits<256> {
+        let length = self.tx_field(TxField::BlobCount);
+        let (_, inside) = i.overflowing_sub(self.b, length);
+        if !inside.branch(self.b) {
+            return self.b.literal(0);
         }
-        let offset = self.b.apply(split, (i, 32)).0;
-        let index = vector(self.b, offset);
-        self.env_word(tx, index)
+        let offset = i.low(self.b);
+        let key = Key::vector(self.b, self.hot.clock.tx, offset);
+        self.env_word(key)
     }
 }

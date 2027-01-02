@@ -81,12 +81,12 @@ struct Meta {
 }
 
 impl Meta {
-    fn encode(self, b: &mut Builder<impl Config>) -> Wire {
-        b.pack_lanes::<256>(self).untyped()
+    fn encode(self, b: &mut Builder<impl Config>) -> Bits<256> {
+        b.pack_lanes(self)
     }
 
-    fn decode(b: &mut Builder<impl Config>, entry: Wire) -> Self {
-        b.unpack_lanes(entry.expect_width(256))
+    fn decode(b: &mut Builder<impl Config>, entry: Bits<256>) -> Self {
+        b.unpack_lanes(entry)
     }
 
     fn read(ctx: &mut Context<impl Config>) -> Self {
@@ -141,7 +141,7 @@ pub fn execute<C: TransactionRunner>(
     let frame = FrameInfo::empty(b);
     let mut ctx = Context::begin(b, tx, blank, blank, frame);
     let chain = ctx.block_field(BlockField::ChainId);
-    let chain = checked_narrow(ctx.b, chain, 64);
+    let chain = chain.checked_narrow(ctx.b);
     let input = Buffer::open(&mut ctx, image);
     let envelope = Envelope::read(&mut ctx, &input, chain);
     let admission = envelope.admit(&mut ctx, chain, available);
@@ -479,17 +479,16 @@ pub fn payments(b: &mut Builder) {
     let (mut call, input) = Clocked::receive_record::<Payments>(b);
     call.with_memory(input.frame, |ctx| {
         let sender = ctx.tx_field(TxField::Origin);
-        let sender = checked_narrow(ctx.b, sender, 160);
+        let sender = sender.checked_narrow::<160>(ctx.b);
         let miner = ctx.block_field(BlockField::Coinbase);
-        let miner = checked_narrow(ctx.b, miner, 160);
+        let miner = miner.checked_narrow::<160>(ctx.b);
         let base = ctx.block_field(BlockField::BaseFee);
         let price = ctx.tx_field(TxField::GasPrice);
-        let price = ctx.b.typed::<256>(price);
-        let priority = price.checked_sub(ctx.b, ctx.b.typed(base));
+        let priority = price.checked_sub(ctx.b, base);
         let refund = admission::fee(ctx.b, input.remaining, price);
         let reward = admission::fee(ctx.b, input.used, priority);
-        ctx.credit(sender, refund.untyped());
-        ctx.credit(miner, reward.untyped());
+        ctx.credit(sender.untyped(), refund.untyped());
+        ctx.credit(miner.untyped(), reward.untyped());
     });
     call.reply([]);
 }
