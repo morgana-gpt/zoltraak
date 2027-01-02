@@ -33,8 +33,8 @@ pub fn operation(b: &mut Builder<Opcodes>) {
 #[component(unconstr_inputs = [64])]
 fn direct(b: &mut Builder<Opcodes>) {
     let id = b.to_wtns(b.unconstr_input(0));
-    let results = b.call_sync(id, &[id], [64]);
-    b.unconstr_return(results);
+    let result: AffineU<64> = b.call_sync_record(id, b.typed::<64>(id));
+    b.unconstr_return([result]);
 }
 
 #[derive(Default)]

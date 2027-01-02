@@ -162,13 +162,14 @@ impl<C: Config> Builder<'_, C> {
 
     /// Return the authenticated results of an incoming call, once per component.
     /// Use an empty array for a call with no authenticated results.
-    pub fn wtns_return<const N: usize>(&mut self, values: [AffineUN; N]) {
+    pub fn wtns_return(&mut self, values: impl Into<Vec<AffineUN>>) {
+        let values = values.into();
         for &x in &values {
             self.validate(x);
         }
         assert!(self.incoming.is_some(), "wtns_return requires wtns_inputs");
         assert!(self.wtns_results.is_none(), "duplicate wtns_return");
-        self.wtns_results = Some(values.into());
+        self.wtns_results = Some(values);
     }
 
     /// Append executor-only results. WG1 publishes these after the witness

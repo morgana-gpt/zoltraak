@@ -176,10 +176,29 @@ impl<C: CallConvention> Builder<'_, C> {
         args: &[AffineUN],
         result_bits: [usize; N],
     ) -> [AffineUN; N] {
+        self.call_sync_lanes(target, args, &result_bits)
+            .try_into()
+            .unwrap()
+    }
+
+    /// Call a component whose arguments and authenticated reply have
+    /// named layouts. Use `()` for a call without a payload or reply.
+    pub fn call_sync_record<R: Lanes>(&mut self, target: AffineUN, args: impl Lanes) -> R {
+        R::from_lanes(self.call_sync_lanes(target, &args.into_lanes(), &R::widths()))
+    }
+
+    fn call_sync_lanes(
+        &mut self,
+        target: AffineUN,
+        args: &[AffineUN],
+        result_bits: &[usize],
+    ) -> Vec<AffineUN> {
         let inputs: Vec<_> = args.iter().copied().map(Val::from).collect();
-        let result = self
-            .invoke_sync(target, &inputs, result_bits)
-            .map(|v| self.to_wtns(v));
+        let result: Vec<_> = self
+            .invoke_sync_dyn(target, &inputs, result_bits)
+            .into_iter()
+            .map(|v| self.to_wtns(v))
+            .collect();
         self.constrain_call(target, args, &result);
         result
     }

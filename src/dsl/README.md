@@ -66,7 +66,10 @@ fn end(b: &mut Builder) {
 }
 ```
 
-Send `window.into_lanes()` as the arguments. The receiver's
+Call this component with
+`let end: AffineU<32> = b.call_sync_record(id!(end), window);`.
+The result type specifies the reply widths. Use `()` for an empty result
+or `b.wtns_return(result.into_lanes())` to return a record. The receiver's
 `input_lanes` offset counts authenticated lanes. A record cannot reach
 past them into executor-only inputs. The builder checks each lane's width
 and preserves the original handles.
