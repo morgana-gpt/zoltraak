@@ -57,7 +57,11 @@ impl Envelope {
             s1,
             signing_hash,
             sender,
-        ] = call.call_clocked(id!(decode), &[image, end, width(chain_id, 64)], FIELDS);
+        ] = call.call_clocked(
+            id!(decode),
+            &[image, end, chain_id.expect_width(64)],
+            FIELDS,
+        );
         let range = |start, end| Range { image, start, end };
         Self {
             kind,
@@ -140,10 +144,10 @@ pub fn decode(b: &mut Builder) {
     } else {
         tip
     };
-    at_most(call.b, tip, cap);
+    assert_le(call.b, tip, cap);
     let gas = tx.uint(&mut call, 32);
     let limit = call.b.constant(32, &[1 << 24]);
-    at_most(call.b, gas, limit);
+    assert_le(call.b, gas, limit);
     let [to, len] = tx.word(&mut call, false);
     let to = checked_narrow(call.b, to, 160);
     let creation = is_zero(call.b, len);
@@ -169,14 +173,14 @@ pub fn decode(b: &mut Builder) {
     let (blob_cap, hashes) = if variant == 3 {
         let price = tx.uint(&mut call, 256);
         let hashes = tx.list(&mut call);
-        before(call.b, hashes.start, hashes.end);
+        assert_lt(call.b, hashes.start, hashes.end);
         (price, hashes)
     } else {
         (zero(call.b, 256), empty)
     };
     let auth = if variant == 4 {
         let list = tx.list(&mut call);
-        before(call.b, list.start, list.end);
+        assert_lt(call.b, list.start, list.end);
         list
     } else {
         empty

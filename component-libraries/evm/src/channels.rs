@@ -1,7 +1,7 @@
 //! All protocol discriminants live here. Lanes are concatenated low bits
 //! first. A channel has one fixed layout, independent of its producer.
 use crate::Wire;
-use rcs::dsl::build::{Builder, Config, helpers, primitives::*, scoped};
+use rcs::dsl::build::{Builder, Config};
 
 #[derive(Clone, Copy)]
 #[repr(u8)]
@@ -46,32 +46,4 @@ impl Channel {
         let tag = self.tag(b);
         b.right(&[&[tag][..], lanes].concat());
     }
-}
-
-#[scoped]
-pub(crate) fn before(b: &mut Builder, old: Wire, now: Wire) {
-    let (_, less) = helpers::overflowing_sub(b, old, now);
-    helpers::require(b, less);
-}
-
-pub(crate) fn at_most(b: &mut Builder<impl Config>, a: Wire, limit: Wire) {
-    helpers::checked_sub(b, limit, a);
-}
-
-pub(crate) fn bump(b: &mut Builder<impl Config>, x: Wire) -> Wire {
-    let one = b.constant(x.bits(), &[1]);
-    helpers::checked_add(b, x, one)
-}
-
-pub(crate) fn join_words(b: &mut Builder<impl Config>, words: &[Wire]) -> Wire {
-    words
-        .iter()
-        .copied()
-        .reduce(|a, d| b.apply(join, (a, d)))
-        .unwrap()
-}
-
-pub(crate) fn width(value: Wire, bits: usize) -> Wire {
-    assert_eq!(value.bits(), bits, "invalid EVM lane width");
-    value
 }

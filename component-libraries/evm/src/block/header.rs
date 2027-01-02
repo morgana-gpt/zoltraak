@@ -61,7 +61,7 @@ impl Header {
             excess,
             beacon,
             requests,
-        ] = call.call_clocked(id!(decode), &[width(image, 32)], FIELDS);
+        ] = call.call_clocked(id!(decode), &[image.expect_width(32)], FIELDS);
         Self {
             hash,
             bytes,
@@ -94,10 +94,10 @@ impl Header {
     ) -> (BlockEnvironment, Wire) {
         let b = call.clock().b;
         assert_equal(b, self.parent, parent.hash);
-        before(b, parent.time, self.time);
-        let number = bump(b, parent.number);
+        assert_lt(b, parent.time, self.time);
+        let number = checked_increment(b, parent.number);
         assert_equal(b, self.number, number);
-        at_most(b, self.used, self.limit);
+        assert_le(b, self.used, self.limit);
         let [fee] = b.call_sync(
             id!(fees::base),
             &[parent.limit, parent.used, parent.base_fee, self.limit],
@@ -105,7 +105,7 @@ impl Header {
         );
         assert_equal(b, self.base_fee, fee);
         let schedule = fees::Schedule::mainnet(b, self.time);
-        at_most(b, self.blob_used, schedule.max_gas);
+        assert_le(b, self.blob_used, schedule.max_gas);
         let whole = b.apply(split, (self.blob_used, 17)).0;
         let blank = zero(b, 17);
         assert_equal(b, whole, blank);
@@ -146,17 +146,17 @@ pub(crate) fn check_size(
     withdrawals: Wire,
 ) -> Wire {
     let tx = list_size(b, transactions);
-    let body = checked_add(b, tx, width(withdrawals, 32));
+    let body = checked_add(b, tx, withdrawals.expect_width(32));
     let size = checked_add(b, header, body);
-    let total = bump(b, size);
+    let total = checked_increment(b, size);
     let block = list_size(b, total);
     let limit = b.constant(32, &[1 << 23]);
-    at_most(b, block, limit);
+    assert_le(b, block, limit);
     block
 }
 
 fn list_size(b: &mut Builder<impl CallConvention>, size: Wire) -> Wire {
-    let prefix = rlp::length_prefix(b, width(size, 32), true);
+    let prefix = rlp::length_prefix(b, size.expect_width(32), true);
     let len = prefix.size(b);
     checked_add(b, size, len)
 }
@@ -214,7 +214,7 @@ pub fn decode(b: &mut Builder) {
     let time = fields.uint(&mut call, 64);
     let extra = fields.bytes(&mut call);
     let len = extra.len(call.b);
-    at_most(call.b, len, step);
+    assert_le(call.b, len, step);
     let random = fields.fixed(&mut call, 32);
     let nonce = fields.fixed(&mut call, 8);
     assert_equal(call.b, nonce, blank);

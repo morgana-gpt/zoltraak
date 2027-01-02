@@ -816,6 +816,33 @@ mod typed_operations {
     use super::*;
 
     #[test]
+    fn dynamic_width_and_packing_preserve_low_first_order() {
+        let mut b = Builder::new(&(), &[]);
+        let low = b.literal::<5>(0x12).untyped();
+        let high = b.literal::<8>(0xab).untyped();
+        assert_eq!(helpers::join_words(&mut b, &[low]), low.expect_width(5));
+        let packed = helpers::join_words(&mut b, &[low, high]).expect_width(13);
+        let c = b.finish();
+        probe(&c, packed, |x| {
+            vec![
+                join::native::<5, 8, 13>(as_uint(&x[0]), as_uint(&x[1]))
+                    .words()
+                    .to_vec(),
+            ]
+        });
+        assert_eq!(c.evaluate(packed, &c.reference(&[])), [0x12 | (0xab << 5)]);
+    }
+
+    #[test]
+    #[should_panic(expected = "invalid affine lane width")]
+    fn mismatched_dynamic_width_is_rejected_at_build_time() {
+        Builder::new(&(), &[])
+            .literal::<8>(1)
+            .untyped()
+            .expect_width(7);
+    }
+
+    #[test]
     fn low_bits_and_checked_narrowing_have_different_constraints() {
         let mut b = Builder::new(&(), &[9]);
         let raw = b.to_wtns(b.unconstr_input(0));

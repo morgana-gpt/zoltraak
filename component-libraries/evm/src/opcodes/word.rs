@@ -1,6 +1,6 @@
 //! Reusable stack-word circuits. Arguments are in pop order, top first.
 use super::stack_word;
-use crate::{Wire, bytes::branch_zero, channels::width};
+use crate::{Wire, bytes::branch_zero};
 use rcs::dsl::build::{Builder, Config, Dag, U, advice, affine, helpers::*, primitives::*, scoped};
 
 /// Comparing two's-complement integers is unsigned comparison after
@@ -20,7 +20,7 @@ pub struct Shift {
 impl Shift {
     pub fn decode(b: &mut Builder<impl Config>, amount: Wire) -> Self {
         const FINE: usize = 3;
-        let (byte, high) = b.apply(split, (width(amount, 256), 8));
+        let (byte, high) = b.apply(split, (amount.expect_width(256), 8));
         let fine = b.apply(split, (byte, FINE)).0;
         // Counts at least 256 saturate, even when the low byte is small.
         if !branch_zero(b, high) {
@@ -39,7 +39,7 @@ impl Shift {
     /// Apply SHL, SHR or SAR. Complement negative inputs before a logical
     /// right shift and complement back to get sign fill, including at 256.
     pub fn apply(&self, b: &mut Builder<impl Config>, op: u8, value: Wire) -> Wire {
-        let value = width(value, 256);
+        let value = value.expect_width(256);
         let sign = match op {
             0x1b | 0x1c => zero(b, 256),
             0x1d => b.apply(broadcast, (value, 255, 256)),

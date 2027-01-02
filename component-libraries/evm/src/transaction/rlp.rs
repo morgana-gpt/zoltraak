@@ -111,10 +111,10 @@ impl Range {
 #[component(wtns_inputs=[32,32,32,64,40])]
 pub fn window(b: &mut Builder) {
     let [image, start, end] = std::array::from_fn(|i| b.wtns_input(i));
-    before(b, start, end);
+    assert_lt(b, start, end);
     let (lane, word) = b.apply(split, (start, 5));
     let word = b.apply(zero_ext_high, (word, 32));
-    let next = bump(b, word);
+    let next = checked_increment(b, word);
     let at = b.apply(shift_up, (next, 5));
     let (_, cross) = overflowing_sub(b, at, end);
     let mut call = Clocked::receive(b);
@@ -171,7 +171,7 @@ pub fn header(b: &mut Builder) {
         let be = b.apply(crate::precompile::digest::swap32, bytes);
         let len = shr(b, be, shift);
         let min = b.constant(32, &[56]);
-        at_most(b, min, len);
+        assert_le(b, min, len);
         (checked_add(b, one, digits), len)
     };
     b.wtns_return([list, size, len]);
@@ -187,7 +187,7 @@ pub fn take(b: &mut Builder) {
     assert_equal(b, list, want_list);
     let start = checked_add(b, pos, size);
     let end = checked_add(b, start, len);
-    at_most(b, end, limit);
+    assert_le(b, end, limit);
     // Only a short string consumes this lookahead. Long strings and lists
     // are represented by their absolute bounds and reread through ROM.
     let bare = is_zero(b, size);
@@ -248,7 +248,7 @@ pub fn prefix(b: &mut Builder) {
         let code = checked_add(b, extra, digits);
         let tag = checked_add(b, base, code);
         let n = b.apply(split, (digits, 6)).0;
-        (tag, len, bump(b, n))
+        (tag, len, checked_increment(b, n))
     };
     let raw = b.apply(join, (tag, rest));
     b.wtns_return([raw, n]);

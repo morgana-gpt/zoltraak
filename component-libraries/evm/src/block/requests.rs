@@ -79,7 +79,7 @@ impl Deposits {
         let low = b.apply(shift_up, (n, 6));
         let high = b.apply(shift_up, (n, 7));
         let bytes = checked_add(b, low, high);
-        let total = bump(b, bytes);
+        let total = checked_increment(b, bytes);
         let bits = b.apply(shift_up, (total, 3));
         let len = b.apply(digest::swap64, bits);
         let marker = b.constant(8, &[0x80]);
@@ -157,9 +157,9 @@ pub fn events(b: &mut Builder) {
             bytes = rest;
         }
         tail = bytes;
-        count = bump(call.b, count);
+        count = checked_increment(call.b, count);
     }
-    let next = bump(call.b, i);
+    let next = checked_increment(call.b, i);
     let (_, more) = overflowing_sub(call.b, next, n);
     let args = [a, c, d, next, n, state, tail, count];
     call.finish_loop(more, &args, (id!(events_done), &args), [256, 8, 32]);
@@ -183,8 +183,7 @@ impl Request {
         let output = output.unwrap_or_else(|| ctx.paid_range(empty, empty));
         let bytes = PaidBytes::new(ctx, output);
         let present = bytes.left.is_zero(ctx.b).not(ctx.b);
-        let one = ctx.b.literal(1);
-        let total = bytes.left.checked_add(ctx.b, one);
+        let total = bytes.left.checked_increment(ctx.b);
         let iv = init(ctx.b);
         let input = Output {
             bytes,
@@ -237,8 +236,7 @@ pub fn read_output(b: &mut Builder) {
     );
     let state = compress(&mut call, output.state.untyped(), block);
     output.state = call.b.typed(state);
-    let one = call.b.literal(1);
-    output.index = output.index.checked_add(call.b, one);
+    output.index = output.index.checked_increment(call.b);
     let more = call.b.typed(more);
     call.finish_record::<Bits<256>>(more, output, id!(output_done));
 }
@@ -276,7 +274,7 @@ pub fn root(ctx: &mut Context<impl CallConvention>, items: [Request; 3]) -> Wire
     let iv = init(b);
     let mut hash = compress(ctx, iv, block);
     if ctx.b.branch(more) {
-        let next = bump(ctx.b, start);
+        let next = checked_increment(ctx.b, start);
         let tail = ctx.b.apply(zero_ext_high, (rest, 512));
         let (block, more) = digest::pad(ctx.b, tail, sha, len, next);
         let done = zero(ctx.b, 1);

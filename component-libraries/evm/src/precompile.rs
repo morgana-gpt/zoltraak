@@ -1,6 +1,6 @@
 //! Osaka's direct precompile addresses and runner-owned continuations.
 //! Individual handlers supply their own gas and output constraints.
-use crate::{Clock, Clocked, Context, HOT_WIDTHS, OpcodeRunner, Outcome, Ram, Wire, channels::*};
+use crate::{Clock, Clocked, Context, HOT_WIDTHS, OpcodeRunner, Outcome, Ram, Wire};
 use rcs::dsl::build::{
     Builder, Config, U, advice, component, helpers::*, id, primitives::*, scoped,
 };
@@ -94,7 +94,7 @@ impl Precompile {
         address: Wire,
         mut id: impl FnMut(&mut Builder<C>, Self) -> Wire,
     ) -> (Wire, Wire) {
-        let (lo, hi) = b.apply(split, (width(address, 160), 9));
+        let (lo, hi) = b.apply(split, (address.expect_width(160), 9));
         let small = is_zero(b, hi);
         let mut hit = zero(b, 1);
         let mut target = zero(b, 64);
@@ -102,7 +102,7 @@ impl Precompile {
             let key = b.constant(9, &[which as u64]);
             let matches = equals(b, lo, key);
             let yes = b.and(small, matches);
-            let handler = width(id(b, which), 64);
+            let handler = id(b, which).expect_width(64);
             hit = b.apply(xor, (hit, yes));
             target = select(b, yes, handler, target);
         }

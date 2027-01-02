@@ -53,7 +53,7 @@ impl List {
         size: Wire,
     ) -> (Leaf, Keccak256) {
         let tree = self.tag(b);
-        before(b, width(index, 32), width(count, 32));
+        assert_lt(b, index.expect_width(32), count.expect_width(32));
         let [depth] = plan::path_start::apply(b, [index, count]);
         let depth = b.to_wtns(depth);
         let [header, n, len] = b.call_sync(id!(prefixes), &[index, depth, size], [256, 6, 32]);
@@ -128,7 +128,7 @@ fn path(b: &mut Builder<impl Config>, index: Wire) -> (Wire, Wire, Wire) {
 pub fn prefixes(b: &mut Builder) {
     let [index, depth, size] = std::array::from_fn(|i| b.wtns_input(i));
     let two = b.constant(32, &[2]);
-    at_most(b, two, size);
+    assert_le(b, two, size);
     let (key, n, bits) = path(b, index);
     let suffix = checked_sub(b, n, depth);
     let right = shr(b, key, bits);
@@ -193,10 +193,10 @@ pub fn fork_list(b: &mut Builder) {
     let key = b.apply(zero_ext_low, (key, 256));
     let expected = top(b, key, start);
     assert_equal(b, ancestor, expected);
-    at_most(b, start, depth);
-    let next = bump(b, depth);
+    assert_le(b, start, depth);
+    let next = checked_increment(b, depth);
     let max = b.constant(7, &[10]);
-    at_most(b, next, max);
+    assert_le(b, next, max);
     let prefix = top(b, key, depth);
     let base = b.apply(shift_up, (prefix, 4));
     let mut args = vec![prefix, depth, start];

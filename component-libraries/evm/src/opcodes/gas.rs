@@ -1,9 +1,9 @@
 //! Pure Osaka instruction costs. The runner authenticates access history
 //! and transaction-start values. These calculations perform no state access.
-use crate::{Bits, Wire, bytes::overflowing_word_count, channels::join_words, memory};
+use crate::{Bits, Wire, bytes::overflowing_word_count, memory};
 use rcs::dsl::build::{
     Builder, Config, Dag, U, Val, advice, component,
-    helpers::{assert_equal, broadcast, is_zero, zero},
+    helpers::{assert_equal, broadcast, is_zero, join_words, zero},
     primitives::split,
     scoped,
 };

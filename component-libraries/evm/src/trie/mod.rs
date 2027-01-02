@@ -1,6 +1,6 @@
 //! Authenticate both block roots with one synchronous call tree. The
 //! controller's persistent histories terminate here, after all reverts.
-use crate::{Table, Wire, boundary::close_history, channels::*, keccak::Chunk};
+use crate::{Table, Wire, boundary::close_history, channels::Channel, keccak::Chunk};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag, U, advice, component, component_registry, helpers::*, id,
     primitives::*,
@@ -171,10 +171,10 @@ pub fn fork(b: &mut Builder) {
     let v = Visit::receive(b);
     let [key, depth, x, y] = proof::fork::apply(b, [v.owner]).map(|x| b.to_wtns(x));
     v.check(b, key);
-    at_most(b, v.depth, depth);
-    let next = bump(b, depth);
+    assert_le(b, v.depth, depth);
+    let next = checked_increment(b, depth);
     let limit = b.constant(7, &[64]);
-    at_most(b, next, limit);
+    assert_le(b, next, limit);
     let prefix = top(b, key, depth);
     let base = b.apply(shift_up, (prefix, 4));
     let real = [x, y];
@@ -289,12 +289,12 @@ pub fn extension(b: &mut Builder) {
     let [path, end, digest] = proof::extension::apply(b, []).map(|x| b.to_wtns(x));
     v.check(b, path);
     for start in v.start {
-        at_most(b, start, v.depth);
+        assert_le(b, start, v.depth);
     }
-    at_most(b, v.depth, end);
+    assert_le(b, v.depth, end);
     let limit = b.constant(7, &[64]);
-    before(b, end, limit);
-    before(b, v.start[0], end);
+    assert_lt(b, end, limit);
+    assert_lt(b, v.start[0], end);
     let key = top(b, path, end);
     let child = Ref {
         bytes: digest,
@@ -320,8 +320,8 @@ pub fn sibling(b: &mut Builder) {
     v.check(b, key);
     let limit = b.constant(8, &[128]);
     let nil = zero(b, 8);
-    before(b, nil, n);
-    at_most(b, n, limit);
+    assert_lt(b, nil, n);
+    assert_le(b, n, limit);
     let bits = b.apply(zero_ext_low, (n, 11));
     let unused = shr(b, value, bits);
     let clear = zero(b, 1024);

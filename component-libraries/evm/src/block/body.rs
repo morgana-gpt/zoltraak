@@ -29,7 +29,7 @@ fn history<'cfg, C: CallConvention + 'cfg>(
     expected: Option<Wire>,
 ) {
     let b = call.clock().b;
-    let empty = is_zero(b, width(extra, 8));
+    let empty = is_zero(b, extra.expect_width(8));
     if b.branch(empty) {
         return;
     }
@@ -65,7 +65,7 @@ pub fn ancestor(b: &mut Builder) {
         expected
     };
     let (_, more) = overflowing_sub(call.b, i, n);
-    let next = bump(call.b, i);
+    let next = checked_increment(call.b, i);
     let args = [next, n, open, next_hash];
     call.finish_loop(more, &args, (id!(ancestors_done), &args), []);
 }
@@ -84,7 +84,7 @@ pub fn withdrawals(
     count: Wire,
 ) -> (Wire, Wire) {
     let max = ctx.b.constant(32, &[16]);
-    at_most(ctx.b, width(count, 32), max);
+    assert_le(ctx.b, count.expect_width(32), max);
     let input = Buffer::open(ctx, image);
     let mut raw = input.bytes(ctx.b);
     let bytes = raw.len(ctx.b);
@@ -130,7 +130,7 @@ pub fn withdraw(b: &mut Builder) {
     let clear = zero(call.b, 256);
     assert_equal(call.b, high, clear);
     call.with_memory([a, c, d], |ctx| ctx.credit(address, value));
-    let next = bump(call.b, index);
+    let next = checked_increment(call.b, index);
     let (_, again) = overflowing_sub(call.b, next, count);
     let args = [a, c, d, image, items.start, end, next, count];
     call.finish_loop(again, &args, (id!(withdrawn), &args), []);

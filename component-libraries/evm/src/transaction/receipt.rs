@@ -15,7 +15,7 @@ use rlp::length_prefix;
 component_registry!(pub RECEIPTS:[scan,scanned,emit,emitted,write_data,written,insert,layout]);
 
 pub fn union(b: &mut Builder<impl Config>, a: Wire, c: Wire) -> Wire {
-    let both = b.and(width(a, 2048), width(c, 2048));
+    let both = b.and(a.expect_width(2048), c.expect_width(2048));
     let either = b.apply(xor, (a, c));
     b.apply(xor, (both, either))
 }
@@ -177,7 +177,7 @@ pub fn scan(b: &mut Builder) {
         bloom = add(call.b, bloom, field);
     }
     let total = checked_add(call.b, total, e.total);
-    let next = bump(call.b, i);
+    let next = checked_increment(call.b, i);
     let (_, more) = overflowing_sub(call.b, next, count);
     let args = [a, c, d, next, count, bloom, total];
     call.finish_loop(more, &args, (id!(scanned), &args), [2048, 32]);
@@ -222,8 +222,7 @@ pub fn emit(b: &mut Builder) {
         };
         logs.hash = call.call_record(id!(write_data), data);
     }
-    let one = call.b.literal(1);
-    logs.index = logs.index.checked_add(call.b, one);
+    logs.index = logs.index.checked_increment(call.b);
     let (_, more) = logs.index.overflowing_sub(call.b, logs.count);
     call.finish_record::<Keccak256>(more, logs, id!(emitted));
 }
@@ -256,8 +255,7 @@ pub fn write_data(b: &mut Builder) {
         len,
     };
     data.hash.update(call.b, chunk);
-    let one = call.b.literal(1);
-    data.pos = data.pos.checked_add(call.b, one);
+    data.pos = data.pos.checked_increment(call.b);
     data.left = rest;
     let more = data.left.is_zero(call.b).not(call.b);
     call.finish_record::<Keccak256>(more, data, id!(written));
@@ -281,7 +279,7 @@ pub fn include(
 ) -> (Wire, Wire) {
     List::Transactions.include(ctx, index, count, tx.input);
     let gas = ctx.b.apply(zero_ext_high, (tx.gas_used, 64));
-    let cumulative = checked_add(ctx.b, width(previous, 64), gas);
+    let cumulative = checked_add(ctx.b, previous.expect_width(64), gas);
     let bloom = receipt(ctx, tx.kind, tx.success, cumulative, index, count);
     (cumulative, bloom)
 }
@@ -306,14 +304,14 @@ pub fn receipt(
     };
 
     let b = &mut *ctx.b;
-    let legacy = is_zero(b, width(kind, 8));
+    let legacy = is_zero(b, kind.expect_width(8));
     let typed = b.apply(not, legacy);
     let tag = Chunk {
         word: b.typed::<8>(kind).zero_extend(b),
         len: b.typed::<1>(typed).zero_extend(b),
     };
-    let status = index_chunk(b, width(success, 1));
-    let gas = index_chunk(b, width(cumulative, 64));
+    let status = index_chunk(b, success.expect_width(1));
+    let gas = index_chunk(b, cumulative.expect_width(64));
     let logs = length_prefix(b, total, true);
     // 0xb9,0x01,0x00 followed by the 256 serialized bloom bytes.
     let bloom_prefix = Chunk::literal(b, 0x01b9, 3);

@@ -1,8 +1,8 @@
 //! The continuation belongs to the suspended parent. The child can choose
 //! its return range, but cannot change the destination or result policy.
 use crate::{
-    Context, FrameInfo, Handoff, Hot, MemoryRange, OpcodeRunner, Outcome, Stack, Wire, channels::*,
-    hints,
+    Context, FrameInfo, Handoff, Hot, MemoryRange, OpcodeRunner, Outcome, Stack, Wire,
+    channels::Channel, hints,
 };
 use rcs::dsl::build::{
     Config, Dag,
@@ -94,8 +94,7 @@ impl<C: Config> Context<'_, '_, C> {
             hints::resume::apply(b, [id]).map(|v| b.to_wtns(v));
         Channel::Parent.receive(b, &[id, location, counters, identity, continuation]);
         let parent = Hot::unpack(b, [id, location, counters, identity]);
-        let one = b.literal(1);
-        let depth = parent.depth.checked_add(b, one);
+        let depth = parent.depth.checked_increment(b);
         depth.assert_equal(b, self.hot.depth);
         let (output, kind) = b.apply(split, (continuation, 52));
         Suspended {

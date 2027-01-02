@@ -30,7 +30,7 @@ impl Envelope {
         let max = ctx.b.constant(32, &[49152]);
         let empty = zero(ctx.b, 32);
         let init_code = select(ctx.b, self.creation, init, empty);
-        at_most(ctx.b, init_code, max);
+        assert_le(ctx.b, init_code, max);
         let mut tokens = empty;
         let no_data = self.data.empty(ctx.b);
         if !ctx.b.branch(no_data) {
@@ -87,9 +87,9 @@ impl Envelope {
 // A zero byte costs one token. Every other byte adds three tokens.
 // Padded bytes contribute no surcharge.
 #[scoped]
-fn count_tokens(b: &mut Builder, raw: Wire, n: Wire) -> Wire {
+fn count_tokens(b: &mut Builder, raw: Bits<256>, n: Bits<6>) -> Bits<32> {
     let keep = mask(b, n);
-    let mut bytes = b.and(raw, keep);
+    let mut bytes = b.and(raw.untyped(), keep);
     let mut counts = Vec::with_capacity(32);
     for i in 0..32 {
         let byte = if i == 31 {
@@ -117,8 +117,8 @@ fn count_tokens(b: &mut Builder, raw: Wire, n: Wire) -> Wire {
     }
     let nonzero = b.typed::<6>(counts[0]);
     let three = crate::opcodes::gas::triple(b, nonzero);
-    let n = b.typed::<6>(n).zero_extend::<8>(b);
-    n.checked_add(b, three).zero_extend::<32>(b).untyped()
+    let n = n.zero_extend::<8>(b);
+    n.checked_add(b, three).zero_extend(b)
 }
 
 const DATA: [usize; 6] = [32, 32, 32, 32, 64, 40];
@@ -131,8 +131,8 @@ pub fn calldata(b: &mut Builder) {
     let left = b.typed::<32>(end).checked_sub(b, b.typed(pos));
     let (n, rest) = take_word(b, left);
     let raw = b.apply(split, (raw, 256)).0;
-    let amount = count_tokens(b, raw, n.untyped());
-    let total = checked_add(b, tokens, amount);
+    let amount = count_tokens(b, b.typed(raw), n);
+    let total = b.typed(tokens).checked_add(b, amount).untyped();
     let pos = checked_sub(b, end, rest.untyped());
     let last = is_zero(b, rest.untyped());
     let again = b.apply(not, last);

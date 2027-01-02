@@ -8,7 +8,7 @@
 //! PUSH0) from PUSH1..32 and their padded big-endian stack values. Only
 //! the former can certify a JUMPDEST. Raw byte reads still serve CODECOPY.
 use super::*;
-use crate::{EvmState, Handoff, OpcodeRunner, Outcome, opcodes};
+use crate::{EvmState, Handoff, OpcodeRunner, Outcome, channels::Channel, opcodes};
 use rcs::dsl::build::{
     SpawnExt, U, Val, advice,
     helpers::{assert_equal, require, zero},
@@ -55,9 +55,9 @@ pub fn valid_jump<S: EvmState>(s: &mut S, image: u32, dst: U<256>) -> U<1> {
 // of this image. Its last word has canonical zero padding. A synthetic
 // STOP beyond the physical words takes a separate length-checked path.
 fn physical(ctx: &mut Context<impl Config>, image: Wire, pc: Wire) -> (Wire, Wire, Wire, Wire) {
-    let (lane, index) = ctx.b.apply(split, (width(pc, 32), 5));
+    let (lane, index) = ctx.b.apply(split, (pc.expect_width(32), 5));
     let index = ctx.b.apply(zero_ext_high, (index, 28));
-    let next = bump(ctx.b, index);
+    let next = checked_increment(ctx.b, index);
     let slot = ctx.b.apply(zero_ext_high, (next, 32));
     let (word, jumps) = history::get(ctx, image, slot);
     (lane, word, jumps, next)
@@ -132,11 +132,11 @@ fn predecessor(b: &mut Builder<impl Config>, time: Wire, same: Val, lo: Val, hi:
     let (low, high) = b.apply(split, (time, 32));
     let lo = b.to_wtns(lo);
     let hi = if b.decide(same) {
-        before(b, lo, low);
+        assert_lt(b, lo, low);
         high
     } else {
         let hi = b.to_wtns(hi);
-        before(b, hi, high);
+        assert_lt(b, hi, high);
         hi
     };
     b.apply(join, (lo, hi))
@@ -182,7 +182,7 @@ pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
             byte
         } else if ctx.b.decide(end) {
             let len = ctx.code_len(image);
-            at_most(ctx.b, len, pc);
+            assert_le(ctx.b, len, pc);
             zero(ctx.b, 8)
         } else if ctx.b.decide(dest) {
             certify_dest(&mut ctx, image, pc);

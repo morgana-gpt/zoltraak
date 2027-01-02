@@ -1,10 +1,10 @@
 //! One ordered catalogue per block. Its input values must be authenticated
 //! by the surrounding program. Each persistent key has a matching closure.
 //! Scratch and transient boundaries are generated from the touched set.
-use crate::{Context, Slot, Wire, channels::*, hints, workers};
+use crate::{Context, Slot, Wire, channels::Channel, hints, workers};
 use rcs::dsl::build::{
     Builder, Config,
-    helpers::{assert_equal, checked_add, checked_sub, select, zero},
+    helpers::{assert_equal, assert_lt, checked_add, checked_sub, join_words, select, zero},
     id,
     primitives::{not, zero_ext_high},
     scoped,
@@ -35,7 +35,7 @@ impl Catalog {
     /// Publish consecutive images from 1, each with consecutive words from 0.
     /// The caller binds the word to deployment or an authenticated code hash.
     pub fn publish(&mut self, b: &mut Builder<impl Config>, image: Wire, index: Wire, word: Wire) {
-        let (image, index) = (width(image, 32), width(index, 32));
+        let (image, index) = (image.expect_width(32), index.expect_width(32));
         if let Some((prev_image, prev_index)) = self.last_code.replace((image, index)) {
             consecutive_code(b, prev_image, prev_index, image, index);
         } else {
@@ -53,7 +53,7 @@ impl Catalog {
         let domain = key.table.persistent_domain(b);
         let packed = join_words(b, &[key.index, key.account, domain]);
         if let Some(prev) = self.last_slot.replace(packed) {
-            before(b, prev, packed);
+            assert_lt(b, prev, packed);
         }
         hints::open_slot::apply(b, [domain, key.account, key.index, initial]);
         let start = zero(b, 64);

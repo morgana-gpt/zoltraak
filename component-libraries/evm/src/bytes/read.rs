@@ -214,9 +214,9 @@ pub(super) fn read<C: Config>(
     let mut data = Vec::with_capacity(words);
     for i in 0..words {
         if i != 0 {
-            index = bump(ctx.b, index);
+            index = checked_increment(ctx.b, index);
         }
-        data.push(width(source.read_word(ctx, index), 256));
+        data.push(source.read_word(ctx, index).expect_width(256));
     }
     let b = &mut *ctx.b;
     // An in-bounds single byte needs no tail mask.

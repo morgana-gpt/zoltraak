@@ -118,7 +118,7 @@ pub(super) fn compact(b: &mut Builder<impl Config>, key: Wire, n: Wire, leaf: bo
     let kind = b.constant(3, &[leaf as u64]);
     let head = join_words(b, &[digit, odd, kind, tail]);
     let whole = resize(b, whole, 16);
-    let len = bump(b, whole);
+    let len = checked_increment(b, whole);
     encode(b, Bytes(head, len), false)
 }
 
@@ -178,19 +178,19 @@ pub fn creation_address(
     nonce: Wire,
     salt_and_hash: Option<(Wire, Wire)>,
 ) -> Wire {
-    let high = b.apply(zero_ext_low, (width(owner, 160), 256));
+    let high = b.apply(zero_ext_low, (owner.expect_width(160), 256));
     let raw = b.apply(swap_bytes, high);
     let owner = resize(b, raw, 160);
     let digest = if let Some((salt, digest)) = salt_and_hash {
         let ff = b.constant(8, &[255]);
-        let salt = b.apply(swap_bytes, width(salt, 256));
-        let digest = b.apply(swap_bytes, width(digest, 256));
+        let salt = b.apply(swap_bytes, salt.expect_width(256));
+        let digest = b.apply(swap_bytes, digest.expect_width(256));
         let data = join_words(b, &[ff, owner, salt, digest]);
         bounded::fixed(b, data)
     } else {
         let tag = b.constant(8, &[0x94]);
         let address = b.apply(join, (tag, owner));
-        let scalar = integer(b, width(nonce, 64));
+        let scalar = integer(b, nonce.expect_width(64));
         let body = b.apply(join, (address, scalar.0));
         let n = num(b, 21);
         let len = checked_add(b, n, scalar.1);

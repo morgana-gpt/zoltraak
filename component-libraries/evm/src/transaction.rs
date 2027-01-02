@@ -2,7 +2,6 @@
 //! catalogue and have their own indices independent of executable images.
 use crate::{
     Boundary, Clock, Clocked, Coordinator, EvmState, TailOnly, Wire,
-    channels::*,
     keccak::{Chunk, Keccak256},
 };
 use rcs::dsl::build::{

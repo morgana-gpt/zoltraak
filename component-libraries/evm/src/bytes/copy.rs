@@ -47,7 +47,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
     #[must_use]
     pub fn try_mcopy(&mut self, dst: Wire, src: Wire, len: Wire) -> bool {
         let b = &mut *self.b;
-        let (diff, backward) = overflowing_sub(b, width(src, 256), width(dst, 256));
+        let (diff, backward) = overflowing_sub(b, src.expect_width(256), dst.expect_width(256));
         let last = select(b, backward, dst, src);
         let Some(reservation) = self.reserve_memory(last, len) else {
             return false;
@@ -383,11 +383,11 @@ fn fragment<C: Config>(
     let (src_lane, index) = ctx.b.apply(split, (address, 5));
     let (_, crosses) = overflowing_add(ctx.b, src_lane, last);
     let two = ctx.b.branch(crosses);
-    let mut word = width(source.read_word(ctx, index), 256);
+    let mut word = source.read_word(ctx, index).expect_width(256);
     let shift = wrapping_sub(ctx.b, src_lane, dst_lane);
     if two {
-        let next = bump(ctx.b, index);
-        let second = width(source.read_word(ctx, next), 256);
+        let next = checked_increment(ctx.b, index);
+        let second = source.read_word(ctx, next).expect_width(256);
         if !paired {
             // Only the source crosses, so src_lane > dst_lane.
             let data = ctx.b.apply(join, (word, second));
@@ -483,7 +483,7 @@ fn step<C: CallConvention>(
                 for _ in 1..words {
                     let (word, rest) = ctx.b.apply(split, (raw, 256));
                     ctx.store(index, word);
-                    index = bump(ctx.b, index);
+                    index = checked_increment(ctx.b, index);
                     raw = rest;
                 }
                 ctx.store(index, raw);
@@ -535,7 +535,7 @@ fn chunk(b: &mut Builder<impl Config>, lane: Wire, left: Wire, backward: Wire) -
     let paired = b.branch(pair);
     let last = select(b, fits, end, room);
     let last_wide = b.apply(zero_ext_high, (last, 6));
-    let len = bump(b, last_wide);
+    let len = checked_increment(b, last_wide);
     let len = b.apply(zero_ext_high, (len, 26));
     (len, Chunk::Fragment { last, paired })
 }

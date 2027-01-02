@@ -1,8 +1,11 @@
 //! One sparse map and one undo order across all address spaces.
-use crate::{Context, Wire, channels::*, hints, workers};
+use crate::{Context, Wire, channels::Channel, hints, workers};
 use rcs::dsl::build::{
     Builder, Config, U,
-    helpers::{assert_equal, checked_narrow, equals, is_zero, overflowing_add, select, zero},
+    helpers::{
+        assert_equal, assert_le, assert_lt, checked_narrow, equals, is_zero, overflowing_add,
+        select, zero,
+    },
     id,
     primitives::*,
 };
@@ -59,8 +62,8 @@ impl Table {
     pub fn at(self, account: Wire, index: Wire) -> Slot {
         Slot {
             table: self,
-            account: width(account, 160),
-            index: width(index, 256),
+            account: account.expect_width(160),
+            index: index.expect_width(256),
         }
     }
     pub(crate) fn persistent_domain(self, b: &mut Builder<impl Config>) -> Wire {
@@ -83,7 +86,7 @@ impl Table {
 // Select original or reset storage with the same physical bit in the
 // execution path and the trie boundary, independent of the domain width.
 pub(crate) fn storage_domain(b: &mut Builder<impl Config>, fresh: Wire) -> Wire {
-    let flag = b.apply(zero_ext_high, (width(fresh, 1), DOMAIN_BITS));
+    let flag = b.apply(zero_ext_high, (fresh.expect_width(1), DOMAIN_BITS));
     b.apply(shift_up, (flag, FRESH_BIT))
 }
 
@@ -208,7 +211,7 @@ impl<C: Config> Context<'_, '_, C> {
     /// A child can consume a parent's credit. The total must stay nonnegative.
     pub fn adjust_refund(&mut self, delta: Wire) {
         let old = self.refund_counter();
-        let sign = self.b.apply(split, (width(delta, 32), 31)).1;
+        let sign = self.b.apply(split, (delta.expect_width(32), 31)).1;
         let signed = self.b.apply(sign_ext_high, (delta, 64));
         let (next, carry) = overflowing_add(self.b, old, signed);
         // Adding a negative two's-complement value must carry. A positive
@@ -225,7 +228,7 @@ impl<C: Config> Context<'_, '_, C> {
         let time = clock.full(b);
         let [prev, word] =
             hints::read_slot::apply(b, [domain, account, index, time]).map(|v| b.to_wtns(v));
-        before(b, prev, time);
+        assert_lt(b, prev, time);
         Channel::Slot.receive(b, &[domain, account, index, prev, word]);
         Channel::Slot.send(b, &[domain, account, index, time, word]);
         word
@@ -244,14 +247,14 @@ impl<C: Config> Context<'_, '_, C> {
         let [prev, old, frontier, head] =
             hints::write_slot::apply(b, [domain, account, index, time, value])
                 .map(|v| b.to_wtns(v));
-        before(b, prev, time);
+        assert_lt(b, prev, time);
         Channel::Slot.receive(b, &[domain, account, index, prev, old]);
         Channel::Slot.send(b, &[domain, account, index, time, value]);
 
         // The head is the local timestamp of the last still-live mutation.
         // Its observation time keeps increasing even when a revert moves it back.
         let (tx, step) = clock.parts();
-        before(b, frontier, step);
+        assert_lt(b, frontier, step);
         Channel::Journal.receive(b, &[tx, frontier, head]);
         Channel::Journal.send(b, &[tx, step, step]);
         Channel::Undo.send(b, &[time, head, domain, account, index, old]);
@@ -268,12 +271,12 @@ impl<C: Config> Context<'_, '_, C> {
         let mark = self.hot.frame_start();
         let [frontier, head, end, after] =
             hints::rewind::apply(b, [id!(workers::restore_slot), step, mark]).map(|v| b.to_wtns(v));
-        before(b, frontier, step);
+        assert_lt(b, frontier, step);
         Channel::Journal.receive(b, &[tx, frontier, head]);
         Channel::Rewind.send(b, &[tx, mark, step, head]);
         Channel::Rewind.receive(b, &[tx, mark, end, after]);
-        at_most(b, step, end);
-        at_most(b, after, mark);
+        assert_le(b, step, end);
+        assert_le(b, after, mark);
         Channel::Journal.send(b, &[tx, end, after]);
         self.hot.clock.step = b.typed(end);
     }
@@ -293,12 +296,12 @@ impl<C: Config> Context<'_, '_, C> {
             ],
         )
         .map(|v| b.to_wtns(v));
-        before(b, frontier, step);
+        assert_lt(b, frontier, step);
         Channel::Journal.receive(b, &[tx, frontier, head]);
         Channel::Release.send(b, &[tx, head, step]);
         let empty = zero(b, 40);
         Channel::Release.receive(b, &[tx, empty, end]);
-        at_most(b, step, end);
+        assert_le(b, step, end);
         self.hot.clock.step = b.typed(end);
     }
 }

@@ -60,8 +60,7 @@ impl Timestamp {
     }
 
     pub fn advance(&mut self, b: &mut Builder<impl Config>) {
-        let one = b.literal(1);
-        self.step = self.step.checked_add(b, one);
+        self.step = self.step.checked_increment(b);
     }
 
     pub fn full(self, b: &mut Builder<impl Config>) -> Wire {
@@ -248,8 +247,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     }
 
     pub(crate) fn advance_pc(&mut self) {
-        let one = self.b.literal(1);
-        self.hot.pc = self.hot.pc.checked_add(self.b, one);
+        self.hot.pc = self.hot.pc.checked_increment(self.b);
     }
 
     pub fn charge(&mut self, amount: Wire) {

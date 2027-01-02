@@ -1,7 +1,7 @@
 //! Slot zero seals an image. Slots 1..=ceil(len/32) hold code words.
 //! Every chain starts at publication, advances strictly on reads and ends
 //! in the block's unique descending enumeration of the sealed images.
-use crate::{Context, Coordinator, EvmState, Wire, Word, channels::*};
+use crate::{Context, Coordinator, EvmState, Wire, Word, channels::Channel};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, U, advice, component, helpers::*, id, primitives::*,
 };
@@ -263,15 +263,15 @@ pub(super) fn get_at(
     time: Wire,
 ) -> (Wire, Wire) {
     let [prev, data, extra] =
-        lookup::apply(b, [width(id, 32), width(slot, 32), time]).map(|v| b.to_wtns(v));
-    before(b, prev, time);
+        lookup::apply(b, [id.expect_width(32), slot.expect_width(32), time]).map(|v| b.to_wtns(v));
+    assert_lt(b, prev, time);
     Channel::Executable.receive(b, &[id, slot, prev, data, extra]);
     Channel::Executable.send(b, &[id, slot, time, data, extra]);
     (data, extra)
 }
 
 pub(super) fn word_count(b: &mut Builder<impl Config>, len: Wire) -> Wire {
-    crate::bytes::word_count(b, width(len, 32))
+    crate::bytes::word_count(b, len.expect_width(32))
         .zero_extend::<32>(b)
         .untyped()
 }

@@ -77,12 +77,12 @@ impl Buffer {
         image: Wire,
     ) -> Self {
         let b = call.clock().b;
-        let [len] = input_len::apply(b, [width(image, 32)]);
+        let [len] = input_len::apply(b, [image.expect_width(32)]);
         let len = b.to_wtns(len);
         let max = b.constant(32, &[MAX_INPUT_BYTES as u64]);
         let none = zero(b, 32);
-        before(b, none, len);
-        at_most(b, len, max);
+        assert_lt(b, none, len);
+        assert_le(b, len, max);
         let opening = zero(b, 1);
         call.call_tail_only(id!(word), &[image, none, len, opening], []);
         Self { image, len }
@@ -117,7 +117,7 @@ pub fn word(b: &mut Builder) {
     }
     let last = rest.is_zero(b).untyped();
     let again = b.apply(not, last);
-    let next = [image, bump(b, index), rest.untyped(), close];
+    let next = [image, checked_increment(b, index), rest.untyped(), close];
     TailOnly::receive(b).finish_loop(again, &next, (id!(done), &next), []);
 }
 

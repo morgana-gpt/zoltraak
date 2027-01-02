@@ -3,7 +3,7 @@
 use crate::{
     Context, Table, Wire,
     bytes::{copy::rotate, write},
-    channels::*,
+    channels::Channel,
     hints,
     hot::Timestamp,
     memory::{Bank, ram_value},
@@ -12,8 +12,8 @@ use crate::{
 use rcs::dsl::build::{
     Builder, Config, Dag, component, component_registry,
     helpers::{
-        assert_equal, broadcast, checked_add, checked_sub, equals, is_zero, overflowing_sub,
-        select, wrapping_sub, zero,
+        assert_equal, assert_le, assert_lt, broadcast, checked_add, checked_increment, checked_sub,
+        equals, is_zero, join_words, overflowing_sub, select, wrapping_sub, zero,
     },
     id,
     primitives::*,
@@ -37,12 +37,12 @@ pub fn restore_slot<C: Config>(b: &mut Builder<C>) {
     ] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let (step, tx) = b.apply(split, (time, 40));
     let write = Timestamp::new(b, tx, head).full(b);
-    let after = bump(b, step);
+    let after = checked_increment(b, step);
     let restored_at = Timestamp::new(b, tx, after).full(b);
-    before(b, mark, head);
-    before(b, next, head);
-    at_most(b, head, step);
-    before(b, last, restored_at);
+    assert_lt(b, mark, head);
+    assert_lt(b, next, head);
+    assert_le(b, head, step);
+    assert_lt(b, last, restored_at);
     Channel::Rewind.receive(b, &[tx, mark, step, head]);
     Channel::Undo.receive(b, &[write, next, domain, account, slot, old]);
     Channel::Slot.receive(b, &[domain, account, slot, last, current]);
@@ -56,8 +56,12 @@ fn release(b: &mut Builder<impl Config>, cleanup: bool) -> [Wire; 5] {
     let [time, next, domain, account, slot, old, step] =
         std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let (head, tx) = b.apply(split, (time, 40));
-    let after = if cleanup { bump(b, step) } else { step };
-    before(b, next, head);
+    let after = if cleanup {
+        checked_increment(b, step)
+    } else {
+        step
+    };
+    assert_lt(b, next, head);
     Channel::Release.receive(b, &[tx, head, step]);
     Channel::Undo.receive(b, &[time, next, domain, account, slot, old]);
     Channel::Release.send(b, &[tx, next, after]);
@@ -89,7 +93,7 @@ fn clear_cell(
 ) {
     let last = b.to_wtns(b.unconstr_input(offset));
     let value = b.to_wtns(b.unconstr_input(offset + 1));
-    before(b, last, time);
+    assert_lt(b, last, time);
     Channel::Slot.receive(b, &[domain, account, slot, last, value]);
     let clear = zero(b, 256);
     Channel::Slot.send(b, &[domain, account, slot, time, clear]);
@@ -107,7 +111,7 @@ pub fn release_fresh<C: Config>(b: &mut Builder<C>) {
     let last = b.to_wtns(b.unconstr_input(7));
     let deleted = b.to_wtns(b.unconstr_input(8));
     let word = b.apply(zero_ext_high, (deleted, 256));
-    before(b, last, time);
+    assert_lt(b, last, time);
     Channel::Slot.receive(b, &[flags, account, key, last, word]);
     Channel::Slot.send(b, &[flags, account, key, time, word]);
     if b.branch(deleted) {
@@ -140,10 +144,10 @@ pub fn close_scratch<C: Config>(b: &mut Builder<C>) {
     let (final_step, tx) = b.apply(split, (end, 40));
     let one = b.constant(1, &[1]);
     let cursor = b.apply(join, (addr, one));
-    before(b, previous, cursor);
-    at_most(b, last, final_step);
+    assert_lt(b, previous, cursor);
+    assert_le(b, last, final_step);
     let start = zero(b, 40);
-    before(b, start, last);
+    assert_lt(b, start, last);
     let initial = zero(b, 256);
     Channel::ScratchBoundary.receive(b, &[end, previous]);
     Channel::Scratch.send(b, &[tx, addr, start, initial]);
@@ -159,10 +163,10 @@ pub fn close_transient<C: Config>(b: &mut Builder<C>) {
     let domain = b.apply(join, (tx, kind));
     let one = b.constant(1, &[1]);
     let cursor = join_words(b, &[slot, account, kind, one]);
-    before(b, previous, cursor);
-    at_most(b, last, end);
+    assert_lt(b, previous, cursor);
+    assert_le(b, last, end);
     let start = zero(b, 64);
-    before(b, start, last);
+    assert_lt(b, start, last);
     let initial = zero(b, 256);
     Channel::TransientBoundary.receive(b, &[end, previous]);
     Channel::Slot.send(b, &[domain, account, slot, start, initial]);
@@ -184,7 +188,7 @@ impl<C: Config> Context<'_, '_, C> {
         let start = self.hot.clock.full(b);
         let [end] = hints::copy_return::apply(b, [id!(copy_chunk), start, source, destination, n]);
         let end = b.to_wtns(end);
-        at_most(b, self.hot.step(), end);
+        assert_le(b, self.hot.step(), end);
         let depth = self.hot.depth();
         let parent = self.hot.frame_start();
         Channel::Copy.send(b, &[start, depth, parent, child, source, destination, n]);
@@ -216,15 +220,15 @@ pub fn copy_chunk<C: Config>(b: &mut Builder<C>) {
     ] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     Channel::Copy.receive(b, &[time, depth, parent, child, src, dst, left]);
     let (step, tx) = b.apply(split, (time, 40));
-    let read = bump(b, step);
-    let write = bump(b, read);
-    let child_depth = bump(b, depth);
+    let read = checked_increment(b, step);
+    let write = checked_increment(b, read);
+    let child_depth = checked_increment(b, depth);
     let (i, from) = b.apply(split, (src, 5));
     let (j, to) = b.apply(split, (dst, 5));
     let from = Bank::Ram.address(b, child_depth, from);
     let to = Bank::Ram.address(b, depth, to);
-    before(b, a_time, read);
-    before(b, b_time, write);
+    assert_lt(b, a_time, read);
+    assert_lt(b, b_time, write);
     Channel::Scratch.receive(b, &[tx, from, a_time, a_raw]);
     Channel::Scratch.receive(b, &[tx, to, b_time, b_raw]);
     let source = ram_value(b, a_time, child, a_raw);
@@ -238,7 +242,7 @@ pub fn copy_chunk<C: Config>(b: &mut Builder<C>) {
     let room = min(b, src_room, dst_room);
     let room = b.apply(zero_ext_high, (room, 26));
     let last = min(b, remaining, room);
-    let n = bump(b, last);
+    let n = checked_increment(b, last);
     let whole = b.apply(broadcast, (n, 5, 1));
     let new = if b.branch(whole) {
         // Both lanes are zero and the entire old word is overwritten.

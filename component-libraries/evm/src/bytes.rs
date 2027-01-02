@@ -1,6 +1,6 @@
 //! Byte offsets and stack values are 256-bit wires. RAM stores the first byte
 //! in the low bits. Stack integers use EVM byte order at the boundary.
-use crate::{Bits, Context, OpcodeRunner, Ram, Wire, channels::*, opcodes::gas};
+use crate::{Bits, Context, OpcodeRunner, Ram, Wire, opcodes::gas};
 use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*, scoped, uint};
 
 /// The paid half-open interval in the current frame. Empty ranges start at zero.
@@ -67,7 +67,7 @@ pub(crate) fn branch_zero(b: &mut Builder<impl Config>, errors: Wire) -> bool {
 // chooses the path. Both outcomes constrain the complete 256-bit operand.
 // On success return the offset and offset - limit modulo the limit's width.
 fn offset_delta(b: &mut Builder<impl Config>, offset: Wire, limit: Wire) -> Option<(Wire, Wire)> {
-    let offset = width(offset, 256);
+    let offset = offset.expect_width(256);
     let bound = b.apply(zero_ext_high, (limit, 32));
     let [inside] = crate::opcodes::below::apply(b, [offset, bound]);
     if !b.decide(inside) {
@@ -207,7 +207,7 @@ impl<C: Config> Context<'_, '_, C> {
         let offset = empty.select(b, clear, b.typed(offset));
         let end = offset.checked_add(b, length);
         let paid = self.hot.words.pad_low::<26>(b);
-        at_most(b, end.untyped(), paid.untyped());
+        end.assert_le(b, paid);
         let offset = offset.zero_extend(b);
         let length = length.zero_extend(b);
         MemoryRange::new(self.hot.frame_id(b), offset, length)

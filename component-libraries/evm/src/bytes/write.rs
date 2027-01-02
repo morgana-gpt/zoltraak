@@ -42,12 +42,12 @@ impl<C: Config> Context<'_, '_, C> {
             return false;
         };
         let (lane, mut index) = self.b.apply(split, (address, 5));
-        let raw = words.map(|word| self.b.apply(swap_bytes, width(word, 256)));
+        let raw = words.map(|word| self.b.apply(swap_bytes, word.expect_width(256)));
         let aligned = is_zero(self.b, lane);
         if self.b.branch(aligned) {
             for (i, word) in raw.into_iter().enumerate() {
                 if i != 0 {
-                    index = bump(self.b, index);
+                    index = checked_increment(self.b, index);
                 }
                 self.store(index, word);
             }
@@ -71,7 +71,7 @@ impl<C: Config> Context<'_, '_, C> {
                 self.store(index, word);
             }
             rest = more;
-            index = bump(self.b, index);
+            index = checked_increment(self.b, index);
         }
         self.patch(index, tail, rest);
         true
@@ -89,7 +89,7 @@ impl<C: Config> Context<'_, '_, C> {
         // only the selected lane needs to change in the existing word.
         let position = crate::keccak::bounded::position(b, lane, 5);
         let mask = b.apply(expand_mask, (position, 256));
-        let mut repeated = low(b, width(value, 256), 8);
+        let mut repeated = low(b, value.expect_width(256), 8);
         for _ in 0..5 {
             repeated = b.apply(join, (repeated, repeated));
         }
@@ -126,7 +126,7 @@ pub(super) fn fragment(
         let last = wrapping_add(b, lane, last);
         let end = through(b, last);
         ctx.update_word(index, |b, old| blend(b, old, raw, start));
-        let next = bump(ctx.b, index);
+        let next = checked_increment(ctx.b, index);
         ctx.update_word(next, |b, old| blend(b, old, raw, end));
     } else {
         let mask = span(b, lane, last);

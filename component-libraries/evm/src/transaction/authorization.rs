@@ -29,7 +29,7 @@ impl Envelope {
                 list.image,
                 list.start,
                 list.end,
-                width(chain, 64),
+                chain.expect_width(64),
                 zero,
             ],
             [32],
@@ -133,8 +133,7 @@ fn assign(ctx: &mut Context<impl CallConvention>, authority: Wire, delegate: Wir
     ctx.adjust_refund(refund);
     let hash = delegation_hash(ctx.b, delegate);
     let present = ctx.b.literal(1);
-    let one = ctx.b.literal(1);
-    let next = ctx.b.typed::<64>(nonce).checked_add(ctx.b, one);
+    let next = ctx.b.typed::<64>(nonce).checked_increment(ctx.b);
     ctx.set_account_field(account.address, PRESENT, present);
     ctx.set_account_field(account.address, CODE_HASH, ctx.b.typed(hash));
     ctx.set_account_field(account.address, NONCE, next);

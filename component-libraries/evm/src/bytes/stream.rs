@@ -1,7 +1,7 @@
 //! Word-sized reads of bounded byte streams. A paid cursor borrows its
 //! issuing frame, while the clock keeps advancing across nested reads.
 use super::{MemoryRange, read, through};
-use crate::{Bits, Clock, Clocked, Context, Ram, Wire, channels::*, clocked, hot::Registers};
+use crate::{Bits, Clock, Clocked, Context, Ram, Wire, clocked, hot::Registers};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Lanes, component, helpers::select, id, primitives::*,
 };
@@ -17,10 +17,10 @@ pub(crate) fn take_word<const N: usize>(
     (n.low(b), rest)
 }
 
-pub(crate) fn mask(b: &mut Builder<impl Config>, n: Wire) -> Wire {
-    let full = b.constant(6, &[32]);
-    at_most(b, width(n, 6), full);
-    let inclusive = through(b, n);
+pub(crate) fn mask(b: &mut Builder<impl Config>, n: Bits<6>) -> Wire {
+    let full = b.literal(32);
+    n.assert_le(b, full);
+    let inclusive = through(b, n.untyped());
     let trimmed = b.apply(shift_down, (inclusive, 8));
     b.apply(split, (trimmed, 256)).0
 }
@@ -35,8 +35,8 @@ pub struct Chunk {
 
 impl Chunk {
     pub fn checked(b: &mut Builder<impl Config>, word: Wire, len: Wire) -> Self {
-        let keep = mask(b, len);
-        b.assert_and(width(word, 256), keep, word);
+        let keep = mask(b, b.typed(len));
+        b.assert_and(word.expect_width(256), keep, word);
         Self::padded(word, len)
     }
 
@@ -65,7 +65,7 @@ impl Chunk {
         len: Bits<6>,
     ) -> Self {
         let raw = window.low::<256>(b);
-        let keep = mask(b, len.untyped());
+        let keep = mask(b, len);
         let word = b.and(raw.untyped(), keep);
         Self {
             word: b.typed(word),
@@ -158,14 +158,14 @@ fn read_chunk(b: &mut Builder<impl CallConvention>, two: bool) {
     let word = call.with_memory(input.frame, |ctx| {
         let first = ctx.load(index.untyped());
         let raw = if two {
-            let next = bump(ctx.b, index.untyped());
-            let second = ctx.load(next);
+            let next = index.checked_increment(ctx.b);
+            let second = ctx.load(next.untyped());
             ctx.b.apply(join, (first, second))
         } else {
             first
         };
         let data = read::align(ctx.b, raw, lane.untyped(), 32);
-        let keep = mask(ctx.b, input.len.untyped());
+        let keep = mask(ctx.b, input.len);
         ctx.b.and(data, keep)
     });
     call.reply([word]);

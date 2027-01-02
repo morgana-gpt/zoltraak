@@ -6,6 +6,7 @@ use crate::{
     Context, Coordinator, Evm, FrameInfo, Frames, MemoryRange, OpcodeRunner, Outcome, Rom,
     TxEnvironment,
     bytes::{DataWindow, swap_bytes},
+    channels::Channel,
     environment::publish_aux,
     opcodes::message::Execution,
     transaction::{Available, Executed, TransactionRunner, engine, receipt},
@@ -93,7 +94,7 @@ fn unpack<const N: usize>(
 ) -> [Wire; N] {
     std::array::from_fn(|i| {
         if i + 1 == N {
-            return width(v, widths[i]);
+            return v.expect_width(widths[i]);
         }
         let (field, rest) = b.apply(split, (v, widths[i]));
         v = rest;
@@ -221,7 +222,7 @@ pub fn run(b: &mut Builder<Osaka>) {
     let [count, withdrawals, extra] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     // Even one byte per envelope would be bounded by the block size.
     let max = b.constant(32, &[1 << 23]);
-    at_most(b, count, max);
+    assert_le(b, count, max);
     let mut ctx = begin(b, 1);
     let [first, second] = [1, 2].map(|i| ctx.b.constant(32, &[i]));
     let child = Header::read(&mut ctx, first);
@@ -322,7 +323,7 @@ pub fn record(b: &mut Builder) {
         p.deposits.collect(ctx);
         let size = header::transaction_size(ctx.b, tx);
         p.size = checked_add(ctx.b, p.size, size);
-        p.index = bump(ctx.b, p.index);
+        p.index = checked_increment(ctx.b, p.index);
         p.pack(ctx.b)
     });
     call.reply(result);

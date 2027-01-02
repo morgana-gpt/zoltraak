@@ -2,7 +2,19 @@
 use super::{super::*, overflowing_sub};
 
 pub fn zero(b: &mut Builder<impl Config>, bits: usize) -> AffineUN {
-    b.constant(bits, &vec![0; bits.div_ceil(64)])
+    b.constant_u64(bits, 0)
+}
+
+/// Constrain two same-width unsigned lanes to satisfy x < limit.
+#[scoped]
+pub fn assert_lt(b: &mut Builder, x: AffineUN, limit: AffineUN) {
+    let (_, less) = overflowing_sub(b, x, limit);
+    require(b, less);
+}
+
+/// Constrain x ≤ limit by forbidding underflow in limit - x.
+pub fn assert_le(b: &mut Builder<impl Config>, x: AffineUN, limit: AffineUN) {
+    super::checked_sub(b, limit, x);
 }
 
 /// Constrain a = expected by using a AND a = a on each bit.

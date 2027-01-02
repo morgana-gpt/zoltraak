@@ -5,7 +5,20 @@ use super::{
 };
 
 mod compare;
-pub use compare::{assert_equal, checked_narrow, equals, is_zero, require, zero};
+pub use compare::{
+    assert_equal, assert_le, assert_lt, checked_narrow, equals, is_zero, require, zero,
+};
+
+/// Concatenate a nonempty sequence, placing the first lane at the low end.
+pub fn join_words(b: &mut Builder<impl Config>, words: &[AffineUN]) -> AffineUN {
+    let word = words
+        .iter()
+        .copied()
+        .reduce(|a, d| b.apply(primitives::join, (a, d)))
+        .expect("cannot join an empty sequence");
+    b.validate(word);
+    word
+}
 
 /// Bitwise majority, using one product per bit.
 #[scoped]
@@ -116,6 +129,12 @@ pub fn wrapping_add<C: Config>(b: &mut Builder<C>, x: AffineUN, y: AffineUN) -> 
 pub fn checked_add<C: Config>(b: &mut Builder<C>, x: AffineUN, y: AffineUN) -> AffineUN {
     let zero = b.constant(1, &[0]);
     add(b, x, y, zero, true).0
+}
+
+/// Constrain x + 1 to fit in the original width.
+pub fn checked_increment(b: &mut Builder<impl Config>, x: AffineUN) -> AffineUN {
+    let one = b.constant_u64(x.bits(), 1);
+    checked_add(b, x, one)
 }
 
 /// Returns the low N bits of x - y - bin and the outgoing borrow.

@@ -26,8 +26,8 @@ pub struct Available {
 }
 
 pub(crate) fn fee(b: &mut Builder<impl CallConvention>, amount: Wire, price: Wire) -> Wire {
-    let units = b.apply(zero_ext_high, (width(amount, 32), 256));
-    let (low, high) = b.mul256(id!(mul256), units, width(price, 256));
+    let units = b.apply(zero_ext_high, (amount.expect_width(32), 256));
+    let (low, high) = b.mul256(id!(mul256), units, price.expect_width(256));
     let clear = zero(b, 256);
     assert_equal(b, high, clear);
     low
@@ -43,7 +43,7 @@ impl Envelope {
         budget: Available,
     ) -> Admission {
         let limit = ctx.b.apply(zero_ext_high, (self.gas_limit, 64));
-        at_most(ctx.b, limit, width(budget.gas, 64));
+        assert_le(ctx.b, limit, budget.gas.expect_width(64));
         let base = ctx.block_field(BlockField::BaseFee);
         let room = checked_sub(ctx.b, self.fee_cap, base);
         let (_, less) = overflowing_sub(ctx.b, self.tip, room);
@@ -52,12 +52,12 @@ impl Envelope {
 
         let blobs = self.open_environment(ctx, price);
         let blob_gas = ctx.b.apply(shift_up, (blobs, 17));
-        at_most(ctx.b, blob_gas, width(budget.blob_gas, 32));
+        assert_le(ctx.b, blob_gas, budget.blob_gas.expect_width(32));
         let blob_base = ctx.block_field(BlockField::BlobBaseFee);
         let no_blobs = is_zero(ctx.b, blobs);
         let zero = zero(ctx.b, 256);
         let blob_price = select(ctx.b, no_blobs, zero, blob_base);
-        at_most(ctx.b, blob_price, self.blob_fee_cap);
+        assert_le(ctx.b, blob_price, self.blob_fee_cap);
 
         let charge = fee(ctx.b, self.gas_limit, price);
         let data = fee(ctx.b, blob_gas, blob_price);
@@ -105,11 +105,10 @@ pub fn debit(b: &mut Builder) {
     call.with_memory([a, c, d], |ctx| {
         let from = ctx.account(sender);
         from.nonce.assert_equal(ctx.b, ctx.b.typed(nonce));
-        at_most(ctx.b, required, from.balance.untyped());
+        ctx.b.typed(required).assert_le(ctx.b, from.balance);
         let valid = authorization::eligible(ctx, from);
         require(ctx.b, valid);
-        let one = ctx.b.literal(1);
-        let nonce = ctx.b.typed::<64>(nonce).checked_add(ctx.b, one);
+        let nonce = ctx.b.typed::<64>(nonce).checked_increment(ctx.b);
         let balance = from.balance.checked_sub(ctx.b, ctx.b.typed(amount));
         if !ctx.b.branch(from.present.untyped()) {
             let present = ctx.b.literal(1);

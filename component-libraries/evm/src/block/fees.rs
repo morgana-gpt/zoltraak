@@ -19,7 +19,7 @@ pub struct Schedule {
 impl Schedule {
     pub fn mainnet(b: &mut Builder<impl Config>, time: Wire) -> Self {
         let [osaka, first, second] = [OSAKA, BPO1, BPO2].map(|t| b.constant(64, &[t]));
-        at_most(b, osaka, width(time, 64));
+        assert_le(b, osaka, time.expect_width(64));
         let (_, early) = overflowing_sub(b, time, first);
         let (_, middle) = overflowing_sub(b, time, second);
         let mut pick = |values: [u64; 3]| {
@@ -46,7 +46,7 @@ impl Schedule {
             id!(series),
             &[
                 self.fraction,
-                width(excess, 64),
+                excess.expect_width(64),
                 self.fraction,
                 initial,
                 empty,
@@ -133,14 +133,14 @@ pub fn base(b: &mut Builder) {
     let [limit, used, price, child] = std::array::from_fn(|i| b.wtns_input(i));
     let min = b.constant(64, &[5000]);
     let max = b.constant(64, &[i64::MAX as u64]);
-    at_most(b, min, child);
-    at_most(b, child, max);
-    at_most(b, min, limit);
-    at_most(b, limit, max);
-    at_most(b, used, limit);
+    assert_le(b, min, child);
+    assert_le(b, child, max);
+    assert_le(b, min, limit);
+    assert_le(b, limit, max);
+    assert_le(b, used, limit);
     let bound = b.apply(shift_down, (limit, 10));
     let (movement, _) = difference(b, limit, child);
-    before(b, movement, bound);
+    assert_lt(b, movement, bound);
     let target = b.apply(shift_down, (limit, 1));
     let (distance, above) = difference(b, target, used);
     let gas = b.apply(zero_ext_high, (distance, 256));

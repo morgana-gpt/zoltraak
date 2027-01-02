@@ -1,7 +1,6 @@
 //! Mainnet Osaka execution block validation.
 use crate::{
     BlockEnvironment, Clock, Clocked, TailOnly, Wire,
-    channels::*,
     transaction::{Buffer, rlp},
 };
 use rcs::dsl::build::{

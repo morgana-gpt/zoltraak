@@ -45,7 +45,7 @@ fn permute(b: &mut Builder<impl Config>, s: Wire, block: Wire) -> Wire {
 pub(crate) fn hash(b: &mut Builder<impl CallConvention>, mut data: Wire, mut len: Wire) -> Wire {
     assert!(data.bits().is_multiple_of(8) && data.bits() / 8 <= u16::MAX as usize);
     let capacity = b.constant(16, &[(data.bits() / 8) as u64]);
-    at_most(b, len, capacity);
+    assert_le(b, len, capacity);
     let rate = b.constant(16, &[136]);
     let mut s = zero(b, 1600);
     while data.bits() >= 1088 {

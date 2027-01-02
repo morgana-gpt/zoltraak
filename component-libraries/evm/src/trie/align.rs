@@ -138,7 +138,7 @@ pub(super) fn encode_branch(
     let pos = crate::keccak::bounded::position(b, len, 6);
     let end = b.apply(crate::keccak::bounded::byte_bits, (pos, 7, 272));
     let padded = resize(b, data, 272);
-    fields[15] = Bytes(b.apply(xor, (padded, end)), bump(b, len));
+    fields[15] = Bytes(b.apply(xor, (padded, end)), checked_increment(b, len));
     pack(b, &fields)
 }
 

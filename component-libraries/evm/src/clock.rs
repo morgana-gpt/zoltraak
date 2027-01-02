@@ -1,6 +1,6 @@
 //! Channel 2 replies carry the ticket, final step and payload.
 //! The permutation binds the two endpoints, even across many loop steps.
-use crate::{Bits, Context, Wire, channels::*, hot::Timestamp};
+use crate::{Bits, Context, Wire, channels::Channel, hot::Timestamp};
 use rcs::dsl::build::{Builder, CallConvention, Config, Lanes, Val, primitives::split};
 
 /// A borrow of the only live transaction clock. Only the issuer can resume it.
@@ -138,7 +138,7 @@ pub struct TailOnly<'a, 'cfg, C: CallConvention> {
 impl<'a, 'cfg, C: CallConvention> TailOnly<'a, 'cfg, C> {
     pub fn receive(b: &'a mut Builder<'cfg, C>) -> Self {
         let i = b.wtns_arity().checked_sub(1).expect("missing ticket");
-        let ticket = width(b.wtns_input(i), 64);
+        let ticket = b.wtns_input(i).expect_width(64);
         Self { b, ticket }
     }
 
@@ -190,8 +190,8 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
             .wtns_arity()
             .checked_sub(2)
             .expect("missing ticket and step");
-        let ticket = width(b.wtns_input(i), 64);
-        let step = width(b.wtns_input(i + 1), 40);
+        let ticket = b.wtns_input(i).expect_width(64);
+        let step = b.wtns_input(i + 1).expect_width(40);
         let (_, tx) = b.apply(split, (ticket, 40));
         let now = Timestamp::new(b, tx, step);
         Self { b, ticket, now }

@@ -66,7 +66,7 @@ pub(super) fn versioned_hash<C: OpcodeRunner>(ctx: &mut Context<C>, commitment: 
     let words = sha::IV.map(|x| ctx.b.constant(32, &[x.into()]));
     let init = join_words(ctx.b, &words);
     let tail = ctx.b.constant(128, &[0x80, 384_u64.swap_bytes()]);
-    let block = ctx.b.apply(join, (width(commitment, 384), tail));
+    let block = ctx.b.apply(join, (commitment.expect_width(384), tail));
     let [digest] = ctx.call_tail_only(id!(sha::compress), &[init, block], [256]);
     let raw = sha_bytes(ctx.b, digest);
     let suffix = ctx.b.apply(split, (raw, 8)).1;
@@ -114,7 +114,7 @@ where
     let (block, more) = pad(call.b, data, sha, len, index);
     let worker = select(call.b, sha, id!(sha::compress), id!(ripemd::compress));
     let [state] = call.call_tail_only(worker, &[state, block], [256]);
-    let next = bump(call.b, index);
+    let next = checked_increment(call.b, index);
     call.finish_loop(
         more,
         &[a, c, d, sha, len, next, state],
@@ -139,7 +139,7 @@ pub fn swap64(x: U<64>) -> U<64> {
 }
 
 fn unpack<const N: usize>(b: &mut Builder<impl Config>, mut x: Wire) -> [Wire; N] {
-    width(x, N * 32);
+    x.expect_width(N * 32);
     std::array::from_fn(|i| {
         if i + 1 == N {
             x

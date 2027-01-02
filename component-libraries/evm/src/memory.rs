@@ -1,4 +1,4 @@
-use crate::{Bits, Context, Wire, channels::*, hints};
+use crate::{Bits, Context, Wire, channels::Channel, hints};
 use rcs::dsl::build::{Builder, Config, Dag, helpers::*, primitives::*, scoped};
 
 pub trait Stack {
@@ -177,8 +177,7 @@ impl<C: Config> Context<'_, '_, C> {
     fn grow_stack(&mut self) -> Wire {
         let index = self.hot.height;
         self.check_push(index);
-        let one = self.b.literal(1);
-        self.hot.height = index.checked_add(self.b, one);
+        self.hot.height = index.checked_increment(self.b);
         index.untyped()
     }
 
@@ -193,9 +192,9 @@ impl<C: Config> Context<'_, '_, C> {
         let (tx, step) = self.hot.clock.parts();
         let b = &mut *self.b;
         let addr = bank.address(b, self.hot.depth(), index);
-        let [prev, old] =
-            hints::write_scratch::apply(b, [addr, step, width(value, 256)]).map(|v| b.to_wtns(v));
-        before(b, prev, step);
+        let [prev, old] = hints::write_scratch::apply(b, [addr, step, value.expect_width(256)])
+            .map(|v| b.to_wtns(v));
+        assert_lt(b, prev, step);
         Channel::Scratch.receive(b, &[tx, addr, prev, old]);
         Channel::Scratch.send(b, &[tx, addr, step, value]);
         old
@@ -231,14 +230,14 @@ impl<C: Config> Context<'_, '_, C> {
             Bank::Ram => born,
         };
         let [prev, raw] = hints::read_scratch::apply(b, [addr, step, birth]).map(|v| b.to_wtns(v));
-        before(b, prev, step);
+        assert_lt(b, prev, step);
         Channel::Scratch.receive(b, &[tx, addr, prev, raw]);
         let value = match bank {
             Bank::Stack => raw,
             Bank::Ram => ram_value(b, prev, birth, raw),
         };
         let new = if let Some(new) = update(self, value) {
-            hints::patch_scratch::apply(self.b, [addr, step, width(new, 256)]);
+            hints::patch_scratch::apply(self.b, [addr, step, new.expect_width(256)]);
             new
         } else {
             value
@@ -249,7 +248,7 @@ impl<C: Config> Context<'_, '_, C> {
 
     pub(crate) fn read_view(&mut self, depth: Wire, view: Wire, index: Wire) -> Wire {
         let (born, words) = self.b.apply(split, (view, 40));
-        before(self.b, width(index, 21), words);
+        assert_lt(self.b, index.expect_width(21), words);
         self.access_cell(Bank::Ram, depth, born, index, |_, _| None)
     }
 
@@ -359,8 +358,7 @@ fn word_growth_cost(b: &mut Builder, old: Bits<21>, new: Bits<21>, extra: Bits<2
         let before = quadratic_cost(b, old);
         let after = quadratic_cost(b, new);
         let quadratic = after.checked_sub(b, before);
-        let one = b.literal(1);
-        let delta = extra.checked_add(b, one);
+        let delta = extra.checked_increment(b);
         return with_linear_cost(b, delta, quadratic);
     }
 
@@ -397,15 +395,15 @@ impl<C: Config> Ram<C> for Context<'_, '_, C> {
         self.hot.words = new;
     }
     fn load(&mut self, index: Wire) -> Wire {
-        before(self.b, width(index, 21), self.hot.memory_words());
+        assert_lt(self.b, index.expect_width(21), self.hot.memory_words());
         self.read_cell(Bank::Ram, index)
     }
     fn store(&mut self, index: Wire, value: Wire) {
-        before(self.b, width(index, 21), self.hot.memory_words());
+        assert_lt(self.b, index.expect_width(21), self.hot.memory_words());
         self.write_cell(Bank::Ram, index, value);
     }
     fn update_word(&mut self, index: Wire, f: impl FnOnce(&mut Builder<C>, Wire) -> Wire) -> Wire {
-        before(self.b, width(index, 21), self.hot.memory_words());
+        assert_lt(self.b, index.expect_width(21), self.hot.memory_words());
         self.access_cell(
             Bank::Ram,
             self.hot.depth(),
@@ -418,7 +416,7 @@ impl<C: Config> Ram<C> for Context<'_, '_, C> {
 
 pub(crate) fn lookup_at(b: &mut Builder<impl Config>, code: Wire, index: Wire, time: Wire) -> Wire {
     let [prev, word] = hints::code_word::apply(b, [code, index, time]).map(|v| b.to_wtns(v));
-    before(b, prev, time);
+    assert_lt(b, prev, time);
     Channel::Code.receive(b, &[code, index, prev, word]);
     Channel::Code.send(b, &[code, index, time, word]);
     word

@@ -93,6 +93,13 @@ impl AffineUN {
     pub fn bits(self) -> usize {
         self.bits
     }
+
+    /// Check the width of a dynamically shaped lane at build time. Use
+    /// [Builder::typed] when the caller can retain a static width.
+    pub fn expect_width(self, bits: usize) -> Self {
+        assert_eq!(self.bits, bits, "invalid affine lane width");
+        self
+    }
 }
 /// A computation handle. Only the builder can expose its affine representation.
 /// A private value can feed advice and WG1 outputs without occupying W.

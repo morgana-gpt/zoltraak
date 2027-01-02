@@ -4,7 +4,6 @@ use super::*;
 use crate::{
     FrameInfo, MemoryRange,
     account::{Account, BALANCE, CODE_HASH, CREATION_TX, NONCE, PRESENT, empty_code_hash},
-    channels::*,
     trie::creation_address,
 };
 use rcs::dsl::build::{CallConvention, helpers::*, primitives::*};
@@ -28,8 +27,7 @@ impl<C: Config> Context<'_, '_, C> {
     /// effects. Its own caller can still revert them.
     pub fn creation_attempt(&mut self, sender: Account, destination: Wire) {
         self.touch_account(destination);
-        let one = self.b.literal(1);
-        let next = sender.nonce.checked_add(self.b, one);
+        let next = sender.nonce.checked_increment(self.b);
         self.set_account_field(sender.address, NONCE, next);
     }
 
@@ -43,7 +41,7 @@ impl<C: Config> Context<'_, '_, C> {
         // An earlier deletion left an empty fresh trie. The marker must
         // predate this transaction, even for a second deployment in a block.
         let marker = self.creation_tx(info.account.untyped());
-        before(self.b, marker, self.hot().transaction());
+        assert_lt(self.b, marker, self.hot().transaction());
         let FrameInfo {
             caller,
             account,
@@ -69,7 +67,7 @@ impl<C: Config> Context<'_, '_, C> {
 /// gas per byte of output, represented as 128 + 64 + 8.
 pub fn deposit_quote(b: &mut Builder<impl Config>, len: Wire) -> (Wire, Wire) {
     let max = b.constant(256, &[24576, 0, 0, 0]);
-    let (_, too_long) = overflowing_sub(b, max, width(len, 256));
+    let (_, too_long) = overflowing_sub(b, max, len.expect_width(256));
     let low = b.apply(split, (len, 15)).0;
     let n = b.apply(zero_ext_high, (low, 32));
     let [a, c, d] = [7, 6, 3].map(|i| b.apply(shift_up, (n, i)));

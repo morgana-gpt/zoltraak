@@ -7,14 +7,18 @@ impl<C: Config> Builder<'_, C> {
     /// not fit, just like a multi-limb constant.
     pub fn literal<const N: usize>(&mut self, value: u64) -> AffineU<N> {
         const { assert!(N > 0 && N <= uint::MAX_BITS) }
-        let raw = if N <= 64 {
-            self.constant(N, &[value])
-        } else {
-            let mut words = vec![0; N.div_ceil(64)];
-            words[0] = value;
-            self.constant(N, &words)
-        };
+        let raw = self.constant_u64(N, value);
         self.typed(raw)
+    }
+
+    pub(crate) fn constant_u64(&mut self, bits: usize, value: u64) -> AffineUN {
+        if bits <= 64 {
+            self.constant(bits, &[value])
+        } else {
+            let mut words = vec![0; bits.div_ceil(64)];
+            words[0] = value;
+            self.constant(bits, &words)
+        }
     }
 }
 
@@ -29,6 +33,21 @@ impl<const N: usize> AffineU<N> {
     /// ```
     pub fn checked_add(self, b: &mut Builder<impl Config>, rhs: Self) -> Self {
         Self(helpers::checked_add(b, self.0, rhs.0))
+    }
+
+    /// Advance an unsigned counter without wraparound.
+    pub fn checked_increment(self, b: &mut Builder<impl Config>) -> Self {
+        Self(helpers::checked_increment(b, self.0))
+    }
+
+    /// Constrain the unsigned value to be strictly less than the limit.
+    pub fn assert_lt(self, b: &mut Builder<impl Config>, limit: Self) {
+        helpers::assert_lt(b, self.0, limit.0);
+    }
+
+    /// Constrain the unsigned value to be at most the limit.
+    pub fn assert_le(self, b: &mut Builder<impl Config>, limit: Self) {
+        helpers::assert_le(b, self.0, limit.0);
     }
 
     /// Constrain the difference to be nonnegative.

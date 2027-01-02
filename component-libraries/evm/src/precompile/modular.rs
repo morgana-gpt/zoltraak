@@ -31,7 +31,7 @@ pub(super) fn canonical(b: &mut Builder<impl Config>, x: Wire, p: Wire) -> Wire 
     if x.bits() == p.bits() {
         return below(b, x, p);
     }
-    let (a, d) = b.apply(split, (width(x, 2 * p.bits()), p.bits()));
+    let (a, d) = b.apply(split, (x.expect_width(2 * p.bits()), p.bits()));
     let x = below(b, a, p);
     let y = below(b, d, p);
     b.and(x, y)

@@ -52,7 +52,6 @@ pub trait CodeReader {
 use crate::{
     Clock, Clocked, Context, MemoryRange, bytes,
     bytes::stream::{PaidBytes, read_paid, take_word},
-    channels::*,
     hot::Registers,
     keccak::{Chunk, Keccak256},
 };
@@ -135,8 +134,7 @@ impl Progress {
     fn append(&mut self, b: &mut Builder<impl CallConvention>, time: Wire, chunk: Chunk) {
         let (carry, jumps) = scan(b, chunk.word, self.carry);
         self.carry = carry;
-        let one = b.literal(1);
-        self.count = self.count.checked_add(b, one);
+        self.count = self.count.checked_increment(b);
         history::put(
             b,
             self.id.untyped(),
@@ -205,10 +203,10 @@ impl<C: CallConvention> Context<'_, '_, C> {
         if let Some(last) = pending.last {
             let b = &mut *self.b;
             let one = b.constant(32, &[1]);
-            let last_index = checked_sub(b, width(len, 32), one);
+            let last_index = checked_sub(b, len.expect_width(32), one);
             let (lane, _) = b.apply(split, (last_index, 5));
             let lane = b.apply(zero_ext_high, (lane, 6));
-            let used = bump(b, lane);
+            let used = checked_increment(b, lane);
             let chunk = Chunk::checked(b, last.untyped(), used);
             let tick = self.fresh_tick();
             pending.progress.append(self.b, tick, chunk);
@@ -219,7 +217,8 @@ impl<C: CallConvention> Context<'_, '_, C> {
 
     /// Resolve the account hash to a sealed image in this block.
     pub fn load_advised_code(&mut self, expected: Wire) -> SealedImage {
-        let [id, byte_len] = self.call_clocked(id!(resolve), &[width(expected, 256)], [32, 32]);
+        let [id, byte_len] =
+            self.call_clocked(id!(resolve), &[expected.expect_width(256)], [32, 32]);
         SealedImage {
             id,
             byte_len,
@@ -424,7 +423,7 @@ impl CodeWord {
         let end = ctx.b.apply(zero_ext_high, (len, bits));
         let (_, present) = overflowing_sub(ctx.b, base, end);
         let index = ctx.b.apply(zero_ext_high, (index, 28));
-        let next = bump(ctx.b, index);
+        let next = checked_increment(ctx.b, index);
         // The one-based slot is also the next zero-based word index.
         let header = zero(ctx.b, 28);
         let slot = select(ctx.b, present, next, header);
@@ -446,7 +445,7 @@ impl CodeWord {
 
 fn locate(ctx: &mut Context<impl Config>, image: Wire, offset: Wire) -> (CodeWord, Wire, Wire) {
     let len = ctx.code_len(image);
-    let (lane, index) = ctx.b.apply(split, (width(offset, 32), 5));
+    let (lane, index) = ctx.b.apply(split, (offset.expect_width(32), 5));
     (CodeWord::read(ctx, image, len, index), lane, len)
 }
 
@@ -488,7 +487,7 @@ pub struct ImageWords(pub(super) Wire);
 impl<C: Config> bytes::WordSource<C> for ImageWords {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
         let index = ctx.b.apply(zero_ext_high, (index, 32));
-        let slot = bump(ctx.b, index);
+        let slot = checked_increment(ctx.b, index);
         history::get(ctx, self.0, slot).0
     }
 
@@ -516,7 +515,7 @@ impl<C: Config> Context<'_, '_, C> {
     pub fn push_immediate(&mut self, n: usize) -> Wire {
         assert!((1..=32).contains(&n));
         let image = self.hot.code_id();
-        let pc = bump(self.b, self.hot.pc());
+        let pc = checked_increment(self.b, self.hot.pc());
         let bytes = code_bytes(self, image, pc, n);
         let high = self.b.apply(zero_ext_low, (bytes, 256));
         self.b.apply(bytes::swap_bytes, high)
@@ -524,7 +523,7 @@ impl<C: Config> Context<'_, '_, C> {
 
     /// Return the candidate PC and a bit that checks the entire stack word.
     pub fn jump_target(&mut self, dst: Wire) -> (Wire, Wire) {
-        let (pc, high) = self.b.apply(split, (width(dst, 256), 32));
+        let (pc, high) = self.b.apply(split, (dst.expect_width(256), 32));
         let fits = is_zero(self.b, high);
         let valid = self.is_jumpdest(self.hot.code_id(), pc);
         (pc, self.b.and(fits, valid))

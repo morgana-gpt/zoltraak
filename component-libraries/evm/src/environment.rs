@@ -1,10 +1,10 @@
 //! Immutable execution inputs. The surrounding runner authenticates the header,
 //! its parent history, the transaction fields and the versioned hash vector.
 //! A separate history binds each owner and index to its published word.
-use crate::{Context, Wire, channels::*, hints, storage::DOMAIN_BITS};
+use crate::{Context, Wire, channels::Channel, hints, storage::DOMAIN_BITS};
 use rcs::dsl::build::{
     Builder, Config, Dag,
-    helpers::{broadcast, is_zero, overflowing_sub, zero},
+    helpers::{assert_lt, broadcast, is_zero, join_words, overflowing_sub, zero},
     primitives::{join, split, zero_ext_high},
 };
 
@@ -55,21 +55,21 @@ fn scalar(b: &mut Builder<impl Config>, field: u8) -> Wire {
 
 fn vector(b: &mut Builder<impl Config>, i: Wire) -> Wire {
     let tag = b.constant(1, &[1]);
-    b.apply(join, (width(i, 32), tag))
+    b.apply(join, (i.expect_width(32), tag))
 }
 
 // Keep the coordinator's slot key unchanged. The dedicated permutation
 // channel needs only the owner and index, with no domain or high zeroes.
 fn slot(b: &mut Builder<impl Config>, owner: Wire, index: Wire) -> [Wire; 3] {
     let domain = b.constant(DOMAIN_BITS, &[3 << 24]);
-    let owner = b.apply(zero_ext_high, (width(owner, 24), 160));
-    let index = b.apply(zero_ext_high, (width(index, 33), 256));
+    let owner = b.apply(zero_ext_high, (owner.expect_width(24), 160));
+    let index = b.apply(zero_ext_high, (index.expect_width(33), 256));
     [domain, owner, index]
 }
 
 fn publish(b: &mut Builder<impl Config>, owner: Wire, index: Wire, value: Wire) {
     let [domain, account, key] = slot(b, owner, index);
-    let value = width(value, 256);
+    let value = value.expect_width(256);
     hints::open_slot::apply(b, [domain, account, key, value]);
     let start = zero(b, 64);
     Channel::Environment.send(b, &[owner, index, start, value]);
@@ -100,7 +100,7 @@ impl BlockEnvironment {
     /// 255 is the oldest possible lookup. An omitted in-range read cannot prove.
     pub fn open(self, b: &mut Builder<impl Config>, ancestors: &[(u8, Wire)]) {
         let owner = zero(b, 24);
-        let miner = b.apply(zero_ext_high, (width(self.coinbase, 160), 256));
+        let miner = b.apply(zero_ext_high, (self.coinbase.expect_width(160), 256));
         let fields = [
             miner,
             self.timestamp,
@@ -149,7 +149,7 @@ impl BlockEnvironment {
 
 fn tx_owner(b: &mut Builder<impl Config>, tx: Wire) -> Wire {
     let reserved = zero(b, 24);
-    before(b, reserved, width(tx, 24));
+    assert_lt(b, reserved, tx.expect_width(24));
     tx
 }
 
@@ -157,7 +157,7 @@ impl TxEnvironment {
     /// Supply the complete authenticated list, including its length.
     pub fn open(self, b: &mut Builder<impl Config>, tx: Wire, blobs: &[Wire]) {
         let owner = tx_owner(b, tx);
-        let origin = b.apply(zero_ext_high, (width(self.origin, 160), 256));
+        let origin = b.apply(zero_ext_high, (self.origin.expect_width(160), 256));
         let count = b.constant(256, &[u32::try_from(blobs.len()).unwrap() as u64, 0, 0, 0]);
         for (field, word) in TX.into_iter().zip([origin, self.gas_price, count]) {
             let index = scalar(b, field);
@@ -233,7 +233,7 @@ impl<C: Config> Context<'_, '_, C> {
         let [domain, account, key] = slot(b, tx, index);
         let [prev, word] =
             hints::read_slot::apply(b, [domain, account, key, time]).map(|v| b.to_wtns(v));
-        before(b, prev, time);
+        assert_lt(b, prev, time);
         Channel::Environment.receive(b, &[tx, index, prev, word]);
         Channel::Environment.send(b, &[tx, index, time, word]);
         word
@@ -266,7 +266,7 @@ impl<C: Config> Context<'_, '_, C> {
 
     pub fn block_hash(&mut self, number: Wire) -> Wire {
         let current = self.block_field(BlockField::Number);
-        let (distance, future) = overflowing_sub(self.b, current, width(number, 256));
+        let (distance, future) = overflowing_sub(self.b, current, number.expect_width(256));
         let one = self.b.constant(256, &[1, 0, 0, 0]);
         let (offset, present) = overflowing_sub(self.b, distance, one);
         let (low, high) = self.b.apply(split, (offset, 8));
@@ -285,7 +285,7 @@ impl<C: Config> Context<'_, '_, C> {
         let tx = self.hot.transaction();
         let count = scalar(self.b, 0x49);
         let length = self.env_word(tx, count);
-        let (_, inside) = overflowing_sub(self.b, width(i, 256), length);
+        let (_, inside) = overflowing_sub(self.b, i.expect_width(256), length);
         if !self.b.branch(inside) {
             return zero(self.b, 256);
         }

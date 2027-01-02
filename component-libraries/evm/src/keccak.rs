@@ -6,7 +6,6 @@ use crate::{
         stream::{PaidBytes, take_word},
         swap_bytes, write,
     },
-    channels::*,
     clocked,
 };
 use rcs::dsl::build::{
@@ -80,8 +79,8 @@ impl Keccak256 {
     /// Digest in byte order, first byte low. Always append one padding block,
     /// even if the preceding update filled the rate exactly.
     pub fn finish(self, b: &mut Builder<impl Config>) -> Wire {
-        let rate = b.constant(8, &[136]);
-        before(b, self.used.untyped(), rate);
+        let rate = b.literal(136);
+        self.used.assert_lt(b, rate);
         let position = bounded::position(b, self.used.untyped(), 8);
         let suffix = b.apply(bounded::byte_bits, (position, 0, 1088));
         let mut end = [0; 17];

@@ -3,11 +3,13 @@
 //! successive words of the captured data. Rewind also restores the length.
 use crate::{
     Bits, Clock, Clocked, Context, MemoryRange, Wire, bytes::copy::copy_done,
-    bytes::stream::PaidBytes, channels::*, clocked, storage::Local,
+    bytes::stream::PaidBytes, clocked, storage::Local,
 };
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag, Lanes, component,
-    helpers::{assert_equal, checked_add, checked_narrow, zero},
+    helpers::{
+        assert_equal, assert_lt, checked_add, checked_increment, checked_narrow, join_words, zero,
+    },
     id,
     primitives::*,
 };
@@ -21,8 +23,8 @@ fn field(b: &mut Builder<impl Config>, index: u64) -> Wire {
 impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     fn log_key(&mut self, entry: Wire, field: Wire) -> (Wire, Wire, Wire) {
         let domain = Local::Log.domain(self.b, self.hot.transaction());
-        let owner = self.b.apply(zero_ext_high, (width(entry, 32), 160));
-        let index = self.b.apply(zero_ext_high, (width(field, 32), 256));
+        let owner = self.b.apply(zero_ext_high, (entry.expect_width(32), 160));
+        let index = self.b.apply(zero_ext_high, (field.expect_width(32), 256));
         (domain, owner, index)
     }
 
@@ -47,8 +49,8 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     /// Receipt access uses zero-based ordinals and proves membership.
     pub fn log_at(&mut self, ordinal: Wire) -> Log<'_, 'a, 'cfg, C> {
         let count = self.log_count();
-        before(self.b, width(ordinal, 32), count);
-        let entry = bump(self.b, ordinal);
+        assert_lt(self.b, ordinal.expect_width(32), count);
+        let entry = checked_increment(self.b, ordinal);
         let header = field(self.b, 0);
         let packed = self.read_log(entry, header);
         let (emitter, high) = self.b.apply(split, (packed, 160));
@@ -74,7 +76,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let account = self.frame_account();
         let input = PaidBytes::new(self, range);
         let count = self.log_count();
-        let entry = bump(self.b, count);
+        let entry = checked_increment(self.b, count);
         let value = self.b.apply(zero_ext_high, (entry, 256));
         let counter = field(self.b, 0);
         self.write_log(counter, counter, value);
@@ -84,7 +86,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
         self.write_log(entry, counter, header);
         for (i, &topic) in topics.iter().enumerate() {
             let slot = field(self.b, 1 + i as u64);
-            self.write_log(entry, slot, width(topic, 256));
+            self.write_log(entry, slot, topic.expect_width(256));
         }
         // A zero-length log is still an entry. Check its data length in
         // the worker so several emissions do not duplicate all subsequent
@@ -116,8 +118,7 @@ pub fn data_step(b: &mut Builder) {
     call.with_memory(data.input.frame, |ctx| {
         ctx.write_log(data.entry.untyped(), data.slot.untyped(), chunk.word())
     });
-    let one = call.b.literal(1);
-    data.slot = data.slot.checked_add(call.b, one);
+    data.slot = data.slot.checked_increment(call.b);
     let more = data.input.left.is_zero(call.b).not(call.b);
     call.finish_loop(
         more.untyped(),
@@ -150,18 +151,18 @@ impl<C: Config> Log<'_, '_, '_, C> {
 
     pub fn topic(&mut self, i: Wire) -> Wire {
         let n = self.ctx.b.apply(zero_ext_high, (self.topics, 32));
-        before(self.ctx.b, width(i, 32), n);
-        let slot = bump(self.ctx.b, i);
+        assert_lt(self.ctx.b, i.expect_width(32), n);
+        let slot = checked_increment(self.ctx.b, i);
         self.ctx.read_log(self.entry, slot)
     }
 
     pub fn data_word(&mut self, i: Wire) -> Wire {
         // Widen before multiplying to prevent high indices from wrapping.
-        let i = width(i, 32);
+        let i = i.expect_width(32);
         let wide = self.ctx.b.apply(zero_ext_high, (i, 37));
         let offset = self.ctx.b.apply(shift_up, (wide, 5));
         let len = self.ctx.b.apply(zero_ext_high, (self.length, 37));
-        before(self.ctx.b, offset, len);
+        assert_lt(self.ctx.b, offset, len);
         let first = field(self.ctx.b, DATA);
         let slot = checked_add(self.ctx.b, i, first);
         self.ctx.read_log(self.entry, slot)

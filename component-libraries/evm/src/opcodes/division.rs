@@ -1,5 +1,5 @@
 //! Opcode arithmetic around the 256 × 256 multiplication constraint.
-use crate::{Wire, channels::width};
+use crate::Wire;
 use rcs::dsl::build::{
     Builder, Config, U, advice,
     custom::mul256,
@@ -23,7 +23,7 @@ pub fn zero_result(b: &mut Builder<impl Config>, opcode: u8, divisor: Wire) -> b
         0x06..=0x09 => 2,
         _ => unreachable!("expected a division or remainder opcode"),
     };
-    super::below_hint(b, width(divisor, 256), bound)
+    super::below_hint(b, divisor.expect_width(256), bound)
 }
 
 /// Prove 0 ≤ dividend − multiple < divisor. The caller must separately
@@ -42,7 +42,7 @@ pub fn checked_residual(
 ) -> Wire {
     let n = divisor.bits();
     assert!((n..=2 * n).contains(&dividend.bits()));
-    let [lo, hi] = multiple.map(|x| width(x, n));
+    let [lo, hi] = multiple.map(|x| x.expect_width(n));
     let full = b.apply(join, (lo, hi));
     let product = checked_narrow(b, full, dividend.bits());
     let difference = checked_sub(b, dividend, product);
@@ -57,15 +57,15 @@ pub fn checked_residual(
 /// leaves its bit pattern unchanged, as required for division by −1.
 #[scoped]
 pub fn apply_sign(b: &mut Builder, x: Wire, negative: Wire) -> Wire {
-    let mask = b.apply(broadcast, (width(negative, 1), 0, 256));
-    let flipped = b.apply(xor, (width(x, 256), mask));
+    let mask = b.apply(broadcast, (negative.expect_width(1), 0, 256));
+    let flipped = b.apply(xor, (x.expect_width(256), mask));
     let clear = zero(b, 256);
     carrying_add(b, flipped, clear, negative).0
 }
 
 /// Unsigned magnitude and sign bit of a two's-complement stack word.
 pub fn magnitude(b: &mut Builder<impl Config>, x: Wire) -> (Wire, Wire) {
-    let sign = b.apply(broadcast, (width(x, 256), 255, 1));
+    let sign = b.apply(broadcast, (x.expect_width(256), 255, 1));
     (apply_sign(b, x, sign), sign)
 }
 

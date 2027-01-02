@@ -1,7 +1,12 @@
-use crate::{Bits, Context, DataKind, Forwarded, Hot, Wire, channels::*, hints, hot::Timestamp};
+use crate::{
+    Bits, Context, DataKind, Forwarded, Hot, Wire, channels::Channel, hints, hot::Timestamp,
+};
 use rcs::dsl::build::{
     Builder, Config,
-    helpers::{assert_equal, checked_add, checked_sub, overflowing_sub, select, zero},
+    helpers::{
+        assert_equal, assert_lt, checked_add, checked_increment, checked_sub, overflowing_sub,
+        select, zero,
+    },
     primitives::{join, shift_up, split, zero_ext_high},
     scoped,
 };
@@ -89,7 +94,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         info: FrameInfo,
     ) -> Self {
         let reserved = zero(b, 24);
-        before(b, reserved, width(tx, 24));
+        assert_lt(b, reserved, tx.expect_width(24));
         let step = zero(b, 40);
         let depth = zero(b, 10);
         hints::begin::apply(b, [tx]);
@@ -158,7 +163,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         let mask = b.constant(3, &[mask]);
         let [a, c, v, account, caller, value] = hints::frame_info::apply(b, [born, step, mask]);
         if access == FrameAccess::FirstRead {
-            before(b, self.hot.frame_start(), step);
+            assert_lt(b, self.hot.frame_start(), step);
         }
         fields.map(|i| {
             let previous = if access == FrameAccess::FirstRead {
@@ -172,7 +177,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
             // increases its timestamp strictly. Retirement consumes the
             // final tuple without creating another edge.
             if access == FrameAccess::Read {
-                before(b, previous, step);
+                assert_lt(b, previous, step);
             }
             if access != FrameAccess::Retire {
                 FIELDS[i].send(b, &[born, step, word]);
@@ -232,7 +237,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         let output = b.constant(1, &[(kind == DataKind::Returndata) as u64]);
         let [previous, view] =
             hints::frame_memory::apply(b, [born, step, output]).map(|v| b.to_wtns(v));
-        before(b, previous, step);
+        assert_lt(b, previous, step);
         channel.receive(b, &[born, previous, view]);
         let latest = match access {
             ViewAccess::Retire => return view,
@@ -268,7 +273,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     pub(crate) fn frame_view(&mut self, kind: DataKind) -> (Wire, Wire, Wire) {
         let view = self.view_record(kind);
         let (memory, range) = self.b.apply(split, (view, 61));
-        let (base, len) = self.b.apply(split, (width(range, 52), 26));
+        let (base, len) = self.b.apply(split, (range.expect_width(52), 26));
         (
             memory,
             self.b.apply(zero_ext_high, (base, 32)),
@@ -312,7 +317,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
             info.read_only.untyped(),
             self.hot.read_only(),
         );
-        let depth = bump(b, self.hot.depth());
+        let depth = checked_increment(b, self.hot.depth());
         // The parent's clock at suspension is exactly the child's frame ID.
         let [id, location, counters, identity] = self.hot.pack(b);
         let saved = [id, location, counters, identity, continuation];
@@ -341,7 +346,7 @@ impl<C: Config> Frames for Context<'_, '_, C> {
 
     fn load_child_word(&mut self, index: Wire) -> Wire {
         let view = self.view_record(DataKind::Returndata);
-        let depth = bump(self.b, self.hot.depth());
+        let depth = checked_increment(self.b, self.hot.depth());
         let (memory, _) = self.b.apply(split, (view, 61));
         self.read_view(depth, memory, index)
     }
@@ -395,7 +400,7 @@ impl<C: Config> Context<'_, '_, C> {
 // a lower bound on charged gas, hence an upper bound on returned gas.
 #[scoped]
 fn refunded_gas(b: &mut Builder, gas: Wire, limit: Wire, floor: Wire, credit: Wire) -> Wire {
-    let used = checked_sub(b, width(limit, 32), gas);
+    let used = checked_sub(b, limit.expect_width(32), gas);
     let [q] = hints::refund_limit::apply(b, [used]);
     let q = b.to_wtns(q);
     // The 30-bit quotient can be shifted by two without losing any bits.
@@ -404,14 +409,14 @@ fn refunded_gas(b: &mut Builder, gas: Wire, limit: Wire, floor: Wire, credit: Wi
     let five_q = checked_add(b, four, cap);
     let remainder = checked_sub(b, used, five_q);
     let five = b.constant(32, &[5]);
-    before(b, remainder, five);
+    assert_lt(b, remainder, five);
 
     let wide = b.apply(zero_ext_high, (cap, 64));
     let (_, below) = overflowing_sub(b, credit, wide);
     let low = b.apply(split, (credit, 32)).0;
     let refund = select(b, below, low, cap);
     let remaining = checked_add(b, gas, refund);
-    let maximum = checked_sub(b, limit, width(floor, 32));
+    let maximum = checked_sub(b, limit, floor.expect_width(32));
     let (_, less) = overflowing_sub(b, remaining, maximum);
     select(b, less, remaining, maximum)
 }

@@ -27,7 +27,7 @@ pub(super) fn count(
     let [q, r] = divide_length::apply(b, [len, stride]);
     let n = b.to_wtns(q);
     let tail = b.to_wtns(r);
-    before(b, tail, stride);
+    assert_lt(b, tail, stride);
     let size = b.apply(zero_ext_high, (stride, 20));
     let prefix = mul(b, n, size);
     let extra = b.apply(zero_ext_high, (tail, 40));
@@ -83,7 +83,7 @@ pub fn double_price(mask: u128) -> (u16, u16) {
 // division by two must come after the multiplication by k.
 pub(super) fn msm_fee(b: &mut Builder<impl Config>, count: Wire, g2: bool) -> Wire {
     let one = b.constant(20, &[1]);
-    let index = checked_sub(b, width(count, 20), one);
+    let index = checked_sub(b, count.expect_width(20), one);
     let (lo, hi) = b.apply(split, (index, 7));
     let fits = is_zero(b, hi);
     let last = b.constant(7, &[127]);

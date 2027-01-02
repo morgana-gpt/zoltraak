@@ -1,8 +1,9 @@
 //! Instruction bodies use the same cursor and resource traits as continuations.
-use crate::{
-    Bits, Context, DataKind, Frames, MemoryRange, Outcome, Wire, channels::*, opcodes::gas,
+use crate::{Bits, Context, DataKind, Frames, MemoryRange, Outcome, Wire, opcodes::gas};
+use rcs::dsl::build::{
+    Builder, CallConvention, Config, Dag,
+    helpers::{assert_equal, checked_increment},
 };
-use rcs::dsl::build::{Builder, CallConvention, Config, Dag, helpers::assert_equal};
 
 /// The default fetch reads the sealed image. The program owns frame exits.
 /// Consuming methods must transfer or settle the cursor on every path.
@@ -130,13 +131,13 @@ impl<C: Config> Context<'_, '_, C> {
 impl<C: OpcodeRunner> Context<'_, '_, C> {
     /// Fall through by one instruction byte.
     pub fn next(self) -> Handoff {
-        let pc = bump(self.b, self.hot.pc());
+        let pc = checked_increment(self.b, self.hot.pc());
         self.next_at(pc)
     }
 
     /// Continue at a computed PC. The opcode must check any jump rules.
     pub fn next_at(self, pc: Wire) -> Handoff {
-        C::next_at(self, width(pc, 32));
+        C::next_at(self, pc.expect_width(32));
         Handoff(())
     }
 
@@ -173,7 +174,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
     #[must_use]
     pub fn try_charge_words(&mut self, len: Wire, rate: u32) -> bool {
         if rate == 0 {
-            width(len, 256);
+            len.expect_width(256);
             return true;
         }
         self.try_pay_words(len, rate).is_some()
