@@ -31,20 +31,18 @@ impl<C: OpcodeRunner> WordSource<C> for DataKind {
 
 // The copy ticket carries the same depth, frame birth and paid extent
 // for every step. Only derive the depth when there is an actual read.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, rcs::dsl::build::Lanes)]
 pub(super) struct FrameWords {
-    pub depth: Wire,
-    pub memory: Wire,
+    depth: Bits<10>,
+    memory: Bits<61>,
 }
 
 impl FrameWords {
-    pub fn new(ctx: &mut Context<impl Config>, kind: DataKind, memory: Wire) -> Self {
+    pub fn new(ctx: &mut Context<impl Config>, kind: DataKind, memory: Bits<61>) -> Self {
+        let one = ctx.b.literal(1);
         let depth = match kind {
-            DataKind::Calldata => {
-                let one = ctx.b.constant(10, &[1]);
-                checked_sub(ctx.b, ctx.hot.depth(), one)
-            }
-            DataKind::Returndata => bump(ctx.b, ctx.hot.depth()),
+            DataKind::Calldata => ctx.hot.depth.checked_sub(ctx.b, one),
+            DataKind::Returndata => ctx.hot.depth.checked_add(ctx.b, one),
         };
         Self { depth, memory }
     }
@@ -53,7 +51,7 @@ impl FrameWords {
 impl<C: Config> WordSource<C> for FrameWords {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
         let index = checked_narrow(ctx.b, index, 21);
-        ctx.read_view(self.depth, self.memory, index)
+        ctx.read_view(self.depth.untyped(), self.memory.untyped(), index)
     }
 }
 
@@ -70,12 +68,12 @@ impl<C: OpcodeRunner> WordSource<C> for DataSource {
 }
 
 /// Immutable words in a single published ROM image.
-pub struct RomWords(pub(super) Wire);
+pub struct RomWords(pub(super) Bits<32>);
 
 impl<C: Config> WordSource<C> for RomWords {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
         let index = ctx.b.apply(zero_ext_high, (index, 32));
-        ctx.lookup(self.0, index)
+        ctx.lookup(self.0.untyped(), index)
     }
 }
 
@@ -281,12 +279,8 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     /// image's logical byte length and publish all its words in the catalogue.
     pub fn rom_view(&mut self, image: Wire, byte_len: Wire) -> ByteView<'_, 'a, 'cfg, C, RomWords> {
         let base = zero(self.b, 32);
-        ByteView {
-            ctx: self,
-            source: RomWords(width(image, 32)),
-            base,
-            length: width(byte_len, 32),
-        }
+        let window = DataWindow::new(RomWords(self.b.typed(image)), base, byte_len);
+        ByteView { ctx: self, window }
     }
 }
 
@@ -296,12 +290,18 @@ impl<C: Config, S: WordSource<C>> ByteView<'_, '_, '_, C, S> {
     pub fn read_bytes(&mut self, offset: Wire, bytes: usize) -> Wire {
         assert!((1..=MAX_BYTES).contains(&bytes));
         let b = &mut *self.ctx.b;
-        let Some((start, diff)) = offset_delta(b, offset, self.length) else {
+        let Some((start, diff)) = offset_delta(b, offset, self.window.length.untyped()) else {
             return zero(b, bytes * 8);
         };
-        let address = checked_add(b, self.base, start);
+        let address = self.window.base.checked_add(b, b.typed(start));
         let last = b.apply(not, diff);
-        window(self.ctx, &self.source, address, bytes, last)
+        window(
+            self.ctx,
+            &self.window.source,
+            address.untyped(),
+            bytes,
+            last,
+        )
     }
 
     /// Read 1 to 255 consecutive stack words. Zero-fill on the right.

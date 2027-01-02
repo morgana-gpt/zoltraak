@@ -6,32 +6,38 @@ use rcs::dsl::build::{Builder, Config, Dag, U, affine, helpers::*, primitives::*
 /// The paid half-open interval in the current frame. Empty ranges start at zero.
 #[must_use]
 pub struct MemoryRange {
-    offset: Wire,
-    length: Wire,
-    frame: Wire,
+    offset: Bits<256>,
+    length: Bits<256>,
+    frame: Bits<64>,
 }
 
 struct Reservation {
     range: MemoryRange,
-    nonempty: Wire,
+    nonempty: Bits<1>,
     grew: bool,
 }
 
 impl MemoryRange {
+    fn new(frame: Wire, offset: Bits<256>, length: Bits<256>) -> Self {
+        Self {
+            frame: frame.try_into().expect("frame identifier"),
+            offset,
+            length,
+        }
+    }
+
     pub fn offset(&self) -> Wire {
-        self.offset
+        self.offset.untyped()
     }
     pub fn byte_len(&self) -> Wire {
-        self.length
+        self.length.untyped()
     }
 
     fn bounds(&self, ctx: &mut Context<impl Config>) -> (Bits<26>, Bits<26>) {
         let frame = ctx.frame_id();
-        assert_equal(ctx.b, self.frame, frame);
+        self.frame.assert_equal(ctx.b, ctx.b.typed(frame));
         // Every reservation proves that the exclusive end fits in 26 bits.
-        let base = low(ctx.b, self.offset, 26);
-        let len = low(ctx.b, self.length, 26);
-        (ctx.b.typed(base), ctx.b.typed(len))
+        (self.offset.low(ctx.b), self.length.low(ctx.b))
     }
 
     pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Wire {
@@ -154,16 +160,17 @@ pub(crate) fn word_count(b: &mut Builder<impl Config>, bytes: Wire) -> Bits<28> 
 }
 
 // The fee and the reservation must use the same rounded length.
-struct OutputSize {
-    bytes: Wire,
+struct OutputSize<const N: usize> {
+    bytes: Bits<N>,
     words: Bits<28>,
 }
 
-impl OutputSize {
-    fn new(b: &mut Builder<impl Config>, bytes: Wire) -> Self {
+impl<const N: usize> OutputSize<N> {
+    fn new(b: &mut Builder<impl Config>, bytes: Bits<N>) -> Self {
+        const { assert!(N == 26 || N == 32) }
         Self {
             bytes,
-            words: word_count(b, bytes),
+            words: word_count(b, bytes.untyped()),
         }
     }
 
@@ -176,11 +183,9 @@ impl OutputSize {
         // ceil(bytes / 32) fitting in 21 bits proves both that the output
         // fits in 26 bits and that its exclusive end is paid.
         ctx.hot.words = self.words.checked_narrow(b);
-        MemoryRange {
-            offset: zero(b, 256),
-            length: b.apply(zero_ext_high, (self.bytes, 256)),
-            frame: ctx.hot.frame_id(b),
-        }
+        let offset = b.literal(0);
+        let length = self.bytes.zero_extend(b);
+        MemoryRange::new(ctx.hot.frame_id(b), offset, length)
     }
 }
 
@@ -189,24 +194,23 @@ impl<C: Config> Context<'_, '_, C> {
     /// pays its own gas, writes raw words with Ram::store and exits with this
     /// range. Only the parent's requested prefix is copied by the continuation.
     pub fn precompile_output(&mut self, length: Wire) -> MemoryRange {
-        OutputSize::new(self.b, width(length, 26)).reserve(self)
+        OutputSize::new(self.b, self.b.typed::<26>(length)).reserve(self)
     }
 
     /// For straight-line components with an already paid extent. Both arguments
     /// are 26-bit byte counts. Use try_memory_range for fallible stack operands.
     pub fn paid_range(&mut self, offset: Wire, length: Wire) -> MemoryRange {
         let b = &mut *self.b;
-        let empty = is_zero(b, width(length, 26));
-        let clear = zero(b, 26);
-        let offset = select(b, empty, clear, width(offset, 26));
-        let end = checked_add(b, offset, length);
-        let paid = b.apply(zero_ext_low, (self.hot.memory_words(), 26));
-        at_most(b, end, paid);
-        MemoryRange {
-            offset: b.apply(zero_ext_high, (offset, 256)),
-            length: b.apply(zero_ext_high, (length, 256)),
-            frame: self.hot.frame_id(b),
-        }
+        let length = b.typed::<26>(length);
+        let empty = length.is_zero(b);
+        let clear = b.literal(0);
+        let offset = empty.select(b, clear, b.typed(offset));
+        let end = offset.checked_add(b, length);
+        let paid = self.hot.words.pad_low::<26>(b);
+        at_most(b, end.untyped(), paid.untyped());
+        let offset = offset.zero_extend(b);
+        let length = length.zero_extend(b);
+        MemoryRange::new(self.hot.frame_id(b), offset, length)
     }
 
     /// Check non-wrapping offset + length and charge expansion only. Failure
@@ -221,14 +225,11 @@ impl<C: Config> Context<'_, '_, C> {
             return None;
         }
         let grew = self.try_expand(request.needed)?;
-        let range = MemoryRange {
-            offset: request.offset.untyped(),
-            length: self.b.apply(zero_ext_high, (length, 256)),
-            frame: self.frame_id(),
-        };
+        let length = self.b.apply(zero_ext_high, (length, 256));
+        let range = MemoryRange::new(self.frame_id(), request.offset, self.b.typed(length));
         Some(Reservation {
             range,
-            nonempty: request.nonempty.untyped(),
+            nonempty: request.nonempty,
             grew,
         })
     }
@@ -273,10 +274,20 @@ pub enum DataKind {
 
 /// A runner can resolve a byte interval and its backing store together.
 /// Only the borrowed view exposes reads. Return data must first be sliced.
-pub struct DataWindow {
-    source: DataSource,
-    base: Wire,
-    length: Wire,
+pub struct DataWindow<S = DataSource> {
+    source: S,
+    base: Bits<32>,
+    length: Bits<32>,
+}
+
+impl<S> DataWindow<S> {
+    fn new(source: S, base: Wire, length: Wire) -> Self {
+        Self {
+            source,
+            base: base.try_into().expect("byte base"),
+            length: length.try_into().expect("byte length"),
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -285,38 +296,28 @@ pub struct DataSource(Backing);
 #[derive(Clone, Copy)]
 enum Backing {
     Runner(DataKind),
-    Frame(DataKind, Wire),
-    Rom(Wire),
+    Frame(DataKind, Bits<61>),
+    Rom(Bits<32>),
 }
 
 impl DataWindow {
     /// Use the runner's data_word hook for a window with authenticated bounds.
     pub fn runner(kind: DataKind, base: Wire, length: Wire) -> Self {
-        Self {
-            source: DataSource(Backing::Runner(kind)),
-            base,
-            length,
-        }
+        Self::new(DataSource(Backing::Runner(kind)), base, length)
     }
 
     /// A slice of a published raw ROM image, in absolute byte coordinates.
     pub fn rom(image: Wire, base: Wire, length: Wire) -> Self {
-        Self {
-            source: DataSource(Backing::Rom(width(image, 32))),
-            base,
-            length,
-        }
+        let image = image.try_into().expect("ROM image");
+        Self::new(DataSource(Backing::Rom(image)), base, length)
     }
 
     /// Use the authenticated parent or returned child RAM record. Runners
     /// with a separate root input must resolve that case before calling this.
     pub fn frame(ctx: &mut Context<impl Config>, kind: DataKind) -> Self {
         let (memory, base, length) = ctx.frame_view(kind);
-        Self {
-            source: DataSource(Backing::Frame(kind, memory)),
-            base,
-            length,
-        }
+        let source = Backing::Frame(kind, ctx.b.typed(memory));
+        Self::new(DataSource(source), base, length)
     }
 }
 
@@ -333,9 +334,7 @@ impl DataWindow {
 /// ```
 pub struct ByteView<'v, 'a, 'cfg, C: Config, S = DataSource> {
     ctx: &'v mut Context<'a, 'cfg, C>,
-    source: S,
-    base: Wire,
-    length: Wire,
+    window: DataWindow<S>,
 }
 
 /// RETURNDATACOPY must validate its entire source range before any reads.
@@ -383,31 +382,18 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         self.hot.gas = remaining;
         let frame = self.hot.frame_id(b);
         Some(
-            [(input.offset, size), (output.offset, len)].map(|(offset, length)| MemoryRange {
-                offset: offset.untyped(),
-                length,
-                frame,
-            }),
+            [(input.offset, size), (output.offset, len)]
+                .map(|(offset, length)| MemoryRange::new(frame, offset, b.typed(length))),
         )
     }
 
     fn view(&mut self, window: DataWindow) -> ByteView<'_, 'a, 'cfg, C> {
-        let DataWindow {
-            source,
-            base,
-            length,
-        } = window;
         // A frame record supplies two zero-extended 26-bit fields, so
         // their sum fits in 27 bits. Other sources may use all 32 bits.
-        if !matches!(source.0, Backing::Frame(..)) {
-            checked_add(self.b, width(base, 32), width(length, 32));
+        if !matches!(window.source.0, Backing::Frame(..)) {
+            window.base.checked_add(self.b, window.length);
         }
-        ByteView {
-            ctx: self,
-            source,
-            base,
-            length,
-        }
+        ByteView { ctx: self, window }
     }
 
     // Keep the shared reader for the precompiles that need it. Inlining the
@@ -450,16 +436,21 @@ impl<'v, 'a, 'cfg, C: OpcodeRunner> ReturnData<'v, 'a, 'cfg, C> {
         // checked differences cover offset == end and avoid a wrapped sum.
         assert!(matches!(length.bits(), gas::PAID_LENGTH_BITS | 256));
         let b = &mut *self.0.ctx.b;
-        let (start, high) = b.apply(split, (width(offset, 256), 32));
+        let (start, high) = b.typed::<256>(offset).split::<32, 224>(b);
         let (size, excess) = b.apply(split, (length, 32));
-        let (left, past) = overflowing_sub(b, self.0.length, start);
-        let (_, short) = overflowing_sub(b, left, size);
-        let errors = join_words(b, &[high, excess, past, short]);
+        let size = b.typed(size);
+        let window = &mut self.0.window;
+        let (left, past) = window.length.overflowing_sub(b, start);
+        let (_, short) = left.overflowing_sub(b, size);
+        let errors = join_words(
+            b,
+            &[high.untyped(), excess, past.untyped(), short.untyped()],
+        );
         if !branch_zero(b, errors) {
             return None;
         }
-        self.0.base = checked_add(b, self.0.base, start);
-        self.0.length = size;
+        window.base = window.base.checked_add(b, start);
+        window.length = size;
         Some(self.0)
     }
 }
@@ -467,7 +458,7 @@ impl<'v, 'a, 'cfg, C: OpcodeRunner> ReturnData<'v, 'a, 'cfg, C> {
 impl<C: Config, S: WordSource<C>> ByteView<'_, '_, '_, C, S> {
     /// Stack-width length in bytes.
     pub fn byte_len(&mut self) -> Wire {
-        self.ctx.b.apply(zero_ext_high, (self.length, 256))
+        self.window.length.zero_extend::<256>(self.ctx.b).untyped()
     }
 
     /// Read up to 32 bytes starting at a relative offset. Pad on the right
@@ -483,11 +474,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         use crate::CodeReader;
         let length = self.code_len(image);
         let base = zero(self.b, 32);
-        ByteView {
-            ctx: self,
-            source: crate::code::ImageWords(image),
-            base,
-            length,
-        }
+        let window = DataWindow::new(crate::code::ImageWords(image), base, length);
+        ByteView { ctx: self, window }
     }
 }

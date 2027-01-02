@@ -3,7 +3,7 @@
 use super::*;
 use crate::{Clock, Clocked};
 use rcs::dsl::build::{
-    CallConvention, component, component_registry,
+    CallConvention, Lanes, component, component_registry,
     helpers::{is_zero, zero},
     id,
 };
@@ -22,12 +22,22 @@ enum Worker {
     Memory(Wire),
 }
 
+// Padded copies saturate at EOF. Compare the full stack offset before
+// narrowing, so even an address with only high bits set yields zero bytes.
+fn available_bytes(b: &mut Builder<impl Config>, size: Bits<32>, src: Bits<256>) -> Bits<32> {
+    let limit = size.zero_extend(b);
+    let (left, past) = limit.overflowing_sub(b, src);
+    let left = left.low(b);
+    let empty = b.literal(0);
+    past.select(b, empty, left)
+}
+
 impl<C: CallConvention> Context<'_, '_, C> {
     // Expansion proves a nonempty destination. Otherwise use the length
     // bit already checked by the reservation, including for an empty range.
     pub(crate) fn try_copy_range(&mut self, dst: Wire, len: Wire) -> Option<(MemoryRange, bool)> {
         let dst = self.reserve_memory(dst, len)?;
-        let empty = self.b.apply(not, dst.nonempty);
+        let empty = dst.nonempty.not(self.b).untyped();
         let copy = dst.grew || !self.b.branch(empty);
         Some((dst.range, copy))
     }
@@ -49,7 +59,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let diff = low(b, diff, 26);
         let same = is_zero(b, diff);
         let different = b.apply(not, same);
-        let copy = b.and(different, reservation.nonempty);
+        let copy = b.and(different, reservation.nonempty.untyped());
         if b.branch(copy) {
             let src = low(self.b, src, 26);
             self.start_copy(Worker::Memory(id!(mcopy_step)), dst, len, &[src, backward]);
@@ -87,21 +97,17 @@ impl<C: CallConvention> Context<'_, '_, C> {
     }
 
     fn copy_image(&mut self, range: MemoryRange, src: Wire, id: Wire, size: Wire) {
-        // The image starts at zero. Compute max(size - src, 0) before
-        // narrowing the address. A positive remainder proves src fits
-        // in 32 bits. With no bytes left, view_step ignores the address.
+        // A positive remainder proves src fits in 32 bits. With no bytes
+        // left, view_step ignores the address, so no clamp is needed here.
         let b = &mut *self.b;
-        let limit = b.apply(zero_ext_high, (size, 256));
-        let (left, past) = overflowing_sub(b, limit, width(src, 256));
-        let left = low(b, left, 32);
-        let empty = zero(b, 32);
-        let available = select(b, past, empty, left);
-        let base = low(b, src, 32);
+        let src = b.typed(src);
+        let available = available_bytes(b, b.typed(size), src);
+        let base = src.low::<32>(b);
         self.start_copy(
             Worker::Memory(id!(image_step)),
             range.offset(),
             range.byte_len(),
-            &[base, available, id],
+            &[base.untyped(), available.untyped(), id],
         );
     }
 
@@ -138,7 +144,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
         let window = C::data_window(self, DataKind::Calldata);
         let view = self.view(window);
         let b = &mut *view.ctx.b;
-        let size = OutputSize::new(b, view.length);
+        let size = OutputSize::new(b, view.window.length);
         // At most 2^27 words even for the largest u32 input.
         let fee: Bits<32> = gas::triple(b, size.words);
         if !view.ctx.try_charge(fee.untyped()) {
@@ -155,21 +161,23 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
 
 impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
     fn start_data(self, dst: Wire, len: Wire) {
-        match self.source.0 {
+        match self.window.source.0 {
             Backing::Runner(DataKind::Calldata) => {
                 self.start(dst, len, Worker::Runner(id!(calldata_step)), &[])
             }
             Backing::Runner(DataKind::Returndata) => {
                 self.start(dst, len, Worker::Runner(id!(returndata_step)), &[])
             }
-            Backing::Rom(image) => self.start(dst, len, Worker::Memory(id!(rom_step)), &[image]),
+            Backing::Rom(image) => {
+                self.start(dst, len, Worker::Memory(id!(rom_step)), &[image.untyped()])
+            }
             Backing::Frame(kind, memory) => {
                 let words = read::FrameWords::new(self.ctx, kind, memory);
                 self.start(
                     dst,
                     len,
                     Worker::Memory(id!(frame_step)),
-                    &[words.depth, words.memory],
+                    &words.into_lanes(),
                 );
             }
         }
@@ -197,9 +205,9 @@ impl<C: CallConvention> ByteView<'_, '_, '_, C, RomWords> {
     #[must_use]
     pub fn try_copy_to_memory(mut self, dst: Wire, src: Wire, len: Wire) -> bool {
         self.skip(src);
-        let image = self.source.0;
+        let image = self.window.source.0;
         self.copy(dst, len, |view, dst, len| {
-            view.start(dst, len, Worker::Memory(id!(rom_step)), &[image])
+            view.start(dst, len, Worker::Memory(id!(rom_step)), &[image.untyped()])
         })
     }
 }
@@ -211,7 +219,12 @@ impl<C: CallConvention> ByteView<'_, '_, '_, C, crate::code::ImageWords> {
             return false;
         };
         if copy {
-            self.ctx.copy_image(range, src, self.source.0, self.length);
+            self.ctx.copy_image(
+                range,
+                src,
+                self.window.source.0,
+                self.window.length.untyped(),
+            );
         }
         true
     }
@@ -224,15 +237,15 @@ pub fn image_step(b: &mut Builder) {
 }
 
 impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {
-    // Saturate in 256 bits so an enormous source address yields only zeroes.
+    // The authenticated base may be nonzero. Advance by at most the
+    // available length, including when the entire result is padding.
     fn skip(&mut self, src: Wire) {
         let b = &mut *self.ctx.b;
-        let limit = b.apply(zero_ext_high, (self.length, 256));
-        let (_, inside) = overflowing_sub(b, width(src, 256), limit);
-        let low = low(b, src, 32);
-        let skip = select(b, inside, low, self.length);
-        self.base = checked_add(b, self.base, skip);
-        self.length = checked_sub(b, self.length, skip);
+        let window = &mut self.window;
+        let left = available_bytes(b, window.length, b.typed(src));
+        let skip = window.length.checked_sub(b, left);
+        window.base = window.base.checked_add(b, skip);
+        window.length = left;
     }
 
     fn copy(self, dst: Wire, len: Wire, start: impl FnOnce(Self, Wire, Wire)) -> bool {
@@ -246,7 +259,7 @@ impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {
     }
 
     fn start(self, dst: Wire, len: Wire, worker: Worker, extra: &[Wire]) {
-        let src = [self.base, self.length];
+        let src = [self.window.base.untyped(), self.window.length.untyped()];
         self.ctx
             .start_copy(worker, dst, len, &[&src[..], extra].concat());
     }
@@ -274,15 +287,14 @@ where
 // them unchanged in the clocked call rather than reopening the frame per word.
 #[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 32, 32, 10, 61, 64, 40])]
 pub fn frame_step(b: &mut Builder) {
-    let depth = b.wtns_input(8);
-    let memory = b.wtns_input(9);
-    view_step(b, read::FrameWords { depth, memory }, &[depth, memory]);
+    let words: read::FrameWords = b.input_lanes(8);
+    view_step(b, words, &words.into_lanes());
 }
 
 #[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 32, 32, 32, 64, 40])]
 pub fn rom_step(b: &mut Builder) {
     let image = b.wtns_input(8);
-    view_step(b, RomWords(image), &[image]);
+    view_step(b, RomWords(b.typed(image)), &[image]);
 }
 
 fn view_step<C: CallConvention>(b: &mut Builder<C>, source: impl WordSource<C>, extra: &[Wire]) {
