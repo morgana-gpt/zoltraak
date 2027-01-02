@@ -39,16 +39,16 @@ fn fixture(b: &mut B) -> Fixture {
     let caller = b.constant(160, &[13, 0, 0]);
     let key = word(b, 0);
     let root = FrameInfo {
-        account,
-        caller,
-        value: word(b, 5),
-        read_only: b.constant(1, &[0]),
+        account: b.typed(account),
+        caller: b.typed(caller),
+        value: b.literal(5),
+        read_only: b.literal(0),
     };
     Fixture {
         root,
         child: FrameInfo {
-            caller: account,
-            value: word(b, 7),
+            caller: b.typed(account),
+            value: b.literal(7),
             ..root
         },
         storage: Table::Storage.at(account, key),
@@ -87,7 +87,7 @@ pub fn root(b: &mut Builder<Evm>) {
     let initial_code = word(b, 1);
     catalog.open(b, f.storage, initial);
     catalog.open(b, f.binding, initial_code);
-    let reset = Table::Account.at(f.root.account, word(b, 4));
+    let reset = Table::Account.at(f.root.account.untyped(), word(b, 4));
     let none = word(b, 0);
     catalog.open(b, reset, none);
 
@@ -95,7 +95,7 @@ pub fn root(b: &mut Builder<Evm>) {
     let gas = b.wtns_input(0);
     let extent = b.wtns_input(1);
     let caller = FrameInfo {
-        read_only: b.wtns_input(2),
+        read_only: b.typed(b.wtns_input(2)),
         ..f.root
     };
     let mut ctx = Context::begin(b, tx, f.first, gas, caller);
@@ -159,7 +159,7 @@ pub fn root(b: &mut Builder<Evm>) {
     ctx.set(f.local, thirteen);
     ctx.leave_create(Outcome::Success, None);
     let created = ctx.pop();
-    let address = ctx.b.apply(zero_ext_high, (f.child.account, 256));
+    let address = ctx.b.apply(zero_ext_high, (f.child.account.untyped(), 256));
     ctx.b.assert_and(created, created, address);
     bounds(&mut ctx, DataKind::Returndata, 0, 0);
     let value = ctx.get(f.storage);
@@ -249,7 +249,7 @@ pub fn resume(b: &mut Builder<Evm>) {
     b.close_code(f.second, f.index);
     let final_value = b.close_slot(f.storage);
     let final_code = b.close_slot(f.binding);
-    let reset = Table::Account.at(f.root.account, word(b, 4));
+    let reset = Table::Account.at(f.root.account.untyped(), word(b, 4));
     let marker = b.close_slot(reset);
     expect(b, marker, 0);
     expect(b, final_value, 17);
@@ -384,15 +384,15 @@ pub fn message(b: &mut Builder<Evm>) {
         }
     }
     let parent = FrameInfo {
-        account: src,
-        caller: src,
-        value: word(b, 0),
-        read_only: b.constant(1, &[0]),
+        account: b.typed(src),
+        caller: b.typed(src),
+        value: b.literal(0),
+        read_only: b.literal(0),
     };
     let info = FrameInfo {
-        account: dst,
-        caller: src,
-        value,
+        account: b.typed(dst),
+        caller: b.typed(src),
+        value: b.typed(value),
         read_only: parent.read_only,
     };
     let code = b.constant(32, &[1]);
@@ -515,10 +515,10 @@ pub fn deploy(b: &mut Builder<Evm>) {
     let zero = word(b, 0);
     let old = Table::Storage.at(to, zero);
     let root = FrameInfo {
-        account: from,
-        caller: from,
-        value: zero,
-        read_only: b.constant(1, &[0]),
+        account: b.typed(from),
+        caller: b.typed(from),
+        value: b.typed(zero),
+        read_only: b.literal(0),
     };
     let code = b.constant(32, &[1]);
     let tx = b.constant(24, &[1]);
@@ -539,10 +539,10 @@ fn attempt(ctx: &mut Context<Evm>, outcome: Outcome, nonce: u64) {
     let old = Table::Storage.at(to, zero);
     let code = b.constant(32, &[1]);
     let child = FrameInfo {
-        account: to,
-        caller: from,
-        value: word(b, 5),
-        read_only: b.constant(1, &[0]),
+        account: b.typed(to),
+        caller: b.typed(from),
+        value: b.literal(5),
+        read_only: b.literal(0),
     };
     let sender = ctx.account(from);
     ctx.creation_attempt(sender, to);
@@ -650,10 +650,10 @@ pub fn slot_refunds(b: &mut Builder<Evm>) {
     catalogue.open(b, key, seven);
     catalogue.open(b, marker, zero);
     let frame = FrameInfo {
-        account: owner,
-        caller: owner,
-        value: zero,
-        read_only: b.constant(1, &[0]),
+        account: b.typed(owner),
+        caller: b.typed(owner),
+        value: b.typed(zero),
+        read_only: b.literal(0),
     };
     let code = b.constant(32, &[1]);
     let limit = b.constant(32, &[100_000]);
@@ -679,7 +679,7 @@ pub fn slot_refunds(b: &mut Builder<Evm>) {
     // A successful static grandchild can warm a new key. Its parent's
     // revert must undo that touch but preserve the root's earlier one.
     let other = ctx.b.constant(256, &[0, 0, 0, 1 << 63]);
-    let read_only = ctx.b.constant(1, &[1]);
+    let read_only = ctx.b.literal(1);
     let grant = ctx.b.constant(32, &[3_000]);
     ctx.enter(code, grant, FrameInfo { read_only, ..frame });
     let warm = ctx.touch_slot(owner, other);
@@ -716,19 +716,19 @@ pub fn slot_refunds(b: &mut Builder<Evm>) {
 
 fn lifecycle_frame(b: &mut B, owner: u64) -> FrameInfo {
     FrameInfo {
-        account: b.constant(160, &[owner, 0, 0]),
-        caller: b.constant(160, &[32, 0, 0]),
-        value: word(b, 0),
-        read_only: b.constant(1, &[0]),
+        account: b.literal(owner),
+        caller: b.literal(32),
+        value: b.literal(0),
+        read_only: b.literal(0),
     }
 }
 
 fn start_creation(ctx: &mut Context<Evm>) {
     let mut child = lifecycle_frame(ctx.b, 33);
-    child.value = word(ctx.b, 5);
-    let sender = ctx.account(child.caller);
-    let destination = ctx.account(child.account);
-    ctx.creation_attempt(sender, child.account);
+    child.value = ctx.b.literal(5);
+    let sender = ctx.account(child.caller.untyped());
+    let destination = ctx.account(child.account.untyped());
+    ctx.creation_attempt(sender, child.account.untyped());
     let gas = ctx.b.constant(32, &[50_000]);
     let code = ctx.b.constant(32, &[1]);
     ctx.enter_create(code, gas, child);

@@ -209,15 +209,15 @@ pub fn call_checks(b: &mut Builder<Evm>) {
     let gas = gas::forward(b, budget, requested, pays);
     let allowed = gas::can_enter(b, depth, balance, amount);
     let parent = FrameInfo {
-        account: b.constant(160, &[77, 0, 0]),
-        caller: b.constant(160, &[78, 0, 0]),
-        value: b.constant(256, &[79, 0, 0, 0]),
-        read_only,
+        account: b.literal(77),
+        caller: b.literal(78),
+        value: b.literal(79),
+        read_only: b.typed(read_only),
     };
     let fields = [Kind::Call, Kind::CallCode, Kind::Delegate, Kind::Static].map(|kind| {
         let f = kind.child(b, parent, addr, amount);
-        let x = b.apply(join, (f.account, f.caller));
-        let v = b.apply(join, (f.value, f.read_only));
+        let x = f.account.join::<160, 320>(b, f.caller).untyped();
+        let v = f.value.join::<1, 257>(b, f.read_only).untyped();
         (x, v)
     });
     b.wtns_return([

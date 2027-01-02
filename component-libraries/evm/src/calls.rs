@@ -67,9 +67,9 @@ impl<C: Config> Context<'_, '_, C> {
     /// CREATE and CREATE2 execute init code with empty calldata.
     /// info.account is the address returned on success.
     pub fn enter_create(&mut self, code: Wire, gas: Wire, info: FrameInfo) {
-        let writable = zero(self.b, 1);
-        assert_equal(self.b, self.hot.read_only(), writable);
-        assert_equal(self.b, info.read_only, writable);
+        let writable = self.b.literal(0);
+        self.hot.read_only.assert_equal(self.b, writable);
+        info.read_only.assert_equal(self.b, writable);
         let empty = zero(self.b, 52);
         let kind = self.b.constant(2, &[Kind::Create as u64]);
         let continuation = self.b.apply(join, (empty, kind));

@@ -37,18 +37,19 @@ impl<C: Config> Context<'_, '_, C> {
     /// preserved. Namespace selection is journaled with the account writes.
     pub fn initialize_created(&mut self, destination: Account) {
         let info = self.frame_info();
-        destination
-            .address
-            .assert_equal(self.b, self.b.typed(info.account));
+        destination.address.assert_equal(self.b, info.account);
         let available = destination.deployable(self.b);
         require(self.b, available);
         // An earlier deletion left an empty fresh trie. The marker must
         // predate this transaction, even for a second deployment in a block.
-        let marker = self.creation_tx(info.account);
+        let marker = self.creation_tx(info.account.untyped());
         before(self.b, marker, self.hot().transaction());
-        let caller = self.b.typed(info.caller);
-        let account = self.b.typed(info.account);
-        let value = self.b.typed(info.value);
+        let FrameInfo {
+            caller,
+            account,
+            value,
+            ..
+        } = info;
         let original = self.account_field(caller, BALANCE);
         let balance = original.checked_sub(self.b, value);
         let total = destination.balance.checked_add(self.b, value);
@@ -173,10 +174,10 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, salted: bool) -> Handoff {
         return ctx.next();
     }
     let info = FrameInfo {
-        account: address,
-        caller: owner,
-        value: amount,
-        read_only: zero(ctx.b, 1),
+        account: ctx.b.typed(address),
+        caller: ctx.b.typed(owner),
+        value: ctx.b.typed(amount),
+        read_only: ctx.b.literal(0),
     };
     ctx.enter_create(init.id, budget, info);
     ctx.initialize_created(destination);

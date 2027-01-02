@@ -1,4 +1,4 @@
-use crate::{Context, DataKind, Forwarded, Hot, Wire, channels::*, hints, hot::Timestamp};
+use crate::{Bits, Context, DataKind, Forwarded, Hot, Wire, channels::*, hints, hot::Timestamp};
 use rcs::dsl::build::{
     Builder, Config,
     helpers::{assert_equal, checked_add, checked_sub, overflowing_sub, select, zero},
@@ -10,21 +10,21 @@ use rcs::dsl::build::{
 /// parameters are chosen by the call site, including for delegated execution.
 #[derive(Clone, Copy)]
 pub struct FrameInfo {
-    pub account: Wire,
-    pub caller: Wire,
-    pub value: Wire,
-    pub read_only: Wire,
+    pub account: Bits<160>,
+    pub caller: Bits<160>,
+    pub value: Bits<256>,
+    pub read_only: Bits<1>,
 }
 
 impl FrameInfo {
     /// Initial context before the transaction's sender and destination are known.
     pub(crate) fn empty(b: &mut Builder<impl Config>) -> Self {
-        let address = zero(b, 160);
+        let address = b.literal(0);
         Self {
             account: address,
             caller: address,
-            value: zero(b, 256),
-            read_only: zero(b, 1),
+            value: b.literal(0),
+            read_only: b.literal(0),
         }
     }
 }
@@ -110,13 +110,13 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
 
     fn open_frame(&mut self, info: FrameInfo, parent: Wire) {
         let born = self.hot.frame_id(self.b);
-        let args = [born, info.account, info.caller, info.value, parent];
+        let account = info.account.untyped();
+        let caller = info.caller.untyped();
+        let value = info.value.untyped();
+        let args = [born, account, caller, value, parent];
         hints::open_frame::apply(self.b, args);
         let empty = zero(self.b, 113);
-        for (channel, word) in FIELDS
-            .into_iter()
-            .zip([info.account, info.caller, info.value])
-        {
+        for (channel, word) in FIELDS.into_iter().zip([account, caller, value]) {
             channel.send(self.b, &[born, self.hot.frame_start(), word]);
         }
         Channel::InputView.send(self.b, &[born, self.hot.frame_start(), parent]);
@@ -204,10 +204,10 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     fn read_info(&mut self, access: FrameAccess) -> FrameInfo {
         let [account, caller, value] = self.access_frame([ACCOUNT, CALLER, VALUE], access);
         FrameInfo {
-            account,
-            caller,
-            value,
-            read_only: self.hot.read_only(),
+            account: self.b.typed(account),
+            caller: self.b.typed(caller),
+            value: self.b.typed(value),
+            read_only: self.hot.read_only,
         }
     }
 
@@ -307,7 +307,11 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         self.charge(debit);
         let birth = self.tick();
         let b = &mut *self.b;
-        b.assert_and(self.hot.read_only(), info.read_only, self.hot.read_only());
+        b.assert_and(
+            self.hot.read_only(),
+            info.read_only.untyped(),
+            self.hot.read_only(),
+        );
         let depth = bump(b, self.hot.depth());
         // The parent's clock at suspension is exactly the child's frame ID.
         let [id, location, counters, identity] = self.hot.pack(b);

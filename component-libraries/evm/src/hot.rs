@@ -110,12 +110,12 @@ impl Hot {
         depth: Wire,
         code: Wire,
         gas: Wire,
-        read_only: Wire,
+        read_only: Bits<1>,
     ) -> Self {
         Self {
             clock,
             depth: b.typed(depth),
-            read_only: b.typed(read_only),
+            read_only,
             born: clock.step,
             gas: b.typed(gas),
             code: b.typed(code),

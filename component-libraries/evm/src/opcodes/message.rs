@@ -2,7 +2,7 @@
 //! Value transfer is journaled only after the child checkpoint exists.
 use super::*;
 use crate::{
-    FrameInfo, Precompile,
+    Bits, FrameInfo, Precompile,
     account::{Account, BALANCE},
 };
 use rcs::dsl::build::{helpers::equals, primitives::not};
@@ -30,7 +30,13 @@ impl Kind {
         if self == Self::Delegate {
             parent
         } else {
-            self.direct_child(b, parent.account, parent.read_only, destination, amount)
+            self.direct_child(
+                b,
+                parent.account,
+                parent.read_only,
+                b.typed(destination),
+                b.typed(amount),
+            )
         }
     }
 
@@ -39,10 +45,10 @@ impl Kind {
     fn direct_child(
         self,
         b: &mut Builder<impl Config>,
-        account: Wire,
-        read_only: Wire,
-        destination: Wire,
-        amount: Wire,
+        account: Bits<160>,
+        read_only: Bits<1>,
+        destination: Bits<160>,
+        amount: Bits<256>,
     ) -> FrameInfo {
         debug_assert!(self != Self::Delegate);
         let is_static = self == Self::Static;
@@ -53,12 +59,8 @@ impl Kind {
                 destination
             },
             caller: account,
-            value: if is_static { zero(b, 256) } else { amount },
-            read_only: if is_static {
-                b.constant(1, &[1])
-            } else {
-                read_only
-            },
+            value: if is_static { b.literal(0) } else { amount },
+            read_only: if is_static { b.literal(1) } else { read_only },
         }
     }
 }
@@ -207,8 +209,13 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
         ctx.info_at_current_step()
     } else {
         let caller = caller.unwrap_or_else(|| ctx.account_at_current_step());
-        let read_only = ctx.hot().read_only();
-        kind.direct_child(ctx.b, caller, read_only, address, amount)
+        kind.direct_child(
+            ctx.b,
+            ctx.b.typed(caller),
+            ctx.hot.read_only,
+            account.address,
+            ctx.b.typed(amount),
+        )
     };
     let code = match execution {
         Execution::Bytecode(id) => id,
@@ -216,11 +223,11 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
     };
     ctx.enter_call(code, budget, child, input, output);
     if kind == Kind::Call {
-        let alias = equals(ctx.b, address, child.caller);
+        let alias = equals(ctx.b, address, child.caller.untyped());
         let distinct = ctx.b.apply(not, alias);
         let transfer = ctx.b.and(distinct, pays);
         if ctx.b.branch(transfer) {
-            ctx.transfer_call_value(child.caller, account, amount);
+            ctx.transfer_call_value(child.caller.untyped(), account, amount);
         }
     }
     match execution {

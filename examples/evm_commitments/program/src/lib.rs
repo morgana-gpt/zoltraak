@@ -24,10 +24,10 @@ pub fn run(b: &mut Builder<Evm>) {
     let one = b.constant(32, &[1]);
     let gas = b.constant(32, &[100000]);
     let frame = FrameInfo {
-        account: b.constant(160, &[0x456, 0, 0]),
-        caller: b.constant(160, &[0; 3]),
-        value: b.constant(256, &[0; 4]),
-        read_only: b.constant(1, &[0]),
+        account: b.literal(0x456),
+        caller: b.literal(0),
+        value: b.literal(0),
+        read_only: b.literal(0),
     };
     let mut ctx = Context::begin(b, tx, first, gas, frame);
     let (_, more) = overflowing_sub(ctx.b, first, count);
@@ -90,10 +90,10 @@ pub fn headers(b: &mut Builder<Evm>) {
     let blank = b.constant(32, &[0]);
     let address = b.constant(160, &[0; 3]);
     let frame = FrameInfo {
-        account: address,
-        caller: address,
-        value: b.constant(256, &[0; 4]),
-        read_only: b.constant(1, &[0]),
+        account: b.typed(address),
+        caller: b.typed(address),
+        value: b.literal(0),
+        read_only: b.literal(0),
     };
     let mut ctx = Context::begin(b, tx, blank, blank, frame);
     let [child, parent, withdrawals] = [1, 2, 4].map(|i| ctx.b.constant(32, &[i]));
@@ -144,11 +144,12 @@ pub fn requests(b: &mut Builder<Evm>) {
     let tx = b.constant(24, &[1]);
     let gas = b.constant(32, &[200000]);
     let blank = b.constant(32, &[0]);
+    let deposit = b.constant(160, &requests::DEPOSIT);
     let frame = FrameInfo {
-        account: b.constant(160, &requests::DEPOSIT),
-        caller: b.constant(160, &[0; 3]),
-        value: b.constant(256, &[0; 4]),
-        read_only: b.constant(1, &[0]),
+        account: b.typed(deposit),
+        caller: b.literal(0),
+        value: b.literal(0),
+        read_only: b.literal(0),
     };
     let mut ctx = Context::begin(b, tx, blank, gas, frame);
     let size = ctx.b.constant(21, &[18]);

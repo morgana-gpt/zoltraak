@@ -371,10 +371,10 @@ fn system(b: &mut Builder<Osaka>, id: u64, address: [u64; 3]) {
     let account = b.constant(160, &address);
     let caller = b.constant(160, &[u64::MAX - 1, u64::MAX, u32::MAX as u64]);
     let info = FrameInfo {
-        account,
-        caller,
-        value: zero(b, 256),
-        read_only: zero(b, 1),
+        account: b.typed(account),
+        caller: b.typed(caller),
+        value: b.literal(0),
+        read_only: b.literal(0),
     };
     let gas = b.constant(32, &[30_000_000]);
     let code = zero(b, 32);

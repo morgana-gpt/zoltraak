@@ -67,15 +67,15 @@ pub fn run(b: &mut Builder<Runner>) {
     let args = [address, gas, n, window].map(|x| b.apply(zero_ext_high, (x, 64)));
     b.right(&[&[tag][..], &args, &input].concat());
     let parent = FrameInfo {
-        account: b.constant(160, &[0x1234, 0, 0]),
-        caller: b.constant(160, &[0x5678, 0, 0]),
-        value: b.constant(256, &[0; 4]),
-        read_only: b.constant(1, &[0]),
+        account: b.literal(0x1234),
+        caller: b.literal(0x5678),
+        value: b.literal(0),
+        read_only: b.literal(0),
     };
     let child = FrameInfo {
-        account: b.apply(zero_ext_high, (address, 160)),
+        account: b.typed::<16>(address).zero_extend(b),
         caller: parent.account,
-        read_only: b.constant(1, &[1]),
+        read_only: b.literal(1),
         ..parent
     };
     let tx = b.constant(24, &[1]);

@@ -37,10 +37,10 @@ pub fn run(b: &mut Builder<Evm>) {
     let blank = b.constant(32, &[0]);
     let address = b.constant(160, &[0; 3]);
     let frame = FrameInfo {
-        account: address,
-        caller: address,
-        value: b.constant(256, &[0; 4]),
-        read_only: b.constant(1, &[0]),
+        account: b.typed(address),
+        caller: b.typed(address),
+        value: b.literal(0),
+        read_only: b.literal(0),
     };
     let mut ctx = Context::begin(b, tx, blank, blank, frame);
     let input = Buffer::open(&mut ctx, image);

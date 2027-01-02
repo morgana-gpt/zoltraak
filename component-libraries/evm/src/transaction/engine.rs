@@ -183,9 +183,9 @@ pub fn execute<C: TransactionRunner>(
     let word = meta.encode(ctx.b);
     ctx.publish_meta(word);
     let info = FrameInfo {
-        account: admission.recipient,
-        caller: envelope.sender,
-        value: envelope.value,
+        account: ctx.b.typed(admission.recipient),
+        caller: ctx.b.typed(envelope.sender),
+        value: ctx.b.typed(envelope.value),
         ..frame
     };
     ctx.begin_execution(info, admission.gas.execution.untyped());
@@ -200,15 +200,15 @@ where
 {
     let mut ctx = Context::receive(b);
     let info = ctx.initial_frame_info();
-    let to = ctx.account(info.account);
+    let to = ctx.account(info.account.untyped());
     let target = ctx.resolve_root_code(to);
-    let no_value = is_zero(ctx.b, info.value);
-    let alias = equals(ctx.b, info.caller, info.account);
-    let nonzero = ctx.b.apply(not, no_value);
-    let distinct = ctx.b.apply(not, alias);
-    let transfer = ctx.b.and(nonzero, distinct);
-    if ctx.b.branch(transfer) {
-        ctx.transfer_call_value(info.caller, to, info.value);
+    let no_value = info.value.is_zero(ctx.b);
+    let alias = info.caller.equals(ctx.b, info.account);
+    let nonzero = no_value.not(ctx.b);
+    let distinct = alias.not(ctx.b);
+    let transfer = nonzero.and(ctx.b, distinct);
+    if ctx.b.branch(transfer.untyped()) {
+        ctx.transfer_call_value(info.caller.untyped(), to, info.value.untyped());
     }
     match target {
         Execution::Precompile(handler) => ctx.dispatch(handler),

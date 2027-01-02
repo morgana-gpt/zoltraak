@@ -12,7 +12,7 @@ use evm::{
 use rcs::dsl::build::{
     custom::keccak,
     helpers::{checked_add, overflowing_sub, select},
-    primitives::{not, zero_ext_high},
+    primitives::zero_ext_high,
     *,
 };
 
@@ -138,10 +138,10 @@ pub fn run(b: &mut Builder<Runner>) {
         catalog.open(b, key, word);
     }
     let info = FrameInfo {
-        account: owner,
-        caller: other,
-        value: zero,
-        read_only: b.apply(not, mutable),
+        account: b.typed(owner),
+        caller: b.typed(other),
+        value: b.typed(zero),
+        read_only: b.typed::<1>(mutable).not(b),
     };
     let tx = b.constant(24, &[1]);
     environment(b, tx);
@@ -296,10 +296,10 @@ pub fn nested_logs(b: &mut Builder<Runner>) {
     let base = b.constant(26, &[0]);
     let len = b.constant(26, &[2]);
     let info = FrameInfo {
-        account: root,
-        caller: root,
-        value: zero,
-        read_only: b.constant(1, &[0]),
+        account: b.typed(root),
+        caller: b.typed(root),
+        value: b.typed(zero),
+        read_only: b.literal(0),
     };
     let mut ctx = Context::begin(b, tx, code, gas, info);
     ctx.enter(code, child_gas, info);
@@ -307,7 +307,7 @@ pub fn nested_logs(b: &mut Builder<Runner>) {
         code,
         call_gas,
         FrameInfo {
-            account: child,
+            account: ctx.b.typed(child),
             ..info
         },
     );
@@ -326,7 +326,7 @@ pub fn nested_logs(b: &mut Builder<Runner>) {
         code,
         child_gas,
         FrameInfo {
-            account: sibling,
+            account: ctx.b.typed(sibling),
             ..info
         },
     );
@@ -428,10 +428,10 @@ pub fn destruction(b: &mut Builder<Runner>) {
         catalog.open(b, slot, word);
     }
     let info = FrameInfo {
-        account: owner,
-        caller: other,
-        value: zero,
-        read_only: readonly,
+        account: b.typed(owner),
+        caller: b.typed(other),
+        value: b.typed(zero),
+        read_only: b.typed(readonly),
     };
     let tx = b.constant(24, &[2]);
     let first = b.constant(32, &[1]);
