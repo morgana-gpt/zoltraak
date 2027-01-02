@@ -1,6 +1,6 @@
 //! Authenticate both block roots with one synchronous call tree. The
 //! controller's persistent histories terminate here, after all reverts.
-use crate::{Bits, Table, Wire, boundary::close_history, channels::Channel, keccak::Chunk};
+use crate::{Bits, Table, Wire, keccak::Chunk, storage::StorageKey};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag, Lanes, U, advice, component, component_registry,
     helpers::*, id, primitives::*,
@@ -387,19 +387,13 @@ fn history(
     index: Bits<256>,
     old: Bits<256>,
 ) -> Bits<256> {
-    let time = zero(b, 64);
-    Channel::Slot.send(
-        b,
-        &[
-            domain,
-            owner.untyped(),
-            index.untyped(),
-            time,
-            old.untyped(),
-        ],
-    );
-    let word = close_history(b, domain, owner.untyped(), index.untyped());
-    b.typed(word)
+    let key = StorageKey {
+        domain: b.typed(domain),
+        account: owner,
+        index,
+    };
+    key.open(b, old);
+    key.close(b)
 }
 
 #[component(wtns_inputs=Visit::widths())]

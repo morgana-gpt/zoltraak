@@ -1,7 +1,7 @@
 //! One ordered catalogue per block. Its input values must be authenticated
 //! by the surrounding program. Each persistent key has a matching closure.
 //! Scratch and transient boundaries are generated from the touched set.
-use crate::{Context, Slot, Wire, channels::Channel, hints, workers};
+use crate::{Context, Slot, Wire, channels::Channel, hints, storage::StorageKey, workers};
 use rcs::dsl::build::{
     Builder, Config,
     helpers::{assert_equal, assert_lt, checked_add, checked_sub, join_words, select, zero},
@@ -56,8 +56,7 @@ impl Catalog {
             assert_lt(b, prev, packed);
         }
         hints::open_slot::apply(b, [domain, key.account, key.index, initial]);
-        let start = zero(b, 64);
-        Channel::Slot.send(b, &[domain, key.account, key.index, start, initial]);
+        StorageKey::new(b, domain, key.account, key.index).open(b, b.typed(initial));
     }
 }
 
@@ -82,19 +81,10 @@ impl<C: Config> Boundary for Builder<'_, C> {
     }
     fn close_slot(&mut self, key: Slot) -> Wire {
         let domain = key.table.persistent_domain(self);
-        close_history(self, domain, key.account, key.index)
+        StorageKey::new(self, domain, key.account, key.index)
+            .close(self)
+            .untyped()
     }
-}
-
-pub(crate) fn close_history(
-    b: &mut Builder<impl Config>,
-    domain: Wire,
-    owner: Wire,
-    index: Wire,
-) -> Wire {
-    let [time, value] = hints::close_slot::apply(b, [domain, owner, index]).map(|v| b.to_wtns(v));
-    Channel::Slot.receive(b, &[domain, owner, index, time, value]);
-    value
 }
 
 impl<C: Config> Context<'_, '_, C> {

@@ -1,7 +1,7 @@
 //! One sparse map and one undo order across all address spaces.
-use crate::{Context, Wire, channels::Channel, hints, workers};
+use crate::{Bits, Context, Wire, channels::Channel, hints, workers};
 use rcs::dsl::build::{
-    Builder, Config, U,
+    Builder, Config, Lanes, U,
     helpers::{
         assert_equal, assert_le, assert_lt, checked_narrow, equals, is_zero, overflowing_add,
         select, zero,
@@ -88,6 +88,88 @@ impl Table {
 pub(crate) fn storage_domain(b: &mut Builder<impl Config>, fresh: Wire) -> Wire {
     let flag = b.apply(zero_ext_high, (fresh.expect_width(1), DOMAIN_BITS));
     b.apply(shift_up, (flag, FRESH_BIT))
+}
+
+/// The physical namespace has already been resolved. Reads, writes, trie
+/// boundaries and rollback all use this same slot history.
+#[derive(Clone, Copy, Lanes)]
+pub(crate) struct StorageKey {
+    pub domain: Bits<DOMAIN_BITS>,
+    pub account: Bits<160>,
+    pub index: Bits<256>,
+}
+
+#[derive(Clone, Copy, Lanes)]
+pub(crate) struct SlotState {
+    pub time: Bits<64>,
+    pub value: Bits<256>,
+}
+
+impl StorageKey {
+    pub fn new(b: &Builder<impl Config>, domain: Wire, account: Wire, index: Wire) -> Self {
+        Self {
+            domain: b.typed(domain),
+            account: b.typed(account),
+            index: b.typed(index),
+        }
+    }
+
+    fn message(self, state: SlotState) -> [Wire; 5] {
+        [
+            self.domain.untyped(),
+            self.account.untyped(),
+            self.index.untyped(),
+            state.time.untyped(),
+            state.value.untyped(),
+        ]
+    }
+
+    pub fn open(self, b: &mut Builder<impl Config>, value: Bits<256>) {
+        let time = b.literal(0);
+        Channel::Slot.send(b, &self.message(SlotState { time, value }));
+    }
+
+    pub fn close(self, b: &mut Builder<impl Config>) -> Bits<256> {
+        let args = [
+            self.domain.untyped(),
+            self.account.untyped(),
+            self.index.untyped(),
+        ];
+        let last = SlotState::from_lanes(hints::close_slot::apply(b, args).map(|v| b.to_wtns(v)));
+        self.consume(b, last);
+        last.value
+    }
+
+    pub fn consume(self, b: &mut Builder<impl Config>, state: SlotState) {
+        Channel::Slot.receive(b, &self.message(state));
+    }
+
+    /// Each access consumes the previous state and publishes a strictly
+    /// later one, even when it leaves the value unchanged.
+    pub fn advance(
+        self,
+        b: &mut Builder<impl Config>,
+        previous: SlotState,
+        time: Bits<64>,
+        value: Bits<256>,
+    ) {
+        previous.time.assert_lt(b, time);
+        self.consume(b, previous);
+        Channel::Slot.send(b, &self.message(SlotState { time, value }));
+    }
+}
+
+#[derive(Clone, Copy, Lanes)]
+pub(crate) struct Undo {
+    pub next: Bits<40>,
+    pub key: StorageKey,
+    pub old: Bits<256>,
+}
+
+#[derive(Clone, Copy, Lanes)]
+pub(crate) struct JournalEntry {
+    pub time: Bits<64>,
+    pub undo: Undo,
 }
 
 pub trait Kv {
@@ -226,12 +308,12 @@ impl<C: Config> Context<'_, '_, C> {
         let clock = self.tick();
         let b = &mut *self.b;
         let time = clock.full(b);
-        let [prev, word] =
-            hints::read_slot::apply(b, [domain, account, index, time]).map(|v| b.to_wtns(v));
-        assert_lt(b, prev, time);
-        Channel::Slot.receive(b, &[domain, account, index, prev, word]);
-        Channel::Slot.send(b, &[domain, account, index, time, word]);
-        word
+        let key = StorageKey::new(b, domain, account, index);
+        let state = SlotState::from_lanes(
+            hints::read_slot::apply(b, [domain, account, index, time]).map(|v| b.to_wtns(v)),
+        );
+        key.advance(b, state, b.typed(time), state.value);
+        state.value.untyped()
     }
 
     pub(crate) fn write_key(
@@ -247,9 +329,10 @@ impl<C: Config> Context<'_, '_, C> {
         let [prev, old, frontier, head] =
             hints::write_slot::apply(b, [domain, account, index, time, value])
                 .map(|v| b.to_wtns(v));
-        assert_lt(b, prev, time);
-        Channel::Slot.receive(b, &[domain, account, index, prev, old]);
-        Channel::Slot.send(b, &[domain, account, index, time, value]);
+        let key = StorageKey::new(b, domain, account, index);
+        let state = SlotState::from_lanes([prev, old]);
+        let time = b.typed(time);
+        key.advance(b, state, time, b.typed(value));
 
         // The head is the local timestamp of the last still-live mutation.
         // Its observation time keeps increasing even when a revert moves it back.
@@ -257,7 +340,12 @@ impl<C: Config> Context<'_, '_, C> {
         assert_lt(b, frontier, step);
         Channel::Journal.receive(b, &[tx, frontier, head]);
         Channel::Journal.send(b, &[tx, step, step]);
-        Channel::Undo.send(b, &[time, head, domain, account, index, old]);
+        let undo = Undo {
+            next: b.typed(head),
+            key,
+            old: state.value,
+        };
+        Channel::Undo.send(b, &JournalEntry { time, undo }.into_lanes());
         old
     }
 }

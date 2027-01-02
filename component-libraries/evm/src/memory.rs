@@ -1,5 +1,5 @@
 use crate::{Bits, Context, Wire, channels::Channel, hints};
-use rcs::dsl::build::{Builder, Config, helpers::*, primitives::*, scoped};
+use rcs::dsl::build::{Builder, Config, Lanes, helpers::*, primitives::*, scoped};
 
 pub trait Stack {
     fn push(&mut self, value: Wire);
@@ -48,10 +48,16 @@ impl Bank {
     const INDEX_BITS: usize = 21;
     const DEPTH_SHIFT: usize = Self::INDEX_BITS + 1;
 
-    pub(crate) fn address(self, b: &mut Builder<impl Config>, depth: Wire, index: Wire) -> Wire {
+    pub(crate) fn address(
+        self,
+        b: &mut Builder<impl Config>,
+        depth: Bits<10>,
+        index: Wire,
+    ) -> Bits<32> {
         let bit = b.constant(1, &[self as u64]);
         let index = b.apply(zero_ext_high, (index, Self::INDEX_BITS));
-        join_words(b, &[index, bit, depth])
+        let address = join_words(b, &[index, bit, depth.untyped()]);
+        b.typed(address)
     }
 
     pub(crate) fn pack(self, depth: usize, index: usize) -> u64 {
@@ -73,10 +79,40 @@ impl Bank {
     }
 }
 
-pub(crate) fn ram_value(b: &mut Builder<impl Config>, prev: Wire, born: Wire, raw: Wire) -> Wire {
-    let (_, stale) = overflowing_sub(b, prev, born);
-    let empty = zero(b, 256);
-    select(b, stale, empty, raw)
+/// Scratch addresses are reused across frames. The timestamp identifies
+/// the last access at this depth, even if it belonged to an older frame.
+#[derive(Clone, Copy, Lanes)]
+pub(crate) struct ScratchCell {
+    pub step: Bits<40>,
+    pub word: Bits<256>,
+}
+
+impl ScratchCell {
+    pub fn at(self, tx: Bits<24>, address: Bits<32>) -> [Wire; 4] {
+        [
+            tx.untyped(),
+            address.untyped(),
+            self.step.untyped(),
+            self.word.untyped(),
+        ]
+    }
+
+    pub fn consume(
+        self,
+        b: &mut Builder<impl Config>,
+        tx: Bits<24>,
+        address: Bits<32>,
+        step: Bits<40>,
+    ) {
+        self.step.assert_lt(b, step);
+        Channel::Scratch.receive(b, &self.at(tx, address));
+    }
+
+    pub fn ram_value(self, b: &mut Builder<impl Config>, born: Bits<40>) -> Bits<256> {
+        let (_, stale) = self.step.overflowing_sub(b, born);
+        let empty = b.literal(0);
+        stale.select(b, empty, self.word)
+    }
 }
 
 impl<C: Config> Context<'_, '_, C> {
@@ -96,13 +132,7 @@ impl<C: Config> Context<'_, '_, C> {
         index: Wire,
         update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> Wire {
-        self.access_at_current_step(
-            Bank::Stack,
-            self.hot.depth(),
-            self.hot.frame_start(),
-            index,
-            update,
-        )
+        self.access_at_current_step(Bank::Stack, self.hot.depth, self.hot.born, index, update)
     }
 
     // Only for the first stack accesses after dispatch. Each checked
@@ -189,22 +219,27 @@ impl<C: Config> Context<'_, '_, C> {
     // Return the displaced raw word. Only an active stack slot is
     // guaranteed to contain a live value without a frame birth check.
     fn write_at_current_step(&mut self, bank: Bank, index: Wire, value: Wire) -> Wire {
-        let (tx, step) = self.hot.clock.parts();
+        let (tx, step) = (self.hot.clock.tx, self.hot.clock.step);
         let b = &mut *self.b;
-        let addr = bank.address(b, self.hot.depth(), index);
-        let [prev, old] = hints::write_scratch::apply(b, [addr, step, value.expect_width(256)])
-            .map(|v| b.to_wtns(v));
-        assert_lt(b, prev, step);
-        Channel::Scratch.receive(b, &[tx, addr, prev, old]);
-        Channel::Scratch.send(b, &[tx, addr, step, value]);
-        old
+        let addr = bank.address(b, self.hot.depth, index);
+        let next = ScratchCell {
+            step,
+            word: b.typed(value),
+        };
+        let old = ScratchCell::from_lanes(
+            hints::write_scratch::apply(b, [addr.untyped(), step.untyped(), value])
+                .map(|v| b.to_wtns(v)),
+        );
+        old.consume(b, tx, addr, step);
+        Channel::Scratch.send(b, &next.at(tx, addr));
+        old.word.untyped()
     }
 
     fn access_cell(
         &mut self,
         bank: Bank,
-        depth: Wire,
-        born: Wire,
+        depth: Bits<10>,
+        born: Bits<40>,
         index: Wire,
         update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> Wire {
@@ -215,57 +250,48 @@ impl<C: Config> Context<'_, '_, C> {
     fn access_at_current_step(
         &mut self,
         bank: Bank,
-        depth: Wire,
-        born: Wire,
+        depth: Bits<10>,
+        born: Bits<40>,
         index: Wire,
         update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> Wire {
-        let (tx, step) = self.hot.clock.parts();
+        let (tx, step) = (self.hot.clock.tx, self.hot.clock.step);
         let b = &mut *self.b;
         let addr = bank.address(b, depth, index);
         // Every active stack slot is overwritten on push. RAM instead
         // materializes zero on first access in this incarnation of the depth.
         let birth = match bank {
-            Bank::Stack => zero(b, 40),
+            Bank::Stack => b.literal(0),
             Bank::Ram => born,
         };
-        let [prev, raw] = hints::read_scratch::apply(b, [addr, step, birth]).map(|v| b.to_wtns(v));
-        assert_lt(b, prev, step);
-        Channel::Scratch.receive(b, &[tx, addr, prev, raw]);
+        let previous = ScratchCell::from_lanes(
+            hints::read_scratch::apply(b, [addr.untyped(), step.untyped(), birth.untyped()])
+                .map(|v| b.to_wtns(v)),
+        );
+        previous.consume(b, tx, addr, step);
         let value = match bank {
-            Bank::Stack => raw,
-            Bank::Ram => ram_value(b, prev, birth, raw),
+            Bank::Stack => previous.word,
+            Bank::Ram => previous.ram_value(b, birth),
         };
-        let new = if let Some(new) = update(self, value) {
-            hints::patch_scratch::apply(self.b, [addr, step, new.expect_width(256)]);
-            new
+        let word = if let Some(new) = update(self, value.untyped()) {
+            let word = self.b.typed(new);
+            hints::patch_scratch::apply(self.b, [addr.untyped(), step.untyped(), new]);
+            word
         } else {
             value
         };
-        Channel::Scratch.send(self.b, &[tx, addr, step, new]);
-        value
+        Channel::Scratch.send(self.b, &ScratchCell { step, word }.at(tx, addr));
+        value.untyped()
     }
 
     pub(crate) fn read_view(&mut self, depth: Bits<10>, view: Bits<61>, index: Bits<21>) -> Wire {
         let (born, words) = view.split::<40, 21>(self.b);
         index.assert_lt(self.b, words);
-        self.access_cell(
-            Bank::Ram,
-            depth.untyped(),
-            born.untyped(),
-            index.untyped(),
-            |_, _| None,
-        )
+        self.access_cell(Bank::Ram, depth, born, index.untyped(), |_, _| None)
     }
 
     fn read_cell(&mut self, bank: Bank, index: Wire) -> Wire {
-        self.access_cell(
-            bank,
-            self.hot.depth(),
-            self.hot.frame_start(),
-            index,
-            |_, _| None,
-        )
+        self.access_cell(bank, self.hot.depth, self.hot.born, index, |_, _| None)
     }
 }
 
@@ -410,13 +436,9 @@ impl<C: Config> Ram<C> for Context<'_, '_, C> {
     }
     fn update_word(&mut self, index: Wire, f: impl FnOnce(&mut Builder<C>, Wire) -> Wire) -> Wire {
         assert_lt(self.b, index.expect_width(21), self.hot.memory_words());
-        self.access_cell(
-            Bank::Ram,
-            self.hot.depth(),
-            self.hot.frame_start(),
-            index,
-            |ctx, w| Some(f(ctx.b, w)),
-        )
+        self.access_cell(Bank::Ram, self.hot.depth, self.hot.born, index, |ctx, w| {
+            Some(f(ctx.b, w))
+        })
     }
 }
 

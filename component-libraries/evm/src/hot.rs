@@ -63,8 +63,17 @@ impl Timestamp {
         self.step = self.step.checked_increment(b);
     }
 
+    pub fn unpack(b: &mut Builder<impl Config>, time: Bits<64>) -> Self {
+        let (step, tx) = time.split(b);
+        Self { tx, step }
+    }
+
+    pub fn pack(self, b: &mut Builder<impl Config>) -> Bits<64> {
+        self.step.join(b, self.tx)
+    }
+
     pub fn full(self, b: &mut Builder<impl Config>) -> Wire {
-        self.step.join::<24, 64>(b, self.tx).untyped()
+        self.pack(b).untyped()
     }
 }
 
@@ -228,8 +237,8 @@ impl PackedHot {
     }
 
     pub(crate) fn unpack(self, b: &mut Builder<impl Config>) -> Hot {
-        let (step, tx) = self.time.split::<40, 24>(b);
-        Hot::from_registers(b, Timestamp { tx, step }, self.frame)
+        let clock = Timestamp::unpack(b, self.time);
+        Hot::from_registers(b, clock, self.frame)
     }
 }
 

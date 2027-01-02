@@ -26,8 +26,17 @@ pub(crate) const BALANCE: Field<256> = Field(2);
 pub(crate) const CODE_HASH: Field<256> = Field(3);
 pub(crate) const CREATION_TX: Field<24> = Field(4);
 
+/// Account histories cleared on deletion. The block-local creation
+/// marker survives so a later read still selects the emptied fresh trie.
+pub(crate) const PERSISTED_FIELDS: [u64; 4] = [
+    PRESENT.index(),
+    NONCE.index(),
+    BALANCE.index(),
+    CODE_HASH.index(),
+];
+
 impl<const N: usize> Field<N> {
-    pub(crate) fn index(self) -> u64 {
+    pub(crate) const fn index(self) -> u64 {
         self.0
     }
 

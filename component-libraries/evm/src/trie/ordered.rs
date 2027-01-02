@@ -6,6 +6,7 @@ use super::*;
 use crate::{
     Clock,
     bytes::swap_bytes,
+    channels::Channel,
     keccak::Keccak256,
     transaction::rlp::{Range, length_prefix},
 };

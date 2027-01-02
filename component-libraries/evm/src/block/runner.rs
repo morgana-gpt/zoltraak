@@ -215,13 +215,23 @@ fn begin<'a, 'cfg>(b: &'a mut Builder<'cfg, Osaka>, id: u64) -> Context<'a, 'cfg
     Context::begin(b, tx, zero32, zero32, frame)
 }
 
-#[component(unconstr_inputs=[32,32,8])]
+#[derive(Lanes)]
+struct BodyCounts {
+    count: Bits<32>,
+    withdrawals: Bits<32>,
+    extra: Bits<8>,
+}
+
+#[component(unconstr_inputs=BodyCounts::widths())]
 pub fn run(b: &mut Builder<Osaka>) {
-    let [count, withdrawals, extra] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
-    let extra = b.typed(extra);
+    let BodyCounts {
+        count,
+        withdrawals,
+        extra,
+    } = b.bind_private_inputs(0);
     // Even one byte per envelope would be bounded by the block size.
-    let max = b.constant(32, &[1 << 23]);
-    assert_le(b, count, max);
+    let max = b.literal(1 << 23);
+    count.assert_le(b, max);
     let mut ctx = begin(b, 1);
     let [first, second] = [1, 2].map(|i| ctx.b.constant(32, &[i]));
     let child = Header::read(&mut ctx, first);
@@ -252,8 +262,8 @@ pub fn run(b: &mut Builder<Osaka>) {
     let p = Progress {
         totals: Totals {
             index: empty,
-            count: b.typed(count),
-            withdrawals: b.typed(withdrawals),
+            count,
+            withdrawals,
             extra,
             gas: b.literal(0),
             blobs: empty,

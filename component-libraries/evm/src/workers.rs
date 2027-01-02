@@ -1,267 +1,390 @@
 //! Variable length work. Each row consumes the incoming cursor and
 //! emits its unique successor. These components have no coordinator effects.
 use crate::{
-    Bits, Context, Table, Wire,
+    Bits, Context, Table,
+    account::PERSISTED_FIELDS,
     bytes::{copy::rotate, write},
     channels::Channel,
     hints,
     hot::Timestamp,
-    memory::{Bank, ram_value},
-    storage::{CURSOR_BITS, DOMAIN_BITS, KIND_BITS, Local},
+    memory::{Bank, ScratchCell},
+    storage::{CURSOR_BITS, JournalEntry, KIND_BITS, Local, SlotState, StorageKey, Undo},
 };
 use rcs::dsl::build::{
-    Builder, Config, Dag, component, component_registry,
-    helpers::{
-        assert_equal, assert_le, assert_lt, broadcast, checked_add, checked_increment, checked_sub,
-        equals, is_zero, join_words, wrapping_sub, zero,
-    },
+    Builder, Config, Dag, Lanes, component, component_registry,
+    helpers::{broadcast, is_zero, join_words, wrapping_sub},
     id,
-    primitives::*,
 };
 
 component_registry!(pub RESOURCES: [restore_slot, release_slot, close_scratch, close_transient, copy_chunk, release_fresh, release_deletion]);
 
-#[component(unconstr_inputs = [64,40,40,40,DOMAIN_BITS,160,256,256,64,256])]
+#[derive(Lanes)]
+pub(crate) struct Restore {
+    time: Bits<64>,
+    mark: Bits<40>,
+    head: Bits<40>,
+    undo: Undo,
+    current: SlotState,
+}
+
+#[component(unconstr_inputs = Restore::widths())]
 pub fn restore_slot<C: Config>(b: &mut Builder<C>) {
-    let [
+    let Restore {
         time,
         mark,
         head,
-        next,
-        domain,
-        account,
-        slot,
-        old,
-        last,
+        undo,
         current,
-    ] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
-    let (step, tx) = b.apply(split, (time, 40));
-    let write = Timestamp::new(b, tx, head).full(b);
-    let after = checked_increment(b, step);
-    let restored_at = Timestamp::new(b, tx, after).full(b);
-    assert_lt(b, mark, head);
-    assert_lt(b, next, head);
-    assert_le(b, head, step);
-    assert_lt(b, last, restored_at);
-    Channel::Rewind.receive(b, &[tx, mark, step, head]);
-    Channel::Undo.receive(b, &[write, next, domain, account, slot, old]);
-    Channel::Slot.receive(b, &[domain, account, slot, last, current]);
-    Channel::Slot.send(b, &[domain, account, slot, restored_at, old]);
-    Channel::Rewind.send(b, &[tx, mark, after, next]);
+    } = b.bind_private_inputs(0);
+    let Timestamp { step, tx } = Timestamp::unpack(b, time);
+    let write = Timestamp { tx, step: head }.pack(b);
+    let after = step.checked_increment(b);
+    let restored_at = Timestamp { tx, step: after }.pack(b);
+    mark.assert_lt(b, head);
+    undo.next.assert_lt(b, head);
+    head.assert_le(b, step);
+    Channel::Rewind.receive(
+        b,
+        &[tx.untyped(), mark.untyped(), step.untyped(), head.untyped()],
+    );
+    Channel::Undo.receive(b, &JournalEntry { time: write, undo }.into_lanes());
+    undo.key.advance(b, current, restored_at, undo.old);
+    Channel::Rewind.send(
+        b,
+        &[
+            tx.untyped(),
+            mark.untyped(),
+            after.untyped(),
+            undo.next.untyped(),
+        ],
+    );
 }
 
-// Step joins the decreasing undo cursor to an increasing settlement clock.
-// Ordinary rows pass the clock through. Cleanup advances it once per row.
-fn release(b: &mut Builder<impl Config>, cleanup: bool) -> [Wire; 5] {
-    let [time, next, domain, account, slot, old, step] =
-        std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
-    let (head, tx) = b.apply(split, (time, 40));
-    let after = if cleanup {
-        checked_increment(b, step)
-    } else {
-        step
-    };
-    assert_lt(b, next, head);
-    Channel::Release.receive(b, &[tx, head, step]);
-    Channel::Undo.receive(b, &[time, next, domain, account, slot, old]);
-    Channel::Release.send(b, &[tx, next, after]);
-    let time = Timestamp::new(b, tx, after).full(b);
-    [tx, domain, account, slot, time]
+#[derive(Lanes)]
+pub(crate) struct Release {
+    entry: JournalEntry,
+    step: Bits<40>,
 }
 
-#[component(unconstr_inputs = [64,40,DOMAIN_BITS,160,256,256,40])]
-pub fn release_slot<C: Config>(b: &mut Builder<C>) {
-    let [tx, domain, ..] = release(b, false);
-    // The worker selection is advice. A generic release must never be able
-    // to bypass the deletion check for either special domain.
-    let fresh = Table::Fresh.persistent_domain(b);
-    let deletion = Local::Deleted.domain(b, tx);
-    let no = zero(b, 1);
-    for special in [fresh, deletion] {
-        let matched = equals(b, domain, special);
-        assert_equal(b, matched, no);
+impl Release {
+    // Link a decreasing undo cursor to an increasing settlement clock.
+    // Ordinary rows pass the clock through. Cleanup advances it once per row.
+    fn settle(self, b: &mut Builder<impl Config>, cleanup: bool) -> (StorageKey, Timestamp) {
+        let Timestamp { tx, step: head } = Timestamp::unpack(b, self.entry.time);
+        let step = self.step;
+        let after = if cleanup {
+            step.checked_increment(b)
+        } else {
+            step
+        };
+        let Undo { next, key, .. } = self.entry.undo;
+        next.assert_lt(b, head);
+        Channel::Release.receive(b, &[tx.untyped(), head.untyped(), step.untyped()]);
+        Channel::Undo.receive(b, &self.entry.into_lanes());
+        Channel::Release.send(b, &[tx.untyped(), next.untyped(), after.untyped()]);
+        (key, Timestamp { tx, step: after })
     }
 }
 
-fn clear_cell(
-    b: &mut Builder<impl Config>,
-    offset: usize,
-    domain: Wire,
-    account: Wire,
-    slot: Wire,
-    time: Wire,
-) {
-    let last = b.to_wtns(b.unconstr_input(offset));
-    let value = b.to_wtns(b.unconstr_input(offset + 1));
-    assert_lt(b, last, time);
-    Channel::Slot.receive(b, &[domain, account, slot, last, value]);
-    let clear = zero(b, 256);
-    Channel::Slot.send(b, &[domain, account, slot, time, clear]);
+#[component(unconstr_inputs = Release::widths())]
+pub fn release_slot<C: Config>(b: &mut Builder<C>) {
+    let (key, clock) = b.bind_private_inputs::<Release>(0).settle(b, false);
+    // Worker selection is advice. A generic release must never bypass
+    // the deletion check for either special domain.
+    let fresh = Table::Fresh.persistent_domain(b);
+    let deletion = Local::Deleted.domain(b, clock.tx.untyped());
+    let no = b.literal(0);
+    for special in [fresh, deletion] {
+        key.domain.equals(b, b.typed(special)).assert_equal(b, no);
+    }
+}
+
+#[derive(Lanes)]
+struct DeletionFlag {
+    time: Bits<64>,
+    deleted: Bits<1>,
+}
+
+#[derive(Lanes)]
+pub(crate) struct ReleaseFresh {
+    release: Release,
+    flag: DeletionFlag,
+    current: SlotState,
 }
 
 // The fresh trie starts empty. Every surviving fresh write in the deleting
 // transaction must pass this check, including repeated writes to one key.
-#[component(unconstr_inputs = [64,40,DOMAIN_BITS,160,256,256,40,64,1,64,256])]
+#[component(unconstr_inputs = ReleaseFresh::widths())]
 pub fn release_fresh<C: Config>(b: &mut Builder<C>) {
-    let [tx, domain, account, slot, time] = release(b, true);
+    let (key, clock) = b.bind_private_inputs::<Release>(0).settle(b, true);
+    let time = clock.pack(b);
     let fresh = Table::Fresh.persistent_domain(b);
-    assert_equal(b, domain, fresh);
-    let flags = Local::Deleted.domain(b, tx);
-    let key = zero(b, 256);
-    let last = b.to_wtns(b.unconstr_input(7));
-    let deleted = b.to_wtns(b.unconstr_input(8));
-    let word = b.apply(zero_ext_high, (deleted, 256));
-    assert_lt(b, last, time);
-    Channel::Slot.receive(b, &[flags, account, key, last, word]);
-    Channel::Slot.send(b, &[flags, account, key, time, word]);
-    if b.branch(deleted) {
-        clear_cell(b, 9, domain, account, slot, time);
+    key.domain.assert_equal(b, b.typed(fresh));
+    let flags = Local::Deleted.domain(b, clock.tx.untyped());
+    let marker = StorageKey {
+        domain: b.typed(flags),
+        account: key.account,
+        index: b.literal(0),
+    };
+    let flag: DeletionFlag = b.bind_private_inputs(Release::COUNT);
+    let value = flag.deleted.zero_extend(b);
+    marker.advance(
+        b,
+        SlotState {
+            time: flag.time,
+            value,
+        },
+        time,
+        value,
+    );
+    if flag.deleted.branch(b) {
+        // This suffix is unused when the account survives.
+        let current = b.bind_private_inputs(Release::COUNT + DeletionFlag::COUNT);
+        let clear = b.literal(0);
+        key.advance(b, current, time, clear);
     }
 }
 
-#[component(unconstr_inputs = [64,40,DOMAIN_BITS,160,256,256,40,64,256,64,256,64,256,64,256])]
+#[derive(Lanes)]
+pub(crate) struct ReleaseDeletion {
+    release: Release,
+    fields: [SlotState; PERSISTED_FIELDS.len()],
+}
+
+#[component(unconstr_inputs = ReleaseDeletion::widths())]
 pub fn release_deletion<C: Config>(b: &mut Builder<C>) {
-    let [tx, domain, account, slot, time] = release(b, true);
-    let deletion = Local::Deleted.domain(b, tx);
-    assert_equal(b, domain, deletion);
-    let key = zero(b, 256);
-    assert_equal(b, slot, key);
+    let (key, clock) = b.bind_private_inputs::<Release>(0).settle(b, true);
+    let time = clock.pack(b);
+    let deletion = Local::Deleted.domain(b, clock.tx.untyped());
+    key.domain.assert_equal(b, b.typed(deletion));
+    let clear = b.literal(0);
+    key.index.assert_equal(b, clear);
     let table = Table::Account.persistent_domain(b);
-    // Leave the creation marker in place. Post-deletion reads must still
-    // use the emptied fresh trie, including before the next deployment.
-    for i in 0..4 {
-        let field = b.constant(256, &[i as u64, 0, 0, 0]);
-        clear_cell(b, 7 + 2 * i, table, account, field, time);
+    for (i, field) in PERSISTED_FIELDS.into_iter().enumerate() {
+        let field = StorageKey {
+            domain: b.typed(table),
+            account: key.account,
+            index: b.literal(field),
+        };
+        let current = b.bind_private_inputs(Release::COUNT + i * SlotState::COUNT);
+        field.advance(b, current, time, clear);
     }
+}
+
+#[derive(Lanes)]
+pub(crate) struct CloseScratch {
+    end: Bits<64>,
+    previous: Bits<33>,
+    address: Bits<32>,
+    cell: ScratchCell,
 }
 
 // Prefix occupied keys with a high one. This leaves a zero sentinel even
 // when the first address is zero and avoids overflowing at the last address.
-#[component(unconstr_inputs = [64,33,32,40,256])]
+#[component(unconstr_inputs = CloseScratch::widths())]
 pub fn close_scratch<C: Config>(b: &mut Builder<C>) {
-    let [end, previous, addr, last, value] =
-        std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
-    let (final_step, tx) = b.apply(split, (end, 40));
-    let one = b.constant(1, &[1]);
-    let cursor = b.apply(join, (addr, one));
-    assert_lt(b, previous, cursor);
-    assert_le(b, last, final_step);
-    let start = zero(b, 40);
-    assert_lt(b, start, last);
-    let initial = zero(b, 256);
-    Channel::ScratchBoundary.receive(b, &[end, previous]);
-    Channel::Scratch.send(b, &[tx, addr, start, initial]);
-    Channel::Scratch.receive(b, &[tx, addr, last, value]);
-    Channel::ScratchBoundary.send(b, &[end, cursor]);
+    let CloseScratch {
+        end,
+        previous,
+        address,
+        cell,
+    } = b.bind_private_inputs(0);
+    let clock = Timestamp::unpack(b, end);
+    let one = b.literal::<1>(1);
+    let cursor = address.join(b, one);
+    previous.assert_lt(b, cursor);
+    cell.step.assert_le(b, clock.step);
+    let start = b.literal(0);
+    start.assert_lt(b, cell.step);
+    let initial = ScratchCell {
+        step: start,
+        word: b.literal(0),
+    };
+    Channel::ScratchBoundary.receive(b, &[end.untyped(), previous.untyped()]);
+    Channel::Scratch.send(b, &initial.at(clock.tx, address));
+    Channel::Scratch.receive(b, &cell.at(clock.tx, address));
+    Channel::ScratchBoundary.send(b, &[end.untyped(), cursor.untyped()]);
 }
 
-#[component(unconstr_inputs = [64,CURSOR_BITS,160,256,64,256,KIND_BITS])]
+#[derive(Lanes)]
+pub(crate) struct CloseTransient {
+    end: Bits<64>,
+    previous: Bits<CURSOR_BITS>,
+    account: Bits<160>,
+    index: Bits<256>,
+    state: SlotState,
+    kind: Bits<KIND_BITS>,
+}
+
+#[component(unconstr_inputs = CloseTransient::widths())]
 pub fn close_transient<C: Config>(b: &mut Builder<C>) {
-    let [end, previous, account, slot, last, value, kind] =
-        std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
-    let (_, tx) = b.apply(split, (end, 40));
-    let domain = b.apply(join, (tx, kind));
-    let one = b.constant(1, &[1]);
-    let cursor = join_words(b, &[slot, account, kind, one]);
-    assert_lt(b, previous, cursor);
-    assert_le(b, last, end);
-    let start = zero(b, 64);
-    assert_lt(b, start, last);
-    let initial = zero(b, 256);
-    Channel::TransientBoundary.receive(b, &[end, previous]);
-    Channel::Slot.send(b, &[domain, account, slot, start, initial]);
-    Channel::Slot.receive(b, &[domain, account, slot, last, value]);
-    Channel::TransientBoundary.send(b, &[end, cursor]);
+    let CloseTransient {
+        end,
+        previous,
+        account,
+        index,
+        state,
+        kind,
+    } = b.bind_private_inputs(0);
+    let clock = Timestamp::unpack(b, end);
+    let key = StorageKey {
+        domain: clock.tx.join(b, kind),
+        account,
+        index,
+    };
+    let one = b.literal::<1>(1);
+    let cursor = join_words(
+        b,
+        &[
+            index.untyped(),
+            account.untyped(),
+            kind.untyped(),
+            one.untyped(),
+        ],
+    );
+    let cursor = b.typed(cursor);
+    previous.assert_lt(b, cursor);
+    state.time.assert_le(b, end);
+    let start = b.literal(0);
+    start.assert_lt(b, state.time);
+    let initial = b.literal(0);
+    Channel::TransientBoundary.receive(b, &[end.untyped(), previous.untyped()]);
+    key.open(b, initial);
+    key.consume(b, state);
+    Channel::TransientBoundary.send(b, &[end.untyped(), cursor.untyped()]);
+}
+
+#[derive(Clone, Copy, Lanes)]
+struct CopyCursor {
+    time: Bits<64>,
+    depth: Bits<10>,
+    parent: Bits<40>,
+    child: Bits<40>,
+    src: Bits<26>,
+    dst: Bits<26>,
+    left: Bits<26>,
 }
 
 impl<C: Config> Context<'_, '_, C> {
     pub(crate) fn copy_return(&mut self, child: Bits<40>, data: Bits<52>, output: Bits<52>) {
         let b = &mut *self.b;
-        let (source, len) = data.split::<26, 26>(b);
-        let (destination, capacity) = output.split::<26, 26>(b);
-        let n = len.unsigned_min(b, capacity).untyped();
-        let (source, destination, child) =
-            (source.untyped(), destination.untyped(), child.untyped());
-        let start = self.hot.clock.full(b);
-        let [end] = hints::copy_return::apply(b, [id!(copy_chunk), start, source, destination, n]);
+        let (src, len) = data.split::<26, 26>(b);
+        let (dst, capacity) = output.split::<26, 26>(b);
+        let left = len.unsigned_min(b, capacity);
+        let time = self.hot.clock.pack(b);
+        let [end] = hints::copy_return::apply(
+            b,
+            [
+                id!(copy_chunk),
+                time.untyped(),
+                src.untyped(),
+                dst.untyped(),
+                left.untyped(),
+            ],
+        );
         let end = b.to_wtns(end);
-        assert_le(b, self.hot.step(), end);
-        let depth = self.hot.depth();
-        let parent = self.hot.frame_start();
-        Channel::Copy.send(b, &[start, depth, parent, child, source, destination, n]);
-        self.hot.clock.step = b.typed(end);
-        let finish = self.hot.clock.full(b);
-        let src_end = checked_add(b, source, n);
-        let dst_end = checked_add(b, destination, n);
-        let done = zero(b, 26);
-        Channel::Copy.receive(b, &[finish, depth, parent, child, src_end, dst_end, done]);
+        let end = b.typed(end);
+        self.hot.clock.step.assert_le(b, end);
+        let start = CopyCursor {
+            time,
+            depth: self.hot.depth,
+            parent: self.hot.born,
+            child,
+            src,
+            dst,
+            left,
+        };
+        Channel::Copy.send(b, &start.into_lanes());
+        self.hot.clock.step = end;
+        let finish = CopyCursor {
+            time: self.hot.clock.pack(b),
+            src: src.checked_add(b, left),
+            dst: dst.checked_add(b, left),
+            left: b.literal(0),
+            ..start
+        };
+        Channel::Copy.receive(b, &finish.into_lanes());
     }
+}
+
+#[derive(Lanes)]
+pub(crate) struct CopyChunk {
+    cursor: CopyCursor,
+    source: ScratchCell,
+    destination: ScratchCell,
 }
 
 // One row reaches the next source or destination word boundary, or finishes.
 // Both endpoints are inside ranges paid for by their respective frames.
-#[component(unconstr_inputs = [64,10,40,40,26,26,26,40,256,40,256])]
+#[component(unconstr_inputs = CopyChunk::widths())]
 pub fn copy_chunk<C: Config>(b: &mut Builder<C>) {
-    let [
-        time,
-        depth,
-        parent,
-        child,
-        src,
-        dst,
-        left,
-        a_time,
-        a_raw,
-        b_time,
-        b_raw,
-    ] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
-    Channel::Copy.receive(b, &[time, depth, parent, child, src, dst, left]);
-    let (step, tx) = b.apply(split, (time, 40));
-    let read = checked_increment(b, step);
-    let write = checked_increment(b, read);
-    let child_depth = checked_increment(b, depth);
-    let (i, from) = b.apply(split, (src, 5));
-    let (j, to) = b.apply(split, (dst, 5));
-    let from = Bank::Ram.address(b, child_depth, from);
-    let to = Bank::Ram.address(b, depth, to);
-    assert_lt(b, a_time, read);
-    assert_lt(b, b_time, write);
-    Channel::Scratch.receive(b, &[tx, from, a_time, a_raw]);
-    Channel::Scratch.receive(b, &[tx, to, b_time, b_raw]);
-    let source = ram_value(b, a_time, child, a_raw);
+    let CopyChunk {
+        cursor,
+        source,
+        destination,
+    } = b.bind_private_inputs(0);
+    Channel::Copy.receive(b, &cursor.into_lanes());
+    let Timestamp { step, tx } = Timestamp::unpack(b, cursor.time);
+    let read = step.checked_increment(b);
+    let write = read.checked_increment(b);
+    let child_depth = cursor.depth.checked_increment(b);
+    let (i, from) = cursor.src.split::<5, 21>(b);
+    let (j, to) = cursor.dst.split::<5, 21>(b);
+    let from = Bank::Ram.address(b, child_depth, from.untyped());
+    let to = Bank::Ram.address(b, cursor.depth, to.untyped());
+    source.consume(b, tx, from, read);
+    destination.consume(b, tx, to, write);
+    let source = source.ram_value(b, cursor.child);
 
     // n is in 1..=32 and neither span crosses a word. Compute n - 1
     // directly, since the inclusive ends fit in five bits.
-    let one = b.constant(26, &[1]);
-    let remaining = checked_sub(b, left, one);
-    let src_room = b.apply(not, i);
-    let dst_room = b.apply(not, j);
-    let room = b.typed::<5>(src_room).unsigned_min(b, b.typed(dst_room));
-    let room = room.zero_extend::<26>(b);
-    let last = b.typed(remaining).unsigned_min(b, room).untyped();
-    let n = checked_increment(b, last);
-    let whole = b.apply(broadcast, (n, 5, 1));
+    let one = b.literal(1);
+    let remaining = cursor.left.checked_sub(b, one);
+    let src_room = i.not(b);
+    let dst_room = j.not(b);
+    let room = src_room.unsigned_min(b, dst_room).zero_extend(b);
+    let last = remaining.unsigned_min(b, room);
+    let n = last.checked_increment(b);
+    let whole = b.apply(broadcast, (n.untyped(), 5, 1));
     let new = if b.branch(whole) {
         // Both lanes are zero and the entire old word is overwritten.
         source
     } else {
-        let shift = wrapping_sub(b, i, j);
+        let shift = wrapping_sub(b, i.untyped(), j.untyped());
         let same = is_zero(b, shift);
         let bytes = if b.branch(same) {
-            source
+            source.untyped()
         } else {
-            rotate(b, source, shift)
+            rotate(b, source.untyped(), shift)
         };
-        let last = b.apply(split, (last, 5)).0;
-        let mask = write::span(b, j, last);
-        let old = ram_value(b, b_time, parent, b_raw);
-        write::blend(b, old, bytes, mask)
+        let last = last.low::<5>(b);
+        let mask = write::span(b, j.untyped(), last.untyped());
+        let old = destination.ram_value(b, cursor.parent);
+        let patched = write::blend(b, old.untyped(), bytes, mask);
+        b.typed(patched)
     };
-    Channel::Scratch.send(b, &[tx, from, read, source]);
-    Channel::Scratch.send(b, &[tx, to, write, new]);
-    let next = Timestamp::new(b, tx, write).full(b);
-    let src = checked_add(b, src, n);
-    let dst = checked_add(b, dst, n);
-    let left = checked_sub(b, left, n);
-    Channel::Copy.send(b, &[next, depth, parent, child, src, dst, left]);
+    Channel::Scratch.send(
+        b,
+        &ScratchCell {
+            step: read,
+            word: source,
+        }
+        .at(tx, from),
+    );
+    Channel::Scratch.send(
+        b,
+        &ScratchCell {
+            step: write,
+            word: new,
+        }
+        .at(tx, to),
+    );
+    let next = CopyCursor {
+        time: Timestamp { tx, step: write }.pack(b),
+        src: cursor.src.checked_add(b, n),
+        dst: cursor.dst.checked_add(b, n),
+        left: cursor.left.checked_sub(b, n),
+        ..cursor
+    };
+    Channel::Copy.send(b, &next.into_lanes());
 }

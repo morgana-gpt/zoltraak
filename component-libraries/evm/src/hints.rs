@@ -2,11 +2,13 @@
 //! subsequently used in a relation are checked by the corresponding DSL helper.
 use crate::{
     Address, EvmState,
+    account::PERSISTED_FIELDS,
     backend::{Cell, Frame, Key, Write},
     memory::Bank,
     storage::{ACCOUNT_DOMAIN, FRESH_DOMAIN, Local, LocalCursor, SlotDomain},
+    workers,
 };
-use rcs::dsl::build::{SpawnExt, U, advice};
+use rcs::dsl::build::{Lanes, SpawnExt, U, advice};
 
 const TICK_LIMIT: u64 = 1 << 40;
 const LOCAL_MASK: u64 = TICK_LIMIT - 1;
@@ -145,7 +147,7 @@ pub fn rewind<S: EvmState + SpawnExt<64>>(
         step += 1;
         assert!(step < TICK_LIMIT, "rollback clock overflow");
         let current = state.access_slot(key, |cell| cell.replace(time + 1, old));
-        issue::<21>(
+        issue::<{ workers::Restore::INPUT_WORDS }>(
             s,
             target,
             &[
@@ -186,23 +188,23 @@ pub fn release<S: EvmState + SpawnExt<64>>(
         let now = [step];
         let common: [&[u64]; 5] = [&row, &key.account, &key.slot, &old, &now];
         if key.domain != flags && key.domain != FRESH_DOMAIN {
-            issue::<15>(s, ordinary, &common);
+            issue::<{ workers::Release::INPUT_WORDS }>(s, ordinary, &common);
             continue;
         }
         step += 1;
         assert!(step < TICK_LIMIT, "settlement clock overflow");
         let stamp = (u64::from(tx) << 40) | step;
         if key.domain == flags {
-            let fields: [Cell; 4] = std::array::from_fn(|i| {
+            let fields = PERSISTED_FIELDS.map(|index| {
                 let slot = Key {
                     domain: ACCOUNT_DOMAIN,
                     account: key.account,
-                    slot: [i as u64, 0, 0, 0],
+                    slot: [index, 0, 0, 0],
                 };
                 s.evm()
                     .access_slot(slot, |cell| cell.replace(stamp, [0; 4]))
             });
-            issue::<35>(
+            issue::<{ workers::ReleaseDeletion::INPUT_WORDS }>(
                 s,
                 deletion,
                 &[
@@ -236,7 +238,7 @@ pub fn release<S: EvmState + SpawnExt<64>>(
             } else {
                 Cell::default()
             };
-            issue::<22>(
+            issue::<{ workers::ReleaseFresh::INPUT_WORDS }>(
                 s,
                 fresh,
                 &[
@@ -397,7 +399,7 @@ pub fn copy_return<S: EvmState + SpawnExt<64>>(
         word[j..j + n].copy_from_slice(&bytes[i..i + n]);
         write.word = from_bytes(&word);
         let now = (time & !LOCAL_MASK) | step;
-        issue::<17>(
+        issue::<{ workers::CopyChunk::INPUT_WORDS }>(
             s,
             target,
             &[
@@ -509,7 +511,7 @@ pub fn close_local<S: EvmState + SpawnExt<64>>(
                     continue;
                 }
                 let address = bank.pack(depth, index);
-                issue::<8>(
+                issue::<{ workers::CloseScratch::INPUT_WORDS }>(
                     s,
                     scratch,
                     &[&[end, previous, address, cell.time], &cell.word],
@@ -529,7 +531,7 @@ pub fn close_local<S: EvmState + SpawnExt<64>>(
     let mut cursor = LocalCursor::from_words([0; 7]);
     for key in keys.drain(..) {
         let cell = s.evm().slots.remove(&key).unwrap();
-        issue::<21>(
+        issue::<{ workers::CloseTransient::INPUT_WORDS }>(
             s,
             transient,
             &[
