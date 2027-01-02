@@ -111,7 +111,7 @@ pub fn withdrawals(
     }
     input.close(ctx);
     let root = List::Withdrawals.root(ctx.b);
-    (ctx.b.typed(root), bytes)
+    (root, bytes)
 }
 
 #[derive(Lanes)]
@@ -137,7 +137,7 @@ pub fn withdraw(b: &mut Builder) {
         start,
         end: input.items.start,
     };
-    List::Withdrawals.include(&mut call, input.index.untyped(), input.count.untyped(), raw);
+    List::Withdrawals.include(&mut call, input.index, input.count, raw);
     let gwei = call.b.literal::<256>(1_000_000_000);
     let amount = amount.zero_extend::<256>(call.b);
     let (value, high) = call.b.mul256(id!(mul256), gwei.untyped(), amount.untyped());

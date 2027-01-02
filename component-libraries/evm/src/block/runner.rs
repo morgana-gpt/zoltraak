@@ -547,8 +547,8 @@ pub fn finish(b: &mut Builder<Osaka>) {
     let commitments = Commitments {
         initial: b.typed(initial),
         state: b.typed(state),
-        transactions: b.typed(transactions),
-        receipts: b.typed(receipts),
+        transactions,
+        receipts,
         bloom: p.bloom,
         gas: p.totals.gas,
         blob_gas: p.totals.blobs.zero_extend(b),

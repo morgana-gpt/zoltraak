@@ -27,8 +27,12 @@ pub(crate) const CODE_HASH: Field<256> = Field(3);
 pub(crate) const CREATION_TX: Field<24> = Field(4);
 
 impl<const N: usize> Field<N> {
+    pub(crate) fn index(self) -> u64 {
+        self.0
+    }
+
     fn slot(self, b: &mut Builder<impl Config>, address: Bits<160>) -> Slot {
-        Table::Account.at(address.untyped(), b.literal::<256>(self.0).untyped())
+        Table::Account.at(address.untyped(), b.literal::<256>(self.index()).untyped())
     }
 }
 

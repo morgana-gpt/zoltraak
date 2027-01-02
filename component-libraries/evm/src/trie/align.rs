@@ -115,13 +115,10 @@ fn pack(b: &mut Builder<impl CallConvention>, items: &[Bytes]) -> Bytes {
         return items[0];
     }
     let m = items.len() / 2;
-    let Bytes(a, n) = pack(b, &items[..m]);
-    let Bytes(c, k) = pack(b, &items[m..]);
-    let right = route(b, c, n, m);
-    let width = a.bits() + c.bits();
-    let right = resize(b, right, width);
-    let left = resize(b, a, width);
-    Bytes(b.apply(xor, (left, right)), checked_add(b, n, k))
+    let left = pack(b, &items[..m]);
+    let right = pack(b, &items[m..]);
+    let shifted = route(b, right.data, left.len.untyped(), m);
+    left.merge(b, right, shifted)
 }
 
 // Attach the framing bytes before merging. Only the first child needs
@@ -130,15 +127,18 @@ pub(super) fn encode_branch(
     b: &mut Builder<impl CallConvention>,
     mut fields: [Bytes; 16],
 ) -> Bytes {
-    let one = num(b, 1);
-    let len = fields.iter().fold(one, |n, x| checked_add(b, n, x.1));
+    let one = b.literal(1);
+    let len = fields.iter().fold(one, |n, x| n.checked_add(b, x.len));
     let prefix = header(b, len, None);
     fields[0] = append(b, prefix, fields[0]);
-    let Bytes(data, len) = fields[15];
-    let pos = crate::keccak::bounded::position(b, len, 6);
+    let Bytes { data, len } = fields[15];
+    let pos = crate::keccak::bounded::position(b, len.untyped(), 6);
     let end = b.apply(crate::keccak::bounded::byte_bits, (pos, 7, 272));
     let padded = resize(b, data, 272);
-    fields[15] = Bytes(b.apply(xor, (padded, end)), checked_increment(b, len));
+    fields[15] = Bytes {
+        data: b.apply(xor, (padded, end)),
+        len: len.checked_increment(b),
+    };
     pack(b, &fields)
 }
 

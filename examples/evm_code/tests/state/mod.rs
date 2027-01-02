@@ -28,13 +28,13 @@ fn pack(lanes: &[(usize, &[u64])]) -> Vec<u64> {
 // Direct helpers with authenticated arguments and results have one
 // external call. All other rows, including Keccak and image closure,
 // must balance internally.
-pub(super) fn checked_call(
+pub(super) fn valid_call(
     built: &BuiltProgram,
     rows: &[witness::Instance],
     id: usize,
     args: &[u64],
     out: &[u64],
-) {
+) -> bool {
     let body = &built.components[witness::component_index(id)];
     let signature = body.permutation[1].tuples.last().unwrap();
     let words = [&[Evm::CALL_TAG as u64, id as u64][..], args, out].concat();
@@ -49,11 +49,7 @@ pub(super) fn checked_call(
         })
         .collect();
     assert!(rest.is_empty());
-    assert!(valid(
-        built,
-        &super::write(rows),
-        [vec![pack(&lanes)], vec![]]
-    ));
+    valid(built, &super::write(rows), [vec![pack(&lanes)], vec![]])
 }
 
 fn hash(x: &[u8]) -> Vec<u8> {
@@ -412,6 +408,38 @@ fn check_sparse_extension() {
     }
 }
 
+// A sparse state split can have different occupancy on each side. The
+// supplied branch decision must agree with the references on that side.
+#[test]
+fn merge_checks_arity_on_both_routes() {
+    super::generated(|| {
+        let p = super::program();
+        let forward = witness::id!(evm::trie::forward);
+        let branch = witness::id!(evm::trie::branch);
+        for count in 0..=2 {
+            // Empty prefix, depth and extension start, then 16 (hash, length) pairs.
+            let mut args = [0u64; 6 + 16 * 5];
+            let (children, _) = args[6..].as_chunks_mut::<5>();
+            for (i, slot) in children.iter_mut().rev().take(count).enumerate() {
+                slot[..4].copy_from_slice(&super::limbs(&hash(&[i as u8])));
+                slot[4] = 32;
+            }
+            let last = children[15];
+            for (id, expected) in [(forward, count < 2), (branch, count >= 2)] {
+                let (rows, result) = witness::wg1_at::<5>(&mut Coordinator::default(), id, &args);
+                assert_eq!(
+                    valid_call(&p, &rows, id, &args, &result),
+                    expected,
+                    "count={count}, id={id}"
+                );
+                if id == forward && expected {
+                    assert_eq!(result, last);
+                }
+            }
+        }
+    });
+}
+
 // Independently encode branches at rate boundaries. The final empty value
 // and the list header both count toward the number of permutations.
 #[test]
@@ -464,7 +492,7 @@ fn branch_rate_boundaries() {
                         rows.iter().filter(|r| r.component == k).count(),
                         node.len() / 136 + 1 + depth as usize
                     );
-                    checked_call(&p, &rows, id, &args, &result);
+                    assert!(valid_call(&p, &rows, id, &args, &result));
                 }
             }
         }

@@ -382,7 +382,7 @@ fn sealed_image_reuse() {
             assert_eq!(out, [1, 2, 1, n as u64]);
             let seal = witness::component_index(witness::id!(evm::code::seal));
             assert_eq!(rows.iter().filter(|r| r.component == seal).count(), 2);
-            state::checked_call(&p, &rows, id, &args, &out);
+            assert!(state::valid_call(&p, &rows, id, &args, &out));
         }
     });
 }
@@ -501,7 +501,13 @@ fn call_address_gas_and_frame_rules() {
                 witness::id!(program::call_checks),
                 &args,
             );
-            state::checked_call(&p, &rows, witness::id!(program::call_checks), &args, &out);
+            assert!(state::valid_call(
+                &p,
+                &rows,
+                witness::id!(program::call_checks),
+                &args,
+                &out
+            ));
             let cap = gas - gas / 64;
             let debit = if request[1] != 0 {
                 cap
@@ -561,7 +567,13 @@ fn exact_delegation_prefix_and_address_order() {
         if out[0] == 1 {
             assert_eq!(out[1..], [4, 0, 0]);
         }
-        state::checked_call(&p, &rows, witness::id!(program::designation), &args, &out);
+        assert!(state::valid_call(
+            &p,
+            &rows,
+            witness::id!(program::designation),
+            &args,
+            &out
+        ));
     }
 }
 
@@ -632,6 +644,12 @@ fn check_creation() {
         assert_eq!(out[7], 200 * len);
         assert_eq!(out[8], u64::from(len > 24576));
         assert_eq!(out[9], u64::from(dest_nonce == 0 && !has_code));
-        state::checked_call(&p, &rows, witness::id!(program::creation), &args, &out);
+        assert!(state::valid_call(
+            &p,
+            &rows,
+            witness::id!(program::creation),
+            &args,
+            &out
+        ));
     }
 }

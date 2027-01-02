@@ -26,20 +26,21 @@ pub enum List {
 }
 
 impl List {
-    fn tag(self, b: &mut Builder<impl Config>) -> Wire {
-        b.constant(8, &[self as u64])
+    fn tag(self, b: &mut Builder<impl Config>) -> Bits<8> {
+        b.literal(self as u64)
     }
+
     /// Each item is an encoded envelope, receipt or withdrawal list (at
     /// least two bytes). Send indices 0..count and then call root once.
     pub fn include<'cfg, C: CallConvention + 'cfg>(
         self,
         call: &mut impl Clock<'cfg, C>,
-        index: Wire,
-        count: Wire,
+        index: Bits<32>,
+        count: Bits<32>,
         data: Range,
     ) {
         let b = call.clock().b;
-        let size = data.len(b).untyped();
+        let size = data.len(b);
         let (leaf, hash) = self.begin(b, index, count, size);
         let hash = data.absorb(call, hash);
         leaf.finish(call.clock().b, hash);
@@ -48,44 +49,66 @@ impl List {
     pub(crate) fn begin(
         self,
         b: &mut Builder<impl CallConvention>,
-        index: Wire,
-        count: Wire,
-        size: Wire,
+        index: Bits<32>,
+        count: Bits<32>,
+        size: Bits<32>,
     ) -> (Leaf, Keccak256) {
         let tree = self.tag(b);
-        assert_lt(b, index.expect_width(32), count.expect_width(32));
-        let [depth] = plan::path_start::apply(b, [index, count]);
+        index.assert_lt(b, count);
+        let [depth] = plan::path_start::apply(b, [index.untyped(), count.untyped()]);
         let depth = b.to_wtns(depth);
-        let [header, n, len] = b.call_sync(id!(prefixes), &[index, depth, size], [256, 6, 32]);
+        let depth = b.typed(depth);
+        let header: Header = b.call_sync_record(id!(prefixes), Prefixes { index, depth, size });
         let mut hash = Keccak256::new(b);
-        hash.update(b, Chunk::padded(header, n));
+        hash.update(
+            b,
+            Chunk {
+                word: header.word,
+                len: header.len,
+            },
+        );
         (
             Leaf {
                 tree,
                 index,
                 depth,
-                len,
+                len: header.total,
             },
             hash,
         )
     }
 
     /// The returned root uses EVM integer order.
-    pub fn root(self, b: &mut Builder<impl CallConvention>) -> Wire {
-        let tag = self.tag(b);
-        plan::prepare::apply(b, [tag]);
-        let depth = zero(b, 7);
-        let prefix = zero(b, 256);
-        let result = visit(b, tag, prefix, depth).root(b);
-        b.apply(swap_bytes, result)
+    pub fn root(self, b: &mut Builder<impl CallConvention>) -> Bits<256> {
+        let tree = self.tag(b);
+        plan::prepare::apply(b, [tree.untyped()]);
+        let depth = b.literal(0);
+        let prefix = b.literal(0);
+        let result = ListVisit {
+            tree,
+            prefix,
+            depth,
+        }
+        .call(b)
+        .root(b);
+        let word = b.apply(swap_bytes, result.untyped());
+        b.typed(word)
     }
 }
 
 pub(crate) struct Leaf {
-    tree: Wire,
-    index: Wire,
-    depth: Wire,
-    len: Wire,
+    tree: Bits<8>,
+    index: Bits<32>,
+    depth: Bits<7>,
+    len: Bits<32>,
+}
+
+#[derive(Lanes)]
+struct IndexedLeaf {
+    tree: Bits<8>,
+    index: Bits<32>,
+    depth: Bits<7>,
+    child: ChildRef,
 }
 
 impl Leaf {
@@ -96,116 +119,161 @@ impl Leaf {
             depth,
             len,
         } = self;
-        let full = b.constant(32, &[32]);
-        let (_, short) = overflowing_sub(b, len, full);
-        let root = is_zero(b, depth);
-        let child = b.apply(not, root);
-        let inline = b.and(short, child);
+        let full = b.literal(32);
+        let (_, short) = len.overflowing_sub(b, full);
+        let child = depth.is_zero(b).not(b);
+        let inline = short.and(b, child);
         // For a short node the first rate block has never been permuted.
-        let raw = hash.buffered_prefix(b).untyped();
+        let raw = hash.buffered_prefix(b);
         let digest = hash.finish(b);
-        let bytes = select(b, inline, raw, digest);
-        let n = select(b, inline, len, full);
-        let n = resize(b, n, 16);
-        plan::record::apply(b, [tree, index, bytes, n]);
-        Channel::IndexedLeaf.send(b, &[tree, index, depth, bytes, n]);
+        let bytes = inline.select(b, raw, b.typed(digest));
+        let len = inline.select(b, len, full).low::<16>(b);
+        plan::record::apply(
+            b,
+            [
+                tree.untyped(),
+                index.untyped(),
+                bytes.untyped(),
+                len.untyped(),
+            ],
+        );
+        let leaf = IndexedLeaf {
+            tree,
+            index,
+            depth,
+            child: ChildRef { bytes, len },
+        };
+        Channel::IndexedLeaf.send(b, &leaf.into_lanes());
     }
 }
 
 // Key left aligned, total nibble count and shift to right-align the key.
-fn path(b: &mut Builder<impl Config>, index: Wire) -> (Wire, Wire, Wire) {
-    let chunk = index_chunk(b, index);
-    let len = chunk.len_bytes();
+fn path(b: &mut Builder<impl Config>, index: Bits<32>) -> (Bits<256>, Bits<7>, Bits<9>) {
+    let chunk = index_chunk(b, index.untyped());
     let key = b.apply(swap_bytes, chunk.word());
-    let n = b.apply(zero_ext_low, (len, 7));
-    let full = b.constant(6, &[32]);
-    let pad = checked_sub(b, full, len);
-    let bits = b.apply(zero_ext_low, (pad, 9));
-    (key, n, bits)
+    let n = chunk.len.pad_low(b);
+    let full = b.literal(32);
+    let pad = full.checked_sub(b, chunk.len);
+    let bits = pad.pad_low(b);
+    (b.typed(key), n, bits)
 }
 
-#[component(wtns_inputs=[32,7,32])]
+#[derive(Lanes)]
+struct Prefixes {
+    index: Bits<32>,
+    depth: Bits<7>,
+    size: Bits<32>,
+}
+
+#[derive(Lanes)]
+struct Header {
+    word: Bits<256>,
+    len: Bits<6>,
+    total: Bits<32>,
+}
+
+#[component(wtns_inputs=Prefixes::widths())]
 pub fn prefixes(b: &mut Builder) {
-    let [index, depth, size] = std::array::from_fn(|i| b.wtns_input(i));
-    let two = b.constant(32, &[2]);
-    assert_le(b, two, size);
+    let Prefixes { index, depth, size } = b.input_lanes(0);
+    let two = b.literal(2);
+    two.assert_le(b, size);
     let (key, n, bits) = path(b, index);
-    let suffix = checked_sub(b, n, depth);
-    let right = shr(b, key, bits);
-    let Bytes(raw, bytes) = compact(b, right, suffix, true);
-    let value = length_prefix(b, size, false);
-    let value_len = value.size(b).untyped();
-    let key_len = resize(b, bytes, 32);
-    let fields = checked_add(b, key_len, value_len);
-    let payload = checked_add(b, size, fields);
-    let list = length_prefix(b, payload, true);
-    let list_len = list.size(b).untyped();
-    let total = checked_add(b, payload, list_len);
-    let hdr = |b: &mut Builder<_>, x: Chunk| {
-        Bytes(
-            x.word.low::<40>(b).untyped(),
-            x.len.zero_extend::<16>(b).untyped(),
-        )
+    let suffix = n.checked_sub(b, depth);
+    let right = shr(b, key.untyped(), bits.untyped());
+    let compact = compact(b, b.typed(right), suffix, true);
+    let value = length_prefix(b, size.untyped(), false);
+    let value_len = value.size(b);
+    let key_len = compact.len.zero_extend::<32>(b);
+    let fields = key_len.checked_add(b, value_len);
+    let payload = size.checked_add(b, fields);
+    let list = length_prefix(b, payload.untyped(), true);
+    let list_len = list.size(b);
+    let total = payload.checked_add(b, list_len);
+    let hdr = |b: &mut Builder<_>, x: Chunk| Bytes {
+        data: x.word.low::<40>(b).untyped(),
+        len: x.len.zero_extend(b),
     };
     let outer = hdr(b, list);
-    let path = Bytes(resize(b, raw, 64), bytes);
+    let path = Bytes {
+        data: resize(b, compact.data, 64),
+        len: compact.len,
+    };
     let inner = hdr(b, value);
-    let Bytes(header, n) = concat(b, &[outer, path, inner]);
-    let header = resize(b, header, 256);
-    let n = resize(b, n, 6);
-    b.wtns_return([header, n, total]);
+    let header = concat(b, &[outer, path, inner]);
+    let word = resize(b, header.data, 256);
+    let out = Header {
+        word: b.typed(word),
+        len: header.len.low(b),
+        total,
+    };
+    b.wtns_return(out.into_lanes());
 }
 
-const VISIT_LIST: [usize; 3] = [8, 256, 7];
-
-fn visit(b: &mut Builder<impl CallConvention>, tree: Wire, prefix: Wire, depth: Wire) -> Ref {
-    let [kind] = plan::kind::apply(b, []);
-    let kind = b.to_wtns(kind);
-    let (is_leaf, split_more) = b.apply(split, (kind, 1));
-    let terminal = select(b, is_leaf, id!(terminal), id!(empty));
-    let target = select(b, split_more, id!(fork_list), terminal);
-    let [bytes, len] = b.call_sync(target, &[tree, prefix, depth], [256, 16]);
-    Ref { bytes, len }
+#[derive(Lanes)]
+struct ListVisit {
+    tree: Bits<8>,
+    prefix: Bits<256>,
+    depth: Bits<7>,
 }
 
-#[component(wtns_inputs=VISIT_LIST)]
+impl ListVisit {
+    fn call(self, b: &mut Builder<impl CallConvention>) -> ChildRef {
+        let [kind] = plan::kind::apply(b, []);
+        let kind = b.to_wtns(kind);
+        let (is_leaf, split_more) = b.apply(split, (kind, 1));
+        let terminal = select(b, is_leaf, id!(terminal), id!(empty));
+        let target = select(b, split_more, id!(fork_list), terminal);
+        b.call_sync_record(target, self)
+    }
+}
+
+#[component(wtns_inputs=ListVisit::widths())]
 pub fn empty(b: &mut Builder) {
-    let bytes = zero(b, 256);
-    let len = zero(b, 16);
-    b.wtns_return([bytes, len]);
+    let empty = ChildRef::empty(b);
+    b.wtns_return(empty.into_lanes());
 }
 
-#[component(wtns_inputs=VISIT_LIST)]
+#[component(wtns_inputs=ListVisit::widths())]
 pub fn terminal(b: &mut Builder) {
-    let [tree, prefix, depth] = std::array::from_fn(|i| b.wtns_input(i));
+    let ListVisit {
+        tree,
+        prefix,
+        depth,
+    } = b.input_lanes(0);
     let [index, bytes, len] = plan::reference::apply(b, []).map(|v| b.to_wtns(v));
+    let index = b.typed(index);
     let (key, _, _) = path(b, index);
     let expected = top(b, key, depth);
-    assert_equal(b, prefix, expected);
-    Channel::IndexedLeaf.receive(b, &[tree, index, depth, bytes, len]);
-    b.wtns_return([bytes, len]);
+    prefix.assert_equal(b, expected);
+    let child = ChildRef {
+        bytes: b.typed(bytes),
+        len: b.typed(len),
+    };
+    let leaf = IndexedLeaf {
+        tree,
+        index,
+        depth,
+        child,
+    };
+    Channel::IndexedLeaf.receive(b, &leaf.into_lanes());
+    b.wtns_return(child.into_lanes());
 }
 
-#[component(wtns_inputs=VISIT_LIST)]
+#[component(wtns_inputs=ListVisit::widths())]
 pub fn fork_list(b: &mut Builder) {
-    let [tree, ancestor, start] = std::array::from_fn(|i| b.wtns_input(i));
+    let parent: ListVisit = b.input_lanes(0);
     let [key, depth] = plan::split_at::apply(b, []).map(|v| b.to_wtns(v));
-    let key = b.apply(zero_ext_low, (key, 256));
-    let expected = top(b, key, start);
-    assert_equal(b, ancestor, expected);
-    assert_le(b, start, depth);
-    let next = checked_increment(b, depth);
-    let max = b.constant(7, &[10]);
-    assert_le(b, next, max);
-    let prefix = top(b, key, depth);
-    let base = b.apply(shift_up, (prefix, 4));
-    let mut args = vec![prefix, depth, start];
-    for i in 0..16 {
-        let digit = b.constant(256, &[i, 0, 0, 0]);
-        let path = b.apply(xor, (base, digit));
-        let child = visit(b, tree, path, next);
-        args.extend([child.bytes, child.len]);
-    }
-    let out = b.call_sync(id!(super::branch), &args, [256, 16]);
-    b.wtns_return(out);
+    let key = b.typed::<64>(key).pad_low(b);
+    let fork_point = Split::checked(b, key, parent.prefix, parent.depth, b.typed(depth), 10);
+    let children = fork_point.children(b, |b, prefix| {
+        ListVisit {
+            tree: parent.tree,
+            prefix,
+            depth: fork_point.next,
+        }
+        .call(b)
+    });
+    let merge = fork_point.merge(parent.depth, children);
+    let out: ChildRef = b.call_sync_record(id!(super::branch), merge);
+    b.wtns_return(out.into_lanes());
 }

@@ -7,29 +7,39 @@ use crate::{
     opcodes::word::leading_zeros_and_exp_cost,
 };
 
+/// Storage capacity varies with the RLP field. The length is always in bytes.
 #[derive(Clone, Copy)]
-pub(super) struct Bytes(pub Wire, pub Wire);
-
-pub(super) fn num(b: &mut Builder<impl Config>, n: u64) -> Wire {
-    b.constant(16, &[n])
+pub(super) struct Bytes {
+    pub data: Wire,
+    pub len: Bits<16>,
 }
 
 fn fixed(b: &mut Builder<impl Config>, data: Wire) -> Bytes {
-    Bytes(data, num(b, (data.bits() / 8) as u64))
+    Bytes {
+        data,
+        len: b.literal((data.bits() / 8) as u64),
+    }
 }
 
-pub(super) fn append(
-    b: &mut Builder<impl Config>,
-    Bytes(a, n): Bytes,
-    Bytes(c, m): Bytes,
-) -> Bytes {
-    let width = a.bits() + c.bits();
-    let k = (a.bits() / 8).ilog2() as usize + 1;
-    let offset = b.apply(split, (n, k)).0;
-    let shifted = place(b, c, offset);
-    let right = resize(b, shifted, width);
-    let left = resize(b, a, width);
-    Bytes(b.apply(xor, (left, right)), checked_add(b, n, m))
+impl Bytes {
+    /// Both the small-field and branch encoders place the right field at
+    /// the end of the left one. The shift strategy depends on the capacity.
+    pub(super) fn merge(self, b: &mut Builder<impl Config>, right: Self, shifted: Wire) -> Self {
+        let width = self.data.bits() + right.data.bits();
+        let data = resize(b, shifted, width);
+        let left = resize(b, self.data, width);
+        Self {
+            data: b.apply(xor, (left, data)),
+            len: self.len.checked_add(b, right.len),
+        }
+    }
+}
+
+pub(super) fn append(b: &mut Builder<impl Config>, left: Bytes, right: Bytes) -> Bytes {
+    let k = (left.data.bits() / 8).ilog2() as usize + 1;
+    let offset = b.apply(split, (left.len.untyped(), k)).0;
+    let shifted = place(b, right.data, offset);
+    left.merge(b, right, shifted)
 }
 
 // A balanced tree keeps large shifts near the top of a 16-way branch.
@@ -44,41 +54,46 @@ pub(super) fn concat(b: &mut Builder<impl Config>, fields: &[Bytes]) -> Bytes {
 }
 
 pub(super) fn encode(b: &mut Builder<impl Config>, v: Bytes, list: bool) -> Bytes {
-    let prefix = header(b, v.1, (!list).then_some(v.0));
+    let prefix = header(b, v.len, (!list).then_some(v.data));
     append(b, prefix, v)
 }
 
-pub(super) fn header(b: &mut Builder<impl Config>, n: Wire, string: Option<Wire>) -> Bytes {
+pub(super) fn header(b: &mut Builder<impl Config>, n: Bits<16>, string: Option<Wire>) -> Bytes {
     let base = if string.is_none() { 0xc0 } else { 0x80 };
-    let one = num(b, 1);
-    let zero16 = num(b, 0);
-    let (lo, hi) = b.apply(split, (n, 8));
-    let small = is_zero(b, hi);
-    let limit = num(b, 56);
-    let (_, short) = overflowing_sub(b, n, limit);
-    let two = num(b, 2);
-    let long_size = select(b, small, one, two);
-    let bias = num(b, 55);
-    let long = checked_add(b, bias, long_size);
-    let code = select(b, short, n, long);
-    let base = num(b, base);
-    let tag = checked_add(b, base, code);
-    let tag = resize(b, tag, 8);
-    let swapped = b.apply(join, (hi, lo));
-    let length = select(b, small, n, swapped);
-    let extra = select(b, short, zero16, length);
-    let hdr = b.apply(join, (tag, extra));
-    let size = select(b, short, zero16, long_size);
-    let size = checked_add(b, one, size);
+    let one = b.literal(1);
+    let zero = b.literal(0);
+    let (lo, hi) = n.split::<8, 8>(b);
+    let small = hi.is_zero(b);
+    let limit = b.literal(56);
+    let (_, short) = n.overflowing_sub(b, limit);
+    let two = b.literal(2);
+    let long_size = small.select(b, one, two);
+    let bias = b.literal(55);
+    let long = bias.checked_add(b, long_size);
+    let code = short.select(b, n, long);
+    let base = b.literal(base);
+    let tag = base.checked_add(b, code).low::<8>(b);
+    let swapped = hi.join(b, lo);
+    let length = small.select(b, n, swapped);
+    let extra = short.select(b, zero, length);
+    let hdr = tag.join::<16, 24>(b, extra);
+    let size = short.select(b, zero, long_size);
+    let size = one.checked_add(b, size);
     if let Some(data) = string {
-        let single = equals(b, n, one);
+        let single = n.equals(b, one);
         let high = b.apply(broadcast, (data, 7, 1));
-        let low = b.apply(not, high);
-        let bare = b.and(single, low);
-        let none = zero(b, 24);
-        Bytes(select(b, bare, none, hdr), select(b, bare, zero16, size))
+        let low = b.typed::<1>(high).not(b);
+        let bare = single.and(b, low);
+        let none = b.literal(0);
+        Bytes {
+            data: bare.select(b, none, hdr).untyped(),
+            len: bare.select(b, zero, size),
+        }
     } else {
-        Bytes(hdr, size)
+        Bytes {
+            data: hdr.untyped(),
+            len: size,
+        }
     }
 }
 
@@ -90,36 +105,41 @@ pub(super) fn integer(b: &mut Builder<impl Config>, x: Wire) -> Bytes {
     let amount = b.apply(zero_ext_low, (skip, 9));
     let raw = b.apply(swap_bytes, x);
     let data = shr(b, raw, amount);
-    let n = num(b, 32);
+    let n = b.literal::<16>(32);
     let skip = resize(b, skip, 16);
-    let len = checked_sub(b, n, skip);
-    encode(b, Bytes(data, len), false)
+    let len = n.checked_sub(b, b.typed(skip));
+    encode(b, Bytes { data, len }, false)
 }
 
-pub(super) fn digest_field(b: &mut Builder<impl Config>, raw: Wire) -> Bytes {
-    let tag = b.constant(8, &[0xa0]);
-    let field = b.apply(join, (tag, raw));
-    fixed(b, field)
+pub(super) fn digest_field(b: &mut Builder<impl Config>, raw: Bits<256>) -> Bytes {
+    let tag = b.literal::<8>(0xa0);
+    let field = tag.join::<256, 264>(b, raw);
+    fixed(b, field.untyped())
 }
 
-// key is right aligned. Retain its final n nibbles and prepend the flags.
-pub(super) fn compact(b: &mut Builder<impl Config>, key: Wire, n: Wire, leaf: bool) -> Bytes {
-    let (odd, whole) = b.apply(split, (n, 1));
-    let max = b.constant(6, &[32]);
-    let skip = checked_sub(b, max, whole);
-    let shift = b.apply(zero_ext_low, (skip, 9));
-    let raw = b.apply(swap_bytes, key);
+// Key is right aligned. Retain its final n nibbles and prepend the flags.
+pub(super) fn compact(
+    b: &mut Builder<impl Config>,
+    key: Bits<256>,
+    n: Bits<7>,
+    leaf: bool,
+) -> Bytes {
+    let (odd, whole) = n.split::<1, 6>(b);
+    let max = b.literal(32);
+    let skip = max.checked_sub(b, whole);
+    let shift = skip.pad_low::<9>(b);
+    let raw = b.apply(swap_bytes, key.untyped());
     let extra = b.apply(zero_ext_low, (raw, 264));
-    let path = shr(b, extra, shift);
-    let (first, tail) = b.apply(split, (path, 8));
-    let low = resize(b, first, 4);
-    let clear = zero(b, 4);
-    let digit = select(b, odd, low, clear);
+    let path = shr(b, extra, shift.untyped());
+    let (first, tail) = b.typed::<264>(path).split::<8, 256>(b);
+    let low = first.low::<4>(b);
+    let clear = b.literal(0);
+    let digit = odd.select(b, low, clear);
     let kind = b.constant(3, &[leaf as u64]);
-    let head = join_words(b, &[digit, odd, kind, tail]);
-    let whole = resize(b, whole, 16);
-    let len = checked_increment(b, whole);
-    encode(b, Bytes(head, len), false)
+    let data = join_words(b, &[digit.untyped(), odd.untyped(), kind, tail.untyped()]);
+    let whole = whole.zero_extend::<16>(b);
+    let len = whole.checked_increment(b);
+    encode(b, Bytes { data, len }, false)
 }
 
 pub(super) fn secure_key(b: &mut Builder<impl CallConvention>, key: Wire) -> Wire {
@@ -133,41 +153,48 @@ pub(super) fn secure_key(b: &mut Builder<impl CallConvention>, key: Wire) -> Wir
 }
 
 // A root is always hashed, even when a non-root child would be embedded.
-pub(super) fn node(b: &mut Builder<impl CallConvention>, fields: &[Bytes], root: Wire) -> Ref {
+pub(super) fn node(
+    b: &mut Builder<impl CallConvention>,
+    fields: &[Bytes],
+    root: Bits<1>,
+) -> ChildRef {
     let body = concat(b, fields);
     let encoded = encode(b, body, true);
     node_encoded(b, encoded, root)
 }
 
-pub(super) fn node_encoded(b: &mut Builder<impl CallConvention>, v: Bytes, root: Wire) -> Ref {
-    let digest = bounded::hash(b, v.0, v.1);
-    let full = num(b, 32);
-    let (_, short) = overflowing_sub(b, v.1, full);
-    let child = b.apply(not, root);
-    let inline = b.and(short, child);
-    let bytes = resize(b, v.0, 256);
-    Ref {
-        bytes: select(b, inline, bytes, digest),
-        len: select(b, inline, v.1, full),
+pub(super) fn node_encoded(
+    b: &mut Builder<impl CallConvention>,
+    v: Bytes,
+    root: Bits<1>,
+) -> ChildRef {
+    let digest = bounded::hash(b, v.data, v.len.untyped());
+    let full = b.literal(32);
+    let (_, short) = v.len.overflowing_sub(b, full);
+    let child = root.not(b);
+    let inline = short.and(b, child);
+    let bytes = resize(b, v.data, 256);
+    ChildRef {
+        bytes: inline.select(b, b.typed(bytes), b.typed(digest)),
+        len: inline.select(b, v.len, full),
     }
 }
 
-pub(super) fn child_field(b: &mut Builder<impl Config>, child: Ref) -> Bytes {
-    let empty = is_zero(b, child.len);
-    let inline = resize(b, child.bytes, 264);
-    // Every empty Ref has all-zero bytes. Toggle just the RLP tag.
-    let tag = b.apply(zero_ext_low, (empty, 8));
-    let tag = resize(b, tag, 264);
-    let data = b.apply(xor, (tag, inline));
-    let one = num(b, 1);
-    let len = select(b, empty, one, child.len);
+pub(super) fn child_field(b: &mut Builder<impl Config>, child: ChildRef) -> Bytes {
+    let empty = child.len.is_zero(b);
+    let inline = child.bytes.zero_extend::<264>(b);
+    // Every empty reference has all-zero bytes. Toggle just the RLP tag.
+    let tag = empty.pad_low::<8>(b).zero_extend(b);
+    let data = tag.xor(b, inline);
+    let one = b.literal(1);
+    let len = empty.select(b, one, child.len);
     let digest = digest_field(b, child.bytes);
-    let full = num(b, 32);
-    let hashed = equals(b, child.len, full);
-    Bytes(
-        select(b, hashed, digest.0, data),
-        select(b, hashed, digest.1, len),
-    )
+    let full = b.literal(32);
+    let hashed = child.len.equals(b, full);
+    Bytes {
+        data: hashed.select(b, b.typed(digest.data), data).untyped(),
+        len: hashed.select(b, digest.len, len),
+    }
 }
 
 /// Network-order CREATE or CREATE2 preimage. For CREATE the largest
@@ -191,12 +218,12 @@ pub fn creation_address(
         let tag = b.constant(8, &[0x94]);
         let address = b.apply(join, (tag, owner));
         let scalar = integer(b, nonce.expect_width(64));
-        let body = b.apply(join, (address, scalar.0));
-        let n = num(b, 21);
-        let len = checked_add(b, n, scalar.1);
-        let list = encode(b, Bytes(body, len), true);
-        let raw = resize(b, list.0, 256);
-        bounded::hash(b, raw, list.1)
+        let data = b.apply(join, (address, scalar.data));
+        let n = b.literal(21);
+        let len = n.checked_add(b, scalar.len);
+        let list = encode(b, Bytes { data, len }, true);
+        let raw = resize(b, list.data, 256);
+        bounded::hash(b, raw, list.len.untyped())
     };
     let word = b.apply(swap_bytes, digest);
     resize(b, word, 160)

@@ -60,7 +60,15 @@ pub fn run(b: &mut Builder<Evm>) {
     let receipts = List::Receipts.root(b);
     let tag = b.constant(64, &[0x1400]);
     let [count, kind, success] = [count, kind, success].map(|w| b.apply(zero_ext_high, (w, 64)));
-    b.right(&[tag, count, kind, success, inputs, receipts, bloom.untyped()]);
+    b.right(&[
+        tag,
+        count,
+        kind,
+        success,
+        inputs.untyped(),
+        receipts.untyped(),
+        bloom.untyped(),
+    ]);
 }
 
 #[component(wtns_inputs=[32,32,64,40])]
@@ -71,7 +79,8 @@ pub fn item(b: &mut Builder) {
     let mut call = Clocked::receive(b);
     let buf = Buffer::open(&mut call, image);
     let data = buf.bytes(call.b);
-    List::Transactions.include(&mut call, index, count, data);
+    let [ordinal, total] = [index, count].map(|v| call.b.typed(v));
+    List::Transactions.include(&mut call, ordinal, total, data);
     buf.close(&mut call);
     let (_, again) = overflowing_sub(call.b, image, count);
     let args = [image, count];

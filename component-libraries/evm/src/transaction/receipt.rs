@@ -314,7 +314,7 @@ pub fn include(
     count: Bits<32>,
     previous: Bits<64>,
 ) -> (Bits<64>, Bits<2048>) {
-    List::Transactions.include(ctx, index.untyped(), count.untyped(), tx.input);
+    List::Transactions.include(ctx, index, count, tx.input);
     let status = tx.settlement;
     let gas = status.gas_used.zero_extend(ctx.b);
     let cumulative = previous.checked_add(ctx.b, gas);
@@ -373,7 +373,7 @@ pub fn receipt(
     let header = outer.size(b);
     let prefix = ty.checked_add(b, header);
     let len = payload.checked_add(b, prefix);
-    let (leaf, mut hash) = List::Receipts.begin(b, index.untyped(), count.untyped(), len.untyped());
+    let (leaf, mut hash) = List::Receipts.begin(b, index, count, len);
     for field in [tag, outer, status, gas, bloom_prefix] {
         hash.update(b, field);
     }
