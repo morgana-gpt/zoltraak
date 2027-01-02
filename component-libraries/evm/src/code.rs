@@ -51,8 +51,10 @@ pub trait CodeReader {
 
 use crate::{
     Clock, Clocked, Context, MemoryRange, bytes,
+    bytes::stream::{PaidBytes, read_paid, take_word},
     channels::*,
-    keccak::{self, Chunk, Keccak256},
+    hot::Registers,
+    keccak::{Chunk, Keccak256},
 };
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag, Lanes, component, component_registry, helpers::*, id,
@@ -131,7 +133,7 @@ impl Progress {
     }
 
     fn append(&mut self, b: &mut Builder<impl CallConvention>, time: Wire, chunk: Chunk) {
-        let (carry, jumps) = scan(b, b.typed(chunk.word()), self.carry);
+        let (carry, jumps) = scan(b, chunk.word, self.carry);
         self.carry = carry;
         let one = b.literal(1);
         self.count = self.count.checked_add(b, one);
@@ -166,7 +168,7 @@ impl Progress {
 #[must_use]
 pub struct Pending {
     progress: Progress,
-    last: Option<Wire>,
+    last: Option<Bits<256>>,
 }
 
 impl<C: CallConvention> CodeLoader for Context<'_, '_, C> {
@@ -179,8 +181,8 @@ impl<C: CallConvention> CodeLoader for Context<'_, '_, C> {
     }
 
     fn append_word(&mut self, image: &mut Pending, word: Wire) {
-        if let Some(previous) = image.last.replace(width(word, 256)) {
-            let len = self.b.constant(6, &[32]);
+        if let Some(previous) = image.last.replace(self.b.typed(word)) {
+            let len = self.b.literal(32);
             let tick = self.fresh_tick();
             image.progress.append(
                 self.b,
@@ -207,7 +209,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
             let (lane, _) = b.apply(split, (last_index, 5));
             let lane = b.apply(zero_ext_high, (lane, 6));
             let used = bump(b, lane);
-            let chunk = Chunk::checked(b, last, used);
+            let chunk = Chunk::checked(b, last.untyped(), used);
             let tick = self.fresh_tick();
             pending.progress.append(self.b, tick, chunk);
         }
@@ -227,14 +229,15 @@ impl<C: CallConvention> Context<'_, '_, C> {
 
     /// Publish a paid frame slice, with no second copy of its bytes.
     pub fn load_memory_code(&mut self, range: MemoryRange) -> SealedImage {
-        let [location, counters, identity, start, len] = keccak::paid(self, range);
-        let len = self.b.apply(zero_ext_high, (len, 32));
+        let input = PaidBytes::new(self, range);
+        let [location, counters, identity] = input.frame.wires();
+        let len = input.left.zero_extend::<32>(self.b);
         let p = Progress::new(self.b);
         load_stream(
             self,
             p,
-            len,
-            [location, counters, identity, start],
+            len.untyped(),
+            [location, counters, identity, input.start.untyped()],
             id!(memory_step),
         )
     }
@@ -351,16 +354,16 @@ enum Source {
 
 fn load_step(b: &mut Builder<impl CallConvention>, source: Source) {
     let mut stream: Load = b.input_lanes(0);
-    let (n, rest) = keccak::take_word(b, stream.left.untyped());
+    let (n, rest) = take_word(b, stream.left);
     let mut call = Clocked::receive(b);
     let chunk = match source {
         Source::Memory => {
-            let frame = [
-                stream.location.untyped(),
-                stream.counters.untyped(),
-                stream.identity.untyped(),
-            ];
-            keccak::read_paid(&mut call, frame, stream.start.untyped(), n)
+            let frame = Registers {
+                location: stream.location,
+                counters: stream.counters,
+                identity: stream.identity,
+            };
+            read_paid(&mut call, frame, stream.start, n)
         }
         Source::Transaction => {
             let (image, end) = stream.location.split::<32, 32>(call.b);
@@ -370,25 +373,23 @@ fn load_step(b: &mut Builder<impl CallConvention>, source: Source) {
                 &[image.untyped(), pos.untyped(), end.untyped()],
                 [264],
             );
-            let raw = call.b.apply(split, (raw, 256)).0;
-            let keep = keccak::mask(call.b, n);
-            let word = call.b.and(raw, keep);
-            Chunk { word, len: n }
+            let raw = call.b.typed(raw);
+            Chunk::from_window(call.b, raw, n)
         }
         Source::Advice => {
             let p = &stream.progress;
             let [word] = history::source_word::apply(call.b, [p.id.untyped(), p.count.untyped()]);
             let word = call.b.to_wtns(word);
-            Chunk::checked(call.b, word, n)
+            Chunk::checked(call.b, word, n.untyped())
         }
     };
     if !matches!(source, Source::Advice) {
-        let size = call.b.typed::<6>(n).zero_extend(call.b);
+        let size = n.zero_extend(call.b);
         stream.start = stream.start.checked_add(call.b, size);
     }
     let tick = call.fresh_tick();
     stream.progress.append(call.b, tick, chunk);
-    stream.left = call.b.typed(rest);
+    stream.left = rest;
     let again = stream.left.is_zero(call.b).not(call.b);
     call.finish_record::<Bits<256>>(again, stream, id!(seal));
 }

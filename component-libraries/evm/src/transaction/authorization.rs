@@ -150,7 +150,7 @@ fn delegation_hash(b: &mut Builder<impl CallConvention>, delegate: Wire) -> Wire
     let word = b.apply(zero_ext_high, (code, 256));
     let len = b.constant(6, &[23]);
     let mut hash = Keccak256::new(b);
-    hash.update(b, Chunk { word, len });
+    hash.update(b, Chunk::padded(word, len));
     let digest = hash.finish_stack(b);
     remember::apply(b, [digest, code]);
     let clear = is_zero(b, delegate);

@@ -220,7 +220,7 @@ pub(crate) fn length_prefix(b: &mut Builder<impl CallConvention>, size: Wire, li
     let base = b.constant(8, &[if list { 0xc0 } else { 0x80 }]);
     let [bytes, len] = b.call_sync(id!(prefix), &[size, base], [40, 6]);
     let word = b.apply(zero_ext_high, (bytes, 256));
-    Chunk { word, len }
+    Chunk::padded(word, len)
 }
 
 #[component(wtns_inputs=[32,8])]

@@ -25,13 +25,18 @@ impl MemoryRange {
         self.length
     }
 
-    pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Wire {
+    fn bounds(&self, ctx: &mut Context<impl Config>) -> (Bits<26>, Bits<26>) {
         let frame = ctx.frame_id();
         assert_equal(ctx.b, self.frame, frame);
         // Every reservation proves that the exclusive end fits in 26 bits.
         let base = low(ctx.b, self.offset, 26);
         let len = low(ctx.b, self.length, 26);
-        ctx.b.apply(join, (base, len))
+        (ctx.b.typed(base), ctx.b.typed(len))
+    }
+
+    pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Wire {
+        let (base, len) = self.bounds(ctx);
+        base.join::<26, 52>(ctx.b, len).untyped()
     }
 }
 
@@ -86,6 +91,7 @@ pub fn swap_bytes(x: U<256>) -> U<256> {
 
 pub mod copy;
 pub(crate) mod read;
+pub(crate) mod stream;
 pub(crate) mod write;
 pub use read::{RomWords, WordSource};
 

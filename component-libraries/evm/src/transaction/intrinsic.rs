@@ -2,7 +2,7 @@
 use super::*;
 use crate::{
     Bits, Context,
-    keccak::{mask, take_word},
+    bytes::stream::{mask, take_word},
 };
 
 component_registry!(pub INTRINSIC:[calldata,data_done,accounts,slots,warmed]);
@@ -128,13 +128,13 @@ pub fn calldata(b: &mut Builder) {
     let mut call = Clocked::receive(b);
     let [raw] = call.call_clocked(id!(rlp::window), &[image, pos, end], [264]);
     let b = &mut *call.b;
-    let left = checked_sub(b, end, pos);
+    let left = b.typed::<32>(end).checked_sub(b, b.typed(pos));
     let (n, rest) = take_word(b, left);
     let raw = b.apply(split, (raw, 256)).0;
-    let amount = count_tokens(b, raw, n);
+    let amount = count_tokens(b, raw, n.untyped());
     let total = checked_add(b, tokens, amount);
-    let pos = checked_sub(b, end, rest);
-    let last = is_zero(b, rest);
+    let pos = checked_sub(b, end, rest.untyped());
+    let last = is_zero(b, rest.untyped());
     let again = b.apply(not, last);
     let next = [image, pos, end, total];
     call.finish_loop(again, &next, (id!(data_done), &next), [32]);

@@ -445,10 +445,7 @@ pub(crate) mod raw;
 pub(crate) fn index_chunk(b: &mut Builder<impl Config>, x: Wire) -> Chunk {
     assert!(x.bits() <= 64);
     let Bytes(word, len) = integer(b, x);
-    Chunk {
-        word: resize(b, word, 256),
-        len: resize(b, len, 6),
-    }
+    Chunk::padded(resize(b, word, 256), resize(b, len, 6))
 }
 
 // WG1 has already opened the histories on demand. Seed only the walk,

@@ -5,8 +5,8 @@ use super::*;
 use crate::{Bits, clocked, hot::Registers};
 use crate::{
     Context,
+    bytes::stream::take_word,
     bytes::swap_bytes,
-    keccak::take_word,
     trie::{index_chunk, ordered::List},
 };
 use rcs::dsl::build::Lanes;
@@ -44,7 +44,7 @@ fn set_bit(b: &mut Builder, bloom: Wire, pair: Wire) -> Wire {
 pub fn insert(b: &mut Builder) {
     let [mut bloom, word, len] = std::array::from_fn(|i| b.wtns_input(i));
     let mut hash = Keccak256::new(b);
-    hash.update(b, Chunk { word, len });
+    hash.update(b, Chunk::padded(word, len));
     let mut digest = hash.finish(b);
     for _ in 0..3 {
         let (pair, rest) = b.apply(split, (digest, 16));
@@ -55,7 +55,11 @@ pub fn insert(b: &mut Builder) {
 }
 
 fn add(b: &mut Builder<impl CallConvention>, bloom: Wire, chunk: Chunk) -> Wire {
-    b.call_sync(id!(insert), &[bloom, chunk.word, chunk.len], [2048])[0]
+    b.call_sync(
+        id!(insert),
+        &[bloom, chunk.word(), chunk.len_bytes()],
+        [2048],
+    )[0]
 }
 
 fn bytes(b: &mut Builder<impl Config>, x: Wire) -> Chunk {
@@ -67,20 +71,9 @@ fn bytes(b: &mut Builder<impl Config>, x: Wire) -> Chunk {
         b.apply(swap_bytes, x)
     };
     Chunk {
-        word: raw,
-        len: b.constant(6, &[n as u64]),
+        word: b.typed(raw),
+        len: b.literal(n as u64),
     }
-}
-
-fn literal(b: &mut Builder<impl Config>, value: u64, bytes: u64) -> Chunk {
-    Chunk {
-        word: b.constant(256, &[value, 0, 0, 0]),
-        len: b.constant(6, &[bytes]),
-    }
-}
-
-fn size(b: &mut Builder<impl Config>, chunk: Chunk) -> Wire {
-    b.apply(zero_ext_high, (chunk.len, 32))
 }
 
 // Data strings have one exceptional case. A single byte below 128
@@ -96,26 +89,27 @@ pub fn layout(b: &mut Builder) {
     let one = b.constant(32, &[1]);
     let single = equals(b, len, one);
     let bare = b.and(single, low);
+    let bare = b.typed::<1>(bare);
     let prefix = length_prefix(b, len, false);
-    let empty = literal(b, 0, 0);
+    let empty = Chunk::literal(b, 0, 0);
     let data = Chunk {
-        word: select(b, bare, empty.word, prefix.word),
-        len: select(b, bare, empty.len, prefix.len),
+        word: bare.select(b, empty.word, prefix.word),
+        len: bare.select(b, empty.len, prefix.len),
     };
     let mut payload = b.constant(32, &[21]);
-    for field in [size(b, topic_list), topics, size(b, data), len] {
+    for field in [topic_list.size(b), topics, data.size(b), len] {
         payload = checked_add(b, payload, field);
     }
     let record = length_prefix(b, payload, true);
-    let header = size(b, record);
+    let header = record.size(b);
     let total = checked_add(b, header, payload);
     b.wtns_return([
-        record.word,
-        record.len,
-        topic_list.word,
-        topic_list.len,
-        data.word,
-        data.len,
+        record.word(),
+        record.len_bytes(),
+        topic_list.word(),
+        topic_list.len_bytes(),
+        data.word(),
+        data.len_bytes(),
         total,
     ]);
 }
@@ -166,9 +160,9 @@ fn read(ctx: &mut Context<impl CallConvention>, index: Wire) -> Entry {
         address,
         topics,
         len,
-        record: Chunk { word: r, len: rn },
-        list: Chunk { word: t, len: tn },
-        data: Chunk { word: d, len: dn },
+        record: Chunk::padded(r, rn),
+        list: Chunk::padded(t, tn),
+        data: Chunk::padded(d, dn),
         total,
     }
 }
@@ -207,11 +201,11 @@ struct Emit {
 pub fn emit(b: &mut Builder) {
     let (mut call, mut logs) = Clocked::receive_record::<Emit>(b);
     let e = call.with_memory(logs.frame, |ctx| read(ctx, logs.index.untyped()));
-    let address = literal(call.b, 0x94, 1);
+    let address = Chunk::literal(call.b, 0x94, 1);
     for field in [e.record, address, e.address, e.list] {
         logs.hash.update(call.b, field);
     }
-    let tag = literal(call.b, 0xa0, 1);
+    let tag = Chunk::literal(call.b, 0xa0, 1);
     for topic in e.topics {
         logs.hash.update(call.b, tag);
         logs.hash.update(call.b, topic);
@@ -256,11 +250,15 @@ pub fn write_data(b: &mut Builder) {
         ctx.log_at(data.index.untyped())
             .data_word(data.pos.untyped())
     });
-    let (len, rest) = take_word(call.b, data.left.untyped());
-    data.hash.update(call.b, Chunk { word, len });
+    let (len, rest) = take_word(call.b, data.left);
+    let chunk = Chunk {
+        word: call.b.typed(word),
+        len,
+    };
+    data.hash.update(call.b, chunk);
     let one = call.b.literal(1);
     data.pos = data.pos.checked_add(call.b, one);
-    data.left = call.b.typed(rest);
+    data.left = rest;
     let more = data.left.is_zero(call.b).not(call.b);
     call.finish_record::<Keccak256>(more, data, id!(written));
 }
@@ -311,23 +309,23 @@ pub fn receipt(
     let legacy = is_zero(b, width(kind, 8));
     let typed = b.apply(not, legacy);
     let tag = Chunk {
-        word: b.apply(zero_ext_high, (kind, 256)),
-        len: b.apply(zero_ext_high, (typed, 6)),
+        word: b.typed::<8>(kind).zero_extend(b),
+        len: b.typed::<1>(typed).zero_extend(b),
     };
     let status = index_chunk(b, width(success, 1));
     let gas = index_chunk(b, width(cumulative, 64));
     let logs = length_prefix(b, total, true);
     // 0xb9,0x01,0x00 followed by the 256 serialized bloom bytes.
-    let bloom_prefix = literal(b, 0x01b9, 3);
+    let bloom_prefix = Chunk::literal(b, 0x01b9, 3);
     let mut payload = b.constant(32, &[256]);
     for field in [status, gas, bloom_prefix, logs] {
-        let m = size(b, field);
+        let m = field.size(b);
         payload = checked_add(b, payload, m);
     }
     payload = checked_add(b, payload, total);
     let outer = length_prefix(b, payload, true);
-    let ty = size(b, tag);
-    let header = size(b, outer);
+    let ty = tag.size(b);
+    let header = outer.size(b);
     let prefix = checked_add(b, ty, header);
     let len = checked_add(b, payload, prefix);
     let (leaf, mut hash) = List::Receipts.begin(b, index, count, len);
@@ -338,16 +336,10 @@ pub fn receipt(
     let full = b.constant(6, &[32]);
     for _ in 0..7 {
         let (word, tail) = b.apply(split, (rest, 256));
-        hash.update(b, Chunk { word, len: full });
+        hash.update(b, Chunk::padded(word, full));
         rest = tail;
     }
-    hash.update(
-        b,
-        Chunk {
-            word: rest,
-            len: full,
-        },
-    );
+    hash.update(b, Chunk::padded(rest, full));
     hash.update(b, logs);
     if !ctx.b.branch(empty) {
         let logs = Emit {

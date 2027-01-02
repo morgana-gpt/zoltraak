@@ -233,19 +233,10 @@ pub fn signing_hash(b: &mut Builder) {
     let typed = b.apply(not, legacy);
     let len_tag = b.apply(zero_ext_high, (typed, 6));
     let tag = b.apply(zero_ext_high, (tag, 256));
-    hash.update(
-        b,
-        Chunk {
-            word: tag,
-            len: len_tag,
-        },
-    );
+    hash.update(b, Chunk::padded(tag, len_tag));
     let suffix = if b.branch(replay) {
         let id = crate::trie::index_chunk(b, chain);
-        let zeroes = Chunk {
-            word: b.constant(256, &[0x8080, 0, 0, 0]),
-            len: b.constant(6, &[2]),
-        };
+        let zeroes = Chunk::literal(b, 0x8080, 2);
         Some([id, zeroes])
     } else {
         None
@@ -253,7 +244,7 @@ pub fn signing_hash(b: &mut Builder) {
     let mut size = len;
     if let Some(chunks) = suffix {
         for chunk in chunks {
-            let n = b.apply(zero_ext_high, (chunk.len, 32));
+            let n = chunk.size(b);
             size = checked_add(b, size, n);
         }
     }

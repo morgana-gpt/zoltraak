@@ -58,13 +58,7 @@ impl List {
         let depth = b.to_wtns(depth);
         let [header, n, len] = b.call_sync(id!(prefixes), &[index, depth, size], [256, 6, 32]);
         let mut hash = Keccak256::new(b);
-        hash.update(
-            b,
-            Chunk {
-                word: header,
-                len: n,
-            },
-        );
+        hash.update(b, Chunk::padded(header, n));
         (
             Leaf {
                 tree,
@@ -120,8 +114,9 @@ impl Leaf {
 
 // Key left aligned, total nibble count and shift to right-align the key.
 fn path(b: &mut Builder<impl Config>, index: Wire) -> (Wire, Wire, Wire) {
-    let Chunk { word, len } = index_chunk(b, index);
-    let key = b.apply(swap_bytes, word);
+    let chunk = index_chunk(b, index);
+    let len = chunk.len_bytes();
+    let key = b.apply(swap_bytes, chunk.word());
     let n = b.apply(zero_ext_low, (len, 7));
     let full = b.constant(6, &[32]);
     let pad = checked_sub(b, full, len);
@@ -139,14 +134,19 @@ pub fn prefixes(b: &mut Builder) {
     let right = shr(b, key, bits);
     let Bytes(raw, bytes) = compact(b, right, suffix, true);
     let value = length_prefix(b, size, false);
-    let value_len = resize(b, value.len, 32);
+    let value_len = value.size(b);
     let key_len = resize(b, bytes, 32);
     let fields = checked_add(b, key_len, value_len);
     let payload = checked_add(b, size, fields);
     let list = length_prefix(b, payload, true);
-    let list_len = resize(b, list.len, 32);
+    let list_len = list.size(b);
     let total = checked_add(b, payload, list_len);
-    let hdr = |b: &mut Builder<_>, x: Chunk| Bytes(resize(b, x.word, 40), resize(b, x.len, 16));
+    let hdr = |b: &mut Builder<_>, x: Chunk| {
+        Bytes(
+            x.word.low::<40>(b).untyped(),
+            x.len.zero_extend::<16>(b).untyped(),
+        )
+    };
     let outer = hdr(b, list);
     let path = Bytes(resize(b, raw, 64), bytes);
     let inner = hdr(b, value);

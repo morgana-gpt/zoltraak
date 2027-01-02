@@ -3,10 +3,7 @@
 //! to its authenticated block field or trie leaf before accepting.
 use super::*;
 use crate::{Bits, clocked};
-use crate::{
-    boundary::publish_word,
-    keccak::{mask, take_word},
-};
+use crate::{boundary::publish_word, bytes::stream::take_word};
 use rcs::dsl::build::Lanes;
 
 component_registry!(pub BUFFERS:[word,done,absorb,finish]);
@@ -109,18 +106,18 @@ const WORD: [usize; 5] = [32, 32, 32, 1, 64];
 #[component(wtns_inputs=WORD)]
 pub fn word(b: &mut Builder) {
     let [image, index, left, close] = std::array::from_fn(|i| b.wtns_input(i));
-    let (n, rest) = take_word(b, left);
+    let (n, rest) = take_word(b, b.typed::<32>(left));
     if b.branch(close) {
         b.close_code(image, index);
     } else {
         let [raw] = input_word::apply(b, [image, index]);
         let word = b.to_wtns(raw);
-        let chunk = Chunk::checked(b, word, n);
-        publish_word(b, image, index, chunk.word);
+        let chunk = Chunk::checked(b, word, n.untyped());
+        publish_word(b, image, index, chunk.word());
     }
-    let last = is_zero(b, rest);
+    let last = rest.is_zero(b).untyped();
     let again = b.apply(not, last);
-    let next = [image, bump(b, index), rest, close];
+    let next = [image, bump(b, index), rest.untyped(), close];
     TailOnly::receive(b).finish_loop(again, &next, (id!(done), &next), []);
 }
 
@@ -176,12 +173,9 @@ pub fn absorb(b: &mut Builder) {
     let [raw] = call.call_clocked(id!(rlp::window), &range, [264]);
     let b = &mut *call.b;
     let left = input.end.checked_sub(b, input.start);
-    let (n, rest) = take_word(b, left.untyped());
-    let raw = b.apply(split, (raw, 256)).0;
-    let keep = mask(b, n);
-    let word = b.and(raw, keep);
-    input.hash.update(b, Chunk { word, len: n });
-    let rest = b.typed(rest);
+    let (n, rest) = take_word(b, left);
+    let chunk = Chunk::from_window(b, b.typed(raw), n);
+    input.hash.update(b, chunk);
     input.start = input.end.checked_sub(b, rest);
     let again = rest.is_zero(b).not(b);
     call.finish_record::<Keccak256>(again, input, id!(finish));

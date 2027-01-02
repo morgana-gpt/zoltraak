@@ -2,15 +2,12 @@
 //! the length. One-based owners hold a header, up to four topics, then
 //! successive words of the captured data. Rewind also restores the length.
 use crate::{
-    Clock, Clocked, Context, MemoryRange, Wire,
-    bytes::copy::copy_done,
-    channels::*,
-    keccak::{paid, read_paid, take_word},
-    storage::Local,
+    Bits, Clock, Clocked, Context, MemoryRange, Wire, bytes::copy::copy_done,
+    bytes::stream::PaidBytes, channels::*, clocked, storage::Local,
 };
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag, component,
-    helpers::{assert_equal, checked_add, checked_narrow, is_zero, zero},
+    Builder, CallConvention, Config, Dag, Lanes, component,
+    helpers::{assert_equal, checked_add, checked_narrow, zero},
     id,
     primitives::*,
 };
@@ -75,14 +72,14 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let writable = zero(self.b, 1);
         assert_equal(self.b, writable, self.hot.read_only());
         let account = self.frame_account();
-        let [a, b, c, start, length] = paid(self, range);
+        let input = PaidBytes::new(self, range);
         let count = self.log_count();
         let entry = bump(self.b, count);
         let value = self.b.apply(zero_ext_high, (entry, 256));
         let counter = field(self.b, 0);
         self.write_log(counter, counter, value);
         let n = self.b.constant(3, &[topics.len() as u64]);
-        let packed = join_words(self.b, &[account, n, length]);
+        let packed = join_words(self.b, &[account, n, input.left.untyped()]);
         let header = self.b.apply(zero_ext_high, (packed, 256));
         self.write_log(entry, counter, header);
         for (i, &topic) in topics.iter().enumerate() {
@@ -92,30 +89,42 @@ impl<C: CallConvention> Context<'_, '_, C> {
         // A zero-length log is still an entry. Check its data length in
         // the worker so several emissions do not duplicate all subsequent
         // operations for every combination of empty and nonempty fields.
-        let first = field(self.b, DATA);
-        self.call_clocked(id!(data_step), &[a, b, c, start, length, entry, first], []);
+        let args = LogData {
+            input,
+            entry: self.b.typed(entry),
+            slot: self.b.literal(DATA),
+        };
+        self.call_clocked(id!(data_step), &args.into_lanes(), []);
     }
 }
 
-#[component(wtns_inputs = [64,64,59,26,26,32,32,64,40])]
+#[derive(Lanes)]
+struct LogData {
+    input: PaidBytes,
+    entry: Bits<32>,
+    slot: Bits<32>,
+}
+
+#[component(wtns_inputs = clocked::<LogData>())]
 pub fn data_step(b: &mut Builder) {
-    let [a, c, d, start, left, entry, slot] = std::array::from_fn(|i| b.wtns_input(i));
-    let empty = is_zero(b, left);
-    if b.branch(empty) {
-        return Clocked::receive(b).reply([]);
+    let (mut call, mut data) = Clocked::receive_record::<LogData>(b);
+    let empty = data.input.left.is_zero(call.b);
+    if call.b.branch(empty.untyped()) {
+        return call.reply([]);
     }
-    let (n, rest) = take_word(b, left);
-    let mut call = Clocked::receive(b);
-    let hot = [a, c, d];
-    let chunk = read_paid(&mut call, hot, start, n);
-    call.with_memory(hot, |ctx| ctx.write_log(entry, slot, chunk.word()));
-    let bytes = call.b.apply(zero_ext_high, (n, 26));
-    let next = checked_add(call.b, start, bytes);
-    let index = bump(call.b, slot);
-    let empty = is_zero(call.b, rest);
-    let more = call.b.apply(not, empty);
-    let args = [a, c, d, next, rest, entry, index];
-    call.finish_loop(more, &args, (id!(copy_done), &[]), []);
+    let chunk = data.input.take(&mut call);
+    call.with_memory(data.input.frame, |ctx| {
+        ctx.write_log(data.entry.untyped(), data.slot.untyped(), chunk.word())
+    });
+    let one = call.b.literal(1);
+    data.slot = data.slot.checked_add(call.b, one);
+    let more = data.input.left.is_zero(call.b).not(call.b);
+    call.finish_loop(
+        more.untyped(),
+        &data.into_lanes(),
+        (id!(copy_done), &[]),
+        [],
+    );
 }
 
 /// A receipt reader borrows the current cursor. All topic and data indices

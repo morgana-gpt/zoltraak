@@ -157,7 +157,7 @@ pub(crate) fn check_size(
 
 fn list_size(b: &mut Builder<impl CallConvention>, size: Wire) -> Wire {
     let prefix = rlp::length_prefix(b, width(size, 32), true);
-    let len = b.apply(zero_ext_high, (prefix.len, 32));
+    let len = prefix.size(b);
     checked_add(b, size, len)
 }
 
@@ -166,7 +166,7 @@ fn list_size(b: &mut Builder<impl CallConvention>, size: Wire) -> Wire {
 pub fn transaction_size(b: &mut Builder<impl CallConvention>, tx: Executed) -> Wire {
     let size = tx.input.len(b);
     let prefix = rlp::length_prefix(b, size, false);
-    let len = b.apply(zero_ext_high, (prefix.len, 32));
+    let len = prefix.size(b);
     let wrapped = checked_add(b, size, len);
     let legacy = is_zero(b, tx.kind);
     select(b, legacy, size, wrapped)
@@ -185,9 +185,8 @@ pub fn decode(b: &mut Builder) {
     let parent = fields.fixed(&mut call, 32);
     let ommers = fields.fixed(&mut call, 32);
     let mut empty = Keccak256::new(call.b);
-    let word = call.b.constant(256, &[0xc0, 0, 0, 0]);
-    let len = call.b.constant(6, &[1]);
-    empty.update(call.b, Chunk { word, len });
+    let empty_list = Chunk::literal(call.b, 0xc0, 1);
+    empty.update(call.b, empty_list);
     let digest = empty.finish_stack(call.b);
     assert_equal(call.b, ommers, digest);
     let miner = fields.fixed(&mut call, 20);

@@ -3,11 +3,13 @@
 //! log list. The other two streams come directly from paid system output.
 use super::*;
 use crate::{
-    Context, MemoryRange,
+    Bits, Context, MemoryRange,
+    bytes::stream::PaidBytes,
     bytes::swap_bytes,
-    keccak,
+    clocked,
     precompile::digest::{self, sha},
 };
+use rcs::dsl::build::Lanes;
 component_registry!(pub REQUESTS:[events,events_done,read_output,output_done]);
 
 pub const DEPOSIT: [u64; 3] = [0x9cbe05303d7705fa, 0x219ab540356cbb83, 0];
@@ -179,61 +181,74 @@ impl Request {
         assert!(matches!(kind, 1 | 2));
         let empty = zero(ctx.b, 26);
         let output = output.unwrap_or_else(|| ctx.paid_range(empty, empty));
-        let [a, c, d, start, len] = keccak::paid(ctx, output);
-        let absent = is_zero(ctx.b, len);
-        let present = ctx.b.apply(not, absent);
-        let total = bump(ctx.b, len);
-        let first = zero(ctx.b, 21);
-        let tag = ctx.b.constant(8, &[kind.into()]);
+        let bytes = PaidBytes::new(ctx, output);
+        let present = bytes.left.is_zero(ctx.b).not(ctx.b);
+        let one = ctx.b.literal(1);
+        let total = bytes.left.checked_add(ctx.b, one);
         let iv = init(ctx.b);
-        let [state] = ctx.call_clocked(
-            id!(read_output),
-            &[a, c, d, start, len, total, first, tag, iv],
-            [256],
-        );
+        let input = Output {
+            bytes,
+            total,
+            index: ctx.b.literal(0),
+            tail: ctx.b.literal(kind.into()),
+            state: ctx.b.typed(iv),
+        };
+        let state: Bits<256> = ctx.call_record(id!(read_output), input);
         Request {
-            present,
-            raw: digest::sha_bytes(ctx.b, state),
+            present: present.untyped(),
+            raw: digest::sha_bytes(ctx.b, state.untyped()),
         }
     }
 }
 
-const OUTPUT: [usize; 11] = [64, 64, 59, 26, 26, 26, 21, 8, 256, 64, 40];
-#[component(wtns_inputs=OUTPUT)]
+// SHA-256 consumes the type byte followed by the system output. Carry the
+// last byte across 64-byte blocks and include the type in the padded length.
+#[derive(Lanes)]
+struct Output {
+    bytes: PaidBytes,
+    total: Bits<26>,
+    index: Bits<21>,
+    tail: Bits<8>,
+    state: Bits<256>,
+}
+
+#[component(wtns_inputs = clocked::<Output>())]
 pub fn read_output(b: &mut Builder) {
-    let [a, c, d, mut start, mut left, total, i, tail, state] =
-        std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let mut data = tail;
+    let (mut call, mut output) = Clocked::receive_record::<Output>(b);
+    let mut data = output.tail.untyped();
     for _ in 0..2 {
-        let empty = is_zero(call.b, left);
-        let word = if call.b.branch(empty) {
+        let empty = output.bytes.left.is_zero(call.b);
+        let word = if call.b.branch(empty.untyped()) {
             zero(call.b, 256)
         } else {
-            let (len, rest) = keccak::take_word(call.b, left);
-            let raw = keccak::read_paid(&mut call, [a, c, d], start, len);
-            let n = call.b.apply(zero_ext_high, (len, 26));
-            start = checked_add(call.b, start, n);
-            left = rest;
-            raw.word
+            output.bytes.take(&mut call).word()
         };
         data = call.b.apply(join, (data, word));
     }
     let (block, tail) = call.b.apply(split, (data, 512));
+    output.tail = call.b.typed(tail);
     let sha = call.b.constant(1, &[1]);
-    let (block, more) = digest::pad(call.b, block, sha, total, i);
-    let state = compress(&mut call, state, block);
-    let next = bump(call.b, i);
-    let args = [a, c, d, start, left, total, next, tail, state];
-    call.finish_loop(more, &args, (id!(output_done), &args), [256]);
+    let (block, more) = digest::pad(
+        call.b,
+        block,
+        sha,
+        output.total.untyped(),
+        output.index.untyped(),
+    );
+    let state = compress(&mut call, output.state.untyped(), block);
+    output.state = call.b.typed(state);
+    let one = call.b.literal(1);
+    output.index = output.index.checked_add(call.b, one);
+    let more = call.b.typed(more);
+    call.finish_record::<Bits<256>>(more, output, id!(output_done));
 }
 
-#[component(wtns_inputs=OUTPUT)]
+#[component(wtns_inputs = clocked::<Output>())]
 pub fn output_done(b: &mut Builder) {
-    let none = zero(b, 26);
-    assert_equal(b, b.wtns_input(4), none);
-    let result = b.wtns_input(8);
-    Clocked::receive(b).reply([result]);
+    let (call, output) = Clocked::receive_record::<Output>(b);
+    let none = call.b.literal(0);
+    output.bytes.left.assert_equal(call.b, none);
+    call.reply([output.state.untyped()]);
 }
 
 /// SHA-256 over zero to three serialized digests. Absent types contribute
