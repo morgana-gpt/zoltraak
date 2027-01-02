@@ -237,15 +237,18 @@ pub fn image_step(b: &mut Builder) {
 }
 
 impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {
-    // The authenticated base may be nonzero. Advance by at most the
-    // available length, including when the entire result is padding.
     fn skip(&mut self, src: Wire) {
         let b = &mut *self.ctx.b;
         let window = &mut self.window;
-        let left = available_bytes(b, window.length, b.typed(src));
-        let skip = window.length.checked_sub(b, left);
+        // Clamp the offset itself because the base remains meaningful
+        // even when the view is exhausted. Compare before narrowing.
+        let src = b.typed::<256>(src);
+        let limit = window.length.zero_extend(b);
+        let (_, inside) = src.overflowing_sub(b, limit);
+        let low = src.low(b);
+        let skip = inside.select(b, low, window.length);
         window.base = window.base.checked_add(b, skip);
-        window.length = left;
+        window.length = window.length.checked_sub(b, skip);
     }
 
     fn copy(self, dst: Wire, len: Wire, start: impl FnOnce(Self, Wire, Wire)) -> bool {

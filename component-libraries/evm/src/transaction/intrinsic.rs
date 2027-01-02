@@ -82,8 +82,8 @@ impl Envelope {
 // A zero byte costs one token. Every other byte adds three tokens.
 // Padded bytes contribute no surcharge.
 #[scoped]
-fn count_tokens(b: &mut Builder, padded: Bits<256>, n: Bits<6>) -> Bits<32> {
-    let mut bytes = padded.untyped();
+fn count_tokens(b: &mut Builder, raw: Bits<264>, n: Bits<6>) -> Bits<32> {
+    let mut bytes = Chunk::from_window(b, raw, n).word();
     let mut counts = Vec::with_capacity(32);
     for i in 0..32 {
         let byte = if i == 31 {
@@ -124,10 +124,10 @@ struct Calldata {
 #[component(wtns_inputs=clocked::<Calldata>())]
 pub fn calldata(b: &mut Builder) {
     let (mut call, mut input) = Clocked::receive_record::<Calldata>(b);
-    let (chunk, rest) = input.data.take_chunk(&mut call);
-    let amount = count_tokens(call.b, chunk.word, chunk.len);
-    input.tokens = input.tokens.checked_add(call.b, amount);
-    let again = rest.is_zero(call.b).not(call.b);
+    let again = input.data.consume_word(&mut call, |b, raw, n| {
+        let amount = count_tokens(b, raw, n);
+        input.tokens = input.tokens.checked_add(b, amount);
+    });
     call.finish_record::<Bits<32>>(again, input, id!(data_done));
 }
 

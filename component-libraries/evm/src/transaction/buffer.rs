@@ -148,17 +148,19 @@ impl Range {
         call.call_record(id!(absorb), Absorb { input: self, hash })
     }
 
-    /// Advance an authenticated nonempty subrange by at most one word.
-    pub(super) fn take_chunk(
+    /// Consume the next word of a nonempty range, then advance the
+    /// cursor. The flag tells the caller whether to request another word.
+    pub(super) fn consume_word<C: CallConvention>(
         &mut self,
-        call: &mut Clocked<impl CallConvention>,
-    ) -> (Chunk, Bits<32>) {
+        call: &mut Clocked<C>,
+        consume: impl FnOnce(&mut Builder<C>, Bits<264>, Bits<6>),
+    ) -> Bits<1> {
         let raw = self.window(call);
         let left = self.end.checked_sub(call.b, self.start);
         let (n, rest) = take_word(call.b, left);
-        let chunk = Chunk::from_window(call.b, raw, n);
+        consume(call.b, raw, n);
         self.start = self.end.checked_sub(call.b, rest);
-        (chunk, rest)
+        rest.is_zero(call.b).not(call.b)
     }
 
     pub fn digest<'cfg, C: CallConvention + 'cfg>(self, call: &mut impl Clock<'cfg, C>) -> Wire {
@@ -176,9 +178,10 @@ struct Absorb {
 #[component(wtns_inputs=clocked::<Absorb>())]
 pub fn absorb(b: &mut Builder) {
     let (mut call, mut stream) = Clocked::receive_record::<Absorb>(b);
-    let (chunk, rest) = stream.input.take_chunk(&mut call);
-    stream.hash.update(call.b, chunk);
-    let again = rest.is_zero(call.b).not(call.b);
+    let again = stream.input.consume_word(&mut call, |b, raw, n| {
+        let chunk = Chunk::from_window(b, raw, n);
+        stream.hash.update(b, chunk);
+    });
     call.finish_record::<Keccak256>(again, stream, id!(finish));
 }
 

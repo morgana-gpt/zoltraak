@@ -216,7 +216,7 @@ pub fn take(b: &mut Builder) {
     let bytes = request.input.window(&mut call);
     let b = &mut *call.b;
     let [list, size, len] = b.call_sync(id!(header), &[bytes.untyped()], [1, 32, 32]);
-    request.list.assert_equal(b, b.typed(list));
+    b.typed(list).assert_equal(b, request.list);
     let size = b.typed(size);
     let start = request.input.start.checked_add(b, size);
     let end = start.checked_add(b, b.typed(len));
