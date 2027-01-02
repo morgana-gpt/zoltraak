@@ -156,8 +156,12 @@ impl<C: Config> Builder<'_, C> {
     /// Executor-only argument i. Explicitly materializing it with to_wtns
     /// leaves the incoming call tuple unchanged.
     pub fn unconstr_input(&self, i: usize) -> Val {
+        self.private_inputs()[i]
+    }
+
+    pub(super) fn private_inputs(&self) -> &[Val] {
         let first = self.incoming.map_or(0, |(n, _)| n);
-        self.data.ir.inputs[first..][i]
+        &self.data.ir.inputs[first..]
     }
 
     /// Return the authenticated results of an incoming call, once per component.

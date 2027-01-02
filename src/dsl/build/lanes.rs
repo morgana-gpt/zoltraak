@@ -81,6 +81,22 @@ impl<C: Config> Builder<'_, C> {
         T::from_lanes((start..end).map(|i| self.wtns_input(i)).collect::<Vec<_>>())
     }
 
+    /// Materialize a record of executor-only inputs in W, starting at
+    /// private lane `start`. Like `to_wtns`, this does not authenticate
+    /// the inputs. Constrain them in the component that consumes them.
+    /// Bind optional fields only on paths that use them.
+    pub fn bind_private_inputs<T: Lanes>(&mut self, start: usize) -> T {
+        let end = start.checked_add(T::COUNT).expect("input index overflow");
+        assert!(
+            end <= self.private_inputs().len(),
+            "record exceeds private inputs"
+        );
+        let lanes = (start..end)
+            .map(|i| self.to_wtns(self.unconstr_input(i)))
+            .collect::<Vec<_>>();
+        T::from_lanes(lanes)
+    }
+
     /// Pack a record into a single lane, first field low. Unused high bits
     /// are zero. The record must fit without truncation.
     pub fn pack_lanes<const N: usize>(&mut self, record: impl Lanes) -> AffineU<N> {

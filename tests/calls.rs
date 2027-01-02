@@ -77,10 +77,36 @@ fn records_cannot_consume_executor_inputs() {
         .unwrap();
 }
 
+#[test]
+fn private_records_start_at_the_requested_lane_and_reuse_witnesses() {
+    let mut b = Builder::new(&(), &[16, 32, 8]);
+    let span: Span<32> = b.bind_private_inputs(1);
+    assert_eq!(span.start.untyped(), b.to_wtns(b.unconstr_input(1)));
+    assert_eq!(span.len.untyped(), b.to_wtns(b.unconstr_input(2)));
+    assert_eq!(
+        b.finish().reference(&[&[13], &[42], &[7]]),
+        [42 | (7 << 32)]
+    );
+}
+
+#[test]
+#[should_panic(expected = "record exceeds private inputs")]
+fn private_records_cannot_extend_past_the_last_lane() {
+    let mut b = Builder::new(&(), &[32, 8]);
+    let _: Span<32> = b.bind_private_inputs(1);
+}
+
+#[test]
+#[should_panic(expected = "width")]
+fn private_records_check_each_width() {
+    let mut b = Builder::new(&(), &[8, 32]);
+    let _: Span<32> = b.bind_private_inputs(0);
+}
+
 #[component(wtns_inputs = [64, 64], unconstr_inputs = [16, 8])]
 fn echo(b: &mut Builder) {
     let hint = b.unconstr_input(0);
-    let extra = b.to_wtns(b.unconstr_input(1));
+    let extra: AffineU<8> = b.bind_private_inputs(1);
     b.unconstr_return([hint, extra.into()]);
     // Argument 1 belongs to the call even though the computation ignores it.
     b.wtns_return([b.wtns_input(0)]);

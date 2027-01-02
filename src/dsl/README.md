@@ -74,6 +74,12 @@ or `b.wtns_return(result.into_lanes())` to return a record. The receiver's
 past them into executor-only inputs. The builder checks each lane's width
 and preserves the original handles.
 
+For executor-only arguments, `#[component(unconstr_inputs = Window::widths())]`
+and `let window: Window = b.bind_private_inputs(0);` use a separate offset
+starting at the first private lane. This applies `to_wtns` to every field.
+The component still has to constrain the values. Bind an optional record
+inside the branch that consumes it to avoid adding unused witness lanes.
+
 Use `AffineU<{ Window::BITS }>` for an exact-width packed window. Here
 `Window::BITS` is 48 and `Window::COUNT` is 2. A wider destination is also
 valid. For example, `let word: AffineU<64> = b.pack_lanes(window);`
