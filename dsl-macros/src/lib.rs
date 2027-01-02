@@ -7,6 +7,14 @@ use syn::{
     punctuated::Punctuated,
 };
 
+mod lanes;
+
+/// Derive the signature and packing order of a fixed-width call record.
+#[proc_macro_derive(Lanes)]
+pub fn lanes(input: TokenStream) -> TokenStream {
+    lanes::derive(parse_macro_input!(input as syn::ItemStruct))
+}
+
 #[derive(Default)]
 struct Options {
     id: Option<Expr>,

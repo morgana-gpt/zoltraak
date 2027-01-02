@@ -31,7 +31,7 @@ use std::{
 #[doc(hidden)]
 pub use zoltraak_dsl_macros::opcode;
 pub use zoltraak_dsl_macros::{
-    Metadata, advice, affine, builder_extension, component, scoped, state_extension,
+    Lanes, Metadata, advice, affine, builder_extension, component, scoped, state_extension,
 };
 
 mod advice;
@@ -44,6 +44,8 @@ mod execution;
 pub mod helpers;
 #[cfg(all(any(feature = "recursion", feature = "xmss-root"), feature = "prover"))]
 pub(crate) mod images;
+mod lanes;
+pub use lanes::Lanes;
 pub mod primitives;
 mod sequential;
 mod wg1;

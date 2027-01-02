@@ -1,5 +1,73 @@
 use rcs::dsl::build::*;
 
+#[derive(Lanes)]
+struct Span<const N: usize> {
+    start: AffineU<N>,
+    len: AffineU<8>,
+}
+
+#[derive(Lanes)]
+struct Request {
+    tag: AffineU<1>,
+    spans: [Span<32>; 2],
+}
+
+#[component(wtns_inputs = Request::widths())]
+fn relay(b: &mut Builder) {
+    let request: Request = b.input_lanes(0);
+    let second: Span<32> = b.input_lanes(3);
+    assert_eq!(second.start, request.spans[1].start);
+    assert_eq!(second.len, request.spans[1].len);
+    let lanes = request.into_lanes();
+    assert_eq!(lanes, (0..5).map(|i| b.wtns_input(i)).collect::<Vec<_>>());
+    b.wtns_return([lanes[0], lanes[3], lanes[4]]);
+}
+
+#[test]
+fn nested_records_use_declaration_order_for_calls_and_replies() {
+    assert_eq!(Request::widths(), [1, 32, 8, 32, 8]);
+    let p = component_registry!(relay)
+        .target(relay::ID)
+        .build(&())
+        .unwrap();
+    let c = &p.components[0];
+    let w = c.reference(&[&[1], &[2], &[3], &[4], &[5]]);
+    assert_eq!(
+        c.evaluate_outputs(&w),
+        [Some(vec![1]), Some(vec![4]), Some(vec![5])]
+    );
+}
+
+#[test]
+#[should_panic(expected = "wrong record arity")]
+fn records_reject_trailing_lanes() {
+    let mut b = Builder::new(&(), &[]);
+    let value = b.constant(32, &[1]);
+    Span::<32>::from_lanes([value; 3]);
+}
+
+#[test]
+#[should_panic(expected = "width")]
+fn records_reject_swapped_widths() {
+    let mut b = Builder::new(&(), &[]);
+    Span::<32>::from_lanes([b.constant(8, &[0]), b.constant(32, &[0])]);
+}
+
+#[component(wtns_inputs = [32], unconstr_inputs = [8])]
+fn short_record(b: &mut Builder) {
+    let _: Span<32> = b.input_lanes(0);
+    b.wtns_return([]);
+}
+
+#[test]
+#[should_panic(expected = "record exceeds call arguments")]
+fn records_cannot_consume_executor_inputs() {
+    component_registry!(short_record)
+        .target(short_record::ID)
+        .build(&())
+        .unwrap();
+}
+
 #[component(wtns_inputs = [64, 64], unconstr_inputs = [16, 8])]
 fn echo(b: &mut Builder) {
     let hint = b.unconstr_input(0);

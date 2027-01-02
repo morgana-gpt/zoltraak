@@ -1,6 +1,6 @@
 # Appendix · compiler driver and crate installation
 
-One invocation of `cargo xtask codegen <name>` turns registered Rust components into five package trees. The compiler runs the component constructors before it has any execution inputs. The [component macro](../../dsl-macros/src/lib.rs#L106 "component") supplies the [constructor adapter](../../dsl-macros/src/lib.rs#L153 "component+47") at Rust compile time.
+One invocation of `cargo xtask codegen <name>` turns registered Rust components into five package trees. The compiler runs the component constructors before it has any execution inputs. The [component macro](../../dsl-macros/src/lib.rs#L114 "component") supplies the [constructor adapter](../../dsl-macros/src/lib.rs#L161 "component+47") at Rust compile time.
 
 ```mermaid
 sequenceDiagram
@@ -27,7 +27,7 @@ sequenceDiagram
 | --- | --- |
 | 1 | [xtask](../../xtask/src/main.rs#L14 "programs") discovers example manifests. [Cargo](../../xtask/src/main.rs#L155 "run") builds the [driver](../../xtask/src/codegen.rs#L77 "main+4") with the selected program. The driver calls [Program::build](../../src/dsl/build/program.rs#L207 "Program::build"). Each implementation picks a registry, root and configuration, as in [RAM](../../examples/ram/program/src/lib.rs#L112 "Target::build"). |
 | 2 | The registry [resolves IDs](../../src/dsl/registry.rs#L452 "Target::resolve"), [specializes constructors](../../src/dsl/registry.rs#L498 "Target::specialize") and [builds each path once](../../src/dsl/registry.rs#L593 "Target::build"). [BuildPass::run](../../src/dsl/build/program.rs#L115 "BuildPass::run") borrows the configuration and temporarily swaps in the shared affine cache. |
-| 3 | [Builder::finish](../../src/dsl/build/mod.rs#L479 "Builder::finish") consumes the builder and finalizes the witness, Boolean, field and permutation layouts. |
+| 3 | [Builder::finish](../../src/dsl/build/mod.rs#L481 "Builder::finish") consumes the builder and finalizes the witness, Boolean, field and permutation layouts. |
 | 4 | [BuiltProgram::link_paths](../../src/dsl/build/dag.rs#L106 "BuiltProgram::link_paths") owns ID ranges, symbols and components in dense index order. [codegen](../../xtask/src/codegen.rs#L80 "codegen") takes ownership of the result. |
 | 5 | [emit_kernel_crates](../../src/dsl/build/kernels.rs#L41 "BuiltProgram::emit_kernel_crates") generates specialized native functions and extraction code. [driver](../../xtask/src/codegen.rs#L114 "codegen+34") runs the [wgc binary](../../xtask/src/codegen.rs#L30 "WGC") in a child process. |
 | 6 | [Driver reads terms.json](../../xtask/src/codegen.rs#L126 "codegen+46"). [install_extraction](../../src/dsl/build/kernels.rs#L21 "BuiltProgram::install_extraction") checks definition counts and output widths, then sets each binary definition's extracted terms once. |
@@ -37,6 +37,6 @@ sequenceDiagram
 
 ## Lifetime boundaries
 
-- **One constructor call.** The builder owns temporary handles. Its [finished component](../../src/dsl/build/mod.rs#L193 "BuiltComponent") retains the intermediate representation (IR) and layouts. The affine cache is shared across component constructors. The [registry scope](../../src/dsl/registry.rs#L32 "RegistryScope::drop") restores the previous thread-local context when target construction ends.
+- **One constructor call.** The builder owns temporary handles. Its [finished component](../../src/dsl/build/mod.rs#L195 "BuiltComponent") retains the intermediate representation (IR) and layouts. The affine cache is shared across component constructors. The [registry scope](../../src/dsl/registry.rs#L32 "RegistryScope::drop") restores the previous thread-local context when target construction ends.
 - **One code generation run.** The linked program stays in the driver process through both generator checks. The child returns terms through a file. The [staging helper](../../xtask/src/snapshot.rs#L120 "stage") reuses a stable directory per program and stage and restores the checked-in dependency versions. Cargo checks the lock before running each stage.
 - **Later executions.** The installed affine kernels, WG1 and WG2 sources under `.local/` outlive the compiler. [WG1](../../src/dsl/build/sequential.rs#L189 "BuiltProgram::direct_wg1") produces instance records that [WG2 allocation](../../src/dsl/build/wg2.rs#L116 "ENTRY+12") borrows. The generated matrix modules are available independently of those records.

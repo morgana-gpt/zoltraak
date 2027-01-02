@@ -41,6 +41,36 @@ bits are zero, while `x.low::<16>(b)` simply discards them. A typed
 `flag.select(b, yes, no)` accepts a one-bit flag and two equally wide arms.
 The methods use the same operations as their dynamic equivalents.
 
+### Named call arguments
+
+Derive `Lanes` on a record to keep a component's signature, argument
+order and decoding together. The record can contain nested records and
+fixed-size arrays. Fields are flattened in declaration order with no
+padding. Changing the field order changes the call layout.
+
+```rust
+use rcs::dsl::build::{AffineU, Builder, Lanes, component};
+
+#[derive(Lanes)]
+struct Window {
+    offset: AffineU<32>,
+    length: AffineU<16>,
+}
+
+#[component(wtns_inputs = Window::widths())]
+fn end(b: &mut Builder) {
+    let window: Window = b.input_lanes(0);
+    let length = window.length.zero_extend(b);
+    let end = window.offset.checked_add(b, length);
+    b.wtns_return([end.untyped()]);
+}
+```
+
+Send `window.into_lanes()` as the arguments. The receiver's
+`input_lanes` offset counts authenticated lanes. A record cannot reach
+past them into executor-only inputs. The builder checks each lane's width
+and preserves the original handles.
+
 ### Running a generated example
 
 From the repository root, generate WG1 and WG2 for the RAM example and run it.

@@ -173,7 +173,7 @@ impl<C: Config> Builder<'_, C> {
 
     /// Append executor-only results. WG1 publishes these after the witness
     /// results, regardless of the order of the two return methods.
-    pub fn unconstr_return<const N: usize>(&mut self, values: [impl Into<Val>; N]) {
+    pub fn unconstr_return(&mut self, values: impl IntoIterator<Item = impl Into<Val>>) {
         for x in values {
             let x = x.into().expression;
             self.validate(x);
