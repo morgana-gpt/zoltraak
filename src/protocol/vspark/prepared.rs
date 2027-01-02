@@ -15,8 +15,7 @@ const VERIFY: [u8; 8] = *b"ZVSPVERI";
 #[cfg(feature = "prover")]
 const PROVE: [u8; 8] = *b"ZVSPPROV";
 
-// The public JSON format omits false mul256 flags. Binary tuples always
-// encode both flags and WG2-only keys never carry expanded tensor entries.
+// WG2-only keys never carry expanded tensor entries.
 #[derive(Serialize, Deserialize)]
 #[serde(remote = "Program")]
 struct Layout {
@@ -24,29 +23,9 @@ struct Layout {
     input_bits: u8,
     output_bits: u8,
     tuple_words: u32,
-    #[serde(with = "components")]
-    components: Vec<super::Component>,
+    components: Vec<crate::protocol::Component>,
     #[serde(skip)]
     tensor: Vec<crate::protocol::Entry>,
-}
-
-mod components {
-    use super::super::Component;
-    use serde::{Deserialize, Deserializer, Serializer};
-
-    pub fn serialize<S: Serializer>(v: &[Component], s: S) -> Result<S::Ok, S::Error> {
-        s.collect_seq(v.iter().map(|c| (c.keccak, c.mul256, c.slots)))
-    }
-    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Component>, D::Error> {
-        Ok(Vec::<(bool, bool, [u32; 2])>::deserialize(d)?
-            .into_iter()
-            .map(|(keccak, mul256, slots)| Component {
-                keccak,
-                mul256,
-                slots,
-            })
-            .collect())
-    }
 }
 
 #[derive(Serialize, Deserialize)]

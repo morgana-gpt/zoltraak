@@ -408,6 +408,12 @@ DSL witnesses, gates or tuples on this component. Each new kind needs a
 frame layout and a corresponding verifier relation. BitZ uses the same header for `custom::mul256`.
 Its frame holds the two 256-bit operands followed by the full 512-bit product.
 
+Use [`CustomComponent`](../custom.rs) to inspect a fixed relation without
+assuming a frame order. `split_frame` returns the input and output in call
+order. `callable(id)` builds the corresponding source component.
+`BuiltComponent::satisfies` checks one local row, including either fixed
+relation. A complete execution must also balance its permutation tuples.
+
 The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
 affine extraction, call `Protocol::vspark`, pack WG2 frames with `pack_wg2`
 and pass all nine buffers to `Protocol::prove_wg2` for RS64.

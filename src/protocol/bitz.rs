@@ -12,7 +12,7 @@ pub(super) fn seed(a: E, b: E) -> [u8; 32] {
 }
 
 pub(super) fn batch(s: &Shape) -> Option<(usize, usize)> {
-    let id = s.program.components.iter().position(|c| c.mul256)?;
+    let id = s.program.components.iter().position(|c| c.is_mul256())?;
     let live = s.statement.counts[id] as usize;
     (live != 0).then_some((id, live))
 }

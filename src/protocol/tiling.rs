@@ -81,7 +81,7 @@ impl Program {
     /// instances, and a subword tile has no complete lane to preserve.
     pub(super) fn whole_word(&self, t: &Tile) -> bool {
         let component = &self.components[t.component as usize];
-        !component.keccak && t.local.free_bits >= 6
+        !component.is_keccak() && t.local.free_bits >= 6
     }
 }
 

@@ -1,7 +1,5 @@
 #[cfg(feature = "recursion")]
 pub mod aggregate;
-pub mod keccak;
-pub mod mul256;
 pub mod ranges;
 
 #[cfg(feature = "xmss-root")]

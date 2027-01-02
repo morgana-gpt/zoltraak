@@ -68,7 +68,7 @@ fn custom_component_has_only_a_boundary_frame() {
     }
     let p = built.lower_sparse(Default::default()).unwrap();
     assert_eq!(p.components[1].slots, [0, 1]);
-    assert!(p.components[1].keccak);
+    assert_eq!(p.components[1].custom, Some(CustomComponent::Keccak));
     assert!(p.tensor.iter().all(|e| e.component == 0));
     assert_eq!(p.tuple_words, 52);
 }
@@ -84,7 +84,7 @@ fn custom_relation_cannot_silently_discard_dsl_rows() {
 }
 
 #[test]
-#[should_panic(expected = "expected a Keccak input state")]
+#[should_panic(expected = "expected a Keccak input and output")]
 fn wrong_frame_shape_is_rejected_when_building() {
     let mut b = Builder::new(&(), &[64]);
     b.custom_return(CustomComponent::Keccak, [b.unconstr_input(0)]);
@@ -127,4 +127,68 @@ fn mul256_requires_both_halves() {
     let half = b.constant(256, &[0; 4]).into();
     b.custom_return(CustomComponent::Mul256, [half]);
     b.finish();
+}
+
+#[test]
+fn frame_order_and_relation_checks_are_shared_by_source_and_dsl() {
+    use rcs::CustomComponent::{Keccak, Mul256};
+    use rcs::dsl::build::custom::mul256;
+    let built = component_registry!(keccak, mul256)
+        .target(keccak::ID)
+        .build(&())
+        .unwrap();
+    let input = [17; 25];
+    let mut output = input;
+    keccak256::keccak_f(&mut output);
+    let permutation = [output, input].concat();
+    let mut product = vec![0; 16];
+    product[0] = 7;
+    product[4] = 11;
+    product[8] = 77;
+    for (id, (kind, mut frame)) in [(Keccak, permutation), (Mul256, product)]
+        .into_iter()
+        .enumerate()
+    {
+        let component = &built.components[id];
+        assert_eq!(component.custom(), Some(kind));
+        assert!(component.satisfies(&frame));
+        let (input, output) = kind.split_frame(&frame).unwrap();
+        let source = kind.callable(id);
+        let tuple: Vec<_> = source.right[0].iter().map(|x| x.evaluate(&frame)).collect();
+        assert_eq!(tuple, [&[0, id as u64][..], input, output].concat());
+        assert_eq!(tuple.len(), kind.tuple_words());
+        assert!(!component.satisfies(&frame[1..]));
+        frame[0] ^= 1;
+        assert!(!component.satisfies(&frame));
+    }
+}
+
+#[test]
+fn layout_encoding_keeps_exactly_one_relation() {
+    use rcs::protocol::Component;
+    use serde_json::json;
+    for (custom, json) in [
+        (None, json!({"keccak":false, "slots":[0,1]})),
+        (
+            Some(CustomComponent::Keccak),
+            json!({"keccak":true, "slots":[0,1]}),
+        ),
+        (
+            Some(CustomComponent::Mul256),
+            json!({"keccak":false, "mul256":true, "slots":[0,1]}),
+        ),
+    ] {
+        let c = Component {
+            custom,
+            slots: [0, 1],
+        };
+        assert_eq!(serde_json::to_value(c).unwrap(), json);
+        assert_eq!(serde_json::from_value::<Component>(json).unwrap(), c);
+    }
+    for invalid in [
+        json!({"keccak":true, "mul256":true, "slots":[0,1]}),
+        json!({"keccak":false, "extra":true, "slots":[0,1]}),
+    ] {
+        assert!(serde_json::from_value::<Component>(invalid).is_err());
+    }
 }

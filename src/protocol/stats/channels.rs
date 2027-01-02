@@ -108,10 +108,10 @@ pub(in crate::protocol) fn count(
         result[id].mixed_bits += mixed.count_ones() as usize;
     }
     for ((r, c), sources) in result.iter_mut().zip(components).zip(flags) {
-        if c.custom() {
+        if let Some(kind) = c.custom {
             // Fixed right port. Only full input and output lanes travel.
             // The Keccak midpoint is committed but never sent on this port.
-            let words = c.port_lanes().count();
+            let words = kind.frame_words();
             let bits = words * 64;
             *r = ChannelStats {
                 receive_bits: bits,
@@ -148,8 +148,7 @@ mod tests {
             ..Default::default()
         };
         let component = Component {
-            keccak: false,
-            mul256: false,
+            custom: None,
             slots: [1, 1],
         };
         let term = |channel, row, column, mask| Entry {
@@ -192,10 +191,10 @@ mod tests {
 
     #[test]
     fn fixed_ports_skip_tags_and_private_midpoints() {
-        for (keccak, words, witness_bits) in [(false, 16, 1024), (true, 50, 4800)] {
+        use crate::CustomComponent::{Keccak, Mul256};
+        for (kind, words, witness_bits) in [(Mul256, 16, 1024), (Keccak, 50, 4800)] {
             let component = Component {
-                keccak,
-                mul256: !keccak,
+                custom: Some(kind),
                 slots: [0, 1],
             };
             let size = ComponentStats {

@@ -2,15 +2,6 @@
 //! The DSL describes discovery and the frame passed to the backend only.
 use super::*;
 
-/// Adding a variant requires both a frame ABI and a verifier relation.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CustomComponent {
-    /// `Keccak-f[1600]`. The Hashcaster2 prover derives its own round witnesses.
-    Keccak,
-    /// BitZ binds the full product of two little-endian 256-bit operands.
-    Mul256,
-}
-
 /// Keep the backend relation visible even in exports with empty DSL maps.
 pub(super) fn declaration(kind: Option<CustomComponent>) -> &'static str {
     match kind {
@@ -21,6 +12,22 @@ pub(super) fn declaration(kind: Option<CustomComponent>) -> &'static str {
 }
 
 impl CustomComponent {
+    // Reference check for native fixtures. The proof system checks the same
+    // relation through the backend, independently of these advice adapters.
+    pub(super) fn satisfies(self, frame: &[u64]) -> bool {
+        let Some((input, output)) = self.split_frame(frame) else {
+            return false;
+        };
+        match self {
+            Self::Keccak => {
+                evaluate_keccak(&mut (), U::from_words(input.try_into().unwrap())).words() == output
+            }
+            Self::Mul256 => {
+                evaluate_mul256(&mut (), U::from_words(input.try_into().unwrap())).words() == output
+            }
+        }
+    }
+
     pub(super) fn check(self, c: &BuiltComponent) {
         assert!(
             c.witnesses().next().is_none(),
@@ -34,25 +41,12 @@ impl CustomComponent {
             c.permutation.iter().all(|s| s.tuples.is_empty()),
             "custom component has DSL tuples"
         );
-        match self {
-            Self::Mul256 => {
-                assert!(
-                    c.ir.inputs.iter().map(|x| x.bits()).eq([512])
-                        && c.ir.outputs.iter().map(|x| x.bits()).eq([512]),
-                    "expected a Mul256 input and output"
-                );
-            }
-            Self::Keccak => {
-                assert!(
-                    c.ir.inputs.iter().map(|x| x.bits()).eq([1600]),
-                    "expected a Keccak input state"
-                );
-                assert!(
-                    c.ir.outputs.iter().map(|x| x.bits()).eq([1600]),
-                    "expected a Keccak output state"
-                );
-            }
-        }
+        let bits = self.port_bits();
+        assert!(
+            c.ir.inputs.iter().map(|x| x.bits()).eq([bits])
+                && c.ir.outputs.iter().map(|x| x.bits()).eq([bits]),
+            "expected a {self:?} input and output of {bits} bits each"
+        );
     }
 }
 
@@ -63,11 +57,8 @@ impl BuiltComponent {
 
     /// Ordinary WG2 emits W. A custom frame carries just the boundary values.
     pub fn frame_words(&self) -> usize {
-        match self.custom {
-            Some(CustomComponent::Keccak) => 50,
-            Some(CustomComponent::Mul256) => 16,
-            None => self.witness.stride_words,
-        }
+        self.custom
+            .map_or(self.witness.stride_words, CustomComponent::frame_words)
     }
 }
 
@@ -89,7 +80,11 @@ impl<C: Config> Builder<'_, C> {
     /// Invoke the fixed Keccak port. This relation has its own wire format
     /// independent of the program's ordinary CallConvention.
     pub fn keccak_f(&mut self, target: AffineUN, input: AffineUN) -> AffineUN {
-        assert_eq!(input.bits(), 1600, "expected a Keccak input state");
+        assert_eq!(
+            input.bits(),
+            CustomComponent::Keccak.port_bits(),
+            "expected a Keccak input state"
+        );
         self.fixed_call(target, input, keccak::ID)
     }
 

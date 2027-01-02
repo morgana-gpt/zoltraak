@@ -194,11 +194,11 @@ fn pack(
                 } else {
                     rows.row(0).len()
                 };
-                let words = width.checked_add(25 * usize::from(c.keccak))?;
+                let words = width.checked_add(keccak::LANES * usize::from(c.is_keccak()))?;
                 let mut used = words.checked_mul(rows.count())?;
-                if let (true, Some(s)) = (c.keccak, &keccak_input) {
+                if let (true, Some(s)) = (c.is_keccak(), &keccak_input) {
                     let kept: usize = s.lanes.iter().map(|(lo, hi)| hi - lo).sum();
-                    used -= (25 - kept) * s.instances;
+                    used -= (keccak::LANES - kept) * s.instances;
                 }
                 total.checked_add(used)
             })
@@ -220,25 +220,28 @@ fn pack(
         shape::ensure(
             n <= u32::MAX as usize
                 && rows.uniform(words)
-                && (!c.mul256 || words == 16)
-                && (!c.keccak || words == 50),
+                && c.custom.is_none_or(|kind| words == kind.frame_words()),
             "tiled frame shape",
         )?;
         ymax = ymax.max(log(n as u64));
-        let ranges = if c.keccak {
+        let ranges = if c.is_keccak() {
             // The caller supplies the normal output/input frame. The private
             // checkpoint comes from the donor's no-cache twelve-round pass.
             shape::ensure(checkpoints.is_empty(), "multiple Keccak components")?;
             const BLOCK: usize = donor::witness::BLOCK;
             checkpoints = parallel::map_collect(n.div_ceil(BLOCK), |g| {
                 let inputs = (g * BLOCK..((g + 1) * BLOCK).min(n))
-                    .map(|i| rows.row(i)[25..50].try_into().unwrap())
+                    .map(|i| {
+                        let (input, _) = crate::CustomComponent::Keccak
+                            .split_frame(rows.row(i))
+                            .unwrap();
+                        input.try_into().unwrap()
+                    })
                     .collect::<Vec<[u64; 25]>>();
-                donor::witness::block_lanes(crate::programs::keccak::HALF_ROUNDS, &inputs)
-                    .split_off(25 * BLOCK)
+                donor::witness::block_lanes(keccak::HALF_ROUNDS, &inputs).split_off(25 * BLOCK)
             });
             keccak::STATES
-                .map(|start| (start / 64, keccak::BITS / 64))
+                .map(|start| (start / 64, keccak::LANES))
                 .to_vec()
         } else {
             vec![(0, words)]
@@ -252,7 +255,7 @@ fn pack(
                 "tiled frame width",
             )?;
             let end = start + len;
-            let limit = if c.custom() { end } else { width / 64 };
+            let limit = if c.custom.is_some() { end } else { width / 64 };
             let first_tile = tiles.len();
             for (b, _) in blocks(n as u64) {
                 let instances = 1 << b;
@@ -270,7 +273,7 @@ fn pack(
                     });
                 };
                 if let Some(s) = &keccak_input
-                    && c.keccak
+                    && c.is_keccak()
                     && start * 64 == keccak::INPUT
                     && s.instances & instances != 0
                 {
@@ -337,7 +340,9 @@ fn pack(
                     *d = rows.row(y + i)[x + j];
                 }
             }
-        } else if component.keccak && x & !((1 << 11) - 1) == keccak::MIDDLE {
+        } else if component.is_keccak()
+            && (keccak::MIDDLE..keccak::MIDDLE + keccak::BITS).contains(&x)
+        {
             let lane = (x - keccak::MIDDLE) / 64 + first;
             pack_bits(dst, n, |i, j| {
                 let i = y + i;
@@ -345,15 +350,7 @@ fn pack(
                 checkpoints[i / block][(lane + j) * block + i % block]
             });
         } else {
-            let lane = if component.keccak {
-                if x >= keccak::OUTPUT {
-                    (x - keccak::OUTPUT) / 64
-                } else {
-                    25 + (x - keccak::INPUT) / 64
-                }
-            } else {
-                x / 64
-            } + first;
+            let lane = component.custom.map_or(x / 64, |kind| kind.frame_word(x)) + first;
             let live = (dst.len() / n).min(rows.row(0).len().saturating_sub(lane));
             pack_bits(&mut dst[..live * n], n, |i, j| rows.row(y + i)[lane + j]);
         }
@@ -464,8 +461,7 @@ mod tests {
             tuple_words: 2,
             components: vec![
                 Component {
-                    keccak: false,
-                    mul256: false,
+                    custom: None,
                     slots: [0, 0]
                 };
                 3
@@ -540,8 +536,7 @@ mod tests {
             tuple_words: 2,
             components: vec![
                 Component {
-                    keccak: false,
-                    mul256: false,
+                    custom: None,
                     slots: [0, 0],
                 };
                 4

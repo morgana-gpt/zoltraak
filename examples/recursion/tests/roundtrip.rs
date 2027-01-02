@@ -83,7 +83,7 @@ fn recursive_statement_and_witness() -> Result<()> {
         .program()
         .components
         .iter()
-        .position(|c| c.keccak)
+        .position(|c| c.is_keccak())
         .unwrap();
     bad.prepared.execution_frames[perm][0][0] ^= 1;
     reject_repacked(&app, &pairs[..21], &bad)?;

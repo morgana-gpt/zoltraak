@@ -199,7 +199,7 @@ impl Key {
             .iter()
             .enumerate()
             .map(|(i, c)| {
-                if c.keccak || c.mul256 {
+                if c.custom.is_some() {
                     // These ports are supplied by the verifier. Their
                     // single receive spans the entire fixed image.
                     [&[][..], std::slice::from_ref(&stats.components[i].io_bits)]

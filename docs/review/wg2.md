@@ -39,11 +39,11 @@ A wide location can have several parts. A 67-bit allocation becomes 64, 2 and 1 
 
 [Output::assign](../../src/dsl/build/wg2.rs#L213 "Output::assign") traverses each part twice. The first traversal reserves the padded slot and rejects overlaps or out-of-range writes. The second creates expression strings for logical bits only. [chunks](../../src/dsl/build/wiring.rs#L2 "chunks") splits at either limb boundary. Full-width masks and zero shifts disappear during generation.
 
-[Output::check](../../src/dsl/build/wg2.rs#L251 "Output::check") requires the final reservation mask to cover all ten bits. Bits 3 and 7 are reserved but have no contributing piece. They become zero, as do the 54 high bits. [Coverage tests](../../src/dsl/build/wg2.rs#L394 "tests+4") exercise gaps, overlap and bounds.
+[Output::check](../../src/dsl/build/wg2.rs#L251 "Output::check") requires the final reservation mask to cover all ten bits. Bits 3 and 7 are reserved but have no contributing piece. They become zero, as do the 54 high bits. [Coverage tests](../../src/dsl/build/wg2.rs#L391 "tests+4") exercise gaps, overlap and bounds.
 
 ## 3 · Schedule whole stores by producer ID
 
-[emit_writer](../../src/dsl/build/wg2.rs#L357 "emit_writer+18") flattens the map into tuples of maximum contributing ID, destination name, word index and store. Sorting by that ID interleaves producers with their first ready writes. The emitter requires each contributing value before joining the pieces with bitwise OR.
+[emit_writer](../../src/dsl/build/wg2.rs#L354 "emit_writer+18") flattens the map into tuples of maximum contributing ID, destination name, word index and store. Sorting by that ID interleaves producers with their first ready writes. The emitter requires each contributing value before joining the pieces with bitwise OR.
 
 ```text
   ready   required computation                         emitted store
@@ -59,7 +59,7 @@ The writer recomputes [pure carries](../../src/dsl/build/helpers/mod.rs#L44 "low
 
 ## 4 · Turn the store plan into a callable writer
 
-[Generated metadata](../../src/dsl/build/wg2.rs#L18 "BuiltProgram::emit_wg2_crates+6") records strides, tuple widths and record sizes. [Dispatch generation](../../src/dsl/build/wg2.rs#L339 "emit_writer") turns each retained output into a fixed-size writer argument. For component 3 the generated arm takes one word from each of four slices per row.
+[Generated metadata](../../src/dsl/build/wg2.rs#L18 "BuiltProgram::emit_wg2_crates+6") records strides, tuple widths and record sizes. [Dispatch generation](../../src/dsl/build/wg2.rs#L336 "emit_writer") turns each retained output into a fixed-size writer argument. For component 3 the generated arm takes one word from each of four slices per row.
 
 ```text
   flat batch indices ──┐

@@ -1,8 +1,5 @@
 //! Constraint and permutation checks for generated EVM fixtures.
-use rcs::dsl::build::{
-    BuiltProgram, CustomComponent, Program, U,
-    custom::{evaluate_keccak, evaluate_mul256},
-};
+use rcs::dsl::build::{BuiltProgram, Program};
 use witness::Instance;
 
 #[path = "stack.rs"]
@@ -48,34 +45,13 @@ pub fn balanced(
         for i in 0..range.count {
             let start = range.base.witness + i * range.stride.witness;
             let w = &result.images.witness[start..start + range.stride.witness];
-            if let Some(port) = component.custom() {
-                // The two ports have different physical witness layouts.
-                // Both permutation requests put the input first.
-                let (input, output) = match port {
-                    CustomComponent::Keccak => {
-                        let (output, input) = w.split_at(25);
-                        let expected =
-                            evaluate_keccak(&mut (), U::from_words(input.try_into().unwrap()));
-                        if expected.words() != output {
-                            return false;
-                        }
-                        (input, output)
-                    }
-                    CustomComponent::Mul256 => {
-                        let (input, output) = w.split_at(8);
-                        let expected =
-                            evaluate_mul256(&mut (), U::from_words(input.try_into().unwrap()));
-                        if expected.words() != output {
-                            return false;
-                        }
-                        (input, output)
-                    }
-                };
-                sides[1].push([&[0, id as u64][..], input, output].concat());
-                continue;
-            }
             if !component.satisfies(w) {
                 return false;
+            }
+            if let Some(port) = component.custom() {
+                let (input, output) = port.split_frame(w).unwrap();
+                sides[1].push([&[0, id as u64][..], input, output].concat());
+                continue;
             }
             for (side, tuples) in sides.iter_mut().enumerate() {
                 let data = result.permutation_instance(id, i, side);

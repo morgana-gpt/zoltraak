@@ -1,11 +1,8 @@
 //! Static sizes of one instance of each component and call counts for a run.
-use super::{Protocol, keccak, shape::ensure};
+use super::{Protocol, shape::ensure};
 use crate::{
     Error, Result,
-    dsl::build::{
-        CustomComponent,
-        vspark::{IMAGES, ProgramMatrices, export::Stats as VsparkStats},
-    },
+    dsl::build::vspark::{IMAGES, ProgramMatrices, export::Stats as VsparkStats},
     vspark::Matrix,
 };
 use std::fmt::{self, Display, Formatter};
@@ -85,11 +82,7 @@ impl ProgramStats {
         for (i, c) in components.iter_mut().enumerate() {
             let m = &maps.components[i];
             if let Some(kind) = m.custom {
-                c.witness_bits = match kind {
-                    CustomComponent::Mul256 => 1024,
-                    // The committed Keccak input, midpoint and output are separate states.
-                    CustomComponent::Keccak => keccak::STATES.len() * keccak::BITS,
-                };
+                c.witness_bits = kind.committed_bits();
                 c.io_bits = d.get(m.right.matrix()).dimensions().0;
             }
             total.witness_bits += c.witness_bits;

@@ -58,7 +58,11 @@ pub(super) fn compile(program: &Program) -> Vec<Option<Plans>> {
     let mut groups: Vec<_> = program
         .components
         .iter()
-        .map(|c| (!c.custom()).then(BTreeMap::<(usize, usize), Vec<_>>::new))
+        .map(|c| {
+            c.custom
+                .is_none()
+                .then(BTreeMap::<(usize, usize), Vec<_>>::new)
+        })
         .collect();
     for e in &program.tensor {
         let group = &mut groups[e.component as usize];

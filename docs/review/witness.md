@@ -39,7 +39,7 @@ sequenceDiagram
 | 8 | [Prepared](../../src/dsl/build/wg2.rs#L109 "ENTRY+5") | The returned value owns the plan, workers and uninitialized buffers. Its lifetime is bounded by the record borrow. |
 | 9 | [write](../../src/dsl/build/wg2.rs#L138 "ENTRY+34") | The writer consumes and unpacks `Prepared`. |
 | 10 | [batches](../../witness-runtime/src/allocation.rs#L250 "AllocationPlan::batches"), [Workers::run](../../witness-runtime/src/distribution.rs#L246 "Workers::run") | Each batch pairs record indices with exclusive output slices. A single thread can process all batches locally. |
-| 11 | [write_batch](../../src/dsl/build/wg2.rs#L172 "ENTRY+68"), [generated stores](../../src/dsl/build/wg2.rs#L339 "emit_writer"), [join](../../witness-runtime/src/distribution.rs#L292 "Workers::run+46") | Component writers borrow input and advice slices. All workers finish before the buffers can become initialized images. |
+| 11 | [write_batch](../../src/dsl/build/wg2.rs#L172 "ENTRY+68"), [generated stores](../../src/dsl/build/wg2.rs#L336 "emit_writer"), [join](../../witness-runtime/src/distribution.rs#L292 "Workers::run+46") | Component writers borrow input and advice slices. All workers finish before the buffers can become initialized images. |
 | 12 | [finish](../../src/dsl/build/wg2.rs#L167 "ENTRY+63"), [Images](../../witness-runtime/src/allocation.rs#L48 "Images") | The result owns component ranges and nine buffers, one witness, three Boolean, three field and two permutation. No record borrow survives in the result. |
 
 ## Synchronous discovery and grouped records

@@ -2,10 +2,7 @@
 //! LeanVM's sliced round cache. The input planes already contain packed bits.
 //! Pack 2p starts at the input, pack 2p+1 at the committed midpoint.
 use super::super::Part;
-use crate::{
-    programs::keccak::HALF_ROUNDS,
-    protocol::keccak::{BITS, INPUT, MIDDLE},
-};
+use crate::protocol::keccak::{BITS, HALF_ROUNDS, INPUT, MIDDLE};
 use donor::__generic::xor8;
 use leanvm_verifier::keccak::along;
 use primitives::hash::positions::linear;

@@ -40,7 +40,7 @@ pub(super) fn identity(matrix: &dyn ProgramMatrix) -> Digest {
     ]);
     for c in &p.components {
         hash.words(&[
-            u64::from(c.keccak) | (u64::from(c.mul256) << 1),
+            c.custom.map_or(0, |kind| kind as u64),
             c.slots[0].into(),
             c.slots[1].into(),
         ]);

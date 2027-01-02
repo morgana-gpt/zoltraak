@@ -9,7 +9,6 @@ use super::{
 use crate::{
     E, Result,
     error::require,
-    programs::keccak::HALF_ROUNDS,
     protocol::{
         rmfe::{self, active_weight},
         sumcheck,
@@ -24,7 +23,10 @@ pub(super) enum LayerAxis {
     Local,
 }
 
-pub(super) const BITS: usize = 1600;
+pub(super) const HALF_ROUNDS: usize = keccak256::ROUNDS / 2;
+pub(super) const BITS: usize = crate::CustomComponent::Keccak.port_bits();
+#[cfg(feature = "prover")]
+pub(super) const LANES: usize = BITS / 64;
 pub(super) const MIDDLE: usize = 0;
 pub(super) const INPUT: usize = 1 << 11;
 pub(super) const OUTPUT: usize = 1 << 12;

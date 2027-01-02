@@ -44,7 +44,7 @@ The common layer produces one weighted evaluation of eight image channels. Unive
 
 ## Coordinate assignment
 
-Read each vector left to right from coordinate zero. A bit identifies a Boolean table axis. After a round its assigned value is a field challenge. Slices use an exclusive upper bound. **A** is output row width, **X** input column width, **Y** instance width, **Z** component width, **S** slot width, **D** tuple word index width and **H** header.word_bits. See [Shape](../../src/protocol/shape.rs#L396 "Shape::y") and [Program](../../src/protocol/shape.rs#L127 "Program::z").
+Read each vector left to right from coordinate zero. A bit identifies a Boolean table axis. After a round its assigned value is a field challenge. Slices use an exclusive upper bound. **A** is output row width, **X** input column width, **Y** instance width, **Z** component width, **S** slot width, **D** tuple word index width and **H** header.word_bits. See [Shape](../../src/protocol/shape.rs#L355 "Shape::y") and [Program](../../src/protocol/shape.rs#L94 "Program::z").
 
 ```text
   sampled τ, q       [ row A          ][ instance Y ][ component Z ]
@@ -99,9 +99,9 @@ For each tile let **a** be its free local bits and **b** its free instance bits.
 
 **Integer products.** When the block uses Mul256, the [BitZ reduction](../../src/protocol/prover/bitz_open.rs#L72 "prove") runs after commitment. Its [opening claim](../../src/protocol/mod.rs#L325 "close+28") joins the tiling sumcheck with a fresh random weight. The same opening binds the integer products and the other witness data.
 
-**Keccak branch.** The [initial query](../../src/protocol/prover/prefix.rs#L80 "prove") splits into instance, one half selector and 11 wire coordinates. The [base round](../../src/protocol/prover/prefix.rs#L60 "Prefix::base+23") returns the saved output and a second state opening. Both join p at tiling with separate random weights. Neither is a ninth image channel.
+**Keccak branch.** The [initial query](../../src/protocol/prover/prefix.rs#L79 "prove") splits into instance, one half selector and 11 wire coordinates. The [base round](../../src/protocol/prover/prefix.rs#L59 "Prefix::base+23") returns the saved output and a second state opening. Both join p at tiling with separate random weights. Neither is a ninth image channel.
 
-[State point construction](../../src/protocol/keccak.rs#L55 "state_point") assigns the two bits after the wire coordinates. Each endpoint uses its own wire point and segment challenge h. The instance point is extended with zeros. The component point is the fixed Keccak ID, least significant bit first.
+[State point construction](../../src/protocol/keccak.rs#L57 "state_point") assigns the two bits after the wire coordinates. Each endpoint uses its own wire point and segment challenge h. The instance point is extended with zeros. The component point is the fixed Keccak ID, least significant bit first.
 
 ```text
   local column       0 … 10       11       12       13 … X−1

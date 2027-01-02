@@ -101,7 +101,8 @@ impl AggregateProgram {
         let profile = Profile::default();
 
         let prefix = built.layout(profile)?;
-        if prefix.components.len() != partition::ROOT || !prefix.components[partition::PERM].keccak
+        if prefix.components.len() != partition::ROOT
+            || !prefix.components[partition::PERM].is_keccak()
         {
             return Err(Error::Statement("unexpected affine recursion prefix"));
         }

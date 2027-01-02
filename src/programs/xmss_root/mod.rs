@@ -92,7 +92,7 @@ impl XmssRoot {
         let shape = fold::Layout::from(program);
         if program.profile != profile
             || shape.components != super::ranges::XMSS_COMPONENTS
-            || !program.components[super::ranges::PERM].keccak
+            || !program.components[super::ranges::PERM].is_keccak()
             || shape.gamma != 52
             || shape.x < 13
             || shape.a < 6

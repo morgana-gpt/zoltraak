@@ -15,6 +15,8 @@ pub(crate) mod accumulation;
 pub use accumulation::{FoldChild, MatrixPair};
 #[cfg(feature = "bitz")]
 mod bitz;
+mod component;
+pub use component::Component;
 mod keccak;
 mod key;
 mod matrix;
@@ -51,9 +53,7 @@ use crate::{
     transcript::{ONE, ProofTranscript, dot, eq_index, eq_kernel, grinding_bits},
 };
 use shape::Shape;
-pub use shape::{
-    BooleanBackend, Channel, Component, Entry, Header, Interval, Profile, Program, Tile,
-};
+pub use shape::{BooleanBackend, Channel, Entry, Header, Interval, Profile, Program, Tile};
 pub use tensor::{Accumulator, TemplateClaim};
 use tiling::LocalPoint;
 #[derive(Clone, Debug)]

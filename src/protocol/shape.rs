@@ -1,4 +1,5 @@
 //! Fixed program tensor and bounded integer checks on the execution header.
+use super::Component;
 use crate::{
     Digest, E, Error, Result, Statement,
     transcript::{ONE, ZERO},
@@ -31,40 +32,6 @@ impl Default for Profile {
             chunk_bits: 8,
             boolean: BooleanBackend::Rs64Component,
         }
-    }
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Component {
-    /// The unique callable Keccak-f component commits 25 lanes each for input, midpoint and output.
-    pub keccak: bool,
-    /// Fixed four-word integer relation, each word is 256 bits.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub mul256: bool,
-    pub slots: [u32; 2],
-}
-
-impl Component {
-    pub(super) fn custom(&self) -> bool {
-        self.keccak || self.mul256
-    }
-
-    /// Source bit for each consecutive 64-bit lane after the tag and ID.
-    /// Both matrix encodings must agree on the same fixed right tuple.
-    pub(super) fn port_lanes(&self) -> impl Iterator<Item = usize> {
-        let (input, output, bits) = if self.keccak {
-            (
-                super::keccak::INPUT,
-                super::keccak::OUTPUT,
-                super::keccak::BITS,
-            )
-        } else {
-            assert!(self.mul256);
-            (0, 512, 512)
-        };
-        [input, output]
-            .into_iter()
-            .flat_map(move |start| (start..start + bits).step_by(64))
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -167,29 +134,21 @@ impl Program {
             self.slots() + self.words() <= usize::from(self.output_bits),
             "tiled tuple layout",
         )?;
-        ensure(
-            self.components.iter().filter(|c| c.mul256).count() <= 1,
-            "multiple Mul256 components",
-        )?;
-        for c in &self.components {
+        let mut seen = Vec::new();
+        for (id, kind) in self.custom_ports() {
+            ensure(!seen.contains(&kind), "duplicate fixed relation")?;
+            seen.push(kind);
             ensure(
-                !c.mul256
-                    || (cfg!(feature = "bitz")
-                        && !c.keccak
-                        && self.input_bits >= 10
-                        && c.slots == [0, 1]
-                        && self.tuple_words >= 18),
-                "Mul256 requires BitZ and a 16-word call",
+                !self.components[id].is_mul256() || cfg!(feature = "bitz"),
+                "Mul256 requires BitZ",
             )?;
             ensure(
-                !c.keccak || (self.input_bits >= 13 && c.slots == [0, 1] && self.tuple_words >= 52),
-                "callable Keccak component shape",
+                self.input_bits >= kind.input_axis_bits()
+                    && self.components[id].slots == [0, 1]
+                    && self.tuple_words as usize >= kind.tuple_words(),
+                "custom component shape",
             )?;
         }
-        ensure(
-            self.components.iter().filter(|c| c.keccak).count() <= 1,
-            "multiple Keccak components",
-        )?;
         let stride = 1u64 << self.words();
         for e in &self.tensor {
             let c = self
@@ -203,7 +162,7 @@ impl Program {
                 "tensor index",
             )?;
             ensure(
-                !c.custom(),
+                c.custom.is_none(),
                 "custom component has fixed gates and call port",
             )?;
             match e.channel {
@@ -340,7 +299,7 @@ impl<'a> Shape<'a> {
                 b <= y && u64::from(st.counts[c]) >> b & 1 != 0,
                 "noncanonical tiled instance block",
             )?;
-            if component.mul256 {
+            if component.is_mul256() {
                 ensure(
                     tile.local.offset == 0
                         && tile.local.free_bits == 10
@@ -349,7 +308,7 @@ impl<'a> Shape<'a> {
                 )?;
                 mul_blocks |= 1u32 << b;
             }
-            if component.keccak {
+            if component.is_keccak() {
                 let end = tile.local.offset + (1u64 << tile.local.free_bits);
                 // The gaps zero-extend each 1600-bit state to its 11-bit wire axis.
                 ensure(
@@ -372,7 +331,7 @@ impl<'a> Shape<'a> {
             }
             .validate(width)?;
         }
-        if let Some(id) = program.components.iter().position(|c| c.mul256) {
+        if let Some(id) = program.components.iter().position(|c| c.is_mul256()) {
             ensure(mul_blocks == st.counts[id], "missing Mul256 block")?;
         }
         let keccak = program
@@ -380,7 +339,7 @@ impl<'a> Shape<'a> {
             .iter()
             .zip(&st.counts)
             .enumerate()
-            .find(|(_, (c, n))| c.keccak && **n > 0)
+            .find(|(_, (c, n))| c.is_keccak() && **n > 0)
             .map(|(z, (_, n))| (z, *n as usize));
         Ok(Self {
             #[cfg(feature = "prover")]

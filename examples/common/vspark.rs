@@ -2,7 +2,7 @@
 //! evaluator and actual WG2 buffers, including zero-width images.
 mod stack;
 
-use rcs::dsl::build::{BuiltComponent, CustomComponent, Image, Program, vspark::IMAGES};
+use rcs::dsl::build::{BuiltComponent, Image, Program, vspark::IMAGES};
 use rcs::protocol::{self, Channel, Profile};
 
 // Map physical WG2 bits to their verifier row and basis bit independently.
@@ -89,11 +89,7 @@ fn check_images() {
                 let record = matching.next().unwrap();
                 let start = range.base.witness + j * range.stride.witness;
                 let frame = &images.witness[start..start + words];
-                let (first, last) = frame.split_at(words / 2);
-                let (input, output) = match kind {
-                    CustomComponent::Keccak => (last, first),
-                    CustomComponent::Mul256 => (first, last),
-                };
+                let (input, output) = kind.split_frame(frame).unwrap();
                 assert_eq!(input, record.inputs());
                 assert_eq!(output, record.advice());
             }

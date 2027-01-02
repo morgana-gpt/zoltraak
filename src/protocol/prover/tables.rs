@@ -341,7 +341,7 @@ pub(super) fn scatter<'a>(
         .enumerate()
         .map(|(i, c)| {
             let n = s.statement.counts[i] as usize;
-            let packed = if let Some(w) = wg2.filter(|_| !c.custom()) {
+            let packed = if let Some(w) = wg2.filter(|_| c.custom.is_none()) {
                 Some(Packed::Generated(
                     w[i].clone().index_witness(&tiles[i], source.len()),
                 ))

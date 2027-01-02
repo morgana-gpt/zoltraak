@@ -11,7 +11,7 @@ pub use units::{GeneratedCrates, GeneratedUnit};
 pub mod custom;
 mod layout;
 mod program;
-pub use custom::CustomComponent;
+pub use crate::CustomComponent;
 pub use program::{BuildPass, BuiltProgram, CallConvention, ComponentIds, Program};
 mod export;
 pub mod matrices;
@@ -550,7 +550,12 @@ impl BuiltComponent {
         }
         w
     }
+    /// Check one WG2 frame against its local constraints or fixed relation.
+    /// Cross-component permutation balance is a separate check.
     pub fn satisfies(&self, w: &[u64]) -> bool {
+        if let Some(kind) = self.custom {
+            return kind.satisfies(w);
+        }
         assert_eq!(w.len(), self.witness.stride_words);
         let mut cache = evaluate::Evaluation::default();
         [(false, &self.boolean), (true, &self.field)]

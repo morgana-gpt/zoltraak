@@ -146,7 +146,7 @@ fn main() -> Result<()> {
                 .program()
                 .components
                 .iter()
-                .position(|c| c.keccak)
+                .position(|c| c.is_keccak())
                 .unwrap();
             println!(
                 "Leaf {} bytes log {}, root {} bytes log {}, {words} packed words, {} Keccak calls, {} tiles",

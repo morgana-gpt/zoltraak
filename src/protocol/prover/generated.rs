@@ -147,16 +147,16 @@ impl<'a> Wg2<'a, Buffers<'a>> {
             };
             // The recursive verifier adds calls to the same Keccak component
             // as the affine prefix. Its frames are packed after WG2 generation.
-            let shared_keccak = spec.keccak && self.components.len() < program.components.len();
+            let shared_keccak =
+                spec.is_keccak() && self.components.len() < program.components.len();
             let count = s.statement.counts[i] as usize;
             shape::ensure(
                 (range.count == count || (shared_keccak && range.count < count))
                     && fits(base.witness, stride.witness, self.images.witness.len()),
                 "WG2 witness range",
             )?;
-            if spec.custom() {
-                let expected = if spec.keccak { 50 } else { 16 };
-                shape::ensure(stride.witness == expected, "WG2 custom frame")?;
+            if let Some(kind) = spec.custom {
+                shape::ensure(stride.witness == kind.frame_words(), "WG2 custom frame")?;
                 continue;
             }
             shape::ensure(

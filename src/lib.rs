@@ -4,6 +4,7 @@
 
 extern crate self as rcs;
 
+mod custom;
 pub mod description;
 pub mod dsl;
 pub mod error;
@@ -14,6 +15,7 @@ pub mod protocol;
 pub mod transcript;
 pub mod vspark;
 
+pub use custom::CustomComponent;
 pub use description::{Component, Program, Statement};
 pub use error::{Error, Result};
 pub use leanvm_verifier::{Digest, E, K};

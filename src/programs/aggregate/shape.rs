@@ -43,7 +43,7 @@ fn population(meta: &[Metadata]) -> Definition {
         leanvm_verifier::multilinear::log2_ceil(meta.len() as u64),
     );
     b.zero(sum(&eq[meta.len()..]));
-    let k = b.base(metadata_weight(&eq, meta, |c| u64::from(c.keccak)));
+    let k = b.base(metadata_weight(&eq, meta, |c| u64::from(c.is_keccak())));
     let lr = (0..2)
         .map(|i| b.base(metadata_weight(&eq, meta, |c| u64::from(c.slots[i]))))
         .collect::<Vec<_>>();

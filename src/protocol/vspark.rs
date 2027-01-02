@@ -1,5 +1,5 @@
 //! One matrix for all openings of the affine DSL's eight-channel program.
-use super::{Channel, Component, Matrix, Profile, Program, ProgramMatrix, TemplateClaim};
+use super::{Channel, Matrix, Profile, Program, ProgramMatrix, TemplateClaim};
 use crate::{
     Digest, E, Result,
     dsl::build::{
@@ -98,7 +98,7 @@ fn windows<'a>(built: &BuiltProgram, p: &Program, maps: &'a ProgramMatrices) -> 
                     target,
                 })
             };
-            if basis == 6 && !p.components[component].custom() {
+            if basis == 6 && p.components[component].custom.is_none() {
                 // Physical tuple images are bit-tight. Each tensor slot
                 // starts on a separate power-of-two word boundary.
                 for (slot, (start, n)) in src.tuple_ranges(image).enumerate() {
@@ -139,12 +139,7 @@ impl VsparkMatrix {
 
     fn lower(built: &BuiltProgram, profile: Profile) -> Result<Lowered> {
         let (program, mut maps, sizes) = built.lower_key(profile)?;
-        for (i, c) in program
-            .components
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| c.custom())
-        {
+        for (i, c) in program.custom_ports() {
             maps.components[i].right = fixed_port(&mut maps.dictionary, i, c);
         }
         let sizes = super::ProgramStats::new(sizes, &maps);
@@ -322,7 +317,7 @@ fn expression(
 }
 
 // One identity leaf supplies all copied words of the fixed right tuple.
-fn fixed_port(d: &mut Dictionary, id: usize, c: &Component) -> AffineMap {
+fn fixed_port(d: &mut Dictionary, id: usize, c: crate::CustomComponent) -> AffineMap {
     let identity = d.intern(Block::MulPower(0));
     let terms: Vec<_> = c
         .port_lanes()
@@ -333,7 +328,7 @@ fn fixed_port(d: &mut Dictionary, id: usize, c: &Component) -> AffineMap {
             matrix: identity,
         })
         .collect();
-    let words = 2 + terms.len();
+    let words = c.tuple_words();
     let cols = terms.last().unwrap().source + 64;
     let matrix = d.intern(Block::Sum {
         rows: words * 64,

@@ -1,8 +1,7 @@
 //! One native 512-wide Keccak cache. Every pair of sixteen-instance packs
 //! contains the two halves of the same sixteen calls, with their own iotas.
 use super::*;
-use crate::{programs::keccak::HALF_ROUNDS, protocol::keccak::LayerAxis};
-use keccak::RoundClaim;
+use keccak::{HALF_ROUNDS, LayerAxis, RoundClaim};
 pub(super) struct Prefix {
     circuit: chi::Cache,
     scratch: chi::Scratch,

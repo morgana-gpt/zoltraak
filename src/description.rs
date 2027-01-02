@@ -1,7 +1,7 @@
 //! Component relations, public statements and source program validation.
 //! JSON is the interchange format; serializing this structure is canonical.
 
-use crate::{Error, Result};
+use crate::{CustomComponent, Error, Result};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -126,8 +126,12 @@ impl Component {
         }
     }
 
-    pub fn is_keccak(&self) -> bool {
-        matches!(self.relation, Relation::Keccak)
+    pub fn custom(&self) -> Option<CustomComponent> {
+        match self.relation {
+            Relation::Keccak => Some(CustomComponent::Keccak),
+            Relation::Mul256 => Some(CustomComponent::Mul256),
+            Relation::R1cs { .. } | Relation::FieldR1cs { .. } => None,
+        }
     }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -168,16 +172,20 @@ impl Program {
         {
             return Err(bad("version, components, or entry"));
         }
-        let mut mul_seen = false;
+        if self
+            .components
+            .iter()
+            .filter(|c| c.custom() == Some(CustomComponent::Mul256))
+            .count()
+            > 1
+        {
+            return Err(bad("multiple Mul256 components"));
+        }
         for (id, c) in self.components.iter().enumerate() {
-            if matches!(c.relation, Relation::Mul256) {
-                if mul_seen || *c != crate::programs::mul256::callable(id) {
-                    return Err(bad("Mul256 requires a unique 16-word call port"));
-                }
-                mul_seen = true;
-            }
-            if c.is_keccak() && *c != crate::programs::keccak::callable_permutation(id) {
-                return Err(bad("Keccak must use the ordinary permutation call ABI"));
+            if let Some(kind) = c.custom()
+                && *c != kind.callable(id)
+            {
+                return Err(bad("invalid fixed call port"));
             }
             if c.witness_words == 0 {
                 return Err(bad("empty witness"));

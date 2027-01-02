@@ -316,12 +316,12 @@ A helper invocation that groups allocations. [Declaration](../../src/dsl/build/l
 
 ## CustomComponent
 
-The backend owns the internal relation of a custom component. [Declaration](../../src/dsl/build/custom.rs#L7 "CustomComponent") · [Build or planning](../../src/dsl/build/custom.rs#L24 "CustomComponent::check") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
+The backend owns the internal relation of a custom component. [Declaration](../../src/custom.rs#L11 "CustomComponent") · [Build or planning](../../src/dsl/build/custom.rs#L31 "CustomComponent::check") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [Keccak](../../src/dsl/build/custom.rs#L9) | Unit variant | Keccak-f[1600]. WG2 writes the 1600-bit output then the 1600-bit input into a dedicated frame. |
-| [Mul256](../../src/dsl/build/custom.rs#L11) | Unit variant | BitZ checks the full product of two 256-bit words. |
+| [Keccak](../../src/custom.rs#L13) | Unit variant | Keccak-f[1600]. WG2 writes the 1600-bit output then the 1600-bit input into a dedicated frame. |
+| [Mul256](../../src/custom.rs#L15) | Unit variant | BitZ checks the full product of two 256-bit words. |
 
 ## ExecutionPlan
 
@@ -353,7 +353,7 @@ How an execution ID is obtained when needed. [Declaration](../../src/dsl/build/e
 
 ## Output
 
-One physical destination. This local type is independent of the affine Output alias. [Declaration](../../src/dsl/build/wg2.rs#L198 "Output") · [Build or planning](../../src/dsl/build/wg2.rs#L205 "Output::new") · [Use](../../src/dsl/build/wg2.rs#L339 "emit_writer")
+One physical destination. This local type is independent of the affine Output alias. [Declaration](../../src/dsl/build/wg2.rs#L198 "Output") · [Build or planning](../../src/dsl/build/wg2.rs#L205 "Output::new") · [Use](../../src/dsl/build/wg2.rs#L336 "emit_writer")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -364,7 +364,7 @@ One physical destination. This local type is independent of the affine Output al
 
 ## Store
 
-A single word before the writer emits its final write. [Declaration](../../src/dsl/build/wg2.rs#L191 "Store") · [Build or planning](../../src/dsl/build/wg2.rs#L213 "Output::assign") · [Use](../../src/dsl/build/wg2.rs#L357 "emit_writer+18")
+A single word before the writer emits its final write. [Declaration](../../src/dsl/build/wg2.rs#L191 "Store") · [Build or planning](../../src/dsl/build/wg2.rs#L213 "Output::assign") · [Use](../../src/dsl/build/wg2.rs#L354 "emit_writer+18")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|

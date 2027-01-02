@@ -60,7 +60,7 @@ Read the graph from the inputs down. The purple branch supplies the Boolean cons
 | [BinaryDefinition](../../src/dsl/build/affine.rs#L143 "BinaryDefinition") for carry_terms | [Generate a typed wrapper](../../src/dsl/build/kernels.rs#L41 "BuiltProgram::emit_kernel_crates"), compile, [probe](../../src/dsl/build/affine.rs#L242 "probe") and coalesce runs | One callable kernel plus three affine outputs containing 2, 4 and 1 terms. [Kernel passes](kernels.md) |
 | [ComponentIr](../../src/dsl/build/mod.rs#L168 "ComponentIr") with 26 value IDs | [Resolve producers and dependencies](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build") | ExecutionPlan with three input words, zero advice words and output offsets [0,1]. Pure advice is recomputed. |
 | [Outputs and effects](../../src/dsl/build/sequential.rs#L405 "BuiltProgram::emit_family") | Select reachable nodes and [emit the visitor](../../src/dsl/build/sequential.rs#L559 "emit_leaf") | add_word::visit needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
-| [Layouts and target handles](../../src/dsl/build/wg2.rs#L264 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L357 "emit_writer+18") | add_word::write needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
+| [Layouts and target handles](../../src/dsl/build/wg2.rs#L264 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L354 "emit_writer+18") | add_word::write needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
 
 ## What extraction puts in the definition
 

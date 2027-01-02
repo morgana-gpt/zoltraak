@@ -267,10 +267,7 @@ fn outputs(c: &BuiltComponent) -> BTreeMap<Option<Image>, Output> {
         let mut frame = Output::new("w", "witness", 64 * c.frame_words());
         let input = c.ir.inputs[0].expression;
         let output = c.ir.outputs[0];
-        let pair = match custom {
-            CustomComponent::Keccak => [output, input],
-            CustomComponent::Mul256 => [input, output],
-        };
+        let pair = custom.frame_order(input, output);
         for (i, x) in pair.into_iter().enumerate() {
             let bits = x.bits();
             frame.assign(

@@ -21,20 +21,11 @@ impl Program {
         let mut max_output = 1usize << rs64::LOW;
         for (id, c) in rcs.components.iter().enumerate() {
             let slots = [c.left.len() as u32, c.right.len() as u32];
-            let keccak = c.is_keccak();
-            let mul256 = matches!(c.relation, Relation::Mul256);
-            components.push(Component {
-                slots,
-                keccak,
-                mul256,
-            });
+            let custom = c.custom();
+            components.push(Component { slots, custom });
             max_output = max_output.max((slots[0].max(slots[1]) as usize) << word_bits);
-            if mul256 {
-                max_input = max_input.max(1024);
-                continue;
-            }
-            if keccak {
-                max_input = max_input.max(keccak::OUTPUT + keccak::BITS);
+            if let Some(kind) = custom {
+                max_input = max_input.max(kind.input_extent());
                 continue;
             }
             max_input = max_input.max(c.witness_words as usize * 64);

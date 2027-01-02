@@ -100,12 +100,7 @@ pub struct NaiveMatrix {
 
 pub(super) fn fixed_entries(program: &Program) -> Vec<Entry> {
     let mut entries = Vec::new();
-    for (id, component) in program
-        .components
-        .iter()
-        .enumerate()
-        .filter(|(_, c)| c.custom())
-    {
+    for (id, component) in program.custom_ports() {
         let mut emit = |row, column, value| {
             entries.push(Entry {
                 channel: Channel::Right,

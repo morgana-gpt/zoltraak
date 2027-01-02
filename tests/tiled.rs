@@ -94,7 +94,7 @@ fn public_tuples_use_the_same_zero_extension_as_component_slots() {
 }
 
 fn permutation(damaged: bool) {
-    let k = rcs::programs::keccak::callable_permutation(0);
+    let k = rcs::CustomComponent::Keccak.callable(0);
     let program = rcs::Program {
         version: rcs::PROTOCOL_VERSION,
         entry: 0,
@@ -128,7 +128,7 @@ fn checkpointed_keccak_with_rs64_r1cs() {
 #[test]
 fn all_children_and_rounds_share_one_matrix_sumcheck() {
     use rcs::protocol::FoldChild;
-    let perm = rcs::programs::keccak::callable_permutation(0);
+    let perm = rcs::CustomComponent::Keccak.callable(0);
     let source = rcs::Program {
         version: rcs::PROTOCOL_VERSION,
         entry: 0,
@@ -192,7 +192,7 @@ fn midpoint_is_bound_as_the_output_of_the_first_half() {
     let program = rcs::Program {
         version: rcs::PROTOCOL_VERSION,
         entry: 0,
-        components: vec![rcs::programs::keccak::callable_permutation(0)],
+        components: vec![rcs::CustomComponent::Keccak.callable(0)],
     };
     let p = protocol::Program::from_rcs(&program, Profile::default()).unwrap();
     let input = [0; 25];
@@ -238,7 +238,7 @@ fn checkpoint_in_the_last_partial_packed_block_is_authenticated() {
     let program = rcs::Program {
         version: rcs::PROTOCOL_VERSION,
         entry: 0,
-        components: vec![caller, rcs::programs::keccak::callable_permutation(1)],
+        components: vec![caller, rcs::CustomComponent::Keccak.callable(1)],
     };
     let p = protocol::Program::from_rcs(&program, Profile::default()).unwrap();
     let frames = [vec![vec![0]], vec![[output, input].concat(); N]];
@@ -389,8 +389,7 @@ fn initial_support_includes_affine_only_components() {
         output_bits: 6,
         tuple_words: 2,
         components: vec![Component {
-            keccak: false,
-            mul256: false,
+            custom: None,
             slots: [0, 1],
         }],
         tensor: vec![Entry {
@@ -418,7 +417,7 @@ fn initial_support_includes_affine_only_components() {
 #[test]
 fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
     use rcs::description::{AffineBit, Layer, Relation, WordSource};
-    let callee = rcs::programs::keccak::callable_permutation(1);
+    let callee = rcs::CustomComponent::Keccak.callable(1);
     let caller = rcs::Component {
         witness_words: 51,
         relation: Relation::R1cs {
@@ -468,8 +467,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
         output_bits: 6,
         tuple_words: 3,
         components: vec![Component {
-            keccak: false,
-            mul256: false,
+            custom: None,
             slots: [0, 1],
         }],
         tensor: vec![Entry {
@@ -507,7 +505,7 @@ fn full_integer_product() {
     let source = rcs::Program {
         version: rcs::PROTOCOL_VERSION,
         entry: 0,
-        components: vec![rcs::programs::mul256::callable(0)],
+        components: vec![rcs::CustomComponent::Mul256.callable(0)],
     };
     let p = protocol::Program::from_rcs(&source, Profile::default()).unwrap();
     let key = protocol::Protocol::naive(p.clone()).unwrap();
@@ -576,7 +574,7 @@ fn mul256_padded_calls() {
     let source = rcs::Program {
         version: rcs::PROTOCOL_VERSION,
         entry: 0,
-        components: vec![caller, rcs::programs::mul256::callable(1)],
+        components: vec![caller, rcs::CustomComponent::Mul256.callable(1)],
     };
     let p = protocol::Program::from_rcs(&source, Profile::default()).unwrap();
     let (mut h, mut words) = pack_frames(&p, &[vec![vec![0]], rows]).unwrap();
