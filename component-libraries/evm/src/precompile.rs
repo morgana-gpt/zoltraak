@@ -125,11 +125,8 @@ where
     let hot = std::array::from_fn(|i| b.wtns_input(i));
     let offset = b.apply(zero_ext_high, (b.wtns_input(3), 256));
     let mut call = Clocked::receive(b);
-    let mut words = None;
-    call.with_memory(hot, |ctx| {
-        words = Some(ctx.calldata().load_words_padded::<4>(offset))
-    });
-    call.reply(words.unwrap());
+    let words = call.with_memory(hot, |ctx| ctx.calldata().load_words_padded::<4>(offset));
+    call.reply(words);
 }
 
 impl<C: OpcodeRunner> Context<'_, '_, C> {

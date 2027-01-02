@@ -146,8 +146,7 @@ const EVENTS: [usize; 10] = [64, 64, 59, 32, 32, 256, 8, 32, 64, 40];
 pub fn events(b: &mut Builder) {
     let [a, c, d, i, n, mut state, mut tail, mut count] = std::array::from_fn(|i| b.wtns_input(i));
     let mut call = Clocked::receive(b);
-    let mut event = None;
-    call.with_memory([a, c, d], |ctx| event = payload(ctx, i));
+    let event = call.with_memory([a, c, d], |ctx| payload(ctx, i));
     if let Some(data) = event {
         let mut bytes = call.b.apply(join, (tail, data));
         for _ in 0..3 {
@@ -166,8 +165,8 @@ pub fn events(b: &mut Builder) {
 
 #[component(wtns_inputs=EVENTS)]
 pub fn events_done(b: &mut Builder) {
-    let out = std::array::from_fn(|i| b.wtns_input(5 + i));
-    Clocked::receive(b).reply::<3>(out);
+    let out = [5, 6, 7].map(|i| b.wtns_input(i));
+    Clocked::receive(b).reply(out);
 }
 
 impl Request {

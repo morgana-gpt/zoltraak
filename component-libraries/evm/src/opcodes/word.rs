@@ -148,8 +148,7 @@ pub fn binary(b: &mut Builder<impl Config>, op: u8, x: Wire, y: Wire) -> Wire {
             stack_word(b, lt)
         }
         0x14 => {
-            let diff = b.apply(xor, (x, y));
-            let same = is_zero(b, diff);
+            let same = equals(b, x, y);
             stack_word(b, same)
         }
         0x16 => b.and(x, y),

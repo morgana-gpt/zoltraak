@@ -24,11 +24,6 @@ fn resize(b: &mut Builder<impl Config>, x: Wire, n: usize) -> Wire {
         x
     }
 }
-fn eq(b: &mut Builder<impl Config>, x: Wire, y: Wire) -> Wire {
-    let diff = b.apply(xor, (x, y));
-    is_zero(b, diff)
-}
-
 #[derive(Clone, Copy)]
 struct Ref {
     bytes: Wire,

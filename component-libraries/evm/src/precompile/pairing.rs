@@ -183,13 +183,12 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, large: bool) {
 fn step<C: OpcodeRunner>(b: &mut Builder<C>, large: bool) {
     let [a, c, d, start, n, acc] = std::array::from_fn(|i| b.wtns_input(i));
     let mut call = Clocked::receive(b);
-    let mut words = Vec::new();
-    call.with_memory([a, c, d], |ctx| {
-        words = if large {
+    let words = call.with_memory([a, c, d], |ctx| {
+        if large {
             ctx.input_at::<12>(start).to_vec()
         } else {
             ctx.input_at::<6>(start).to_vec()
-        };
+        }
     });
     let b = &mut *call.b;
     let (p, q, g1, g2) = if large {

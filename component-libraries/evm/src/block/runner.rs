@@ -313,8 +313,7 @@ pub fn record(b: &mut Builder) {
         blob_gas,
     };
     let mut call = Clocked::receive(b);
-    let mut result = None;
-    call.with_memory([a, c, d], |ctx| {
+    let result = call.with_memory([a, c, d], |ctx| {
         let mut p = Progress::take(ctx);
         let (gas, bloom) = receipt::include(ctx, tx, p.index, p.count, p.gas);
         p.gas = gas;
@@ -324,9 +323,9 @@ pub fn record(b: &mut Builder) {
         let size = header::transaction_size(ctx.b, tx);
         p.size = checked_add(ctx.b, p.size, size);
         p.index = bump(ctx.b, p.index);
-        result = Some(p.pack(ctx.b));
+        p.pack(ctx.b)
     });
-    call.reply(result.unwrap());
+    call.reply(result);
 }
 
 #[component(wtns_inputs=PROGRESS)]

@@ -2,12 +2,14 @@
 //! the list and builds the bloom. The second streams canonical RLP directly
 //! into the indexed trie leaf, with no separate receipt advice.
 use super::*;
+use crate::{Bits, clocked, hot::Registers};
 use crate::{
     Context,
     bytes::swap_bytes,
     keccak::take_word,
     trie::{index_chunk, ordered::List},
 };
+use rcs::dsl::build::Lanes;
 use rlp::length_prefix;
 
 component_registry!(pub RECEIPTS:[scan,scanned,emit,emitted,write_data,written,insert,layout]);
@@ -176,9 +178,7 @@ const PASS: [usize; 9] = [64, 64, 59, 32, 32, 2048, 32, 64, 40];
 pub fn scan(b: &mut Builder) {
     let [a, c, d, i, count, mut bloom, total] = std::array::from_fn(|i| b.wtns_input(i));
     let mut call = Clocked::receive(b);
-    let mut entry = None;
-    call.with_memory([a, c, d], |ctx| entry = Some(read(ctx, i)));
-    let e = entry.unwrap();
+    let e = call.with_memory([a, c, d], |ctx| read(ctx, i));
     for field in std::iter::once(e.address).chain(e.topics) {
         bloom = add(call.b, bloom, field);
     }
@@ -195,74 +195,80 @@ pub fn scanned(b: &mut Builder) {
     Clocked::receive(b).reply(out);
 }
 
-const WRITE: [usize; 9] = [64, 64, 59, 32, 32, 1600, 8, 64, 40];
+#[derive(Lanes)]
+struct Emit {
+    frame: Registers,
+    index: Bits<32>,
+    count: Bits<32>,
+    hash: Keccak256,
+}
 
-#[component(wtns_inputs=WRITE)]
+#[component(wtns_inputs=clocked::<Emit>())]
 pub fn emit(b: &mut Builder) {
-    let [a, c, d, i, count, state, used] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut hash = Keccak256 { state, used };
-    let mut call = Clocked::receive(b);
-    let mut entry = None;
-    call.with_memory([a, c, d], |ctx| entry = Some(read(ctx, i)));
-    let e = entry.unwrap();
+    let (mut call, mut logs) = Clocked::receive_record::<Emit>(b);
+    let e = call.with_memory(logs.frame, |ctx| read(ctx, logs.index.untyped()));
     let address = literal(call.b, 0x94, 1);
     for field in [e.record, address, e.address, e.list] {
-        hash.update(call.b, field);
+        logs.hash.update(call.b, field);
     }
     let tag = literal(call.b, 0xa0, 1);
     for topic in e.topics {
-        hash.update(call.b, tag);
-        hash.update(call.b, topic);
+        logs.hash.update(call.b, tag);
+        logs.hash.update(call.b, topic);
     }
-    hash.update(call.b, e.data);
+    logs.hash.update(call.b, e.data);
     let blank = is_zero(call.b, e.len);
     if !call.b.branch(blank) {
-        let first = zero(call.b, 32);
-        [hash.state, hash.used] = call.call_clocked(
-            id!(write_data),
-            &[a, c, d, i, first, e.len, hash.state, hash.used],
-            [1600, 8],
-        );
+        let data = WriteData {
+            frame: logs.frame,
+            index: logs.index,
+            pos: call.b.literal(0),
+            left: call.b.typed(e.len),
+            hash: logs.hash,
+        };
+        logs.hash = call.call_record(id!(write_data), data);
     }
-    let next = bump(call.b, i);
-    let (_, more) = overflowing_sub(call.b, next, count);
-    let args = [a, c, d, next, count, hash.state, hash.used];
-    call.finish_loop(more, &args, (id!(emitted), &args), [1600, 8]);
+    let one = call.b.literal(1);
+    logs.index = logs.index.checked_add(call.b, one);
+    let (_, more) = logs.index.overflowing_sub(call.b, logs.count);
+    call.finish_record::<Keccak256>(more, logs, id!(emitted));
 }
 
-#[component(wtns_inputs=WRITE)]
+#[component(wtns_inputs=clocked::<Emit>())]
 pub fn emitted(b: &mut Builder) {
-    let out = [b.wtns_input(5), b.wtns_input(6)];
-    Clocked::receive(b).reply(out);
+    let (call, logs) = Clocked::receive_record::<Emit>(b);
+    call.reply(logs.hash.into_lanes());
 }
 
-const DATA: [usize; 10] = [64, 64, 59, 32, 32, 26, 1600, 8, 64, 40];
-#[component(wtns_inputs=DATA)]
+#[derive(Lanes)]
+struct WriteData {
+    frame: Registers,
+    index: Bits<32>,
+    pos: Bits<32>,
+    left: Bits<26>,
+    hash: Keccak256,
+}
+
+#[component(wtns_inputs=clocked::<WriteData>())]
 pub fn write_data(b: &mut Builder) {
-    let [a, c, d, i, pos, left, state, used] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut hash = Keccak256 { state, used };
-    let mut call = Clocked::receive(b);
-    let mut data = None;
-    call.with_memory([a, c, d], |ctx| data = Some(ctx.log_at(i).data_word(pos)));
-    let (n, rest) = take_word(call.b, left);
-    hash.update(
-        call.b,
-        Chunk {
-            word: data.unwrap(),
-            len: n,
-        },
-    );
-    let next = bump(call.b, pos);
-    let done = is_zero(call.b, rest);
-    let more = call.b.apply(not, done);
-    let args = [a, c, d, i, next, rest, hash.state, hash.used];
-    call.finish_loop(more, &args, (id!(written), &args), [1600, 8]);
+    let (mut call, mut data) = Clocked::receive_record::<WriteData>(b);
+    let word = call.with_memory(data.frame, |ctx| {
+        ctx.log_at(data.index.untyped())
+            .data_word(data.pos.untyped())
+    });
+    let (len, rest) = take_word(call.b, data.left.untyped());
+    data.hash.update(call.b, Chunk { word, len });
+    let one = call.b.literal(1);
+    data.pos = data.pos.checked_add(call.b, one);
+    data.left = call.b.typed(rest);
+    let more = data.left.is_zero(call.b).not(call.b);
+    call.finish_record::<Keccak256>(more, data, id!(written));
 }
 
-#[component(wtns_inputs=DATA)]
+#[component(wtns_inputs=clocked::<WriteData>())]
 pub fn written(b: &mut Builder) {
-    let out = [b.wtns_input(6), b.wtns_input(7)];
-    Clocked::receive(b).reply(out);
+    let (call, data) = Clocked::receive_record::<WriteData>(b);
+    call.reply(data.hash.into_lanes());
 }
 
 /// Include an executed envelope and its typed receipt in the two block
@@ -344,11 +350,13 @@ pub fn receipt(
     );
     hash.update(b, logs);
     if !ctx.b.branch(empty) {
-        [hash.state, hash.used] = ctx.call_clocked(
-            id!(emit),
-            &[a, c, d, first, n, hash.state, hash.used],
-            [1600, 8],
-        );
+        let logs = Emit {
+            frame: [a, c, d].into(),
+            index: ctx.b.typed(first),
+            count: ctx.b.typed(n),
+            hash,
+        };
+        hash = ctx.call_record(id!(emit), logs);
     }
     leaf.finish(ctx.b, hash);
     bloom

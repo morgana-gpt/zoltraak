@@ -333,8 +333,7 @@ impl<C: TransactionRunner> OpcodeRunner for C {
 pub fn input_bounds(b: &mut Builder) {
     let hot = std::array::from_fn(|i| b.wtns_input(i));
     let mut call = Clocked::receive(b);
-    let mut result = None;
-    call.with_memory(hot, |ctx| {
+    let result = call.with_memory(hot, |ctx| {
         let root = is_zero(ctx.b, ctx.hot.depth);
         let (base, len) = if ctx.b.branch(root) {
             let meta = Meta::read(ctx);
@@ -342,9 +341,9 @@ pub fn input_bounds(b: &mut Builder) {
         } else {
             ctx.frame_bounds(DataKind::Calldata)
         };
-        result = Some([base, len]);
+        [base, len]
     });
-    call.reply(result.unwrap());
+    call.reply(result);
 }
 
 #[component(wtns_inputs=[64,64,59,32,64,40])]
@@ -355,18 +354,17 @@ where
     let hot = std::array::from_fn(|i| b.wtns_input(i));
     let index = b.wtns_input(3);
     let mut call = Clocked::receive(b);
-    let mut result = None;
-    call.with_memory(hot, |ctx| {
+    let result = call.with_memory(hot, |ctx| {
         let root = is_zero(ctx.b, ctx.hot.depth);
-        result = Some(if ctx.b.branch(root) {
+        if ctx.b.branch(root) {
             let meta = Meta::read(ctx);
             C::root_word(ctx, meta.input.image, index)
         } else {
             let i = checked_narrow(ctx.b, index, 21);
             ctx.load_parent_word(i)
-        });
+        }
     });
-    call.reply([result.unwrap()]);
+    call.reply([result]);
 }
 
 const EXIT: [usize; 5] = [64, 64, 64, 59, 52];

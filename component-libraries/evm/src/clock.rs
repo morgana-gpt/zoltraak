@@ -1,7 +1,7 @@
 //! Channel 2 replies carry the ticket, final step and payload.
 //! The permutation binds the two endpoints, even across many loop steps.
-use crate::{Context, Wire, channels::*, hot::Clock as Timestamp};
-use rcs::dsl::build::{Builder, CallConvention, Config, Val, primitives::split};
+use crate::{Bits, Context, Wire, channels::*, hot::Clock as Timestamp};
+use rcs::dsl::build::{Builder, CallConvention, Config, Lanes, Val, primitives::split};
 
 /// A borrow of the only live transaction clock. Only the issuer can resume it.
 pub struct ClockRef<'a, 'cfg, C: Config> {
@@ -45,17 +45,35 @@ pub trait Clock<'cfg, C: CallConvention + 'cfg> {
         args: &[Wire],
         bits: [usize; N],
     ) -> [Wire; N] {
+        self.invoke_clocked(target, args, &bits).try_into().unwrap()
+    }
+
+    /// Send and receive named records in field order. The clock stays outside
+    /// the application record, just as it does for an array of arguments.
+    fn call_record<R: Lanes>(&mut self, target: Wire, args: impl Lanes) -> R {
+        R::from_lanes(self.invoke_clocked(target, &args.into_lanes(), &R::widths()))
+    }
+
+    #[doc(hidden)]
+    fn invoke_clocked(&mut self, target: Wire, args: &[Wire], bits: &[usize]) -> Vec<Wire> {
         let ticket = self.fresh_tick();
         let ClockRef { b, now } = self.clock();
         let args = [args, &[ticket, now.step]].concat();
-        let mut values = invoke(b, target, &args, &result_bits(&bits));
+        let mut values = invoke(b, target, &args, &result_bits(bits));
         let end = values.pop().unwrap();
         // The channel binds the step to a matching reply. Monotonicity
         // follows from checked issuance and linear forwarding (CONTROLLER.md).
         Channel::Reply.receive(b, &message(ticket, end, &values));
         now.step = end;
-        values.try_into().unwrap()
+        values
     }
+}
+
+/// Signature for a clocked component with a fixed-width argument record.
+pub fn clocked<T: Lanes>() -> Vec<usize> {
+    let mut widths = T::widths();
+    widths.extend([64, 40]);
+    widths
 }
 
 impl<'cfg, C: CallConvention> Clock<'cfg, C> for Context<'_, 'cfg, C> {
@@ -87,15 +105,10 @@ fn message(ticket: Wire, step: Wire, payload: &[Wire]) -> Vec<Wire> {
     [&[ticket, step][..], payload].concat()
 }
 
-fn reply<const N: usize>(
-    b: &mut Builder<impl CallConvention>,
-    ticket: Wire,
-    end: Wire,
-    payload: [Wire; N],
-) {
-    Channel::Reply.send(b, &message(ticket, end, &payload));
+fn reply(b: &mut Builder<impl CallConvention>, ticket: Wire, end: Wire, payload: &[Wire]) {
+    Channel::Reply.send(b, &message(ticket, end, payload));
     b.wtns_return([]);
-    b.unconstr_return(payload);
+    b.unconstr_return(payload.iter().copied());
 }
 
 fn forward(
@@ -132,7 +145,7 @@ impl<'a, 'cfg, C: CallConvention> TailOnly<'a, 'cfg, C> {
     /// Project the final step from the ticket. WG1 returns only the payload.
     pub fn reply<const N: usize>(self, payload: [Wire; N]) {
         let (step, _) = self.b.apply(split, (self.ticket, 40));
-        reply(self.b, self.ticket, step, payload);
+        reply(self.b, self.ticket, step, &payload);
     }
 
     /// Give the original ticket to another [`TailOnly`] helper, with no new tick.
@@ -187,23 +200,44 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
         }
     }
 
+    /// Read the application arguments and take ownership of their clock.
+    pub fn receive_record<T: Lanes>(b: &'a mut Builder<'cfg, C>) -> (Self, T) {
+        assert_eq!(b.wtns_arity(), T::COUNT + 2);
+        let args = b.input_lanes(0);
+        (Self::receive(b), args)
+    }
+
     // A copy borrows the caller's frame for memory accesses. Only the clock
     // advances. Keep the ticket frozen and never restore an old step.
-    pub(crate) fn with_memory(
+    pub(crate) fn with_memory<R>(
         &mut self,
-        [location, counters, identity]: [Wire; 3],
-        access: impl FnOnce(&mut Context<C>),
-    ) {
+        registers: impl Into<crate::hot::Registers>,
+        access: impl FnOnce(&mut Context<C>) -> R,
+    ) -> R {
+        let crate::hot::Registers {
+            location,
+            counters,
+            identity,
+        } = registers.into();
         let time = self.now.full(self.b);
-        let hot = crate::Hot::unpack(self.b, [time, location, counters, identity]);
+        let hot = crate::Hot::unpack(
+            self.b,
+            [
+                time,
+                location.untyped(),
+                counters.untyped(),
+                identity.untyped(),
+            ],
+        );
         let mut ctx = Context { b: self.b, hot };
-        access(&mut ctx);
+        let result = access(&mut ctx);
         self.now = ctx.hot.clock;
+        result
     }
 
     /// Send the final step even when the helper spent no additional ticks.
-    pub fn reply<const N: usize>(self, payload: [Wire; N]) {
-        reply(self.b, self.ticket, self.now.step, payload);
+    pub fn reply(self, payload: impl AsRef<[Wire]>) {
+        reply(self.b, self.ticket, self.now.step, payload.as_ref());
         self.b.unconstr_return([self.now.step]);
     }
 
@@ -216,13 +250,19 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
         );
     }
 
+    /// Continue with the same record layout on both edges.
+    pub fn finish_record<R: Lanes>(self, again: Bits<1>, args: impl Lanes, exit: Wire) {
+        let fields = args.into_lanes();
+        self.finish_loop(again.untyped(), &fields, (exit, &fields), R::widths());
+    }
+
     /// Both successors inherit the original ticket and the current step.
-    pub fn finish_loop<const N: usize>(
+    pub fn finish_loop(
         self,
         again: Wire,
         next: &[Wire],
         exit: (Wire, &[Wire]),
-        bits: [usize; N],
+        bits: impl AsRef<[usize]>,
     ) {
         forward(
             self.b,
@@ -230,7 +270,7 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
             next,
             exit,
             &[self.ticket, self.now.step],
-            &result_bits(&bits),
+            &result_bits(bits.as_ref()),
         );
     }
 }

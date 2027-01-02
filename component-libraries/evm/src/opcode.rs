@@ -4,8 +4,8 @@ use crate::{
 };
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag,
-    helpers::{assert_equal, overflowing_sub, zero},
-    primitives::{split, zero_ext_high},
+    helpers::{assert_equal, overflowing_sub},
+    primitives::zero_ext_high,
 };
 
 /// The default fetch reads the sealed image. The program owns frame exits.
@@ -71,9 +71,11 @@ pub trait OpcodeRunner: CallConvention {
     /// Raw backing word at a 32-bit absolute word index, lowest address first.
     /// Override for transaction input and any buffers backed by other resources.
     fn data_word(ctx: &mut Context<Self>, kind: DataKind, index: Wire) -> Wire {
-        let (word, high) = ctx.b.apply(split, (width(index, 32), 21));
-        let clear = zero(ctx.b, 11);
-        assert_equal(ctx.b, high, clear);
+        let word = ctx
+            .b
+            .typed::<32>(index)
+            .checked_narrow::<21>(ctx.b)
+            .untyped();
         match kind {
             DataKind::Calldata => ctx.load_parent_word(word),
             DataKind::Returndata => ctx.load_child_word(word),

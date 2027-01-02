@@ -100,9 +100,8 @@ where
     let unwanted = checked_sub(b, full, n);
     let bytes = checked_narrow(b, unwanted, 6);
     let shift = b.apply(zero_ext_low, (bytes, 9));
-    let mut word = zero(b, 256);
     let mut call = Clocked::receive(b);
-    call.with_memory([a, c, d], |ctx| word = ctx.calldata().load_padded(offset));
+    let word = call.with_memory([a, c, d], |ctx| ctx.calldata().load_padded(offset));
     let value = shr(call.b, word, shift);
     call.reply([value]);
 }

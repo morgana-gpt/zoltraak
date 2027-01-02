@@ -108,7 +108,7 @@ impl Leaf {
         let child = b.apply(not, root);
         let inline = b.and(short, child);
         // For a short node the first rate block has never been permuted.
-        let raw = resize(b, hash.state, 256);
+        let raw = hash.buffered_prefix(b).untyped();
         let digest = hash.finish(b);
         let bytes = select(b, inline, raw, digest);
         let n = select(b, inline, len, full);

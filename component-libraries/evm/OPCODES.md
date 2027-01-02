@@ -121,6 +121,18 @@ and [authenticate the reply](CONTROLLER.md#single-use-messages) on channel 2.
 | `ctx.call_tail_only(target, &args, widths)` | `64` | Arithmetic, including BitZ multiplications, needs only the ticket. |
 | `ctx.call_clocked(target, &args, widths)` | `64, 40` | A helper needs fresh ticks or nested ticketed calls. |
 
+For a fixed layout, derive [`Lanes`](../../src/dsl/README.md#named-call-arguments)
+on the argument and result records. Declare the component with
+`#[component(wtns_inputs = evm::clocked::<Args>())]` and call it with
+`let result: Reply = ctx.call_record(target, args);`. The clock adds the
+ticket and step after the fields of `Args`.
+
+Use `let (call, args) = Clocked::receive_record::<Args>(b);` in the
+component. Send a record with `call.reply(result.into_lanes())`. When
+the loop step and exit take the same record, use
+`call.finish_record::<Reply>(again, args, id!(exit))`. This keeps width
+lists and positional field indices out of the component body.
+
 The caller can continue with the result. The helper must consume the
 ticket exactly once on every path. Get it with `TailOnly::receive(b)` or
 `Clocked::receive(b)`, matching the call above.

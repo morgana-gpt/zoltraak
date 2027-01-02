@@ -109,11 +109,8 @@ where
     let [a, c, d, sha, len, index, state] = std::array::from_fn(|i| b.wtns_input(i));
     let offset = b.apply(zero_ext_low, (index, 27));
     let offset = b.apply(zero_ext_high, (offset, 256));
-    let mut data = zero(b, 512);
     let mut call = Clocked::receive(b);
-    call.with_memory([a, c, d], |ctx| {
-        data = ctx.calldata().read_bytes(offset, 64)
-    });
+    let data = call.with_memory([a, c, d], |ctx| ctx.calldata().read_bytes(offset, 64));
     let (block, more) = pad(call.b, data, sha, len, index);
     let worker = select(call.b, sha, id!(sha::compress), id!(ripemd::compress));
     let [state] = call.call_tail_only(worker, &[state, block], [256]);

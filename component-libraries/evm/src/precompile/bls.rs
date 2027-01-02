@@ -197,13 +197,12 @@ pub(super) fn multiply<'cfg, C: CallConvention + 'cfg>(
 fn step<C: OpcodeRunner>(b: &mut Builder<C>, g2: bool) {
     let [a, c, d, start, n, x, y] = std::array::from_fn(|i| b.wtns_input(i));
     let mut call = Clocked::receive(b);
-    let mut words = Vec::new();
-    call.with_memory([a, c, d], |ctx| {
-        words = if g2 {
+    let mut words = call.with_memory([a, c, d], |ctx| {
+        if g2 {
             ctx.input_at::<9>(start).to_vec()
         } else {
             ctx.input_at::<5>(start).to_vec()
-        };
+        }
     });
     let k = words.pop().unwrap();
     let point = decode(call.b, &words);

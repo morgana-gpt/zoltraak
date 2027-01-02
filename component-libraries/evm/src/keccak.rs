@@ -1,12 +1,12 @@
 //! Incremental legacy Keccak-256. Byte zero occupies the low eight bits of
 //! every input and of the raw digest. Stack and account words are big-endian.
 use crate::{
-    Clock, Clocked, Context, MemoryRange, Ram, Wire,
+    Bits, Clock, Clocked, Context, MemoryRange, Ram, Wire,
     bytes::{read, swap_bytes, through, write},
     channels::*,
 };
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag, component, component_registry, custom::keccak,
+    Builder, CallConvention, Config, Dag, Lanes, component, component_registry, custom::keccak,
     helpers::*, id, primitives::*,
 };
 
@@ -57,12 +57,19 @@ impl Chunk {
 
 /// The unpermuted state already contains the buffered suffix, XORed into
 /// its low bytes. Only a rate crossing invokes the permutation.
+#[derive(Lanes)]
 pub struct Keccak256 {
-    pub(crate) state: Wire,
-    pub(crate) used: Wire,
+    state: Bits<1600>,
+    used: Bits<8>,
 }
 
 impl Keccak256 {
+    /// The first 32 buffered bytes equal the input prefix only while the
+    /// caller proves the stream has not yet filled its first rate block.
+    pub(crate) fn buffered_prefix(&self, b: &mut Builder<impl Config>) -> Bits<256> {
+        self.state.low(b)
+    }
+
     /// Absorb a sequence of witnessed words with one constrained byte
     /// length. All supplied bytes after that length must be zero.
     pub fn update_words(
@@ -84,34 +91,38 @@ impl Keccak256 {
 
     pub fn new(b: &mut Builder<impl Config>) -> Self {
         Self {
-            state: zero(b, 1600),
-            used: zero(b, 8),
+            state: b.literal(0),
+            used: b.literal(0),
         }
     }
 
     pub fn update(&mut self, b: &mut Builder<impl CallConvention>, chunk: Chunk) {
-        let n = b.apply(zero_ext_high, (chunk.len, 8));
-        let total = checked_add(b, self.used, n);
-        let rate = b.constant(8, &[136]);
-        let (rest, partial) = overflowing_sub(b, total, rate);
-        let target = select(b, partial, id!(buffer), id!(absorb));
-        let [state] = b.call_sync(target, &[self.state, chunk.word, self.used], [1600]);
-        self.state = state;
-        self.used = select(b, partial, total, rest);
+        let n = b.typed::<6>(chunk.len).zero_extend(b);
+        let total = self.used.checked_add(b, n);
+        let rate = b.literal(136);
+        let (rest, partial) = total.overflowing_sub(b, rate);
+        let target = select(b, partial.untyped(), id!(buffer), id!(absorb));
+        let [state] = b.call_sync(
+            target,
+            &[self.state.untyped(), chunk.word, self.used.untyped()],
+            [1600],
+        );
+        self.state = b.typed(state);
+        self.used = partial.select(b, total, rest);
     }
 
     /// Digest in byte order, first byte low. Always append one padding block,
     /// even if the preceding update filled the rate exactly.
     pub fn finish(self, b: &mut Builder<impl Config>) -> Wire {
         let rate = b.constant(8, &[136]);
-        before(b, self.used, rate);
-        let position = bounded::position(b, self.used, 8);
+        before(b, self.used.untyped(), rate);
+        let position = bounded::position(b, self.used.untyped(), 8);
         let suffix = b.apply(bounded::byte_bits, (position, 0, 1088));
         let mut end = [0; 17];
         end[16] = 1 << 63;
         let end = b.constant(1088, &end);
         let block = b.apply(xor, (suffix, end));
-        let padded = mix(b, self.state, block);
+        let padded = mix(b, self.state.untyped(), block);
         let out = b.keccak_f(id!(keccak), padded);
         b.apply(split, (out, 256)).0
     }
@@ -188,8 +199,7 @@ fn read_chunk(b: &mut Builder<impl CallConvention>, two: bool) {
     let n = b.wtns_input(4);
     let (lane, index) = b.apply(split, (start, 5));
     let mut call = Clocked::receive(b);
-    let mut word = None;
-    call.with_memory(hot, |ctx| {
+    let word = call.with_memory(hot, |ctx| {
         let first = ctx.load(index);
         let raw = if two {
             let next = bump(ctx.b, index);
@@ -200,9 +210,9 @@ fn read_chunk(b: &mut Builder<impl CallConvention>, two: bool) {
         };
         let data = read::align(ctx.b, raw, lane, 32);
         let keep = mask(ctx.b, n);
-        word = Some(ctx.b.and(data, keep));
+        ctx.b.and(data, keep)
     });
-    call.reply([word.unwrap()]);
+    call.reply([word]);
 }
 
 pub(crate) fn read_paid<C: CallConvention>(
@@ -238,7 +248,15 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let target = select(self.b, empty, id!(hash_done), id!(hash_step));
         let [result] = self.call_clocked(
             target,
-            &[a, b, c, start, len, stream.state, stream.used],
+            &[
+                a,
+                b,
+                c,
+                start,
+                len,
+                stream.state.untyped(),
+                stream.used.untyped(),
+            ],
             [256],
         );
         result
@@ -253,22 +271,27 @@ pub fn hash_step(b: &mut Builder) {
     let (n, remaining) = take_word(b, left);
     let mut call = Clocked::receive(b);
     let chunk = read_paid(&mut call, [a, c, d], start, n);
-    let mut hash = Keccak256 { state, used };
+    let mut hash = Keccak256::from_lanes([state, used]);
     hash.update(call.b, chunk);
     let amount = call.b.apply(zero_ext_high, (n, 26));
     let next = checked_add(call.b, start, amount);
     let empty = is_zero(call.b, remaining);
     let again = call.b.apply(not, empty);
-    let args = [a, c, d, next, remaining, hash.state, hash.used];
+    let args = [
+        a,
+        c,
+        d,
+        next,
+        remaining,
+        hash.state.untyped(),
+        hash.used.untyped(),
+    ];
     call.finish_loop(again, &args, (id!(hash_done), &args), [256]);
 }
 
 #[component(wtns_inputs = HASH)]
 pub fn hash_done(b: &mut Builder) {
-    let hash = Keccak256 {
-        state: b.wtns_input(5),
-        used: b.wtns_input(6),
-    };
+    let hash: Keccak256 = b.input_lanes(5);
     let digest = hash.finish_stack(b);
     Clocked::receive(b).reply([digest]);
 }

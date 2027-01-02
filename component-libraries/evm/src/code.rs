@@ -3,7 +3,7 @@
 pub mod history;
 #[doc(hidden)]
 pub mod instruction;
-use crate::Wire;
+use crate::{Bits, Wire, clocked};
 pub use history::close_images;
 
 /// Each handle builds one immutable image. The caller authenticates the source
@@ -55,7 +55,7 @@ use crate::{
     keccak::{self, Chunk, Keccak256},
 };
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag, component, component_registry, helpers::*, id,
+    Builder, CallConvention, Config, Dag, Lanes, component, component_registry, helpers::*, id,
     primitives::*, scoped,
 };
 
@@ -72,27 +72,25 @@ pub struct SealedImage {
 /// Carry is the number of PUSH data bytes still to skip. The borrow from
 /// subtracting one identifies an instruction start, including PUSH0.
 #[scoped]
-fn scan_byte(b: &mut Builder, carry: Wire, byte: Wire) -> (Wire, Wire) {
-    let one = b.constant(6, &[1]);
-    let (remaining, start) = overflowing_sub(b, carry, one);
-    let (size, prefix) = b.apply(split, (byte, 5));
-    let push = b.constant(3, &[3]);
-    let diff = b.apply(xor, (prefix, push));
-    let is_push = is_zero(b, diff);
-    let size = b.apply(zero_ext_high, (size, 6));
-    let size = checked_add(b, size, one);
-    let none = zero(b, 6);
-    let skip = select(b, is_push, size, none);
-    let next = select(b, start, skip, remaining);
-    let dest = b.constant(8, &[0x5b]);
-    let diff = b.apply(xor, (byte, dest));
-    let dest = is_zero(b, diff);
-    (next, b.and(start, dest))
+fn scan_byte(b: &mut Builder, carry: Bits<6>, byte: Bits<8>) -> (Bits<6>, Bits<1>) {
+    let one = b.literal(1);
+    let (remaining, start) = carry.overflowing_sub(b, one);
+    let (size, prefix) = byte.split::<5, 3>(b);
+    let push = b.literal(3);
+    let is_push = prefix.equals(b, push);
+    let size = size.zero_extend::<6>(b).checked_add(b, one);
+    let none = b.literal(0);
+    let skip = is_push.select(b, size, none);
+    let next = start.select(b, skip, remaining);
+    let dest = b.literal(0x5b);
+    let dest = byte.equals(b, dest);
+    (next, start.and(b, dest))
 }
 
 #[scoped]
-fn scan(b: &mut Builder, mut word: Wire, mut carry: Wire) -> (Wire, Wire) {
+fn scan(b: &mut Builder, word: Bits<256>, mut carry: Bits<6>) -> (Bits<6>, Bits<32>) {
     let mut flags = Vec::with_capacity(32);
+    let mut word = word.untyped();
     for _ in 0..32 {
         let byte = if word.bits() == 8 {
             word
@@ -101,17 +99,19 @@ fn scan(b: &mut Builder, mut word: Wire, mut carry: Wire) -> (Wire, Wire) {
             word = hi;
             lo
         };
-        let (next, flag) = scan_byte(b, carry, byte);
+        let (next, flag) = scan_byte(b, carry, b.typed(byte));
         carry = next;
-        flags.push(flag);
+        flags.push(flag.untyped());
     }
-    (carry, join_words(b, &flags))
+    let jumps = join_words(b, &flags);
+    (carry, b.typed(jumps))
 }
 
+#[derive(Lanes)]
 struct Progress {
-    id: Wire,
-    count: Wire,
-    carry: Wire,
+    id: Bits<32>,
+    count: Bits<32>,
+    carry: Bits<6>,
     hash: Keccak256,
 }
 
@@ -119,33 +119,44 @@ impl Progress {
     fn new(b: &mut Builder<impl Config>) -> Self {
         let [id] = history::allocate::apply(b, []);
         let id = b.to_wtns(id);
-        let one = b.constant(32, &[1]);
-        checked_sub(b, id, one);
+        let id = b.typed::<32>(id);
+        let one = b.literal(1);
+        id.checked_sub(b, one);
         Self {
             id,
-            count: zero(b, 32),
-            carry: zero(b, 6),
+            count: b.literal(0),
+            carry: b.literal(0),
             hash: Keccak256::new(b),
         }
     }
 
     fn append(&mut self, b: &mut Builder<impl CallConvention>, time: Wire, chunk: Chunk) {
-        let (carry, jumps) = scan(b, chunk.word(), self.carry);
+        let (carry, jumps) = scan(b, b.typed(chunk.word()), self.carry);
         self.carry = carry;
-        self.count = bump(b, self.count);
-        history::put(b, self.id, self.count, time, chunk.word(), jumps);
+        let one = b.literal(1);
+        self.count = self.count.checked_add(b, one);
+        history::put(
+            b,
+            self.id.untyped(),
+            self.count.untyped(),
+            time,
+            chunk.word(),
+            jumps.untyped(),
+        );
         self.hash.update(b, chunk);
     }
 
-    fn finish(self, b: &mut Builder<impl Config>, time: Wire, len: Wire) -> SealedImage {
-        let count = history::word_count(b, len);
-        assert_equal(b, self.count, count);
+    fn finish(self, b: &mut Builder<impl Config>, time: Wire, len: Bits<32>) -> SealedImage {
+        let count = history::word_count(b, len.untyped());
+        self.count.assert_equal(b, b.typed(count));
         let digest = self.hash.finish_stack(b);
         let header = zero(b, 32);
-        history::put(b, self.id, header, time, digest, len);
+        let id = self.id.untyped();
+        let byte_len = len.untyped();
+        history::put(b, id, header, time, digest, byte_len);
         SealedImage {
-            id: self.id,
-            byte_len: len,
+            id,
+            byte_len,
             digest,
         }
     }
@@ -201,7 +212,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
             pending.progress.append(self.b, tick, chunk);
         }
         let tick = self.fresh_tick();
-        pending.progress.finish(self.b, tick, len)
+        pending.progress.finish(self.b, tick, self.b.typed(len))
     }
 
     /// Resolve the account hash to a sealed image in this block.
@@ -256,7 +267,7 @@ pub fn resolve(b: &mut Builder) {
     let mut call = Clocked::receive(b);
     let image = if call.b.branch(missing) {
         let p = Progress::new(call.b);
-        let [len] = history::source_len::apply(call.b, [p.id, expected]);
+        let [len] = history::source_len::apply(call.b, [p.id.untyped(), expected]);
         let len = call.b.to_wtns(len);
         let empty = [64, 64, 59, 26].map(|n| zero(call.b, n));
         load_stream(&mut call, p, len, empty, id!(advice_step))
@@ -274,61 +285,60 @@ pub fn resolve(b: &mut Builder) {
     call.reply([image.id, image.byte_len]);
 }
 
+// Source metadata is fixed across steps. A memory source carries the three
+// packed frame lanes. An initcode source uses the first lane for (image, end).
+// Advice is indexed by the number of words already published.
+#[derive(Lanes)]
+struct Load {
+    progress: Progress,
+    byte_len: Bits<32>,
+    left: Bits<32>,
+    location: Bits<64>,
+    counters: Bits<64>,
+    identity: Bits<59>,
+    start: Bits<26>,
+}
+
 fn load_stream<'cfg, C: CallConvention + 'cfg>(
     call: &mut impl Clock<'cfg, C>,
-    p: Progress,
+    progress: Progress,
     len: Wire,
-    source: [Wire; 4],
+    [location, counters, identity, start]: [Wire; 4],
     step: Wire,
 ) -> SealedImage {
     let b = call.clock().b;
-    let empty = is_zero(b, len);
-    let target = select(b, empty, id!(seal), step);
-    let [loc, regs, frame, start] = source;
-    let args = [
-        p.id,
-        p.count,
-        p.carry,
-        p.hash.state,
-        p.hash.used,
-        len,
-        len,
-        loc,
-        regs,
-        frame,
-        start,
-    ];
-    let [digest] = call.call_clocked(target, &args, [256]);
+    let byte_len = b.typed::<32>(len);
+    let empty = byte_len.is_zero(b);
+    let target = select(b, empty.untyped(), id!(seal), step);
+    let id = progress.id.untyped();
+    let stream = Load {
+        progress,
+        byte_len,
+        left: byte_len,
+        location: b.typed(location),
+        counters: b.typed(counters),
+        identity: b.typed(identity),
+        start: b.typed(start),
+    };
+    let digest: Bits<256> = call.call_record(target, stream);
     SealedImage {
-        id: p.id,
-        byte_len: len,
-        digest,
-    }
-}
-
-const LOAD: [usize; 13] = [32, 32, 6, 1600, 8, 32, 32, 64, 64, 59, 26, 64, 40];
-
-fn progress(b: &Builder<impl Config>) -> Progress {
-    let [id, count, carry, state, used] = std::array::from_fn(|i| b.wtns_input(i));
-    Progress {
         id,
-        count,
-        carry,
-        hash: Keccak256 { state, used },
+        byte_len: len,
+        digest: digest.untyped(),
     }
 }
 
-#[component(wtns_inputs=LOAD)]
+#[component(wtns_inputs=clocked::<Load>())]
 pub fn advice_step(b: &mut Builder) {
     load_step(b, Source::Advice);
 }
 
-#[component(wtns_inputs=LOAD)]
+#[component(wtns_inputs=clocked::<Load>())]
 pub fn memory_step(b: &mut Builder) {
     load_step(b, Source::Memory);
 }
 
-#[component(wtns_inputs=LOAD)]
+#[component(wtns_inputs=clocked::<Load>())]
 pub fn init_step(b: &mut Builder) {
     load_step(b, Source::Transaction);
 }
@@ -340,18 +350,24 @@ enum Source {
 }
 
 fn load_step(b: &mut Builder<impl CallConvention>, source: Source) {
-    let mut p = progress(b);
-    let [len, left, loc, regs, frame, start] = std::array::from_fn(|i| b.wtns_input(5 + i));
-    let (n, rest) = keccak::take_word(b, left);
+    let mut stream: Load = b.input_lanes(0);
+    let (n, rest) = keccak::take_word(b, stream.left.untyped());
     let mut call = Clocked::receive(b);
     let chunk = match source {
-        Source::Memory => keccak::read_paid(&mut call, [loc, regs, frame], start, n),
+        Source::Memory => {
+            let frame = [
+                stream.location.untyped(),
+                stream.counters.untyped(),
+                stream.identity.untyped(),
+            ];
+            keccak::read_paid(&mut call, frame, stream.start.untyped(), n)
+        }
         Source::Transaction => {
-            let (image, end) = call.b.apply(split, (loc, 32));
-            let pos = call.b.apply(zero_ext_high, (start, 32));
+            let (image, end) = stream.location.split::<32, 32>(call.b);
+            let pos = stream.start.zero_extend::<32>(call.b);
             let [raw] = call.call_clocked(
                 id!(crate::transaction::rlp::window),
-                &[image, pos, end],
+                &[image.untyped(), pos.untyped(), end.untyped()],
                 [264],
             );
             let raw = call.b.apply(split, (raw, 256)).0;
@@ -360,46 +376,31 @@ fn load_step(b: &mut Builder<impl CallConvention>, source: Source) {
             Chunk { word, len: n }
         }
         Source::Advice => {
-            let [word] = history::source_word::apply(call.b, [p.id, p.count]);
+            let p = &stream.progress;
+            let [word] = history::source_word::apply(call.b, [p.id.untyped(), p.count.untyped()]);
             let word = call.b.to_wtns(word);
             Chunk::checked(call.b, word, n)
         }
     };
-    let next = if matches!(source, Source::Advice) {
-        start
-    } else {
-        let size = call.b.apply(zero_ext_high, (n, 26));
-        checked_add(call.b, start, size)
-    };
+    if !matches!(source, Source::Advice) {
+        let size = call.b.typed::<6>(n).zero_extend(call.b);
+        stream.start = stream.start.checked_add(call.b, size);
+    }
     let tick = call.fresh_tick();
-    p.append(call.b, tick, chunk);
-    let done = is_zero(call.b, rest);
-    let again = call.b.apply(not, done);
-    let args = [
-        p.id,
-        p.count,
-        p.carry,
-        p.hash.state,
-        p.hash.used,
-        len,
-        rest,
-        loc,
-        regs,
-        frame,
-        next,
-    ];
-    call.finish_loop(again, &args, (id!(seal), &args), [256]);
+    stream.progress.append(call.b, tick, chunk);
+    stream.left = call.b.typed(rest);
+    let again = stream.left.is_zero(call.b).not(call.b);
+    call.finish_record::<Bits<256>>(again, stream, id!(seal));
 }
 
-#[component(wtns_inputs=LOAD)]
+#[component(wtns_inputs=clocked::<Load>())]
 pub fn seal(b: &mut Builder) {
-    let p = progress(b);
-    let len = b.wtns_input(5);
-    let clear = zero(b, 32);
-    assert_equal(b, b.wtns_input(6), clear);
+    let stream: Load = b.input_lanes(0);
+    let clear = b.literal(0);
+    stream.left.assert_equal(b, clear);
     let mut call = Clocked::receive(b);
     let tick = call.fresh_tick();
-    let image = p.finish(call.b, tick, len);
+    let image = stream.progress.finish(call.b, tick, stream.byte_len);
     call.reply([image.digest]);
 }
 

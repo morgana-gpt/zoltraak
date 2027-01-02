@@ -2,10 +2,12 @@
 //! then close each published word once. The runner must bind each image
 //! to its authenticated block field or trie leaf before accepting.
 use super::*;
+use crate::{Bits, clocked};
 use crate::{
     boundary::publish_word,
     keccak::{mask, take_word},
 };
+use rcs::dsl::build::Lanes;
 
 component_registry!(pub BUFFERS:[word,done,absorb,finish]);
 
@@ -140,12 +142,13 @@ impl Range {
         if b.branch(empty) {
             return hash;
         }
-        let [state, used] = call.call_clocked(
-            id!(absorb),
-            &[self.image, self.start, self.end, hash.state, hash.used],
-            [1600, 8],
-        );
-        Keccak256 { state, used }
+        let args = Absorb {
+            image: b.typed(self.image),
+            start: b.typed(self.start),
+            end: b.typed(self.end),
+            hash,
+        };
+        call.call_record(id!(absorb), args)
     }
 
     pub fn digest<'cfg, C: CallConvention + 'cfg>(self, call: &mut impl Clock<'cfg, C>) -> Wire {
@@ -154,31 +157,40 @@ impl Range {
     }
 }
 
-const ABSORB: [usize; 7] = [32, 32, 32, 1600, 8, 64, 40];
-#[component(wtns_inputs=ABSORB)]
+#[derive(Lanes)]
+struct Absorb {
+    image: Bits<32>,
+    start: Bits<32>,
+    end: Bits<32>,
+    hash: Keccak256,
+}
+
+#[component(wtns_inputs=clocked::<Absorb>())]
 pub fn absorb(b: &mut Builder) {
-    let [image, start, end, state, used] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut hash = Keccak256 { state, used };
-    let mut call = Clocked::receive(b);
-    let [raw] = call.call_clocked(id!(rlp::window), &[image, start, end], [264]);
+    let (mut call, mut input) = Clocked::receive_record::<Absorb>(b);
+    let range = [
+        input.image.untyped(),
+        input.start.untyped(),
+        input.end.untyped(),
+    ];
+    let [raw] = call.call_clocked(id!(rlp::window), &range, [264]);
     let b = &mut *call.b;
-    let left = checked_sub(b, end, start);
-    let (n, rest) = take_word(b, left);
+    let left = input.end.checked_sub(b, input.start);
+    let (n, rest) = take_word(b, left.untyped());
     let raw = b.apply(split, (raw, 256)).0;
     let keep = mask(b, n);
     let word = b.and(raw, keep);
-    hash.update(b, Chunk { word, len: n });
-    let pos = checked_sub(b, end, rest);
-    let last = is_zero(b, rest);
-    let again = b.apply(not, last);
-    let next = [image, pos, end, hash.state, hash.used];
-    call.finish_loop(again, &next, (id!(finish), &next), [1600, 8]);
+    input.hash.update(b, Chunk { word, len: n });
+    let rest = b.typed(rest);
+    input.start = input.end.checked_sub(b, rest);
+    let again = rest.is_zero(b).not(b);
+    call.finish_record::<Keccak256>(again, input, id!(finish));
 }
 
-#[component(wtns_inputs=ABSORB)]
+#[component(wtns_inputs=clocked::<Absorb>())]
 pub fn finish(b: &mut Builder) {
-    let result = [b.wtns_input(3), b.wtns_input(4)];
-    Clocked::receive(b).reply(result);
+    let (call, input) = Clocked::receive_record::<Absorb>(b);
+    call.reply(input.hash.into_lanes());
 }
 
 #[test]

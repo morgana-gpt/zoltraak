@@ -4,7 +4,7 @@
 use super::*;
 use rcs::dsl::build::{
     U, affine,
-    helpers::{assert_equal, zero},
+    helpers::{checked_narrow, zero},
     uint::{Storage, Width},
 };
 
@@ -67,10 +67,7 @@ pub(crate) fn hash(b: &mut Builder<impl CallConvention>, mut data: Wire, mut len
         };
     }
     if data.bits() > 1088 {
-        let (chunk, rest) = b.apply(split, (data, 1088));
-        let z = zero(b, rest.bits());
-        assert_equal(b, rest, z);
-        data = chunk;
+        data = checked_narrow(b, data, 1088);
     }
     let tail = if data.bits() == 1088 {
         data

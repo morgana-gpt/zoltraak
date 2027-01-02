@@ -1,6 +1,6 @@
-use crate::{Wire, channels::*, hints};
+use crate::{Bits, Wire, channels::*, hints};
 use rcs::dsl::build::{
-    Builder, CallConvention, ComponentIds, Config,
+    Builder, CallConvention, ComponentIds, Config, Lanes,
     helpers::{broadcast, checked_sub, require, select, zero},
     primitives::*,
 };
@@ -50,6 +50,20 @@ pub(crate) struct Clock {
 impl Clock {
     pub fn full(self, b: &mut Builder<impl Config>) -> Wire {
         b.apply(join, (self.step, self.tx))
+    }
+}
+
+/// Packed frame fields carried by a helper borrowing the caller's clock.
+#[derive(Clone, Copy, Lanes)]
+pub(crate) struct Registers {
+    pub location: Bits<64>,
+    pub counters: Bits<64>,
+    pub identity: Bits<59>,
+}
+
+impl From<[Wire; 3]> for Registers {
+    fn from(lanes: [Wire; 3]) -> Self {
+        Self::from_lanes(lanes)
     }
 }
 

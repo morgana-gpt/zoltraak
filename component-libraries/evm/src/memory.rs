@@ -134,9 +134,7 @@ impl<C: Config> Context<'_, '_, C> {
     }
 
     fn check_push(&mut self, index: Wire) {
-        let (_, overflow) = self.b.apply(split, (index, 10));
-        let clear = zero(self.b, 1);
-        assert_equal(self.b, overflow, clear);
+        self.b.typed::<11>(index).checked_narrow::<10>(self.b);
     }
 
     // The last operand is the result slot. It is distinct from the slots

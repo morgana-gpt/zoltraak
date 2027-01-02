@@ -71,7 +71,7 @@ pub(super) fn header(b: &mut Builder<impl Config>, n: Wire, string: Option<Wire>
     let size = select(b, short, zero16, long_size);
     let size = checked_add(b, one, size);
     if let Some(data) = string {
-        let single = eq(b, n, one);
+        let single = equals(b, n, one);
         let high = b.apply(broadcast, (data, 7, 1));
         let low = b.apply(not, high);
         let bare = b.and(single, low);
@@ -163,7 +163,7 @@ pub(super) fn child_field(b: &mut Builder<impl Config>, child: Ref) -> Bytes {
     let len = select(b, empty, one, child.len);
     let digest = digest_field(b, child.bytes);
     let full = num(b, 32);
-    let hashed = eq(b, child.len, full);
+    let hashed = equals(b, child.len, full);
     Bytes(
         select(b, hashed, digest.0, data),
         select(b, hashed, digest.1, len),

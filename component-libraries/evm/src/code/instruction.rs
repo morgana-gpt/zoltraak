@@ -11,7 +11,7 @@ use super::*;
 use crate::{EvmState, Handoff, OpcodeRunner, Outcome, opcodes};
 use rcs::dsl::build::{
     SpawnExt, U, Val, advice,
-    helpers::{assert_equal, is_zero, require, zero},
+    helpers::{assert_equal, require, zero},
 };
 
 #[advice(ordered)]
@@ -76,14 +76,12 @@ fn read_short(ctx: &mut Context<impl Config>, image: Wire, pc: Wire) -> Wire {
     let byte = bytes::read::align(ctx.b, word, lane, 1);
     let (_, prefix) = ctx.b.apply(split, (byte, 5));
     let wide = ctx.b.constant(3, &[3]);
-    let diff = ctx.b.apply(xor, (prefix, wide));
-    let push = is_zero(ctx.b, diff);
+    let push = equals(ctx.b, prefix, wide);
     let clear = zero(ctx.b, 1);
     assert_equal(ctx.b, push, clear);
 
     let dest = ctx.b.constant(8, &[0x5b]);
-    let diff = ctx.b.apply(xor, (byte, dest));
-    let is_dest = is_zero(ctx.b, diff);
+    let is_dest = equals(ctx.b, byte, dest);
     assert_equal(ctx.b, is_dest, clear);
     byte
 }
@@ -208,9 +206,11 @@ pub(crate) fn taken_jump(mut ctx: Context<impl OpcodeRunner>, dst: Wire) -> Hand
         return ctx.exit(Outcome::Fault);
     }
 
-    let (pc, high) = ctx.b.apply(split, (dst, 32));
-    let clear = zero(ctx.b, 224);
-    assert_equal(ctx.b, high, clear);
+    let pc = ctx
+        .b
+        .typed::<256>(dst)
+        .checked_narrow::<32>(ctx.b)
+        .untyped();
     let time = ctx.hot.clock.full(ctx.b);
     let [hit, same, lo, hi, _] = touch::apply(ctx.b, [image, pc, time]);
     let dest = ctx.b.constant(8, &[0x5b]);

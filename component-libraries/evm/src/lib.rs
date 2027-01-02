@@ -38,7 +38,7 @@ pub use boundary::{Boundary, Catalog};
 pub use bytes::copy::COPIES;
 pub use bytes::{ByteView, DataKind, MemoryRange, ReturnData};
 pub use calls::Forwarded;
-pub use clock::{Clock, Clocked, TailOnly};
+pub use clock::{Clock, Clocked, TailOnly, clocked};
 pub use code::{CodeLoader, CodeReader};
 pub use environment::{BlockEnvironment, BlockField, TxEnvironment, TxField};
 pub use frames::{FrameInfo, Frames, Outcome};

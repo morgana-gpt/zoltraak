@@ -6,7 +6,7 @@ use rcs::dsl::build::{
     Builder, Config,
     helpers::{assert_equal, checked_add, checked_sub, select, zero},
     id,
-    primitives::{not, split, zero_ext_high},
+    primitives::{not, zero_ext_high},
     scoped,
 };
 
@@ -20,9 +20,7 @@ pub struct Catalog {
 fn consecutive_code(b: &mut Builder, prev_image: Wire, prev_index: Wire, image: Wire, index: Wire) {
     // The image stays the same or increases by exactly one, without wrap.
     let delta = checked_sub(b, image, prev_image);
-    let (new_image, high) = b.apply(split, (delta, 1));
-    let clear = zero(b, 31);
-    assert_equal(b, high, clear);
+    let new_image = b.typed::<32>(delta).checked_narrow::<1>(b).untyped();
 
     // Reset on a new image, otherwise advance the word index without wrap.
     let first = zero(b, 32);
