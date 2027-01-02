@@ -15,6 +15,34 @@ even-width value, pass `x.bits() / 2`. Shift amounts count bits.
 `b.apply(join, (lo, hi))` places `lo` in the least significant bits and
 `hi` above it. The result width is the sum of the two logical widths.
 
+### Fixed-width arithmetic
+
+Use `AffineU<N>` for a handle whose width is part of a helper or struct's
+contract. Convert a dynamically sized input once with `b.typed::<N>(wire)`.
+The builder checks the width and component owner. Use `.untyped()` at
+boundaries such as a tuple containing lanes of different widths.
+
+```rust
+use rcs::dsl::build::{AffineU, Builder, Config};
+
+fn end_offset(
+    b: &mut Builder<impl Config>,
+    offset: AffineU<32>,
+    len: AffineU<16>,
+) -> (AffineU<32>, AffineU<1>) {
+    let len = len.zero_extend(b);
+    offset.overflowing_add(b, len)
+}
+```
+
+The flag is the carry. Use `checked_add` when overflow must make the row
+unsatisfiable. Similarly, `x.checked_narrow::<16>(b)` proves that discarded
+bits are zero, while `x.low::<16>(b)` simply discards them. A typed
+`flag.select(b, yes, no)` accepts a one-bit flag and two equally wide arms.
+The methods use the same operations as their dynamic equivalents.
+
+### Running a generated example
+
 From the repository root, generate WG1 and WG2 for the RAM example and run it.
 
 ```sh

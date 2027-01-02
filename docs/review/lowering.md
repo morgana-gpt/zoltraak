@@ -13,11 +13,11 @@ pub fn add_word(b: &mut Builder) {
 }
 ```
 
-The component takes a **Builder** because it runs during Build. The attribute declares the widths of the three runtime arguments. The first line in the body gives each argument a witness slot. [carrying_add](../../src/dsl/build/helpers/mod.rs#L88 "carrying_add") constructs the computation and its constraints. The last line declares the two executor outputs.
+The component takes a **Builder** because it runs during Build. The attribute declares the widths of the three runtime arguments. The first line in the body gives each argument a witness slot. [carrying_add](../../src/dsl/build/helpers/mod.rs#L91 "carrying_add") constructs the computation and its constraints. The last line declares the two executor outputs.
 
 ## What Build records
 
-A 64-bit addition has an outgoing carry at every bit position. [carries](../../src/dsl/build/helpers/mod.rs#L29 "carries") packs all 64 outgoing carries into one word. Shift that word left by one and insert cin at bit zero to get the incoming carry at each position. [carry_terms](../../src/dsl/build/helpers/mod.rs#L50 "carry_terms") computes this word, the sum and the final carry. [assert_majority](../../src/dsl/build/helpers/mod.rs#L18 "assert_majority") constrains each outgoing carry to equal the majority of the two input bits and their incoming carry.
+A 64-bit addition has an outgoing carry at every bit position. [carries](../../src/dsl/build/helpers/mod.rs#L32 "carries") packs all 64 outgoing carries into one word. Shift that word left by one and insert cin at bit zero to get the incoming carry at each position. [carry_terms](../../src/dsl/build/helpers/mod.rs#L53 "carry_terms") computes this word, the sum and the final carry. [assert_majority](../../src/dsl/build/helpers/mod.rs#L21 "assert_majority") constrains each outgoing carry to equal the majority of the two input bits and their incoming carry.
 
 | Value IDs | Build operation | Meaning and consumer |
 |---|---|---|
@@ -64,7 +64,7 @@ Read the graph from the inputs down. The purple branch supplies the Boolean cons
 
 ## What extraction puts in the definition
 
-The [native function](../../src/dsl/build/helpers/mod.rs#L50 "carry_terms") receives four arguments. The extracted terms below use formal argument numbers 0–3. Each application maps those arguments back to component IDs. All three constant vectors are zero.
+The [native function](../../src/dsl/build/helpers/mod.rs#L53 "carry_terms") receives four arguments. The extracted terms below use formal argument numbers 0–3. Each application maps those arguments back to component IDs. All three constant vectors are zero.
 
 ```text
   output          extracted XOR contributions                 component ID

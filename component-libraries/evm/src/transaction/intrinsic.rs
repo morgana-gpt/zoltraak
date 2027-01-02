@@ -2,8 +2,6 @@
 use super::*;
 use crate::{
     Context,
-    account::narrow,
-    bytes::is_zero,
     keccak::{mask, take_word},
 };
 
@@ -50,12 +48,12 @@ impl Envelope {
         let base = b.constant(32, &[21000]);
         let floor_rate = b.constant(32, &[10]);
         let floor_cost = mul(b, tokens, floor_rate);
-        let floor_cost = narrow(b, floor_cost, 32);
+        let floor_cost = checked_narrow(b, floor_cost, 32);
         let floor = checked_add(b, base, floor_cost);
         at_most(b, floor, self.gas_limit);
         let rate = b.constant(32, &[4]);
         let data = mul(b, tokens, rate);
-        let data = narrow(b, data, 32);
+        let data = checked_narrow(b, data, 32);
         let creation = b.constant(32, &[32000]);
         let creation = select(b, self.creation, creation, empty);
         let bias = b.constant(32, &[31]);

@@ -136,7 +136,7 @@ impl<C: Config> Context<'_, '_, C> {
     fn check_push(&mut self, index: Wire) {
         let (_, overflow) = self.b.apply(split, (index, 10));
         let clear = zero(self.b, 1);
-        equal(self.b, overflow, clear);
+        assert_equal(self.b, overflow, clear);
     }
 
     // The last operand is the result slot. It is distinct from the slots
@@ -326,7 +326,7 @@ pub(crate) fn growth_fee(b: &mut Builder<impl Config>, old: Wire, needed: Wire) 
 #[scoped]
 fn word_growth_cost(b: &mut Builder, old: Wire, new: Wire, extra: Wire) -> Wire {
     let (low, high) = b.apply(split, (extra, 2));
-    let small = crate::bytes::is_zero(b, high);
+    let small = is_zero(b, high);
     if !b.branch(small) {
         // Subtract the rounded squares separately. Charge 3d just once.
         let before = quadratic_cost(b, old);
@@ -368,7 +368,7 @@ impl<C: Config> Ram<C> for Context<'_, '_, C> {
         let fee = checked_sub(b, new, old);
         let (low, high) = b.apply(split, (fee, 32));
         let empty = zero(b, 2);
-        equal(b, high, empty);
+        assert_equal(b, high, empty);
         self.charge(low);
         self.hot.words = words;
     }

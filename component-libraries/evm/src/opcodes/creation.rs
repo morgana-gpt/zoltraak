@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     FrameInfo, MemoryRange,
-    account::{Account, empty_code_hash, same},
+    account::{Account, empty_code_hash},
     channels::*,
     trie::creation_address,
 };
@@ -18,7 +18,7 @@ pub fn eligible(
 ) -> Wire {
     let ok = gas::can_enter(b, depth, balance, amount);
     let max = b.constant(64, &[u64::MAX]);
-    let exhausted = same(b, nonce, max);
+    let exhausted = equals(b, nonce, max);
     let open = b.apply(not, exhausted);
     b.and(ok, open)
 }
@@ -36,7 +36,7 @@ impl<C: Config> Context<'_, '_, C> {
     /// preserved. Namespace selection is journaled with the account writes.
     pub fn initialize_created(&mut self, destination: Account) {
         let info = self.frame_info();
-        equal(self.b, info.account, destination.address);
+        assert_equal(self.b, info.account, destination.address);
         let available = destination.deployable(self.b);
         require(self.b, available);
         // An earlier deletion left an empty fresh trie. The marker must
@@ -79,7 +79,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let first = zero(self.b, 32);
         let byte = self.code_byte(image.id, first);
         let forbidden = self.b.constant(8, &[0xef]);
-        (image, same(self.b, byte, forbidden))
+        (image, equals(self.b, byte, forbidden))
     }
 
     /// Use as the deposit callback to finish_frame. A returned false turns

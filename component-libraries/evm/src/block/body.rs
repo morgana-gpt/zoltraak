@@ -51,7 +51,7 @@ pub fn ancestor(b: &mut Builder) {
         let input = Buffer::open(&mut call, image);
         let mut raw = input.bytes(call.b);
         let hash = raw.digest(&mut call);
-        equal(call.b, hash, expected);
+        assert_equal(call.b, hash, expected);
         let mut fields = raw.list(&mut call);
         raw.finish(call.b);
         // These are already accepted ancestors identified by hash.
@@ -128,7 +128,7 @@ pub fn withdraw(b: &mut Builder) {
     let amount = call.b.apply(zero_ext_high, (amount, 256));
     let (value, high) = call.b.mul256(id!(mul256), gwei, amount);
     let clear = zero(call.b, 256);
-    equal(call.b, high, clear);
+    assert_equal(call.b, high, clear);
     call.with_memory([a, c, d], |ctx| ctx.credit(address, value));
     let next = bump(call.b, index);
     let (_, again) = overflowing_sub(call.b, next, count);
@@ -138,7 +138,7 @@ pub fn withdraw(b: &mut Builder) {
 
 #[component(wtns_inputs=ITEMS)]
 pub fn withdrawn(b: &mut Builder) {
-    equal(b, b.wtns_input(4), b.wtns_input(5));
-    equal(b, b.wtns_input(6), b.wtns_input(7));
+    assert_equal(b, b.wtns_input(4), b.wtns_input(5));
+    assert_equal(b, b.wtns_input(6), b.wtns_input(7));
     Clocked::receive(b).reply([]);
 }

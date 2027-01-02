@@ -4,7 +4,7 @@
 use crate::{Context, Slot, Wire, channels::*, hints, workers};
 use rcs::dsl::build::{
     Builder, Config,
-    helpers::{checked_add, checked_sub, select},
+    helpers::{assert_equal, checked_add, checked_sub, select, zero},
     id,
     primitives::{not, split, zero_ext_high},
     scoped,
@@ -22,7 +22,7 @@ fn consecutive_code(b: &mut Builder, prev_image: Wire, prev_index: Wire, image: 
     let delta = checked_sub(b, image, prev_image);
     let (new_image, high) = b.apply(split, (delta, 1));
     let clear = zero(b, 31);
-    equal(b, high, clear);
+    assert_equal(b, high, clear);
 
     // Reset on a new image, otherwise advance the word index without wrap.
     let first = zero(b, 32);
@@ -30,7 +30,7 @@ fn consecutive_code(b: &mut Builder, prev_image: Wire, prev_index: Wire, image: 
     let same = b.apply(not, new_image);
     let step = b.apply(zero_ext_high, (same, 32));
     let expected = checked_add(b, base, step);
-    equal(b, index, expected);
+    assert_equal(b, index, expected);
 }
 
 impl Catalog {
@@ -43,8 +43,8 @@ impl Catalog {
         } else {
             let one = b.constant(32, &[1]);
             let first = zero(b, 32);
-            equal(b, image, one);
-            equal(b, index, first);
+            assert_equal(b, image, one);
+            assert_equal(b, index, first);
         }
         publish_word(b, image, index, word);
     }

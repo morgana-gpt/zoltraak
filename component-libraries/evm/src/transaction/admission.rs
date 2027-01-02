@@ -1,11 +1,7 @@
 //! Transaction costs, sender validation and assignment of the execution
 //! budget. All durable writes precede the root execution checkpoint.
 use super::*;
-use crate::{
-    BlockField, Context, Precompile,
-    account::{empty_code_hash, narrow},
-    bytes::is_zero,
-};
+use crate::{BlockField, Context, Precompile, account::empty_code_hash};
 use rcs::dsl::build::custom::mul256;
 
 component_registry!(pub ADMISSION:[debit,warm]);
@@ -30,7 +26,7 @@ pub(crate) fn fee(b: &mut Builder<impl CallConvention>, amount: Wire, price: Wir
     let units = b.apply(zero_ext_high, (width(amount, 32), 256));
     let (low, high) = b.mul256(id!(mul256), units, width(price, 256));
     let clear = zero(b, 256);
-    equal(b, high, clear);
+    assert_equal(b, high, clear);
     low
 }
 
@@ -105,7 +101,7 @@ pub fn debit(b: &mut Builder) {
     let mut call = Clocked::receive(b);
     call.with_memory([a, c, d], |ctx| {
         let from = ctx.account(sender);
-        equal(ctx.b, from.nonce, nonce);
+        assert_equal(ctx.b, from.nonce, nonce);
         at_most(ctx.b, required, from.balance);
         let valid = authorization::eligible(ctx, from);
         require(ctx.b, valid);
@@ -134,7 +130,7 @@ pub fn warm(b: &mut Builder) {
     let mut call = Clocked::receive(b);
     call.with_memory([a, c, d], |ctx| {
         let coinbase = ctx.block_field(BlockField::Coinbase);
-        let coinbase = narrow(ctx.b, coinbase, 160);
+        let coinbase = checked_narrow(ctx.b, coinbase, 160);
         for address in [sender, recipient, coinbase] {
             ctx.touch_account(address);
         }

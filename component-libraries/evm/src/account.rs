@@ -1,6 +1,6 @@
 //! The account leaf binds four 256-bit histories. Image handles are local
 //! to execution, never stored as account fields.
-use crate::{Context, Kv, Table, Wire, bytes::is_zero, channels::*, storage::Local};
+use crate::{Context, Kv, Table, Wire, channels::*, storage::Local};
 use rcs::dsl::build::{Builder, Config, Dag, helpers::*, primitives::*};
 
 /// Keccak-256 of an empty byte string in stack limb order.
@@ -15,18 +15,6 @@ pub fn empty_code_hash(b: &mut Builder<impl Config>) -> Wire {
     b.constant(256, &EMPTY_CODE_HASH)
 }
 
-pub(crate) fn same(b: &mut Builder<impl Config>, x: Wire, y: Wire) -> Wire {
-    let diff = b.apply(xor, (x, y));
-    is_zero(b, diff)
-}
-
-pub(crate) fn narrow(b: &mut Builder<impl Config>, word: Wire, n: usize) -> Wire {
-    let (x, high) = b.apply(split, (word, n));
-    let clear = zero(b, high.bits());
-    equal(b, high, clear);
-    x
-}
-
 #[derive(Clone, Copy)]
 pub struct Account {
     pub address: Wire,
@@ -38,7 +26,7 @@ pub struct Account {
 
 fn empty_code(b: &mut Builder<impl Config>, present: Wire, hash: Wire) -> Wire {
     let empty = empty_code_hash(b);
-    let no_code = same(b, hash, empty);
+    let no_code = equals(b, hash, empty);
     let has_code = b.apply(not, no_code);
     let live = b.and(present, has_code);
     b.apply(not, live)
@@ -66,7 +54,7 @@ impl<C: Config> Context<'_, '_, C> {
     /// EXTCODESIZE and EXTCODECOPY need only presence and the stored digest.
     pub(crate) fn stored_code(&mut self, address: Wire) -> (Wire, Wire) {
         let present = self.field(address, 0);
-        let present = narrow(self.b, present, 1);
+        let present = checked_narrow(self.b, present, 1);
         let hash = self.field(address, 3);
         (hash, empty_code(self.b, present, hash))
     }
@@ -94,8 +82,8 @@ impl<C: Config> Context<'_, '_, C> {
         let nonce = self.field(address, 1);
         Account {
             address,
-            present: narrow(self.b, present, 1),
-            nonce: narrow(self.b, nonce, 64),
+            present: checked_narrow(self.b, present, 1),
+            nonce: checked_narrow(self.b, nonce, 64),
             balance: self.field(address, 2),
             code_hash: self.field(address, 3),
         }
@@ -126,11 +114,11 @@ impl<C: Config> Context<'_, '_, C> {
     /// suspend the parent first so a child failure unwinds the transfer.
     pub fn transfer_call_value(&mut self, from: Wire, to: Account, value: Wire) {
         let b = &mut *self.b;
-        let alias = same(b, from, to.address);
+        let alias = equals(b, from, to.address);
         let empty = is_zero(b, value);
         let clear = zero(b, 1);
-        equal(b, alias, clear);
-        equal(b, empty, clear);
+        assert_equal(b, alias, clear);
+        assert_equal(b, empty, clear);
         let balance = self.field(from, 2);
         let left = checked_sub(self.b, balance, value);
         self.update(from, 2, left);
@@ -143,7 +131,7 @@ impl<C: Config> Context<'_, '_, C> {
     #[must_use]
     pub fn selfdestruct(&mut self, beneficiary: Wire) -> bool {
         let writable = zero(self.b, 1);
-        equal(self.b, self.hot().read_only(), writable);
+        assert_equal(self.b, self.hot().read_only(), writable);
         let owner = self.frame_account();
         let warm = self.touch_account(beneficiary);
         let balance = self.field(owner, 2);
@@ -157,7 +145,7 @@ impl<C: Config> Context<'_, '_, C> {
             return false;
         }
         let created = self.created_in_transaction(owner);
-        let alias = same(self.b, owner, beneficiary);
+        let alias = equals(self.b, owner, beneficiary);
         let distinct = self.b.apply(not, alias);
         let transfer = self.b.and(distinct, pays);
         if self.b.branch(transfer) {

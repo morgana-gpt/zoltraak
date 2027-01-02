@@ -2,10 +2,7 @@
 //! exactly the header and payload lengths. A nested list receives a fresh
 //! limit, so an item cannot borrow bytes from the next list.
 use super::*;
-use crate::{
-    account::{narrow, same},
-    bytes::{is_zero, read::align, swap_bytes},
-};
+use crate::bytes::{read::align, swap_bytes};
 
 component_registry!(pub READER:[window,header,take,integer,prefix]);
 
@@ -22,11 +19,11 @@ impl Range {
     }
 
     pub fn empty(&self, b: &mut Builder<impl Config>) -> Wire {
-        same(b, self.start, self.end)
+        equals(b, self.start, self.end)
     }
 
     pub fn finish(self, b: &mut Builder<impl Config>) {
-        equal(b, self.start, self.end);
+        assert_equal(b, self.start, self.end);
     }
 
     fn next<'cfg, C: CallConvention + 'cfg>(
@@ -87,7 +84,7 @@ impl Range {
         if bits == 256 {
             x
         } else {
-            narrow(call.clock().b, x, bits)
+            checked_narrow(call.clock().b, x, bits)
         }
     }
 
@@ -100,7 +97,7 @@ impl Range {
         let [x, len] = self.word(call, false);
         let b = call.clock().b;
         let expected = b.constant(32, &[bytes as u64]);
-        equal(b, len, expected);
+        assert_equal(b, len, expected);
         if bytes == 32 {
             x
         } else {
@@ -153,7 +150,7 @@ pub fn header(b: &mut Builder) {
     let (size, len) = if b.branch(small) {
         let len = b.apply(zero_ext_high, (code, 32));
         // A single byte below 128 must encode itself.
-        let single = same(b, len, one);
+        let single = equals(b, len, one);
         let string = b.apply(not, list);
         let check = b.and(single, string);
         let high = b.apply(broadcast, (first, 7, 1));
@@ -162,7 +159,7 @@ pub fn header(b: &mut Builder) {
     } else {
         let nonzero = is_zero(b, first);
         let clear = zero(b, 1);
-        equal(b, nonzero, clear);
+        assert_equal(b, nonzero, clear);
         let bias = b.constant(6, &[55]);
         let digits = checked_sub(b, code, bias);
         let digits = b.apply(zero_ext_high, (digits, 32));
@@ -187,7 +184,7 @@ pub fn take(b: &mut Builder) {
     let [bytes] = call.call_clocked(id!(window), &[image, pos, limit], [264]);
     let b = &mut *call.b;
     let [list, size, len] = b.call_sync(id!(header), &[bytes], [1, 32, 32]);
-    equal(b, list, want_list);
+    assert_equal(b, list, want_list);
     let start = checked_add(b, pos, size);
     let end = checked_add(b, start, len);
     at_most(b, end, limit);

@@ -1,14 +1,14 @@
 //! Opcode arithmetic around the 256 × 256 multiplication constraint.
-use crate::{
-    Wire,
-    channels::{equal, require, width, zero},
-};
+use crate::{Wire, channels::width};
 use rcs::dsl::build::{
     Builder, Config, U, advice,
     custom::mul256,
-    helpers::{broadcast, carrying_add, checked_sub, overflowing_add, overflowing_sub},
+    helpers::{
+        broadcast, carrying_add, checked_narrow, checked_sub, overflowing_add, overflowing_sub,
+        require, zero,
+    },
     id,
-    primitives::{join, split, xor},
+    primitives::{join, xor},
     scoped,
 };
 use ruint::aliases::{U256, U512};
@@ -24,18 +24,6 @@ pub fn zero_result(b: &mut Builder<impl Config>, opcode: u8, divisor: Wire) -> b
         _ => unreachable!("expected a division or remainder opcode"),
     };
     super::below_hint(b, width(divisor, 256), bound)
-}
-
-// Prove that discarded bits vanish. This is also needed when a claimed
-// multiple exceeds a one-word dividend by an entire multiple of 2^256.
-fn narrow(b: &mut Builder<impl Config>, x: Wire, bits: usize) -> Wire {
-    if x.bits() == bits {
-        return x;
-    }
-    let (low, high) = b.apply(split, (x, bits));
-    let clear = zero(b, high.bits());
-    equal(b, high, clear);
-    low
 }
 
 /// Prove 0 ≤ dividend − multiple < divisor. The caller must separately
@@ -56,9 +44,9 @@ pub fn checked_residual(
     assert!((n..=2 * n).contains(&dividend.bits()));
     let [lo, hi] = multiple.map(|x| width(x, n));
     let full = b.apply(join, (lo, hi));
-    let product = narrow(b, full, dividend.bits());
+    let product = checked_narrow(b, full, dividend.bits());
     let difference = checked_sub(b, dividend, product);
-    let residue = narrow(b, difference, n);
+    let residue = checked_narrow(b, difference, n);
     let (_, below) = overflowing_sub(b, residue, divisor);
     require(b, below);
     residue
@@ -143,7 +131,7 @@ pub fn wide_rem(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rcs::dsl::build::{AffineDefinition, U, component, component_registry};
+    use rcs::dsl::build::{AffineDefinition, U, component, component_registry, primitives::split};
 
     #[component(unconstr_inputs = [256])]
     fn guards(b: &mut Builder) {

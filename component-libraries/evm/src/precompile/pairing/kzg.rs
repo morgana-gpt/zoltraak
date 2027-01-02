@@ -16,7 +16,7 @@ where
 fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
     let len = ctx.calldata().byte_len();
     let required = ctx.b.constant(256, &[192, 0, 0, 0]);
-    let correct = same(ctx.b, len, required);
+    let correct = equals(ctx.b, len, required);
     let gas = ctx.b.constant(32, &[50000]);
     if !ctx.b.branch(correct) || !ctx.try_charge(gas) {
         return C::exit(ctx, Outcome::Fault, None);
@@ -36,7 +36,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
     let tail = ctx.b.apply(split, (tail, 128)).0;
     let bytes = ctx.b.apply(join, (raw, tail));
     let expected = digest::versioned_hash(&mut ctx, bytes);
-    let matches = same(ctx.b, hash, expected);
+    let matches = equals(ctx.b, hash, expected);
     if !ctx.b.branch(matches) {
         return C::exit(ctx, Outcome::Fault, None);
     }
@@ -60,10 +60,10 @@ pub fn decompress(b: &mut Builder) {
     let x = b.apply(zero_ext_high, (raw, 512));
     let (sign, form) = b.apply(split, (flags, 1));
     let tag = b.constant(2, &[2]);
-    let finite = same(b, form, tag);
+    let finite = equals(b, form, tag);
     if !b.branch(finite) {
         let empty = b.constant(3, &[6]);
-        let inf = same(b, flags, empty);
+        let inf = equals(b, flags, empty);
         let clear = is_zero(b, x);
         let valid = b.and(inf, clear);
         return call.reply([valid, z, z]);

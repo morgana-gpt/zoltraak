@@ -14,7 +14,10 @@ use crate::{
         ordered::{self, List},
     },
 };
-use rcs::dsl::build::{BuiltProgram, ComponentIds, Program};
+use rcs::dsl::build::{
+    BuiltProgram, ComponentIds, Program,
+    helpers::{assert_equal, checked_narrow, equals, is_zero, require, zero},
+};
 use requests::{Deposits, Request};
 
 component_registry!(pub BLOCK:[
@@ -194,8 +197,8 @@ impl Progress {
             std::array::from_fn(|i| ctx.close_aux(2 + i as u8));
         let large: [Wire; 8] = std::array::from_fn(|i| ctx.close_aux(7 + i as u8));
         let bloom = join_words(ctx.b, &large);
-        let a = narrow(ctx.b, a, PROGRESS[0]);
-        let c = narrow(ctx.b, c, PROGRESS[1]);
+        let a = checked_narrow(ctx.b, a, PROGRESS[0]);
+        let c = checked_narrow(ctx.b, c, PROGRESS[1]);
         Self::unpack(ctx.b, [a, c, bloom, state, withdrawals, request])
     }
     fn image(&self, b: &mut Builder<impl Config>) -> Wire {
@@ -290,7 +293,7 @@ pub fn signed(b: &mut Builder<Osaka>) {
     let p = Progress::receive(b);
     let first = b.constant(32, &[START]);
     let tx = checked_add(b, p.index, first);
-    let tx = narrow(b, tx, 24);
+    let tx = checked_narrow(b, tx, 24);
     let image = p.image(b);
     let gas = checked_sub(b, p.limit, p.gas);
     let blob_gas = checked_sub(b, p.max, p.blobs);
@@ -335,7 +338,7 @@ pub fn record(b: &mut Builder) {
 #[component(wtns_inputs=PROGRESS)]
 pub fn withdrawals(b: &mut Builder<Osaka>) {
     let mut p = Progress::receive(b);
-    equal(b, p.index, p.count);
+    assert_equal(b, p.index, p.count);
     let image = p.image(b);
     let mut ctx = begin(b, WITHDRAWALS);
     let (root, len) = body::withdrawals(&mut ctx, image, p.withdrawals);
@@ -424,7 +427,7 @@ impl TransactionRunner for Osaka {
         let system = is_zero(ctx.b, image);
         if ctx.b.branch(system) {
             let first = zero(ctx.b, 32);
-            equal(ctx.b, index, first);
+            assert_equal(ctx.b, index, first);
             ctx.read_aux(SYSTEM_DATA)
         } else {
             ctx.lookup(image, index)
@@ -457,7 +460,7 @@ impl TransactionRunner for Osaka {
     fn receipt(ctx: &mut Context<Self>, tx: Executed) -> Self::Receipt {
         let [_, a, c, d] = ctx.hot.pack(ctx.b);
         let first = zero(ctx.b, 32);
-        equal(ctx.b, tx.input.start, first);
+        assert_equal(ctx.b, tx.input.start, first);
         ctx.call_clocked(
             id!(record),
             &[
@@ -491,20 +494,20 @@ pub fn system_return(b: &mut Builder<Osaka>) {
     let target = if ctx.b.branch(pre) {
         ctx.close_aux(SYSTEM_DATA);
         let two = ctx.b.constant(24, &[2]);
-        let beacon = crate::account::same(ctx.b, tx, two);
+        let beacon = equals(ctx.b, tx, two);
         select(ctx.b, beacon, id!(history), id!(next))
     } else {
         require(ctx.b, ok);
         let (offset, len) = ctx.b.apply(split, (packed, 26));
         let range = ctx.paid_range(offset, len);
         let first = ctx.b.constant(24, &[FIRST_REQUEST]);
-        let withdrawal = crate::account::same(ctx.b, tx, first);
+        let withdrawal = equals(ctx.b, tx, first);
         if ctx.b.branch(withdrawal) {
             p.request = Request::system(&mut ctx, 1, Some(range));
             id!(consolidation_requests)
         } else {
             let last = ctx.b.constant(24, &[LAST_REQUEST]);
-            equal(ctx.b, tx, last);
+            assert_equal(ctx.b, tx, last);
             let deposit = p.deposits.finish(&mut ctx);
             let last = Request::system(&mut ctx, 2, Some(range));
             final_hash = Some(requests::root(&mut ctx, [deposit, p.request, last]));

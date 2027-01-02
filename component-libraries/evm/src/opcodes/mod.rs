@@ -1,14 +1,10 @@
 //! Osaka instruction families. Compose OPCODES with an application's
 //! OpcodeRunner and the controller resources. Keep non-opcode IDs above 255.
 //! Only unassigned bytes and INVALID enter the shared invalid handler.
-use crate::{
-    Context, DataKind, Frames, Handoff, Kv, OpcodeRunner, Outcome, Table, Wire,
-    channels::{equal, zero},
-    opcode,
-};
+use crate::{Context, DataKind, Frames, Handoff, Kv, OpcodeRunner, Outcome, Table, Wire, opcode};
 use rcs::dsl::build::{
     Builder, Config, Dag, U, advice, component_registry,
-    helpers::{broadcast, checked_add, overflowing_sub},
+    helpers::{assert_equal, broadcast, checked_add, is_zero, overflowing_sub, zero},
     primitives::{shift_up, split, zero_ext_high},
 };
 
@@ -97,7 +93,7 @@ fn below_hint(b: &mut Builder<impl Config>, x: Wire, bound: usize) -> bool {
         _ => unreachable!("expected one to three operands"),
     };
     let clear = zero(b, high.bits());
-    equal(b, high, clear);
+    assert_equal(b, high, clear);
     true
 }
 
@@ -149,7 +145,7 @@ fn instruction(ctx: &mut Context<impl OpcodeRunner>, mut sorted: &[u8]) -> u8 {
         };
     }
     let selected = ctx.b.constant(8, &[sorted[0].into()]);
-    equal(ctx.b, opcode, selected);
+    assert_equal(ctx.b, opcode, selected);
     sorted[0]
 }
 
@@ -180,7 +176,7 @@ pub fn jumpi(mut ctx: Context) -> Handoff {
     let Some([dst, condition]) = operands(&mut ctx, 10) else {
         return ctx.exit(Outcome::Fault);
     };
-    let skip = crate::bytes::is_zero(ctx.b, condition);
+    let skip = is_zero(ctx.b, condition);
     if ctx.b.branch(skip) {
         return ctx.next();
     }

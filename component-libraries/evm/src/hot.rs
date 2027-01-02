@@ -1,7 +1,7 @@
 use crate::{Wire, channels::*, hints};
 use rcs::dsl::build::{
     Builder, CallConvention, ComponentIds, Config,
-    helpers::{broadcast, checked_sub, select},
+    helpers::{broadcast, checked_sub, require, select, zero},
     primitives::*,
 };
 

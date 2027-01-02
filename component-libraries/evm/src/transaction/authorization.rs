@@ -4,8 +4,8 @@
 use super::*;
 use crate::{
     Context,
-    account::{Account, empty_code_hash, same},
-    bytes::{is_zero, swap_bytes},
+    account::{Account, empty_code_hash},
+    bytes::swap_bytes,
     precompile::signature,
 };
 
@@ -81,7 +81,7 @@ pub fn apply_one(b: &mut Builder) {
     let expected = b.apply(zero_ext_high, (chain, 256));
     let global = is_zero(b, claimed);
     let chain_id = select(b, global, expected, claimed);
-    let chain_ok = same(b, expected, chain_id);
+    let chain_ok = equals(b, expected, chain_id);
     let limit = b.constant(64, &[u64::MAX]);
     let nonce_ok = overflowing_sub(b, nonce, limit).1;
     let (parity, high) = b.apply(split, (v, 1));
@@ -124,7 +124,7 @@ fn assign(ctx: &mut Context<impl CallConvention>, authority: Wire, delegate: Wir
     ctx.touch_account(authority);
     let account = ctx.account(authority);
     let can_set = eligible(ctx, account);
-    let current = same(ctx.b, nonce, account.nonce);
+    let current = equals(ctx.b, nonce, account.nonce);
     let valid = ctx.b.and(can_set, current);
     if !ctx.b.branch(valid) {
         return;

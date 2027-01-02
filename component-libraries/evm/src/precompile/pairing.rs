@@ -3,11 +3,11 @@
 //! The KZG verifier also uses the BLS12-381 product check.
 use super::curve::{Curve, Point, infinity};
 use super::*;
-use crate::{
-    TailOnly,
-    bytes::{is_zero, swap_bytes},
+use crate::{TailOnly, bytes::swap_bytes};
+use rcs::dsl::build::{
+    CallConvention, Dag, component_registry,
+    helpers::{is_zero, zero},
 };
-use rcs::dsl::build::{CallConvention, Dag, component_registry};
 
 macro_rules! op {
     ($large:expr,$name:ident) => {

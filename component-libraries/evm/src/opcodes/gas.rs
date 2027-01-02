@@ -2,21 +2,18 @@
 //! and transaction-start values. These calculations perform no state access.
 use crate::{
     Wire,
-    bytes::is_zero,
-    channels::{equal, join_words, require, width, zero},
+    channels::{join_words, width},
     memory::memory_cost,
 };
 use rcs::dsl::build::{
     Builder, Config, Dag, U, Val, advice, component,
-    helpers::{broadcast, checked_add, checked_sub, overflowing_add, overflowing_sub, select},
-    primitives::{not, shift_up, sign_ext_high, split, xor, zero_ext_high},
+    helpers::{
+        assert_equal, broadcast, checked_add, checked_sub, equals, is_zero, overflowing_add,
+        overflowing_sub, require, select, zero,
+    },
+    primitives::{not, shift_up, sign_ext_high, split, zero_ext_high},
     scoped,
 };
-
-fn same(b: &mut Builder<impl Config>, x: Wire, y: Wire) -> Wire {
-    let diff = b.apply(xor, (width(x, 256), width(y, 256)));
-    is_zero(b, diff)
-}
 
 fn amount(b: &mut Builder<impl Config>, n: i16) -> Wire {
     b.constant(16, &[n as u16 as u64])
@@ -45,9 +42,10 @@ pub fn sstore(
     new: Wire,
     warm: Wire,
 ) -> (Wire, Wire) {
-    let unchanged = same(b, current, new);
-    let clean = same(b, original, current);
-    let restored = same(b, original, new);
+    let [original, current, new] = [original, current, new].map(|x| width(x, 256));
+    let unchanged = equals(b, current, new);
+    let clean = equals(b, original, current);
+    let restored = equals(b, original, new);
     let original_zero = is_zero(b, original);
     let current_zero = is_zero(b, current);
     let new_zero = is_zero(b, new);
@@ -181,7 +179,7 @@ impl MemoryRequest {
                 let clear = zero(b, r.high.bits());
                 b.assert_and(mask, r.high, clear);
                 let clear = zero(b, r.errors.bits());
-                equal(b, r.errors, clear);
+                assert_equal(b, r.errors, clear);
             }
             true
         } else {
@@ -194,7 +192,7 @@ impl MemoryRequest {
                 valid = b.and(valid, paid);
             }
             let no = zero(b, 1);
-            equal(b, valid, no);
+            assert_equal(b, valid, no);
             false
         }
     }

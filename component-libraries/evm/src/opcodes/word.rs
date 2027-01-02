@@ -1,10 +1,6 @@
 //! Reusable stack-word circuits. Arguments are in pop order, top first.
 use super::stack_word;
-use crate::{
-    Wire,
-    bytes::{branch_zero, is_zero},
-    channels::{width, zero},
-};
+use crate::{Wire, bytes::branch_zero, channels::width};
 use rcs::dsl::build::{Builder, Config, Dag, U, advice, affine, helpers::*, primitives::*, scoped};
 
 /// Comparing two's-complement integers is unsigned comparison after
@@ -91,17 +87,6 @@ pub fn byte_signs(value: U<256>) -> u32 {
     signs
 }
 
-#[doc(hidden)]
-#[affine]
-pub fn byte_mask(flags: u32) -> U<256> {
-    U::from_words(std::array::from_fn(|word| {
-        u64::from_le_bytes(std::array::from_fn(|byte| {
-            let bit = (flags >> (word * 8 + byte)) & 1;
-            0u8.wrapping_sub(bit as u8)
-        }))
-    }))
-}
-
 #[scoped]
 pub fn signextend(b: &mut Builder, index: Wire, value: Wire) -> Wire {
     let (lane, high) = b.apply(split, (index, 5));
@@ -116,7 +101,7 @@ pub fn signextend(b: &mut Builder, index: Wire, value: Wire) -> Wire {
     let clear = zero(b, 32);
     let flags = select(b, valid, above_first, clear);
     let flags = shl(b, flags, lane);
-    let mask = b.apply(byte_mask, flags);
+    let mask = b.apply(crate::bytes::expand_mask, (flags, 256));
     let delta = b.apply(xor, (value, fill));
     let change = b.and(mask, delta);
     b.apply(xor, (value, change))

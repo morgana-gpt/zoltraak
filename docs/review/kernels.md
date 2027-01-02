@@ -58,7 +58,7 @@ The [candidate crate](../../xtask/src/codegen.rs#L104 "codegen+24") depends on o
 
 [Probe](../../src/dsl/build/affine.rs#L242 "probe") evaluates zero once, then one basis vector per input bit. XOR with the constant removes the affine offset. For every set destination bit, the [diagonal table](../../src/dsl/build/affine.rs#L269 "probe+27") indexes the latest run by input_width − 1 − src + dst. Consecutive source positions on the same diagonal extend a run. This avoids materializing a dense bit matrix.
 
-The [split](../../src/dsl/build/primitives.rs#L25 "split") compresses 64 contributions to two runs. [Broadcast](../../src/dsl/build/helpers/mod.rs#L155 "broadcast") maps source bit 5 to all 32 destinations, each on a different diagonal. Its extracted output keeps 32 one-bit terms. These counts and IDs come from the local left_shift kernel source and WG1 terms.json, and can change with definition order.
+The [split](../../src/dsl/build/primitives.rs#L25 "split") compresses 64 contributions to two runs. [Broadcast](../../src/dsl/build/helpers/mod.rs#L158 "broadcast") maps source bit 5 to all 32 destinations, each on a different diagonal. Its extracted output keeps 32 one-bit terms. These counts and IDs come from the local left_shift kernel source and WG1 terms.json, and can change with definition order.
 
 ## 3 · Validate, install and consume
 

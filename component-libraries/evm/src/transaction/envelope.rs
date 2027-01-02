@@ -2,11 +2,7 @@
 //! and verify its sender. Access, blob and authorization sublists are
 //! bounded here and consumed by the transaction admission workers.
 use super::*;
-use crate::{
-    account::{narrow, same},
-    bytes::is_zero,
-    precompile::signature,
-};
+use crate::precompile::signature;
 
 component_registry!(pub ENVELOPES:[decode,signing_hash]);
 
@@ -94,7 +90,7 @@ fn legacy_v(b: &mut Builder, v: Wire, chain: Wire) -> [Wire; 2] {
     let chain = b.apply(zero_ext_high, (chain, 255));
     let empty = zero(b, 255);
     let expected = select(b, plain, empty, chain);
-    equal(b, id, expected);
+    assert_equal(b, id, expected);
     [parity, b.apply(not, plain)]
 }
 
@@ -106,13 +102,13 @@ fn kind(b: &mut Builder<impl Config>, raw: Wire) -> u8 {
     }
     for value in 1..=3 {
         let code = b.constant(8, &[value]);
-        let matches = same(b, byte, code);
+        let matches = equals(b, byte, code);
         if b.branch(matches) {
             return value as u8;
         }
     }
     let last = b.constant(8, &[4]);
-    equal(b, byte, last);
+    assert_equal(b, byte, last);
     4
 }
 
@@ -135,7 +131,7 @@ pub fn decode(b: &mut Builder) {
     let start = tx.start;
     if variant != 0 {
         let id = tx.uint(&mut call, 64);
-        equal(call.b, id, chain);
+        assert_equal(call.b, id, chain);
     }
     let nonce = tx.uint(&mut call, 64);
     let tip = tx.uint(&mut call, 256);
@@ -149,7 +145,7 @@ pub fn decode(b: &mut Builder) {
     let limit = call.b.constant(32, &[1 << 24]);
     at_most(call.b, gas, limit);
     let [to, len] = tx.word(&mut call, false);
-    let to = narrow(call.b, to, 160);
+    let to = checked_narrow(call.b, to, 160);
     let creation = is_zero(call.b, len);
     let twenty = call.b.constant(32, &[20]);
     let expected = if variant >= 3 {
@@ -157,7 +153,7 @@ pub fn decode(b: &mut Builder) {
     } else {
         select(call.b, creation, none, twenty)
     };
-    equal(call.b, len, expected);
+    assert_equal(call.b, len, expected);
     let value = tx.uint(&mut call, 256);
     let data = tx.bytes(&mut call);
     let empty = Range {

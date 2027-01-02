@@ -1,7 +1,7 @@
 use crate::{Context, DataKind, Forwarded, Hot, Wire, channels::*, hints, hot::Clock};
 use rcs::dsl::build::{
     Builder, Config,
-    helpers::{checked_add, checked_sub, overflowing_sub, select},
+    helpers::{assert_equal, checked_add, checked_sub, overflowing_sub, select, zero},
     primitives::{join, shift_up, split, zero_ext_high},
     scoped,
 };
@@ -108,7 +108,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     /// so a root failure rewinds only the execution writes.
     pub(crate) fn begin_execution(&mut self, info: FrameInfo, gas: Wire) {
         let root = zero(self.b, 10);
-        equal(self.b, self.hot.depth, root);
+        assert_equal(self.b, self.hot.depth, root);
         self.retire(Outcome::Success);
         let clock = self.tick();
         let blank = zero(self.b, 32);
@@ -357,7 +357,7 @@ impl<C: Config> Context<'_, '_, C> {
 
     pub(crate) fn retire_root(&mut self, outcome: Outcome, pricing: Option<(Wire, Wire)>) -> Wire {
         let root = zero(self.b, 10);
-        equal(self.b, root, self.hot.depth);
+        assert_equal(self.b, root, self.hot.depth);
         let (mut gas, _) = self.retire(outcome);
         if let Some((limit, floor)) = pricing {
             // Read after any root rollback and before closing local histories.

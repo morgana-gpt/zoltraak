@@ -1,10 +1,10 @@
 //! Immutable execution inputs. The surrounding runner authenticates the header,
 //! its parent history, the transaction fields and the versioned hash vector.
 //! A separate history binds each owner and index to its published word.
-use crate::{Context, Wire, bytes::is_zero, channels::*, hints, storage::DOMAIN_BITS};
+use crate::{Context, Wire, channels::*, hints, storage::DOMAIN_BITS};
 use rcs::dsl::build::{
     Builder, Config, Dag,
-    helpers::{broadcast, overflowing_sub},
+    helpers::{broadcast, is_zero, overflowing_sub, zero},
     primitives::{join, split, zero_ext_high},
 };
 

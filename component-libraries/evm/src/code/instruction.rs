@@ -9,7 +9,10 @@
 //! the former can certify a JUMPDEST. Raw byte reads still serve CODECOPY.
 use super::*;
 use crate::{EvmState, Handoff, OpcodeRunner, Outcome, opcodes};
-use rcs::dsl::build::{SpawnExt, U, Val, advice};
+use rcs::dsl::build::{
+    SpawnExt, U, Val, advice,
+    helpers::{assert_equal, is_zero, require, zero},
+};
 
 #[advice(ordered)]
 pub fn kind<S: EvmState>(s: &mut S, image: u32, pc: u32) -> (U<1>, U<1>, U<1>) {
@@ -76,12 +79,12 @@ fn read_short(ctx: &mut Context<impl Config>, image: Wire, pc: Wire) -> Wire {
     let diff = ctx.b.apply(xor, (prefix, wide));
     let push = is_zero(ctx.b, diff);
     let clear = zero(ctx.b, 1);
-    equal(ctx.b, push, clear);
+    assert_equal(ctx.b, push, clear);
 
     let dest = ctx.b.constant(8, &[0x5b]);
     let diff = ctx.b.apply(xor, (byte, dest));
     let is_dest = is_zero(ctx.b, diff);
-    equal(ctx.b, is_dest, clear);
+    assert_equal(ctx.b, is_dest, clear);
     byte
 }
 
@@ -119,7 +122,7 @@ fn read_push(ctx: &mut Context<impl Config>, image: Wire, pc: Wire, hint: Val) -
     let window = bytes::read::align(ctx.b, raw, lane, n + 1);
     let (byte, data) = ctx.b.apply(split, (window, 8));
     let opcode = ctx.b.constant(8, &[0x5f + n as u64]);
-    equal(ctx.b, byte, opcode);
+    assert_equal(ctx.b, byte, opcode);
     let big = ctx.b.apply(zero_ext_low, (data, 256));
     (opcode, ctx.b.apply(bytes::swap_bytes, big))
 }
@@ -154,7 +157,7 @@ pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
             let byte = ctx.code_byte(image, pc);
             let (_, prefix) = ctx.b.apply(split, (byte, 5));
             let push = ctx.b.constant(3, &[3]);
-            equal(ctx.b, prefix, push);
+            assert_equal(ctx.b, prefix, push);
             let _ = ctx.exit(Outcome::Fault);
             return;
         }
@@ -201,13 +204,13 @@ pub(crate) fn taken_jump(mut ctx: Context<impl OpcodeRunner>, dst: Wire) -> Hand
     if !ctx.b.decide(valid) {
         let (_, ok) = ctx.jump_target(dst);
         let clear = zero(ctx.b, 1);
-        equal(ctx.b, ok, clear);
+        assert_equal(ctx.b, ok, clear);
         return ctx.exit(Outcome::Fault);
     }
 
     let (pc, high) = ctx.b.apply(split, (dst, 32));
     let clear = zero(ctx.b, 224);
-    equal(ctx.b, high, clear);
+    assert_equal(ctx.b, high, clear);
     let time = ctx.hot.clock.full(ctx.b);
     let [hit, same, lo, hi, _] = touch::apply(ctx.b, [image, pc, time]);
     let dest = ctx.b.constant(8, &[0x5b]);

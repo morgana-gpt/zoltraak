@@ -4,8 +4,7 @@
 use super::*;
 use crate::{
     Context,
-    account::same,
-    bytes::{is_zero, swap_bytes},
+    bytes::swap_bytes,
     keccak::take_word,
     trie::{index_chunk, ordered::List},
 };
@@ -93,7 +92,7 @@ pub fn layout(b: &mut Builder) {
     let topics = checked_add(b, words, count);
     let topic_list = length_prefix(b, topics, true);
     let one = b.constant(32, &[1]);
-    let single = same(b, len, one);
+    let single = equals(b, len, one);
     let bare = b.and(single, low);
     let prefix = length_prefix(b, len, false);
     let empty = literal(b, 0, 0);
@@ -138,7 +137,7 @@ fn read(ctx: &mut Context<impl CallConvention>, index: Wire) -> Entry {
     let mut topics = Vec::new();
     for i in 0..4 {
         let k = ctx.b.constant(3, &[i]);
-        let done = same(ctx.b, n, k);
+        let done = equals(ctx.b, n, k);
         if ctx.b.branch(done) {
             break;
         }
@@ -147,9 +146,9 @@ fn read(ctx: &mut Context<impl CallConvention>, index: Wire) -> Entry {
         topics.push(bytes(ctx.b, word));
     }
     let actual = ctx.b.constant(3, &[topics.len() as u64]);
-    equal(ctx.b, n, actual);
+    assert_equal(ctx.b, n, actual);
     let one = ctx.b.constant(26, &[1]);
-    let single = same(ctx.b, len, one);
+    let single = equals(ctx.b, len, one);
     let low = if ctx.b.branch(single) {
         let pos = zero(ctx.b, 32);
         let word = ctx.log_at(index).data_word(pos);

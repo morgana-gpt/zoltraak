@@ -4,6 +4,9 @@ use super::{
     *,
 };
 
+mod compare;
+pub use compare::{assert_equal, checked_narrow, equals, is_zero, require, zero};
+
 /// Bitwise majority, using one product per bit.
 #[scoped]
 pub fn majority(b: &mut Builder, x: AffineUN, y: AffineUN, z: AffineUN) -> AffineUN {

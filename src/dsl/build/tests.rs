@@ -811,3 +811,66 @@ fn permutation_declarations_do_not_change_discovery() {
     assert_eq!(plain.emit_wg1::<()>(), constrained.emit_wg1::<()>());
     assert_ne!(plain.emit_wg2(), constrained.emit_wg2());
 }
+
+mod typed_operations {
+    use super::*;
+
+    #[test]
+    fn low_bits_and_checked_narrowing_have_different_constraints() {
+        let mut b = Builder::new(&(), &[9]);
+        let raw = b.to_wtns(b.unconstr_input(0));
+        let x = b.typed::<9>(raw);
+        assert_eq!(x.checked_narrow::<9>(&mut b), x);
+        let lo = x.low::<8>(&mut b);
+        let narrowed = x.checked_narrow::<8>(&mut b);
+        let (byte, flag) = x.split::<8, 1>(&mut b);
+        let joined: AffineU<9> = byte.join(&mut b, flag);
+        let c = b.finish();
+        assert_eq!(c.witnesses().count(), 1);
+        probe(&c, lo.untyped(), |x| {
+            let (l, h) = split::native::<9, 8, 1>(as_uint(&x[0]));
+            vec![l.words().to_vec(), h.words().to_vec()]
+        });
+        probe(&c, joined.untyped(), |x| {
+            vec![
+                join::native::<8, 1, 9>(as_uint(&x[0]), as_uint(&x[1]))
+                    .words()
+                    .to_vec(),
+            ]
+        });
+        for (n, ok) in [(0, true), (255, true), (256, false), (511, false)] {
+            let w = c.reference(&[&[n]]);
+            assert_eq!(c.satisfies(&w), ok);
+            assert_eq!(c.evaluate(joined.untyped(), &w), [n]);
+            for v in [lo, narrowed] {
+                assert_eq!(c.evaluate(v.untyped(), &w), [n & 255]);
+            }
+        }
+    }
+
+    #[test]
+    fn literal_and_sign_extension_cross_limb_boundaries() {
+        let mut b = Builder::new(&(), &[]);
+        let byte = b.literal::<8>(0x80);
+        let signed = byte.sign_extend::<65>(&mut b);
+        let unsigned = b.literal::<65>(0x80);
+        let c = b.finish();
+        probe(&c, signed.untyped(), |x| {
+            vec![
+                sign_ext_high::native::<8, 65>(as_uint(&x[0]))
+                    .words()
+                    .to_vec(),
+            ]
+        });
+        let w = c.reference(&[]);
+        assert_eq!(c.evaluate(signed.untyped(), &w), [u64::MAX - 127, 1]);
+        assert_eq!(c.evaluate(unsigned.untyped(), &w), [0x80, 0]);
+    }
+
+    #[test]
+    #[should_panic(expected = "foreign component handle")]
+    fn identity_narrowing_checks_the_builder_too() {
+        let x = Builder::new(&(), &[]).literal::<8>(1);
+        x.checked_narrow::<8>(&mut Builder::new(&(), &[]));
+    }
+}

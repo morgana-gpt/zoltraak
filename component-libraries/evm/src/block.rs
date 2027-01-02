@@ -1,8 +1,6 @@
 //! Mainnet Osaka execution block validation.
 use crate::{
     BlockEnvironment, Clock, Clocked, TailOnly, Wire,
-    account::narrow,
-    bytes::is_zero,
     channels::*,
     transaction::{Buffer, rlp},
 };

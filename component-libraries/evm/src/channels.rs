@@ -48,23 +48,10 @@ impl Channel {
     }
 }
 
-pub(crate) fn equal(b: &mut Builder<impl Config>, a: Wire, expected: Wire) {
-    b.assert_and(a, a, expected);
-}
-
-pub(crate) fn require(b: &mut Builder<impl Config>, flag: Wire) {
-    let one = b.constant(1, &[1]);
-    equal(b, flag, one);
-}
-
-pub(crate) fn zero(b: &mut Builder<impl Config>, bits: usize) -> Wire {
-    b.constant(bits, &vec![0; bits.div_ceil(64)])
-}
-
 #[scoped]
 pub(crate) fn before(b: &mut Builder, old: Wire, now: Wire) {
     let (_, less) = helpers::overflowing_sub(b, old, now);
-    require(b, less);
+    helpers::require(b, less);
 }
 
 pub(crate) fn at_most(b: &mut Builder<impl Config>, a: Wire, limit: Wire) {

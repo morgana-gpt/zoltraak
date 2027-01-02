@@ -1,6 +1,8 @@
 //! Optional Rust width checking and build-time communication normalization.
 use super::*;
 
+mod ops;
+
 /// A width-checked affine handle. Construction checks the width during DSL build.
 ///
 /// ```compile_fail

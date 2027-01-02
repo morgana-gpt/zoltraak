@@ -2,11 +2,12 @@
 //! The precompile accepts 0..=1024 bytes per integer. Read and price the
 //! header first. Operand reads and writes each walk just their own range.
 use super::*;
-use crate::{
-    Clock, Clocked,
-    bytes::{is_zero, swap_bytes},
+use crate::{Clock, Clocked, bytes::swap_bytes};
+use rcs::dsl::build::{
+    CallConvention, Dag, component_registry,
+    helpers::{assert_equal, checked_narrow, is_zero, zero},
+    id,
 };
-use rcs::dsl::build::{CallConvention, Dag, component_registry, id};
 
 pub mod arithmetic;
 mod gas;
@@ -37,7 +38,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
     if !ctx.b.branch(valid) {
         return C::exit(ctx, Outcome::Fault, None);
     }
-    let [bl, el, ml] = [base, exp, modulus].map(|len| narrow(ctx.b, len, 11));
+    let [bl, el, ml] = [base, exp, modulus].map(|len| checked_narrow(ctx.b, len, 11));
     let bs = ctx.b.constant(12, &[96]);
     let bsize = ctx.b.apply(zero_ext_high, (bl, 12));
     let es = checked_add(ctx.b, bs, bsize);
@@ -81,7 +82,7 @@ where
     let offset = b.apply(zero_ext_high, (start, 256));
     let full = b.constant(11, &[32]);
     let unwanted = checked_sub(b, full, n);
-    let bytes = narrow(b, unwanted, 6);
+    let bytes = checked_narrow(b, unwanted, 6);
     let shift = b.apply(zero_ext_low, (bytes, 9));
     let mut word = zero(b, 256);
     let mut call = Clocked::receive(b);
@@ -142,6 +143,6 @@ pub fn write(b: &mut Builder) {
 pub fn write_done(b: &mut Builder) {
     let rest = b.wtns_input(4);
     let z = zero(b, MAX_BITS);
-    equal(b, rest, z);
+    assert_equal(b, rest, z);
     Clocked::receive(b).reply([]);
 }

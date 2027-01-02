@@ -71,7 +71,7 @@ fn round(
 
 #[component(wtns_inputs=[256,512,64])]
 pub fn compress(b: &mut Builder) {
-    let start = narrow(b, b.wtns_input(0), 160);
+    let start = checked_narrow(b, b.wtns_input(0), 160);
     let original = unpack::<5>(b, start);
     let m = unpack::<16>(b, b.wtns_input(1));
     let mut lines = [original; 2];

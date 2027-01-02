@@ -1,10 +1,14 @@
 //! The continuation belongs to the suspended parent. The child can choose
 //! its return range, but cannot change the destination or result policy.
 use crate::{
-    Context, FrameInfo, Handoff, Hot, MemoryRange, OpcodeRunner, Outcome, Stack, Wire,
-    bytes::is_zero, channels::*, hints,
+    Context, FrameInfo, Handoff, Hot, MemoryRange, OpcodeRunner, Outcome, Stack, Wire, channels::*,
+    hints,
 };
-use rcs::dsl::build::{Config, Dag, helpers::checked_add, primitives::*};
+use rcs::dsl::build::{
+    Config, Dag,
+    helpers::{assert_equal, checked_add, is_zero, zero},
+    primitives::*,
+};
 
 /// The caller pays the capped debit. Value-bearing CALL and CALLCODE
 /// grant a stipend on top. Other entries use equal amounts.
@@ -64,8 +68,8 @@ impl<C: Config> Context<'_, '_, C> {
     /// info.account is the address returned on success.
     pub fn enter_create(&mut self, code: Wire, gas: Wire, info: FrameInfo) {
         let writable = zero(self.b, 1);
-        equal(self.b, self.hot.read_only, writable);
-        equal(self.b, info.read_only, writable);
+        assert_equal(self.b, self.hot.read_only, writable);
+        assert_equal(self.b, info.read_only, writable);
         let empty = zero(self.b, 52);
         let kind = self.b.constant(2, &[Kind::Create as u64]);
         let continuation = self.b.apply(join, (empty, kind));
@@ -91,7 +95,7 @@ impl<C: Config> Context<'_, '_, C> {
         Channel::Parent.receive(b, &[id, location, counters, identity, continuation]);
         let parent = Hot::unpack(b, [id, location, counters, identity]);
         let depth = bump(b, parent.depth);
-        equal(b, depth, self.hot.depth);
+        assert_equal(b, depth, self.hot.depth);
         let (output, kind) = b.apply(split, (continuation, 52));
         Suspended {
             parent,
@@ -124,7 +128,7 @@ impl<C: Config> Context<'_, '_, C> {
     fn restore(&mut self, saved: Suspended, kind: Kind, outcome: Outcome, output: Option<Wire>) {
         assert!(outcome != Outcome::Fault || output.is_none());
         let expected = self.b.constant(2, &[kind as u64]);
-        equal(self.b, saved.kind, expected);
+        assert_equal(self.b, saved.kind, expected);
         let data = output.unwrap_or_else(|| zero(self.b, 52));
         let (refund, account) = self.retire(outcome);
         let b = &mut *self.b;

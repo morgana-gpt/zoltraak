@@ -3,14 +3,16 @@
 //! successive words of the captured data. Rewind also restores the length.
 use crate::{
     Clock, Clocked, Context, MemoryRange, Wire,
-    account::narrow,
-    bytes::{copy::copy_done, is_zero},
+    bytes::copy::copy_done,
     channels::*,
     keccak::{paid, read_paid, take_word},
     storage::Local,
 };
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag, component, helpers::checked_add, id, primitives::*,
+    Builder, CallConvention, Config, Dag, component,
+    helpers::{assert_equal, checked_add, checked_narrow, is_zero, zero},
+    id,
+    primitives::*,
 };
 
 const DATA: u64 = 5;
@@ -42,7 +44,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     pub fn log_count(&mut self) -> Wire {
         let zero = zero(self.b, 32);
         let value = self.read_log(zero, zero);
-        narrow(self.b, value, 32)
+        checked_narrow(self.b, value, 32)
     }
 
     /// Receipt access uses zero-based ordinals and proves membership.
@@ -71,7 +73,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
     pub fn emit_log(&mut self, range: MemoryRange, topics: &[Wire]) {
         assert!(topics.len() <= 4);
         let writable = zero(self.b, 1);
-        equal(self.b, writable, self.hot.read_only());
+        assert_equal(self.b, writable, self.hot.read_only());
         let account = self.frame_account();
         let [a, b, c, start, length] = paid(self, range);
         let count = self.log_count();

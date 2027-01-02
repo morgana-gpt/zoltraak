@@ -50,7 +50,7 @@ pub fn power(b: &mut Builder) {
             if !b.decide(short) {
                 continue;
             }
-            (narrow(b, base, bits), narrow(b, p, bits))
+            (checked_narrow(b, base, bits), checked_narrow(b, p, bits))
         };
         let one = b.constant(1, &[1]);
         let one = b.apply(zero_ext_high, (one, bits));

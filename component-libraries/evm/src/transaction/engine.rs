@@ -3,10 +3,7 @@
 use super::*;
 use crate::{
     BlockField, Context, DataKind, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner,
-    Outcome, Rom, TxField,
-    account::{narrow, same},
-    bytes::{DataWindow, is_zero},
-    opcodes::message::Execution,
+    Outcome, Rom, TxField, bytes::DataWindow, opcodes::message::Execution,
 };
 
 component_registry!(pub(crate) TRANSACTION_STEPS: [
@@ -100,7 +97,7 @@ impl Meta {
             v
         });
         let (kind, rest) = b.apply(split, (entry, 8));
-        let creation = narrow(b, rest, 1);
+        let creation = checked_narrow(b, rest, 1);
         Self {
             input: Buffer { image, len },
             start,
@@ -175,7 +172,7 @@ pub fn execute<C: TransactionRunner>(
     };
     let mut ctx = Context::begin(b, tx, blank, blank, frame);
     let chain = ctx.block_field(BlockField::ChainId);
-    let chain = narrow(ctx.b, chain, 64);
+    let chain = checked_narrow(ctx.b, chain, 64);
     let input = Buffer::open(&mut ctx, image);
     let envelope = Envelope::read(&mut ctx, &input, chain);
     let admission = envelope.admit(&mut ctx, chain, available);
@@ -214,7 +211,7 @@ where
         .resolve_code(to, false)
         .expect("root resolution has no CALL surcharge");
     let no_value = is_zero(ctx.b, info.value);
-    let alias = same(ctx.b, info.caller, info.account);
+    let alias = equals(ctx.b, info.caller, info.account);
     let nonzero = ctx.b.apply(not, no_value);
     let distinct = ctx.b.apply(not, alias);
     let transfer = ctx.b.and(nonzero, distinct);
@@ -330,7 +327,7 @@ impl<C: TransactionRunner> OpcodeRunner for C {
     }
     fn data_word(ctx: &mut Context<Self>, kind: DataKind, index: Wire) -> Wire {
         if kind == DataKind::Returndata {
-            let i = narrow(ctx.b, index, 21);
+            let i = checked_narrow(ctx.b, index, 21);
             return ctx.load_child_word(i);
         }
         let [_, a, c, d] = ctx.hot.pack(ctx.b);
@@ -371,7 +368,7 @@ where
             let meta = Meta::read(ctx);
             C::root_word(ctx, meta.input.image, index)
         } else {
-            let i = narrow(ctx.b, index, 21);
+            let i = checked_narrow(ctx.b, index, 21);
             ctx.load_parent_word(i)
         });
     });
@@ -385,7 +382,7 @@ fn leave<C: TransactionRunner>(b: &mut Builder<C>, outcome: Outcome) {
     let mut ctx = Context::receive(b);
     let output = if outcome == Outcome::Fault {
         let empty = zero(ctx.b, 52);
-        equal(ctx.b, packed, empty);
+        assert_equal(ctx.b, packed, empty);
         None
     } else {
         let (off, len) = ctx.b.apply(split, (packed, 26));
@@ -491,9 +488,9 @@ pub fn payments(b: &mut Builder) {
     let mut call = Clocked::receive(b);
     call.with_memory([a, c, d], |ctx| {
         let sender = ctx.tx_field(TxField::Origin);
-        let sender = narrow(ctx.b, sender, 160);
+        let sender = checked_narrow(ctx.b, sender, 160);
         let miner = ctx.block_field(BlockField::Coinbase);
-        let miner = narrow(ctx.b, miner, 160);
+        let miner = checked_narrow(ctx.b, miner, 160);
         let base = ctx.block_field(BlockField::BaseFee);
         let price = ctx.tx_field(TxField::GasPrice);
         let priority = checked_sub(ctx.b, price, base);

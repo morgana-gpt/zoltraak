@@ -7,7 +7,11 @@ use super::{
     modular::{below, divide, minus, times},
 };
 use crate::{Clock, Clocked, Word, bytes::swap_bytes, keccak::Keccak256};
-use rcs::dsl::build::{CallConvention, Dag, component_registry, id};
+use rcs::dsl::build::{
+    CallConvention, Dag, component_registry,
+    helpers::{assert_equal, equals, require, zero},
+    id,
+};
 use ruint::aliases::U256;
 
 component_registry!(pub SIGNATURES: [ecrecover, recover, p256verify, verify]);
@@ -139,17 +143,17 @@ fn lift(b: &mut Builder<impl CallConvention>, curve: Curve, x: Wire, parity: Wir
     let canonical = below(b, y, p);
     require(b, canonical);
     let square = times(b, y, y, p);
-    let ok = same(b, square, t);
+    let ok = equals(b, square, t);
     let z = zero(b, 256);
     let negative = minus(b, z, t, p);
     let wanted = select(b, ok, t, negative);
-    equal(b, square, wanted);
+    assert_equal(b, square, wanted);
     let low = b.apply(split, (y, 1)).0;
     let flip = b.apply(xor, (low, parity));
     let opposite = minus(b, z, y, p);
     let y = select(b, flip, opposite, y);
     let actual = b.apply(split, (y, 1)).0;
-    let matches = same(b, parity, actual);
+    let matches = equals(b, parity, actual);
     (b.and(ok, matches), y)
 }
 
@@ -235,7 +239,7 @@ pub fn verify(b: &mut Builder) {
     let empty = infinity(call.b, q);
     let finite = call.b.apply(not, empty);
     let reduced = reduce(call.b, q[0], n);
-    let matches = same(call.b, reduced, r);
+    let matches = equals(call.b, reduced, r);
     let ok = call.b.and(finite, matches);
     call.reply([ok]);
 }
@@ -267,7 +271,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, recover_key: bool) {
         let [message, v, r, s] = ctx.input_words();
         let [v27, v28] = [27, 28].map(|i| {
             let k = ctx.b.constant(256, &[i, 0, 0, 0]);
-            same(ctx.b, v, k)
+            equals(ctx.b, v, k)
         });
         let valid = ctx.b.apply(xor, (v27, v28));
         if !ctx.b.branch(valid) {
@@ -278,7 +282,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, recover_key: bool) {
     } else {
         let len = ctx.calldata().byte_len();
         let size = ctx.b.constant(256, &[160, 0, 0, 0]);
-        let valid = same(ctx.b, len, size);
+        let valid = equals(ctx.b, len, size);
         if !ctx.b.branch(valid) {
             return C::exit(ctx, Outcome::Success, None);
         }

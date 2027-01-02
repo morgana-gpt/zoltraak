@@ -38,7 +38,7 @@ pub fn open(b: &mut Builder) {
         let hash = entries.fixed(&mut call, 32);
         let tag = call.b.apply(split, (hash, 248)).1;
         let expected = call.b.constant(8, &[1]);
-        equal(call.b, tag, expected);
+        assert_equal(call.b, tag, expected);
         hashes.push(hash);
     }
     entries.finish(call.b);
@@ -53,14 +53,14 @@ pub fn close(b: &mut Builder) {
     let mut size = 0;
     while size < 6 {
         let n = b.constant(32, &[size]);
-        let done = crate::account::same(b, count, n);
+        let done = equals(b, count, n);
         if b.branch(done) {
             break;
         }
         size += 1;
     }
     let n = b.constant(32, &[size]);
-    equal(b, count, n);
+    assert_equal(b, count, n);
     TxEnvironment::close(b, tx, size as usize);
     TailOnly::receive(b).reply([]);
 }

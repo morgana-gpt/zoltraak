@@ -2,8 +2,12 @@
 //! All use a = 0 or a = -3 and nonzero b. Only (0,0) encodes infinity.
 use super::modular::{below, canonical, divide, minus, plus, times};
 use super::*;
-use crate::{Clock, Clocked, TailOnly, bytes::is_zero, opcodes::word::leading_zeros_and_exp_cost};
-use rcs::dsl::build::{CallConvention, Dag, component_registry, id};
+use crate::{Clock, Clocked, TailOnly, opcodes::word::leading_zeros_and_exp_cost};
+use rcs::dsl::build::{
+    CallConvention, Dag, component_registry,
+    helpers::{assert_equal, equals, is_zero, zero},
+    id,
+};
 
 component_registry!(pub CURVES: [...short::STEPS]);
 
@@ -144,7 +148,7 @@ fn validate(b: &mut Builder<impl CallConvention>) {
     } else {
         let rhs = curve.rhs(b, x);
         let square = times(b, y, y, p);
-        same(b, square, rhs)
+        equals(b, square, rhs)
     };
     TailOnly::receive(b).reply([valid]);
 }
@@ -170,9 +174,9 @@ fn combine(
     if b.branch(right) {
         return [x, y];
     }
-    let same_x = same(b, x, u);
+    let same_x = equals(b, x, u);
     let (numerator, denominator) = if b.branch(same_x) {
-        let same_y = same(b, y, v);
+        let same_y = equals(b, y, v);
         let z = zero(b, x.bits());
         let nonzero = below(b, z, y);
         let tangent = b.and(same_y, nonzero);
@@ -265,7 +269,7 @@ fn scalar_step(b: &mut Builder<impl CallConvention>) {
 fn scalar_done(b: &mut Builder<impl CallConvention>) {
     let n = b.wtns_input(12);
     let clear = zero(b, 9);
-    equal(b, n, clear);
+    assert_equal(b, n, clear);
     let result = [b.wtns_input(10), b.wtns_input(11)];
     Clocked::receive(b).reply(result);
 }

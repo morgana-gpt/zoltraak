@@ -2,7 +2,7 @@
 use crate::{Context, DataKind, Frames, MemoryRange, Outcome, Wire, channels::*};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag,
-    helpers::overflowing_sub,
+    helpers::{assert_equal, overflowing_sub, zero},
     primitives::{split, zero_ext_high},
 };
 
@@ -71,7 +71,7 @@ pub trait OpcodeRunner: CallConvention {
     fn data_word(ctx: &mut Context<Self>, kind: DataKind, index: Wire) -> Wire {
         let (word, high) = ctx.b.apply(split, (width(index, 32), 21));
         let clear = zero(ctx.b, 11);
-        equal(ctx.b, high, clear);
+        assert_equal(ctx.b, high, clear);
         match kind {
             DataKind::Calldata => ctx.load_parent_word(word),
             DataKind::Returndata => ctx.load_child_word(word),
@@ -99,7 +99,7 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         let opcode = ctx.b.apply(zero_ext_high, (ctx.hot.opcode, 64));
         let accepted = ctx.b.component_id();
         if opcode != accepted {
-            equal(ctx.b, opcode, accepted);
+            assert_equal(ctx.b, opcode, accepted);
         }
         ctx
     }

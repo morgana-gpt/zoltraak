@@ -3,7 +3,11 @@
 //! their message word order and keep the chaining words in order.
 use super::*;
 use crate::{Clock, Clocked, TailOnly};
-use rcs::dsl::build::{U, affine, component_registry, id, scoped};
+use rcs::dsl::build::{
+    U, affine, component_registry,
+    helpers::{equals, zero},
+    id, scoped,
+};
 
 pub mod ripemd;
 pub mod sha;
@@ -80,8 +84,8 @@ pub(crate) fn pad(b: &mut Builder, data: Wire, sha: Wire, len: Wire, index: Wire
     let eight = b.constant(27, &[8]);
     let plus = checked_add(b, n, eight);
     let last = b.apply(split, (plus, 6)).1;
-    let first_pad = same(b, delim, index);
-    let final_block = same(b, last, index);
+    let first_pad = equals(b, delim, index);
+    let final_block = equals(b, last, index);
     let marker = b.apply(zero_ext_low, (first_pad, 8));
     let marker = b.apply(zero_ext_high, (marker, 512));
     let shift = b.apply(zero_ext_low, (lane, 9));

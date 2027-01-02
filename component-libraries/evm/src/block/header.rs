@@ -93,27 +93,27 @@ impl Header {
         parent: &Self,
     ) -> (BlockEnvironment, Wire) {
         let b = call.clock().b;
-        equal(b, self.parent, parent.hash);
+        assert_equal(b, self.parent, parent.hash);
         before(b, parent.time, self.time);
         let number = bump(b, parent.number);
-        equal(b, self.number, number);
+        assert_equal(b, self.number, number);
         at_most(b, self.used, self.limit);
         let [fee] = b.call_sync(
             id!(fees::base),
             &[parent.limit, parent.used, parent.base_fee, self.limit],
             [256],
         );
-        equal(b, self.base_fee, fee);
+        assert_equal(b, self.base_fee, fee);
         let schedule = fees::Schedule::mainnet(b, self.time);
         at_most(b, self.blob_used, schedule.max_gas);
         let whole = b.apply(split, (self.blob_used, 17)).0;
         let blank = zero(b, 17);
-        equal(b, whole, blank);
+        assert_equal(b, whole, blank);
         let excess = schedule.excess(call, parent);
-        equal(call.clock().b, self.excess, excess);
+        assert_equal(call.clock().b, self.excess, excess);
         let blob_base_fee = schedule.blob_price(call, excess);
         let b = call.clock().b;
-        let max = narrow(b, schedule.max_gas, 32);
+        let max = checked_narrow(b, schedule.max_gas, 32);
         let env = BlockEnvironment {
             coinbase: self.miner,
             timestamp: b.apply(zero_ext_high, (self.time, 256)),
@@ -189,7 +189,7 @@ pub fn decode(b: &mut Builder) {
     let len = call.b.constant(6, &[1]);
     empty.update(call.b, Chunk { word, len });
     let digest = empty.finish_stack(call.b);
-    equal(call.b, ommers, digest);
+    assert_equal(call.b, ommers, digest);
     let miner = fields.fixed(&mut call, 20);
     let state = fields.fixed(&mut call, 32);
     let transactions = fields.fixed(&mut call, 32);
@@ -197,7 +197,7 @@ pub fn decode(b: &mut Builder) {
     let raw = fields.bytes(&mut call);
     let n = raw.len(call.b);
     let size = call.b.constant(32, &[256]);
-    equal(call.b, n, size);
+    assert_equal(call.b, n, size);
     let step = call.b.constant(32, &[32]);
     let mut pos = raw.start;
     let words: [Wire; 8] = std::array::from_fn(|_| {
@@ -208,7 +208,7 @@ pub fn decode(b: &mut Builder) {
     let bloom = join_words(call.b, &words);
     let difficulty = fields.uint(&mut call, 64);
     let blank = zero(call.b, 64);
-    equal(call.b, difficulty, blank);
+    assert_equal(call.b, difficulty, blank);
     let number = fields.uint(&mut call, 64);
     let limit = fields.uint(&mut call, 64);
     let used = fields.uint(&mut call, 64);
@@ -218,7 +218,7 @@ pub fn decode(b: &mut Builder) {
     at_most(call.b, len, step);
     let random = fields.fixed(&mut call, 32);
     let nonce = fields.fixed(&mut call, 8);
-    equal(call.b, nonce, blank);
+    assert_equal(call.b, nonce, blank);
     let base_fee = fields.uint(&mut call, 256);
     let withdrawals = fields.fixed(&mut call, 32);
     let blob_used = fields.uint(&mut call, 64);

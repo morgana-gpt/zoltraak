@@ -2,7 +2,7 @@
 //! emits its unique successor. These components have no coordinator effects.
 use crate::{
     Context, Table, Wire,
-    bytes::{copy::rotate, is_zero, write},
+    bytes::{copy::rotate, write},
     channels::*,
     hints,
     hot::Clock,
@@ -11,7 +11,10 @@ use crate::{
 };
 use rcs::dsl::build::{
     Builder, Config, Dag, component, component_registry,
-    helpers::{broadcast, checked_add, checked_sub, overflowing_sub, select, wrapping_sub},
+    helpers::{
+        assert_equal, broadcast, checked_add, checked_sub, equals, is_zero, overflowing_sub,
+        select, wrapping_sub, zero,
+    },
     id,
     primitives::*,
 };
@@ -71,8 +74,8 @@ pub fn release_slot<C: Config>(b: &mut Builder<C>) {
     let deletion = Local::Deleted.domain(b, tx);
     let no = zero(b, 1);
     for special in [fresh, deletion] {
-        let matched = crate::account::same(b, domain, special);
-        equal(b, matched, no);
+        let matched = equals(b, domain, special);
+        assert_equal(b, matched, no);
     }
 }
 
@@ -98,7 +101,7 @@ fn clear_cell(
 pub fn release_fresh<C: Config>(b: &mut Builder<C>) {
     let [tx, domain, account, slot, time] = release(b, true);
     let fresh = Table::Fresh.persistent_domain(b);
-    equal(b, domain, fresh);
+    assert_equal(b, domain, fresh);
     let flags = Local::Deleted.domain(b, tx);
     let key = zero(b, 256);
     let last = b.to_wtns(b.unconstr_input(7));
@@ -116,9 +119,9 @@ pub fn release_fresh<C: Config>(b: &mut Builder<C>) {
 pub fn release_deletion<C: Config>(b: &mut Builder<C>) {
     let [tx, domain, account, slot, time] = release(b, true);
     let deletion = Local::Deleted.domain(b, tx);
-    equal(b, domain, deletion);
+    assert_equal(b, domain, deletion);
     let key = zero(b, 256);
-    equal(b, slot, key);
+    assert_equal(b, slot, key);
     let table = Table::Account.persistent_domain(b);
     // Leave the creation marker in place. Post-deletion reads must still
     // use the emptied fresh trie, including before the next deployment.

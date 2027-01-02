@@ -27,18 +27,12 @@ impl MemoryRange {
 
     pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Wire {
         let frame = ctx.frame_id();
-        equal(ctx.b, self.frame, frame);
+        assert_equal(ctx.b, self.frame, frame);
         // Every reservation proves that the exclusive end fits in 26 bits.
         let base = low(ctx.b, self.offset, 26);
         let len = low(ctx.b, self.length, 26);
         ctx.b.apply(join, (base, len))
     }
-}
-
-pub(crate) fn is_zero(b: &mut Builder<impl Config>, x: Wire) -> Wire {
-    let one = b.constant(1, &[1]);
-    let unit = b.apply(zero_ext_high, (one, x.bits()));
-    overflowing_sub(b, x, unit).1
 }
 
 // On a successful check, constrain all error bits directly. Only the
@@ -48,12 +42,12 @@ pub(crate) fn branch_zero(b: &mut Builder<impl Config>, errors: Wire) -> bool {
     let [clear] = crate::opcodes::below::apply(b, [errors, one]);
     if b.decide(clear) {
         let expected = zero(b, errors.bits());
-        equal(b, errors, expected);
+        assert_equal(b, errors, expected);
         true
     } else {
         let clear = is_zero(b, errors);
         let no = zero(b, 1);
-        equal(b, clear, no);
+        assert_equal(b, clear, no);
         false
     }
 }
@@ -72,7 +66,7 @@ fn offset_delta(b: &mut Builder<impl Config>, offset: Wire, limit: Wire) -> Opti
     }
     // Directly constrain the discarded bits. Only the low limb needs
     // borrow witnesses, and a final borrow proves strict inequality.
-    let start = crate::account::narrow(b, offset, limit.bits());
+    let start = checked_narrow(b, offset, limit.bits());
     let (diff, borrow) = overflowing_sub(b, start, limit);
     require(b, borrow);
     Some((start, diff))
@@ -146,12 +140,12 @@ impl OutputSize {
     fn reserve(self, ctx: &mut Context<impl Config>) -> MemoryRange {
         let b = &mut *ctx.b;
         let blank = zero(b, 32);
-        equal(b, ctx.hot.code, blank);
+        assert_equal(b, ctx.hot.code, blank);
         let empty = zero(b, 21);
-        equal(b, ctx.hot.words, empty);
+        assert_equal(b, ctx.hot.words, empty);
         // ceil(bytes / 32) fitting in 21 bits proves both that the output
         // fits in 26 bits and that its exclusive end is paid.
-        ctx.hot.words = crate::account::narrow(b, self.words, 21);
+        ctx.hot.words = checked_narrow(b, self.words, 21);
         MemoryRange {
             offset: zero(b, 256),
             length: b.apply(zero_ext_high, (self.bytes, 256)),

@@ -1,10 +1,6 @@
 //! Osaka's direct precompile addresses and runner-owned continuations.
 //! Individual handlers supply their own gas and output constraints.
-use crate::{
-    Clock, Clocked, Context, HOT_WIDTHS, OpcodeRunner, Outcome, Ram, Wire,
-    account::{narrow, same},
-    channels::*,
-};
+use crate::{Clock, Clocked, Context, HOT_WIDTHS, OpcodeRunner, Outcome, Ram, Wire, channels::*};
 use rcs::dsl::build::{
     Builder, Config, U, advice, component, helpers::*, id, primitives::*, scoped,
 };
@@ -99,12 +95,12 @@ impl Precompile {
         mut id: impl FnMut(&mut Builder<C>, Self) -> Wire,
     ) -> (Wire, Wire) {
         let (lo, hi) = b.apply(split, (width(address, 160), 9));
-        let small = crate::bytes::is_zero(b, hi);
+        let small = is_zero(b, hi);
         let mut hit = zero(b, 1);
         let mut target = zero(b, 64);
         for which in Self::ALL {
             let key = b.constant(9, &[which as u64]);
-            let matches = same(b, lo, key);
+            let matches = equals(b, lo, key);
             let yes = b.and(small, matches);
             let handler = width(id(b, which), 64);
             hit = b.apply(xor, (hit, yes));
@@ -180,7 +176,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
         if !self.try_charge_words(len, per_word) {
             return None;
         }
-        Some(narrow(self.b, len, 26))
+        Some(checked_narrow(self.b, len, 26))
     }
 }
 

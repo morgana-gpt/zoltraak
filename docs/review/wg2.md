@@ -4,7 +4,7 @@ Follow [checked_sum](../../examples/arithmetic/program/src/lib.rs#L37 "checked_s
 
 ## 1 · Place each logical value
 
-The [checked addition helper](../../src/dsl/build/helpers/mod.rs#L77 "add+16") allocates two low carry bits as a witness. The high carry must be zero. During component construction, the [layout allocator](../../src/dsl/build/layout.rs#L160 "Layout::allocate+3") assigns a stable location index and creates leaf bags. [Grouping](../../src/dsl/build/layout.rs#L96 "group") sorts bags by decreasing width within a scope, preserving ties, and packs them into power-of-two groups. [Final placement](../../src/dsl/build/layout.rs#L180 "Layout::finish") writes physical offsets back to the parts.
+The [checked addition helper](../../src/dsl/build/helpers/mod.rs#L80 "add+16") allocates two low carry bits as a witness. The high carry must be zero. During component construction, the [layout allocator](../../src/dsl/build/layout.rs#L160 "Layout::allocate+3") assigns a stable location index and creates leaf bags. [Grouping](../../src/dsl/build/layout.rs#L96 "group") sorts bags by decreasing width within a scope, preserving ties, and packs them into power-of-two groups. [Final placement](../../src/dsl/build/layout.rs#L180 "Layout::finish") writes physical offsets back to the parts.
 
 ```text
   logical value        reserved bag      Part(logical, offset, bits)
@@ -55,7 +55,7 @@ A wide location can have several parts. A 67-bit allocation becomes 64, 2 and 1 
   w[0].write(v0[0] & 7u64 | ((v1[0] & 7u64) << 4) | ((v19[0] & 3u64) << 8));
 ```
 
-The writer recomputes [pure carries](../../src/dsl/build/helpers/mod.rs#L44 "lower_carries") from the two input words. It consumes zero advice words. Of the three [carry_terms](../../src/dsl/build/helpers/mod.rs#L50 "carry_terms") outputs, only the incoming carries need a local value for the [Boolean row](../../src/dsl/build/helpers/mod.rs#L18 "assert_majority"). Running the generated writer with x = 3 and y = 2 gives low carries of 2, so the packed witness is 0x223. The incoming carries are 4. The three Boolean words are 7, 6 and 6.
+The writer recomputes [pure carries](../../src/dsl/build/helpers/mod.rs#L47 "lower_carries") from the two input words. It consumes zero advice words. Of the three [carry_terms](../../src/dsl/build/helpers/mod.rs#L53 "carry_terms") outputs, only the incoming carries need a local value for the [Boolean row](../../src/dsl/build/helpers/mod.rs#L21 "assert_majority"). Running the generated writer with x = 3 and y = 2 gives low carries of 2, so the packed witness is 0x223. The incoming carries are 4. The three Boolean words are 7, 6 and 6.
 
 ## 4 · Turn the store plan into a callable writer
 

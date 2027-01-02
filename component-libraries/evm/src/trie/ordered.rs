@@ -181,7 +181,7 @@ pub fn terminal(b: &mut Builder) {
     let [index, bytes, len] = plan::reference::apply(b, []).map(|v| b.to_wtns(v));
     let (key, _, _) = path(b, index);
     let expected = top(b, key, depth);
-    equal(b, prefix, expected);
+    assert_equal(b, prefix, expected);
     Channel::IndexedLeaf.receive(b, &[tree, index, depth, bytes, len]);
     b.wtns_return([bytes, len]);
 }
@@ -192,7 +192,7 @@ pub fn fork_list(b: &mut Builder) {
     let [key, depth] = plan::split_at::apply(b, []).map(|v| b.to_wtns(v));
     let key = b.apply(zero_ext_low, (key, 256));
     let expected = top(b, key, start);
-    equal(b, ancestor, expected);
+    assert_equal(b, ancestor, expected);
     at_most(b, start, depth);
     let next = bump(b, depth);
     let max = b.constant(7, &[10]);

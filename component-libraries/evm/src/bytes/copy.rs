@@ -2,7 +2,11 @@
 //! Each step gathers its entire source before changing any destination word.
 use super::*;
 use crate::{Clock, Clocked};
-use rcs::dsl::build::{CallConvention, component, component_registry, id};
+use rcs::dsl::build::{
+    CallConvention, component, component_registry,
+    helpers::{is_zero, zero},
+    id,
+};
 
 // The block runner always reads returndata from the child frame. Only
 // generic runners use the return worker that calls data_word.

@@ -1,14 +1,9 @@
 use super::{division, instruction, stack_result, stack_word, word};
-use crate::{
-    Clock, Context, Handoff, TailOnly, Wire,
-    bytes::is_zero,
-    channels::{equal, zero},
-    opcode,
-};
+use crate::{Clock, Context, Handoff, TailOnly, Wire, opcode};
 use rcs::dsl::build::{
     Builder, CallConvention, Dag, component,
     custom::mul256,
-    helpers::{broadcast, checked_sub, select, shl},
+    helpers::{assert_equal, broadcast, checked_sub, is_zero, select, shl, zero},
     id,
     primitives::{not, shift_up, split, zero_ext_low},
 };
@@ -128,7 +123,7 @@ pub fn power_done(b: &mut Builder) {
     let result = b.wtns_input(0);
     let work = b.wtns_input(3);
     let clear = zero(b, 9);
-    equal(b, work, clear);
+    assert_equal(b, work, clear);
     TailOnly::receive(b).reply([result]);
 }
 

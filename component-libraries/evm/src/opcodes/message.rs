@@ -1,12 +1,8 @@
 //! CALL-family entry. Accesses and gas charges belong to the caller.
 //! Value transfer is journaled only after the child checkpoint exists.
 use super::*;
-use crate::{
-    FrameInfo, Precompile,
-    account::{Account, same},
-    bytes::is_zero,
-};
-use rcs::dsl::build::primitives::not;
+use crate::{FrameInfo, Precompile, account::Account};
+use rcs::dsl::build::{helpers::equals, primitives::not};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -202,7 +198,7 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
     };
     ctx.enter_call(code, budget, child, input, output);
     if kind == Kind::Call {
-        let alias = same(ctx.b, address, child.caller);
+        let alias = equals(ctx.b, address, child.caller);
         let distinct = ctx.b.apply(not, alias);
         let transfer = ctx.b.and(distinct, pays);
         if ctx.b.branch(transfer) {

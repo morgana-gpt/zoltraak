@@ -1,7 +1,7 @@
 //! Slot zero seals an image. Slots 1..=ceil(len/32) hold code words.
 //! Every chain starts at publication, advances strictly on reads and ends
 //! in the block's unique descending enumeration of the sealed images.
-use crate::{Context, Coordinator, EvmState, Wire, Word, bytes::is_zero, channels::*};
+use crate::{Context, Coordinator, EvmState, Wire, Word, channels::*};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, U, advice, component, helpers::*, id, primitives::*,
 };
@@ -312,8 +312,8 @@ pub fn close_step(b: &mut Builder) {
 #[component(wtns_inputs = [32,32])]
 pub fn closed(b: &mut Builder) {
     let clear = zero(b, 32);
-    equal(b, b.wtns_input(0), clear);
-    equal(b, b.wtns_input(1), clear);
+    assert_equal(b, b.wtns_input(0), clear);
+    assert_equal(b, b.wtns_input(1), clear);
     b.wtns_return([]);
 }
 

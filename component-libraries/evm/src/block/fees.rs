@@ -75,7 +75,7 @@ impl Schedule {
         let used = b.apply(zero_ext_high, (parent.blob_used, 256));
         let three = b.constant(256, &[3, 0, 0, 0]);
         let (portion, _) = div_rem(b, used, three);
-        let portion = narrow(b, portion, 64);
+        let portion = checked_narrow(b, portion, 64);
         let limited = checked_add(b, parent.excess, portion);
         select(b, reserve, limited, over)
     }
@@ -100,11 +100,11 @@ pub fn series(b: &mut Builder) {
         let hi = b.apply(zero_ext_high, (hi, 256));
         let (extra, overflow) = b.mul256(id!(mul256), hi, x);
         let blank = zero(b, 256);
-        equal(b, overflow, blank);
+        assert_equal(b, overflow, blank);
         let top = checked_add(b, extra, carry);
         div_rem(b, top, d)
     };
-    let upper = narrow(b, upper, 64);
+    let upper = checked_narrow(b, upper, 64);
     let dividend = b.apply(join, (low, remainder));
     let (lower, _) = div_rem(b, dividend, d);
     let next = b.apply(join, (lower, upper));

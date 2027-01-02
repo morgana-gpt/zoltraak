@@ -1,6 +1,6 @@
 //! Authenticate both block roots with one synchronous call tree. The
 //! controller's persistent histories terminate here, after all reverts.
-use crate::{Table, Wire, boundary::close_history, bytes::is_zero, channels::*, keccak::Chunk};
+use crate::{Table, Wire, boundary::close_history, channels::*, keccak::Chunk};
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Dag, U, advice, component, component_registry, helpers::*, id,
     primitives::*,
@@ -51,7 +51,7 @@ impl Ref {
         let digest = num(b, 32);
         let clear = num(b, 0);
         let expected = select(b, empty, clear, digest);
-        equal(b, self.len, expected);
+        assert_equal(b, self.len, expected);
         // Keccak of the single RLP byte 0x80, in serialized order.
         let nil = b.constant(
             256,
@@ -106,7 +106,7 @@ impl Visit {
 
     fn check(&self, b: &mut Builder<impl Config>, key: Wire) {
         let prefix = top(b, key, self.depth);
-        equal(b, self.prefix, prefix)
+        assert_equal(b, self.prefix, prefix)
     }
 }
 
@@ -131,7 +131,7 @@ pub fn authenticate(b: &mut Builder<impl CallConvention>, before: Wire, after: W
     let owner = zero(b, 160);
     for (actual, expected) in roots(b, scope, owner).into_iter().zip([before, after]) {
         let digest = b.apply(crate::bytes::swap_bytes, actual);
-        equal(b, digest, expected);
+        assert_equal(b, digest, expected);
     }
 }
 
@@ -162,10 +162,10 @@ pub fn keep(b: &mut Builder) {
     let digest = b.apply(broadcast, (len, 5, 1));
     let exempt = b.apply(xor, (digest, empty));
     let checked = select(b, exempt, tag, header);
-    equal(b, checked, tag);
+    assert_equal(b, checked, tag);
     for start in v.start {
         let depth = select(b, empty, start, v.depth);
-        equal(b, depth, start);
+        assert_equal(b, depth, start);
     }
     let len = resize(b, len, 16);
     reply(b, [Ref { bytes, len }; 2]);
@@ -237,7 +237,7 @@ fn children(b: &mut Builder<impl Config>, real: bool) -> [Ref; 16] {
     let two = b.constant(5, &[2]);
     let (_, few) = overflowing_sub(b, count, two);
     let expected = b.constant(1, &[(!real) as u64]);
-    equal(b, few, expected);
+    assert_equal(b, few, expected);
     children
 }
 
@@ -330,7 +330,7 @@ pub fn sibling(b: &mut Builder) {
     let bits = b.apply(zero_ext_low, (n, 11));
     let unused = shr(b, value, bits);
     let clear = zero(b, 1024);
-    equal(b, unused, clear);
+    assert_equal(b, unused, clear);
     let data = Bytes(value, resize(b, n, 16));
     let sides = v.start.map(|start| leaf(b, key, start, data));
     reply(b, sides)
@@ -375,7 +375,7 @@ pub fn storage(b: &mut Builder) {
 pub fn account(b: &mut Builder) {
     let v = Visit::receive(b);
     let accounts = zero(b, 2);
-    equal(b, v.storage, accounts);
+    assert_equal(b, v.storage, accounts);
     let [addr, exists, nonce, balance, code] = proof::account::apply(b, []).map(|x| b.to_wtns(x));
     let path = secure_key(b, addr);
     v.check(b, path);
@@ -390,7 +390,7 @@ pub fn account(b: &mut Builder) {
     let field = b.constant(256, &[4, 0, 0, 0]);
     let clear = zero(b, 256);
     let marker = history(b, domain, addr, field, clear);
-    let marker = crate::account::narrow(b, marker, 24);
+    let marker = checked_narrow(b, marker, 24);
     let unchanged = is_zero(b, marker);
     let storage = b.constant(2, &[1]);
     let [initial, updated] = roots(b, storage, addr);
@@ -401,18 +401,18 @@ pub fn account(b: &mut Builder) {
         len: num(b, 0),
     }
     .root(b);
-    equal(b, empty, nil);
+    assert_equal(b, empty, nil);
     let inactive = select(b, unchanged, fresh, nil);
-    equal(b, inactive, nil);
+    assert_equal(b, inactive, nil);
     let hashes = [initial, select(b, unchanged, updated, fresh)];
     let refs = std::array::from_fn(|i| {
         let [exists, nonce, balance, code] = [old, new][i];
         let present = resize(b, exists, 1);
         let canonical = resize(b, present, 256);
-        equal(b, exists, canonical);
+        assert_equal(b, exists, canonical);
         let high = b.apply(split, (nonce, 64)).1;
         let clear = zero(b, 192);
-        equal(b, high, clear);
+        assert_equal(b, high, clear);
         let none = zero(b, 256);
         let empty = Ref {
             bytes: none,
@@ -426,7 +426,7 @@ pub fn account(b: &mut Builder) {
             (hashes[i], empty),
         ] {
             let checked = select(b, present, value, default);
-            equal(b, checked, value);
+            assert_equal(b, checked, value);
         }
         let raw = b.apply(crate::bytes::swap_bytes, code);
         let fields = [

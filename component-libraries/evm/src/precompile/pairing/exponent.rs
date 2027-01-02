@@ -109,7 +109,7 @@ impl<C: CallConvention> Hard<'_, '_, C> {
 pub(super) fn check(b: &mut Builder<impl CallConvention>, large: bool) {
     let f = b.wtns_input(0);
     let unit = one(b, f.bits());
-    let trivial = same(b, f, unit);
+    let trivial = equals(b, f, unit);
     if b.branch(trivial) {
         return Clocked::receive(b).reply([trivial]);
     }
@@ -123,6 +123,6 @@ pub(super) fn check(b: &mut Builder<impl CallConvention>, large: bool) {
     let shifted = h.frob(a, 2);
     let r = h.mul(shifted, a);
     let result = if large { h.bls(r) } else { h.bn(r) };
-    let ok = same(h.call.b, result, unit);
+    let ok = equals(h.call.b, result, unit);
     h.call.reply([ok]);
 }

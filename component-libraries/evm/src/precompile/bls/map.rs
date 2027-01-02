@@ -73,7 +73,7 @@ fn constrain_root(b: &mut Builder<impl CallConvention>, t: Wire, y: Wire, p: Wir
     let valid = canonical(b, y, p);
     require(b, valid);
     let square = times(b, y, y, p);
-    equal(b, square, t);
+    assert_equal(b, square, t);
 }
 
 fn root(b: &mut Builder<impl CallConvention>, t: Wire, p: Wire) -> Wire {
@@ -99,7 +99,7 @@ pub(in crate::precompile) fn try_root(
     } else {
         let empty = is_zero(b, value);
         let false_bit = zero(b, 1);
-        equal(b, empty, false_bit);
+        assert_equal(b, empty, false_bit);
         let witness = times(b, z, value, p);
         root(b, witness, p);
         None
@@ -276,7 +276,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, extension: bool) {
     let expected = ctx
         .b
         .constant(256, &[if extension { 128 } else { 64 }, 0, 0, 0]);
-    let exact = same(ctx.b, length, expected);
+    let exact = equals(ctx.b, length, expected);
     let cost = ctx.b.constant(32, &[if extension { 23800 } else { 5500 }]);
     if !ctx.b.branch(exact) || !ctx.try_charge(cost) {
         return C::exit(ctx, Outcome::Fault, None);

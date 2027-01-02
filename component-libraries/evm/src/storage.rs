@@ -2,7 +2,7 @@
 use crate::{Context, Wire, channels::*, hints, workers};
 use rcs::dsl::build::{
     Builder, Config, U,
-    helpers::{overflowing_add, select},
+    helpers::{assert_equal, checked_narrow, equals, is_zero, overflowing_add, select, zero},
     id,
     primitives::*,
 };
@@ -100,7 +100,7 @@ impl<C: Config> Kv for Context<'_, '_, C> {
     }
     fn set(&mut self, key: Slot, value: Wire) -> Wire {
         let writable = zero(self.b, 1);
-        equal(self.b, self.hot.read_only, writable);
+        assert_equal(self.b, self.hot.read_only, writable);
         let domain = self.slot_domain(key);
         let old = self.write_key(domain, key.account, key.index, value);
         if key.table == Table::Storage {
@@ -133,7 +133,7 @@ impl<C: Config> Context<'_, '_, C> {
     }
 
     fn storage_namespace(&mut self, marker: Wire) -> Wire {
-        let original = crate::bytes::is_zero(self.b, marker);
+        let original = is_zero(self.b, marker);
         let fresh = self.b.apply(not, original);
         storage_domain(self.b, fresh)
     }
@@ -141,12 +141,12 @@ impl<C: Config> Context<'_, '_, C> {
     // Index four is block-local metadata, separate from the four RLP fields.
     pub(crate) fn creation_tx(&mut self, owner: Wire) -> Wire {
         let word = self.field(owner, 4);
-        crate::account::narrow(self.b, word, 24)
+        checked_narrow(self.b, word, 24)
     }
 
     pub fn created_in_transaction(&mut self, owner: Wire) -> Wire {
         let tx = self.creation_tx(owner);
-        crate::account::same(self.b, tx, self.hot.clock.tx)
+        equals(self.b, tx, self.hot.clock.tx)
     }
 
     /// The first live write saves the transaction-start word. A creation
@@ -167,7 +167,7 @@ impl<C: Config> Context<'_, '_, C> {
         let domain = self.storage_namespace(marker);
         let now = self.read_key(domain, owner, index);
         let original = select(self.b, seen, first, now);
-        let created = crate::account::same(self.b, marker, self.hot.clock.tx);
+        let created = equals(self.b, marker, self.hot.clock.tx);
         let none = zero(self.b, 256);
         (select(self.b, created, none, original), now)
     }
@@ -201,7 +201,7 @@ impl<C: Config> Context<'_, '_, C> {
     pub fn refund_counter(&mut self) -> Wire {
         let (domain, owner, key) = self.refund_key();
         let word = self.read_key(domain, owner, key);
-        crate::account::narrow(self.b, word, 64)
+        checked_narrow(self.b, word, 64)
     }
 
     /// Apply a signed 32-bit gas adjustment after a successful SSTORE.
@@ -213,7 +213,7 @@ impl<C: Config> Context<'_, '_, C> {
         let (next, carry) = overflowing_add(self.b, old, signed);
         // Adding a negative two's-complement value must carry. A positive
         // addition must fit. This rejects both underflow and overflow.
-        equal(self.b, carry, sign);
+        assert_equal(self.b, carry, sign);
         let word = self.b.apply(zero_ext_high, (next, 256));
         let (domain, owner, key) = self.refund_key();
         self.write_key(domain, owner, key, word);

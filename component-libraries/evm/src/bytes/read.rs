@@ -52,7 +52,7 @@ impl FrameWords {
 
 impl<C: Config> WordSource<C> for FrameWords {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
-        let index = crate::account::narrow(ctx.b, index, 21);
+        let index = checked_narrow(ctx.b, index, 21);
         ctx.read_view(self.depth, self.memory, index)
     }
 }

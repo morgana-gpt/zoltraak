@@ -4,7 +4,6 @@
 use super::*;
 use crate::{
     Context, MemoryRange,
-    account::same,
     bytes::swap_bytes,
     keccak,
     precompile::digest::{self, sha},
@@ -97,7 +96,7 @@ fn payload(ctx: &mut Context<impl Config>, index: Wire) -> Option<Wire> {
     let contract = ctx.b.constant(160, &DEPOSIT);
     let log = ctx.log_at(index);
     let (emitter, topics, len) = (log.emitter(), log.topic_count(), log.byte_len());
-    let from = same(ctx.b, emitter, contract);
+    let from = equals(ctx.b, emitter, contract);
     let none = is_zero(ctx.b, topics);
     let topic = ctx.b.apply(not, none);
     let candidate = ctx.b.and(from, topic);
@@ -106,12 +105,12 @@ fn payload(ctx: &mut Context<impl Config>, index: Wire) -> Option<Wire> {
     }
     let actual = ctx.log_at(index).topic(first);
     let expected = ctx.b.constant(256, &TOPIC);
-    let matches = same(ctx.b, actual, expected);
+    let matches = equals(ctx.b, actual, expected);
     if !ctx.b.branch(matches) {
         return None;
     }
     let size = ctx.b.constant(26, &[576]);
-    equal(ctx.b, len, size);
+    assert_equal(ctx.b, len, size);
     let positions: [Wire; 18] = std::array::from_fn(|i| ctx.b.constant(32, &[i as u64]));
     let mut log = ctx.log_at(index);
     let data = positions.map(|i| log.data_word(i));
@@ -129,7 +128,7 @@ fn payload(ctx: &mut Context<impl Config>, index: Wire) -> Option<Wire> {
     ] {
         let expected = ctx.b.constant(256, &[value, 0, 0, 0]);
         let actual = ctx.b.apply(swap_bytes, data[i]);
-        equal(ctx.b, actual, expected);
+        assert_equal(ctx.b, actual, expected);
     }
     let key = ctx.b.apply(split, (data[7], 128)).0;
     let amount = ctx.b.apply(split, (data[11], 64)).0;
@@ -233,7 +232,7 @@ pub fn read_output(b: &mut Builder) {
 #[component(wtns_inputs=OUTPUT)]
 pub fn output_done(b: &mut Builder) {
     let none = zero(b, 26);
-    equal(b, b.wtns_input(4), none);
+    assert_equal(b, b.wtns_input(4), none);
     let result = b.wtns_input(8);
     Clocked::receive(b).reply([result]);
 }
@@ -267,7 +266,7 @@ pub fn root(ctx: &mut Context<impl CallConvention>, items: [Request; 3]) -> Wire
         let tail = ctx.b.apply(zero_ext_high, (rest, 512));
         let (block, more) = digest::pad(ctx.b, tail, sha, len, next);
         let done = zero(ctx.b, 1);
-        equal(ctx.b, more, done);
+        assert_equal(ctx.b, more, done);
         hash = compress(ctx, hash, block);
     }
     let bytes = digest::sha_bytes(ctx.b, hash);

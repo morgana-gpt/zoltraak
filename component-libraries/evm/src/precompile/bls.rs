@@ -3,8 +3,11 @@
 //! curve. MSM also checks subgroup membership, even for a zero scalar.
 use super::curve::{Curve, Point, infinity};
 use super::*;
-use crate::bytes::{is_zero, swap_bytes};
-use rcs::dsl::build::{CallConvention, Dag, component_registry};
+use crate::bytes::swap_bytes;
+use rcs::dsl::build::{
+    CallConvention, Dag, component_registry,
+    helpers::{equals, is_zero, zero},
+};
 
 pub mod map;
 mod parameters;
@@ -104,7 +107,7 @@ where
 fn add<C: OpcodeRunner>(mut ctx: Context<C>, g2: bool) {
     let len = ctx.calldata().byte_len();
     let size = ctx.b.constant(256, &[if g2 { 512 } else { 256 }, 0, 0, 0]);
-    let ok = same(ctx.b, len, size);
+    let ok = equals(ctx.b, len, size);
     let fee = ctx.b.constant(32, &[if g2 { 600 } else { 375 }]);
     if !ctx.b.branch(ok) || !ctx.try_charge(fee) {
         return C::exit(ctx, Outcome::Fault, None);

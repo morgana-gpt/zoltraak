@@ -4,7 +4,6 @@
 use super::*;
 use crate::{
     boundary::publish_word,
-    bytes::is_zero,
     keccak::{mask, take_word},
 };
 

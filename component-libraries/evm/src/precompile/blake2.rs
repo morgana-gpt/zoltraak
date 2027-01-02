@@ -1,8 +1,12 @@
 //! EIP-152. Only the four-byte round count is big-endian. The eight
 //! chaining words, message, counters and result are all little-endian.
 use super::*;
-use crate::{Clock, TailOnly, bytes::is_zero};
-use rcs::dsl::build::{Dag, component_registry, id};
+use crate::{Clock, TailOnly};
+use rcs::dsl::build::{
+    Dag, component_registry,
+    helpers::{assert_equal, equals, is_zero, zero},
+    id,
+};
 
 component_registry!(pub BLAKE2: [blake2f, schedule, round, done]);
 
@@ -43,7 +47,7 @@ where
 fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
     let len = ctx.calldata().byte_len();
     let size = ctx.b.constant(256, &[213, 0, 0, 0]);
-    let valid = same(ctx.b, len, size);
+    let valid = equals(ctx.b, len, size);
     if !ctx.b.branch(valid) {
         return C::exit(ctx, Outcome::Fault, None);
     }
@@ -105,7 +109,7 @@ pub fn schedule(b: &mut Builder) {
         }
     }
     let expected = b.constant(4, &[n as u64]);
-    equal(b, phase, expected);
+    assert_equal(b, phase, expected);
     let next = b.constant(4, &[((n + 1) % 10) as u64]);
     let lanes = lanes(m, b);
     let shuffled = join_words(b, &SIGMA[n].map(|i| lanes[i]));
@@ -171,6 +175,6 @@ pub fn done(b: &mut Builder) {
     let state = b.wtns_input(0);
     let remaining = b.wtns_input(3);
     let clear = zero(b, 32);
-    equal(b, remaining, clear);
+    assert_equal(b, remaining, clear);
     TailOnly::receive(b).reply([state]);
 }

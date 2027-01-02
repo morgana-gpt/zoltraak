@@ -50,8 +50,7 @@ pub trait CodeReader {
 }
 
 use crate::{
-    Clock, Clocked, Context, MemoryRange,
-    bytes::{self, is_zero},
+    Clock, Clocked, Context, MemoryRange, bytes,
     channels::*,
     keccak::{self, Chunk, Keccak256},
 };
@@ -140,7 +139,7 @@ impl Progress {
 
     fn finish(self, b: &mut Builder<impl Config>, time: Wire, len: Wire) -> SealedImage {
         let count = history::word_count(b, len);
-        equal(b, self.count, count);
+        assert_equal(b, self.count, count);
         let digest = self.hash.finish_stack(b);
         let header = zero(b, 32);
         history::put(b, self.id, header, time, digest, len);
@@ -232,7 +231,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
     /// Root deployment reads init code directly from the signed envelope.
     pub(crate) fn load_init(&mut self, data: crate::transaction::rlp::Range) -> SealedImage {
         let len = data.len(self.b);
-        let offset = crate::account::narrow(self.b, data.start, 26);
+        let offset = checked_narrow(self.b, data.start, 26);
         let source = self.b.apply(join, (data.image, data.end));
         let unused = [zero(self.b, 64), zero(self.b, 59)];
         let progress = Progress::new(self.b);
@@ -271,7 +270,7 @@ pub fn resolve(b: &mut Builder) {
             digest,
         }
     };
-    equal(call.b, image.digest, expected);
+    assert_equal(call.b, image.digest, expected);
     call.reply([image.id, image.byte_len]);
 }
 
@@ -397,7 +396,7 @@ pub fn seal(b: &mut Builder) {
     let p = progress(b);
     let len = b.wtns_input(5);
     let clear = zero(b, 32);
-    equal(b, b.wtns_input(6), clear);
+    assert_equal(b, b.wtns_input(6), clear);
     let mut call = Clocked::receive(b);
     let tick = call.fresh_tick();
     let image = p.finish(call.b, tick, len);
@@ -545,9 +544,9 @@ impl<C: Config> Context<'_, '_, C> {
         let raw = first.gate(self.b, first.word);
         let marker = self.b.constant(24, &[0x01ef]);
         let prefix = self.b.apply(split, (raw, 24)).0;
-        let matches = crate::account::same(self.b, prefix, marker);
+        let matches = equals(self.b, prefix, marker);
         let bytes = self.b.constant(32, &[23]);
-        let exact = crate::account::same(self.b, length, bytes);
+        let exact = equals(self.b, length, bytes);
         let big = self.b.apply(bytes::swap_bytes, raw);
         let payload = self.b.apply(split, (big, 72)).1;
         let address = self.b.apply(split, (payload, 160)).0;

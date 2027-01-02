@@ -1,7 +1,10 @@
 //! Fixed-size precompile tuples and Osaka multi-scalar pricing.
 use super::*;
-use crate::bytes::is_zero;
-use rcs::dsl::build::{Dag, affine};
+
+use rcs::dsl::build::{
+    Dag, affine,
+    helpers::{assert_equal, checked_narrow, is_zero},
+};
 
 #[doc(hidden)]
 #[advice(pure)]
@@ -19,7 +22,7 @@ pub(super) fn count(
     allow_empty: bool,
 ) -> Option<Wire> {
     assert!((160..=384).contains(&stride));
-    let len = narrow(b, bytes, 26);
+    let len = checked_narrow(b, bytes, 26);
     let stride = b.constant(9, &[stride]);
     let [q, r] = divide_length::apply(b, [len, stride]);
     let n = b.to_wtns(q);
@@ -30,7 +33,7 @@ pub(super) fn count(
     let extra = b.apply(zero_ext_high, (tail, 40));
     let total = checked_add(b, prefix, extra);
     let len = b.apply(zero_ext_high, (len, 40));
-    equal(b, total, len);
+    assert_equal(b, total, len);
     let mut valid = is_zero(b, tail);
     if !allow_empty {
         let empty = is_zero(b, n);
@@ -93,5 +96,5 @@ pub(super) fn msm_fee(b: &mut Builder<impl Config>, count: Wire, g2: bool) -> Wi
     let gas = b.apply(split, (full, 1)).1;
     // The 26-bit byte limit and the two maximum discounts bound the
     // charge below 2^32 even when the input consumes the full extent.
-    narrow(b, gas, 32)
+    checked_narrow(b, gas, 32)
 }

@@ -7,6 +7,7 @@ use super::*;
 use crate::bytes::write::place;
 use rcs::dsl::build::{
     affine,
+    helpers::{assert_equal, zero},
     uint::{Storage, Width},
 };
 
@@ -81,7 +82,7 @@ pub fn slide(b: &mut Builder) {
         }
     }
     let actual = b.constant(6, &[step as u64]);
-    equal(b, q, actual);
+    assert_equal(b, q, actual);
     let data = b.apply(zero_ext_high, (b.wtns_input(1), 552));
     let out = b.apply(shift_up, (data, step * 8));
     b.wtns_return([out]);

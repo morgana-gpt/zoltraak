@@ -2,7 +2,7 @@
 //! every input and of the raw digest. Stack and account words are big-endian.
 use crate::{
     Clock, Clocked, Context, MemoryRange, Ram, Wire,
-    bytes::{is_zero, read, swap_bytes, through, write},
+    bytes::{read, swap_bytes, through, write},
     channels::*,
 };
 use rcs::dsl::build::{
@@ -79,7 +79,7 @@ impl Keccak256 {
             left = rest;
         }
         let none = zero(b, 32);
-        equal(b, left, none);
+        assert_equal(b, left, none);
     }
 
     pub fn new(b: &mut Builder<impl Config>) -> Self {
@@ -143,7 +143,7 @@ fn update_state(b: &mut Builder<impl CallConvention>, crosses: bool) {
         }
     }
     let actual = b.constant(5, &[index as u64]);
-    equal(b, lane, actual);
+    assert_equal(b, lane, actual);
     let data = write::place(b, b.wtns_input(1), offset);
     let data = b.apply(zero_ext_high, (data, 1088 + 248));
     let data = b.apply(shift_up, (data, index * 64));

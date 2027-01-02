@@ -2,7 +2,12 @@
 //! the 256-bit integer port with MUL and the residual check with MOD.
 use super::*;
 use crate::opcodes::division::div_rem;
-use rcs::dsl::build::{CallConvention, custom::mul256, id};
+use rcs::dsl::build::{
+    CallConvention,
+    custom::mul256,
+    helpers::{assert_equal, require, zero},
+    id,
+};
 use ruint::aliases::{U256, U512};
 
 #[doc(hidden)]
@@ -152,6 +157,6 @@ pub(super) fn divide(b: &mut Builder<impl CallConvention>, n: Wire, d: Wire, p: 
     let canonical = canonical(b, q, p);
     require(b, canonical);
     let product = times(b, q, d, p);
-    equal(b, product, n);
+    assert_equal(b, product, n);
     q
 }
