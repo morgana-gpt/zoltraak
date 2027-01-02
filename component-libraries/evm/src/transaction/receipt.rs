@@ -6,6 +6,7 @@ use crate::{
     Context,
     bytes::stream::take_word,
     bytes::swap_bytes,
+    logs::LogPass,
     trie::{index_chunk, ordered::List},
 };
 use rlp::length_prefix;
@@ -38,26 +39,26 @@ fn set_bit(b: &mut Builder, bloom: Wire, pair: Wire) -> Wire {
     union(b, bloom, mask)
 }
 
-#[component(wtns_inputs=[2048,256,6])]
+#[derive(Lanes)]
+struct BloomInput {
+    bloom: Bits<2048>,
+    word: Bits<256>,
+    len: Bits<6>,
+}
+
+#[component(wtns_inputs=BloomInput::widths())]
 pub fn insert(b: &mut Builder) {
-    let [mut bloom, word, len] = std::array::from_fn(|i| b.wtns_input(i));
+    let BloomInput { bloom, word, len } = b.input_lanes(0);
     let mut hash = Keccak256::new(b);
-    hash.update(b, Chunk::padded(word, len));
+    hash.update(b, Chunk { word, len });
     let mut digest = hash.finish(b);
+    let mut bloom = bloom.untyped();
     for _ in 0..3 {
         let (pair, rest) = b.apply(split, (digest, 16));
         bloom = set_bit(b, bloom, pair);
         digest = rest;
     }
     b.wtns_return([bloom]);
-}
-
-fn add(b: &mut Builder<impl CallConvention>, bloom: Wire, chunk: Chunk) -> Wire {
-    b.call_sync(
-        id!(insert),
-        &[bloom, chunk.word(), chunk.len_bytes()],
-        [2048],
-    )[0]
 }
 
 fn bytes(b: &mut Builder<impl Config>, x: Wire) -> Chunk {
@@ -74,52 +75,90 @@ fn bytes(b: &mut Builder<impl Config>, x: Wire) -> Chunk {
     }
 }
 
-// Data strings have one exceptional case. A single byte below 128
-// contributes no length prefix, including the byte zero.
-#[component(wtns_inputs=[3,26,1])]
+#[derive(Lanes)]
+struct LogSize {
+    topics: Bits<3>,
+    bytes: Bits<26>,
+    low: Bits<1>,
+}
+
+// Only the layout component constructs these RLP prefixes. Keep the
+// general Chunk constructor for untrusted bytes separate from this reply.
+#[derive(Lanes)]
+struct Prefix {
+    word: Bits<256>,
+    len: Bits<6>,
+}
+
+impl From<Chunk> for Prefix {
+    fn from(c: Chunk) -> Self {
+        Self {
+            word: c.word,
+            len: c.len,
+        }
+    }
+}
+impl From<Prefix> for Chunk {
+    fn from(p: Prefix) -> Self {
+        Self {
+            word: p.word,
+            len: p.len,
+        }
+    }
+}
+
+#[derive(Lanes)]
+struct LogLayout {
+    record: Prefix,
+    topics: Prefix,
+    data: Prefix,
+    total: Bits<32>,
+}
+
+// A single byte below 128 contributes no length prefix, including zero.
+#[component(wtns_inputs=LogSize::widths())]
 pub fn layout(b: &mut Builder) {
-    let [n_topics, len, low] = std::array::from_fn(|i| b.wtns_input(i));
-    let len = b.apply(zero_ext_high, (len, 32));
-    let count = b.apply(zero_ext_high, (n_topics, 32));
-    let words = b.apply(shift_up, (count, 5));
-    let topics = checked_add(b, words, count);
-    let topic_list = length_prefix(b, topics, true);
-    let one = b.constant(32, &[1]);
-    let single = equals(b, len, one);
-    let bare = b.and(single, low);
-    let bare = b.typed::<1>(bare);
-    let prefix = length_prefix(b, len, false);
+    let input: LogSize = b.input_lanes(0);
+    let len = input.bytes.zero_extend::<32>(b);
+    let count = input.topics.zero_extend::<32>(b);
+    let words = count.shift_up(b, 5);
+    let topics = words.checked_add(b, count);
+    let topic_list = length_prefix(b, topics.untyped(), true);
+    let one = b.literal(1);
+    let single = len.equals(b, one);
+    let bare = single.and(b, input.low);
+    let prefix = length_prefix(b, len.untyped(), false);
     let empty = Chunk::literal(b, 0, 0);
     let data = Chunk {
         word: bare.select(b, empty.word, prefix.word),
         len: bare.select(b, empty.len, prefix.len),
     };
     let mut payload = b.constant(32, &[21]);
-    for field in [topic_list.size(b), topics, data.size(b), len] {
+    for field in [
+        topic_list.size(b),
+        topics.untyped(),
+        data.size(b),
+        len.untyped(),
+    ] {
         payload = checked_add(b, payload, field);
     }
     let record = length_prefix(b, payload, true);
     let header = record.size(b);
     let total = checked_add(b, header, payload);
-    b.wtns_return([
-        record.word(),
-        record.len_bytes(),
-        topic_list.word(),
-        topic_list.len_bytes(),
-        data.word(),
-        data.len_bytes(),
-        total,
-    ]);
+    let layout = LogLayout {
+        record: record.into(),
+        topics: topic_list.into(),
+        data: data.into(),
+        total: b.typed(total),
+    };
+    b.wtns_return(layout.into_lanes());
 }
 
 struct Entry {
     address: Chunk,
     topics: Vec<Chunk>,
-    len: Wire,
-    record: Chunk,
-    list: Chunk,
-    data: Chunk,
-    total: Wire,
+    len: Bits<26>,
+    layout: LogLayout,
 }
 
 fn read(ctx: &mut Context<impl CallConvention>, index: Wire) -> Entry {
@@ -151,48 +190,50 @@ fn read(ctx: &mut Context<impl CallConvention>, index: Wire) -> Entry {
     } else {
         zero(ctx.b, 1)
     };
-    let [r, rn, t, tn, d, dn, total] =
-        ctx.b
-            .call_sync(id!(layout), &[n, len, low], [256, 6, 256, 6, 256, 6, 32]);
+    let size = LogSize {
+        topics: ctx.b.typed(n),
+        bytes: ctx.b.typed(len),
+        low: ctx.b.typed(low),
+    };
+    let len = size.bytes;
+    let layout = ctx.b.call_sync_record(id!(layout), size);
     Entry {
         address,
         topics,
         len,
-        record: Chunk::padded(r, rn),
-        list: Chunk::padded(t, tn),
-        data: Chunk::padded(d, dn),
-        total,
+        layout,
     }
-}
-
-const PASS: [usize; 9] = [64, 64, 59, 32, 32, 2048, 32, 64, 40];
-#[component(wtns_inputs=PASS)]
-pub fn scan(b: &mut Builder) {
-    let [a, c, d, i, count, mut bloom, total] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let e = call.with_memory([a, c, d], |ctx| read(ctx, i));
-    for field in std::iter::once(e.address).chain(e.topics) {
-        bloom = add(call.b, bloom, field);
-    }
-    let total = checked_add(call.b, total, e.total);
-    let next = checked_increment(call.b, i);
-    let (_, more) = overflowing_sub(call.b, next, count);
-    let args = [a, c, d, next, count, bloom, total];
-    call.finish_loop(more, &args, (id!(scanned), &args), [2048, 32]);
-}
-
-#[component(wtns_inputs=PASS)]
-pub fn scanned(b: &mut Builder) {
-    let out = [b.wtns_input(5), b.wtns_input(6)];
-    Clocked::receive(b).reply(out);
 }
 
 #[derive(Lanes)]
-struct Emit {
-    frame: Registers,
-    index: Bits<32>,
-    count: Bits<32>,
-    hash: Keccak256,
+struct Summary {
+    bloom: Bits<2048>,
+    total: Bits<32>,
+}
+
+type Scan = LogPass<Summary>;
+type Emit = LogPass<Keccak256>;
+
+#[component(wtns_inputs=clocked::<Scan>())]
+pub fn scan(b: &mut Builder) {
+    let (mut call, mut logs) = Clocked::receive_record::<Scan>(b);
+    let e = call.with_memory(logs.frame, |ctx| read(ctx, logs.index.untyped()));
+    for field in std::iter::once(e.address).chain(e.topics) {
+        let input = BloomInput {
+            bloom: logs.state.bloom,
+            word: field.word,
+            len: field.len,
+        };
+        logs.state.bloom = call.b.call_sync_record(id!(insert), input);
+    }
+    logs.state.total = logs.state.total.checked_add(call.b, e.layout.total);
+    logs.advance(call, id!(scanned));
+}
+
+#[component(wtns_inputs=clocked::<Scan>())]
+pub fn scanned(b: &mut Builder) {
+    let (call, input) = Clocked::receive_record::<Scan>(b);
+    call.reply_record(input.state);
 }
 
 #[component(wtns_inputs=clocked::<Emit>())]
@@ -200,35 +241,37 @@ pub fn emit(b: &mut Builder) {
     let (mut call, mut logs) = Clocked::receive_record::<Emit>(b);
     let e = call.with_memory(logs.frame, |ctx| read(ctx, logs.index.untyped()));
     let address = Chunk::literal(call.b, 0x94, 1);
-    for field in [e.record, address, e.address, e.list] {
-        logs.hash.update(call.b, field);
+    for field in [
+        e.layout.record.into(),
+        address,
+        e.address,
+        e.layout.topics.into(),
+    ] {
+        logs.state.update(call.b, field);
     }
     let tag = Chunk::literal(call.b, 0xa0, 1);
     for topic in e.topics {
-        logs.hash.update(call.b, tag);
-        logs.hash.update(call.b, topic);
+        logs.state.update(call.b, tag);
+        logs.state.update(call.b, topic);
     }
-    logs.hash.update(call.b, e.data);
-    let blank = is_zero(call.b, e.len);
-    if !call.b.branch(blank) {
+    logs.state.update(call.b, e.layout.data.into());
+    if !e.len.is_zero(call.b).branch(call.b) {
         let data = WriteData {
             frame: logs.frame,
             index: logs.index,
             pos: call.b.literal(0),
-            left: call.b.typed(e.len),
-            hash: logs.hash,
+            left: e.len,
+            hash: logs.state,
         };
-        logs.hash = call.call_record(id!(write_data), data);
+        logs.state = call.call_record(id!(write_data), data);
     }
-    logs.index = logs.index.checked_increment(call.b);
-    let (_, more) = logs.index.overflowing_sub(call.b, logs.count);
-    call.finish_record::<Keccak256>(more, logs, id!(emitted));
+    logs.advance(call, id!(emitted));
 }
 
 #[component(wtns_inputs=clocked::<Emit>())]
 pub fn emitted(b: &mut Builder) {
     let (call, logs) = Clocked::receive_record::<Emit>(b);
-    call.reply_record(logs.hash);
+    call.reply_record(logs.state);
 }
 
 #[derive(Lanes)]
@@ -291,15 +334,27 @@ pub fn receipt(
     count: Wire,
 ) -> Wire {
     let n = ctx.log_count();
-    let empty = is_zero(ctx.b, n);
-    let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-    let first = zero(ctx.b, 32);
-    let blank = zero(ctx.b, 2048);
-    let [bloom, total] = if ctx.b.branch(empty) {
-        [blank, first]
-    } else {
-        ctx.call_clocked(id!(scan), &[a, c, d, first, n, blank, first], [2048, 32])
+    let count_logs = ctx.b.typed::<32>(n);
+    let empty = count_logs.is_zero(ctx.b);
+    let frame = ctx.hot.registers(ctx.b);
+    let first = ctx.b.literal(0);
+    let blank = Summary {
+        bloom: ctx.b.literal(0),
+        total: first,
     };
+    let summary = if empty.branch(ctx.b) {
+        blank
+    } else {
+        let input = Scan {
+            frame,
+            index: first,
+            count: count_logs,
+            state: blank,
+        };
+        ctx.call_record(id!(scan), input)
+    };
+    let bloom = summary.bloom.untyped();
+    let total = summary.total.untyped();
 
     let b = &mut *ctx.b;
     let legacy = is_zero(b, kind.expect_width(8));
@@ -337,12 +392,12 @@ pub fn receipt(
     }
     hash.update(b, Chunk::padded(rest, full));
     hash.update(b, logs);
-    if !ctx.b.branch(empty) {
+    if !empty.branch(ctx.b) {
         let logs = Emit {
-            frame: [a, c, d].into(),
-            index: ctx.b.typed(first),
-            count: ctx.b.typed(n),
-            hash,
+            frame,
+            index: first,
+            count: count_logs,
+            state: hash,
         };
         hash = ctx.call_record(id!(emit), logs);
     }

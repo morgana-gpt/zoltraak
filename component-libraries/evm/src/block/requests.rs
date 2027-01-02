@@ -37,13 +37,7 @@ pub struct Request {
     pub(crate) raw: Bits<256>,
 }
 
-#[derive(Lanes)]
-struct Events {
-    frame: Registers,
-    index: Bits<32>,
-    logs: Bits<32>,
-    deposits: Deposits,
-}
+type Events = crate::logs::LogPass<Deposits>;
 
 impl Deposits {
     pub fn new(b: &mut Builder<impl Config>) -> Self {
@@ -61,8 +55,8 @@ impl Deposits {
             let input = Events {
                 frame: ctx.hot.registers(ctx.b),
                 index: ctx.b.literal(0),
-                logs,
-                deposits: *self,
+                count: logs,
+                state: *self,
             };
             *self = ctx.call_record(id!(events), input);
         }
@@ -145,7 +139,7 @@ pub fn events(b: &mut Builder) {
     let (mut call, mut input) = Clocked::receive_record::<Events>(b);
     let event = call.with_memory(input.frame, |ctx| payload(ctx, input.index.untyped()));
     if let Some(data) = event {
-        let deposits = &mut input.deposits;
+        let deposits = &mut input.state;
         let mut bytes = call.b.apply(join, (deposits.tail.untyped(), data));
         for _ in 0..3 {
             let (block, rest) = call.b.apply(split, (bytes, 512));
@@ -156,15 +150,13 @@ pub fn events(b: &mut Builder) {
         deposits.tail = call.b.typed(bytes);
         deposits.count = deposits.count.checked_increment(call.b);
     }
-    input.index = input.index.checked_increment(call.b);
-    let (_, more) = input.index.overflowing_sub(call.b, input.logs);
-    call.finish_record::<Deposits>(more, input, id!(events_done));
+    input.advance(call, id!(events_done));
 }
 
 #[component(wtns_inputs=clocked::<Events>())]
 pub fn events_done(b: &mut Builder) {
     let (call, input) = Clocked::receive_record::<Events>(b);
-    call.reply_record(input.deposits);
+    call.reply_record(input.state);
 }
 
 impl Request {

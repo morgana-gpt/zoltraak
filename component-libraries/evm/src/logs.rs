@@ -3,7 +3,7 @@
 //! successive words of the captured data. Rewind also restores the length.
 use crate::{
     Bits, Clock, Clocked, Context, MemoryRange, Wire, bytes::copy::copy_done,
-    bytes::stream::PaidBytes, clocked, storage::Local,
+    bytes::stream::PaidBytes, clocked, hot::Registers, storage::Local,
 };
 use rcs::dsl::build::{
     Builder, CallConvention, Config, Lanes, component,
@@ -15,6 +15,24 @@ use rcs::dsl::build::{
 };
 
 const DATA: u64 = 5;
+
+/// Traverse the surviving logs in journal order. The caller skips an
+/// empty list. Each pass carries its own accumulator alongside the cursor.
+#[derive(Lanes)]
+pub(crate) struct LogPass<T> {
+    pub frame: Registers,
+    pub index: Bits<32>,
+    pub count: Bits<32>,
+    pub state: T,
+}
+
+impl<T: Lanes> LogPass<T> {
+    pub fn advance(mut self, call: Clocked<impl CallConvention>, done: Wire) {
+        self.index = self.index.checked_increment(call.b);
+        let (_, more) = self.index.overflowing_sub(call.b, self.count);
+        call.finish_record::<T>(more, self, done);
+    }
+}
 
 fn field(b: &mut Builder<impl Config>, index: u64) -> Wire {
     b.constant(32, &[index])
