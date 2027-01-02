@@ -50,14 +50,17 @@ pub fn run(b: &mut Builder<Evm>) {
             ctx.emit_log(range, &topics[..n]);
         }
     }
-    let gas = ctx.b.constant(64, &[GAS]);
-    let bloom = receipt::receipt(&mut ctx, kind, success, gas, first, one);
+    let gas = ctx.b.literal(GAS);
+    let ty = ctx.b.typed(kind);
+    let ok = ctx.b.typed(success);
+    let [index, total] = [first, one].map(|v| ctx.b.typed(v));
+    let bloom = receipt::receipt(&mut ctx, ty, ok, gas, index, total);
     let _ = ctx.settle(Outcome::Success);
     let inputs = List::Transactions.root(b);
     let receipts = List::Receipts.root(b);
     let tag = b.constant(64, &[0x1400]);
     let [count, kind, success] = [count, kind, success].map(|w| b.apply(zero_ext_high, (w, 64)));
-    b.right(&[tag, count, kind, success, inputs, receipts, bloom]);
+    b.right(&[tag, count, kind, success, inputs, receipts, bloom.untyped()]);
 }
 
 #[component(wtns_inputs=[32,32,64,40])]
@@ -108,14 +111,15 @@ pub fn headers(b: &mut Builder<Evm>) {
         .checked_sub(ctx.b, one)
         .zero_extend::<256>(ctx.b);
     let ancestor = ctx.block_hash(previous.untyped());
-    let (root, len) = body::withdrawals(&mut ctx, withdrawals, count);
-    ctx.b.assert_and(root, root, child.withdrawals.untyped());
-    let size = child.check_size(ctx.b, blank, len);
+    let [image, count, empty] = [withdrawals, count, blank].map(|v| ctx.b.typed(v));
+    let (root, len) = body::withdrawals(&mut ctx, image, count);
+    root.assert_equal(ctx.b, child.withdrawals);
+    let size = child.check_size(ctx.b, empty, len);
     body::close_history(&mut ctx, extra);
     let _ = ctx.settle(Outcome::Success);
     trie::authenticate(b, parent.state.untyped(), child.state.untyped());
     let tag = b.constant(64, &[0x1401]);
-    let [size, maximum] = [size, maximum].map(|v| b.apply(zero_ext_high, (v, 64)));
+    let [size, maximum] = [size, maximum].map(|v| v.zero_extend::<64>(b).untyped());
     b.right(&[
         tag,
         parent.hash.untyped(),

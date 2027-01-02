@@ -261,7 +261,7 @@ pub fn signing_hash(b: &mut Builder) {
     if let Some(chunks) = suffix {
         for chunk in chunks {
             let n = chunk.size(b);
-            size = size.checked_add(b, b.typed(n));
+            size = size.checked_add(b, n);
         }
     }
     let prefix = rlp::length_prefix(b, size.untyped(), true);

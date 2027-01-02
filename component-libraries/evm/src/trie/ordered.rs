@@ -134,12 +134,12 @@ pub fn prefixes(b: &mut Builder) {
     let right = shr(b, key, bits);
     let Bytes(raw, bytes) = compact(b, right, suffix, true);
     let value = length_prefix(b, size, false);
-    let value_len = value.size(b);
+    let value_len = value.size(b).untyped();
     let key_len = resize(b, bytes, 32);
     let fields = checked_add(b, key_len, value_len);
     let payload = checked_add(b, size, fields);
     let list = length_prefix(b, payload, true);
-    let list_len = list.size(b);
+    let list_len = list.size(b).untyped();
     let total = checked_add(b, payload, list_len);
     let hdr = |b: &mut Builder<_>, x: Chunk| {
         Bytes(

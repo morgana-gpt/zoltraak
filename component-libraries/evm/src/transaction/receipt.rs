@@ -13,14 +13,14 @@ use rlp::length_prefix;
 
 component_registry!(pub RECEIPTS:[scan,scanned,emit,emitted,write_data,written,insert,layout]);
 
-pub fn union(b: &mut Builder<impl Config>, a: Wire, c: Wire) -> Wire {
-    let both = b.and(a.expect_width(2048), c.expect_width(2048));
-    let either = b.apply(xor, (a, c));
-    b.apply(xor, (both, either))
+pub fn union(b: &mut Builder<impl Config>, a: Bits<2048>, c: Bits<2048>) -> Bits<2048> {
+    let both = a.and(b, c);
+    let either = a.xor(b, c);
+    both.xor(b, either)
 }
 
 #[scoped]
-fn set_bit(b: &mut Builder, bloom: Wire, pair: Wire) -> Wire {
+fn set_bit(b: &mut Builder, bloom: Bits<2048>, pair: Wire) -> Bits<2048> {
     // Keccak bytes are low first. Keep the low 11 bits of a big-endian
     // pair, then reverse the byte index for serialized bloom order.
     let (a, c) = b.apply(split, (pair, 8));
@@ -36,6 +36,7 @@ fn set_bit(b: &mut Builder, bloom: Wire, pair: Wire) -> Wire {
         let low = b.apply(xor, (mask, high));
         mask = b.apply(join, (low, high));
     }
+    let mask = b.typed(mask);
     union(b, bloom, mask)
 }
 
@@ -52,13 +53,13 @@ pub fn insert(b: &mut Builder) {
     let mut hash = Keccak256::new(b);
     hash.update(b, Chunk { word, len });
     let mut digest = hash.finish(b);
-    let mut bloom = bloom.untyped();
+    let mut bloom = bloom;
     for _ in 0..3 {
         let (pair, rest) = b.apply(split, (digest, 16));
         bloom = set_bit(b, bloom, pair);
         digest = rest;
     }
-    b.wtns_return([bloom]);
+    b.wtns_return([bloom.untyped()]);
 }
 
 fn bytes(b: &mut Builder<impl Config>, x: Wire) -> Chunk {
@@ -133,23 +134,18 @@ pub fn layout(b: &mut Builder) {
         word: bare.select(b, empty.word, prefix.word),
         len: bare.select(b, empty.len, prefix.len),
     };
-    let mut payload = b.constant(32, &[21]);
-    for field in [
-        topic_list.size(b),
-        topics.untyped(),
-        data.size(b),
-        len.untyped(),
-    ] {
-        payload = checked_add(b, payload, field);
+    let mut payload = b.literal::<32>(21);
+    for field in [topic_list.size(b), topics, data.size(b), len] {
+        payload = payload.checked_add(b, field);
     }
-    let record = length_prefix(b, payload, true);
+    let record = length_prefix(b, payload.untyped(), true);
     let header = record.size(b);
-    let total = checked_add(b, header, payload);
+    let total = header.checked_add(b, payload);
     let layout = LogLayout {
         record: record.into(),
         topics: topic_list.into(),
         data: data.into(),
-        total: b.typed(total),
+        total,
     };
     b.wtns_return(layout.into_lanes());
 }
@@ -314,25 +310,26 @@ pub fn written(b: &mut Builder) {
 pub fn include(
     ctx: &mut Context<impl CallConvention>,
     tx: Executed,
-    index: Wire,
-    count: Wire,
-    previous: Wire,
-) -> (Wire, Wire) {
-    List::Transactions.include(ctx, index, count, tx.input);
-    let gas = ctx.b.apply(zero_ext_high, (tx.gas_used, 64));
-    let cumulative = checked_add(ctx.b, previous.expect_width(64), gas);
-    let bloom = receipt(ctx, tx.kind, tx.success, cumulative, index, count);
+    index: Bits<32>,
+    count: Bits<32>,
+    previous: Bits<64>,
+) -> (Bits<64>, Bits<2048>) {
+    List::Transactions.include(ctx, index.untyped(), count.untyped(), tx.input);
+    let status = tx.settlement;
+    let gas = status.gas_used.zero_extend(ctx.b);
+    let cumulative = previous.checked_add(ctx.b, gas);
+    let bloom = receipt(ctx, status.kind, status.success, cumulative, index, count);
     (cumulative, bloom)
 }
 
 pub fn receipt(
     ctx: &mut Context<impl CallConvention>,
-    kind: Wire,
-    success: Wire,
-    cumulative: Wire,
-    index: Wire,
-    count: Wire,
-) -> Wire {
+    kind: Bits<8>,
+    success: Bits<1>,
+    cumulative: Bits<64>,
+    index: Bits<32>,
+    count: Bits<32>,
+) -> Bits<2048> {
     let n = ctx.log_count();
     let count_logs = ctx.b.typed::<32>(n);
     let empty = count_logs.is_zero(ctx.b);
@@ -353,37 +350,34 @@ pub fn receipt(
         };
         ctx.call_record(id!(scan), input)
     };
-    let bloom = summary.bloom.untyped();
-    let total = summary.total.untyped();
 
     let b = &mut *ctx.b;
-    let legacy = is_zero(b, kind.expect_width(8));
-    let typed = b.apply(not, legacy);
+    let typed = kind.is_zero(b).not(b);
     let tag = Chunk {
-        word: b.typed::<8>(kind).zero_extend(b),
-        len: b.typed::<1>(typed).zero_extend(b),
+        word: kind.zero_extend(b),
+        len: typed.zero_extend(b),
     };
-    let status = index_chunk(b, success.expect_width(1));
-    let gas = index_chunk(b, cumulative.expect_width(64));
-    let logs = length_prefix(b, total, true);
+    let status = index_chunk(b, success.untyped());
+    let gas = index_chunk(b, cumulative.untyped());
+    let logs = length_prefix(b, summary.total.untyped(), true);
     // 0xb9,0x01,0x00 followed by the 256 serialized bloom bytes.
     let bloom_prefix = Chunk::literal(b, 0x01b9, 3);
-    let mut payload = b.constant(32, &[256]);
+    let mut payload = b.literal::<32>(256);
     for field in [status, gas, bloom_prefix, logs] {
-        let m = field.size(b);
-        payload = checked_add(b, payload, m);
+        let size = field.size(b);
+        payload = payload.checked_add(b, size);
     }
-    payload = checked_add(b, payload, total);
-    let outer = length_prefix(b, payload, true);
+    payload = payload.checked_add(b, summary.total);
+    let outer = length_prefix(b, payload.untyped(), true);
     let ty = tag.size(b);
     let header = outer.size(b);
-    let prefix = checked_add(b, ty, header);
-    let len = checked_add(b, payload, prefix);
-    let (leaf, mut hash) = List::Receipts.begin(b, index, count, len);
+    let prefix = ty.checked_add(b, header);
+    let len = payload.checked_add(b, prefix);
+    let (leaf, mut hash) = List::Receipts.begin(b, index.untyped(), count.untyped(), len.untyped());
     for field in [tag, outer, status, gas, bloom_prefix] {
         hash.update(b, field);
     }
-    let mut rest = bloom;
+    let mut rest = summary.bloom.untyped();
     let full = b.constant(6, &[32]);
     for _ in 0..7 {
         let (word, tail) = b.apply(split, (rest, 256));
@@ -402,5 +396,5 @@ pub fn receipt(
         hash = ctx.call_record(id!(emit), logs);
     }
     leaf.finish(ctx.b, hash);
-    bloom
+    summary.bloom
 }

@@ -17,7 +17,7 @@ use crate::{
 };
 use rcs::dsl::build::{
     BuiltProgram, ComponentIds, Program,
-    helpers::{assert_equal, checked_narrow, equals, is_zero, require, zero},
+    helpers::{assert_equal, equals, is_zero, require, zero},
 };
 use requests::{Deposits, Request};
 
@@ -67,150 +67,161 @@ impl Program for Target {
     }
 }
 
-#[derive(Clone, Copy)]
-pub struct Progress {
-    index: Wire,
-    count: Wire,
-    withdrawals: Wire,
-    extra: Wire,
-    gas: Wire,
-    blobs: Wire,
-    size: Wire,
-    max: Wire,
-    limit: Wire,
-    header: Wire,
+/// Counters that advance as the runner includes transactions.
+#[derive(Clone, Copy, Lanes)]
+struct Totals {
+    index: Bits<32>,
+    count: Bits<32>,
+    withdrawals: Bits<32>,
+    extra: Bits<8>,
+    gas: Bits<64>,
+    blobs: Bits<32>,
+    size: Bits<32>,
+}
+
+#[derive(Clone, Copy, Lanes)]
+struct Limits {
+    blob_gas: Bits<32>,
+    gas: Bits<64>,
+    header_bytes: Bits<32>,
+}
+
+#[derive(Lanes)]
+struct Metadata {
+    limits: Limits,
+    deposit_count: Bits<32>,
+    deposit_tail: Bits<8>,
+    request_present: Bits<1>,
+}
+
+/// Exact argument and return layout shared by all block continuations.
+#[derive(Lanes)]
+pub struct PackedProgress {
+    totals: Bits<{ Totals::BITS }>,
+    metadata: Bits<{ Metadata::BITS }>,
+    bloom: Bits<2048>,
+    deposits: Bits<256>,
+    withdrawals_root: Bits<256>,
+    request: Bits<256>,
+}
+
+struct Progress {
+    totals: Totals,
+    limits: Limits,
     deposits: Deposits,
-    bloom: Wire,
-    withdrawals_root: Wire,
+    bloom: Bits<2048>,
+    withdrawals_root: Bits<256>,
     request: Request,
 }
 
-const PROGRESS: [usize; 6] = [232, 169, 2048, 256, 256, 256];
-
-fn unpack<const N: usize>(
-    b: &mut Builder<impl Config>,
-    mut v: Wire,
-    widths: [usize; N],
-) -> [Wire; N] {
-    std::array::from_fn(|i| {
-        if i + 1 == N {
-            return v.expect_width(widths[i]);
-        }
-        let (field, rest) = b.apply(split, (v, widths[i]));
-        v = rest;
-        field
-    })
-}
-
 impl Progress {
-    fn pack(&self, b: &mut Builder<impl Config>) -> [Wire; 6] {
-        let a = join_words(
-            b,
-            &[
-                self.index,
-                self.count,
-                self.withdrawals,
-                self.extra,
-                self.gas,
-                self.blobs,
-                self.size,
-            ],
-        );
-        let c = join_words(
-            b,
-            &[
-                self.max,
-                self.limit,
-                self.header,
-                self.deposits.count.untyped(),
-                self.deposits.tail.untyped(),
-                self.request.present.untyped(),
-            ],
-        );
-        [
-            a,
-            c,
-            self.bloom,
-            self.deposits.state.untyped(),
-            self.withdrawals_root,
-            self.request.raw.untyped(),
-        ]
+    fn pack(&self, b: &mut Builder<impl Config>) -> PackedProgress {
+        let metadata = Metadata {
+            limits: self.limits,
+            deposit_count: self.deposits.count,
+            deposit_tail: self.deposits.tail,
+            request_present: self.request.present,
+        };
+        PackedProgress {
+            totals: b.pack_lanes(self.totals),
+            metadata: b.pack_lanes(metadata),
+            bloom: self.bloom,
+            deposits: self.deposits.state,
+            withdrawals_root: self.withdrawals_root,
+            request: self.request.raw,
+        }
     }
 
-    fn unpack(
-        b: &mut Builder<impl Config>,
-        [a, c, bloom, state, withdrawals_root, raw]: [Wire; 6],
-    ) -> Self {
-        let [index, count, withdrawals, extra, gas, blobs, size] =
-            unpack(b, a, [32, 32, 32, 8, 64, 32, 32]);
-        let [max, limit, header, num, tail, present] = unpack(b, c, [32, 64, 32, 32, 8, 1]);
-        let deposits = Deposits {
-            count: b.typed(num),
-            tail: b.typed(tail),
-            state: b.typed(state),
-        };
+    fn unpack(b: &mut Builder<impl Config>, packed: PackedProgress) -> Self {
+        let totals = b.unpack_lanes(packed.totals);
+        let metadata: Metadata = b.unpack_lanes(packed.metadata);
         Self {
-            index,
-            count,
-            withdrawals,
-            extra,
-            gas,
-            blobs,
-            size,
-            max,
-            limit,
-            header,
-            deposits,
-            bloom,
-            withdrawals_root,
+            totals,
+            limits: metadata.limits,
+            deposits: Deposits {
+                count: metadata.deposit_count,
+                tail: metadata.deposit_tail,
+                state: packed.deposits,
+            },
+            bloom: packed.bloom,
+            withdrawals_root: packed.withdrawals_root,
             request: Request {
-                present: b.typed(present),
-                raw: b.typed(raw),
+                present: metadata.request_present,
+                raw: packed.request,
             },
         }
     }
+
     fn receive(b: &mut Builder<impl Config>) -> Self {
-        let args = std::array::from_fn(|i| b.wtns_input(i));
+        let args = b.input_lanes(0);
         Self::unpack(b, args)
     }
+
     fn send(&self, b: &mut Builder<impl CallConvention>, target: Wire) {
         let args = self.pack(b);
-        b.call_sync(target, &args, []);
+        b.call_sync_record::<()>(target, args);
     }
 
     // Store through the existing immutable environment history. This
     // avoids carrying a 2048-bit block bloom through every instruction.
     fn save(&self, b: &mut Builder<impl Config>, tx: Wire) {
-        let [a, c, bloom, state, withdrawals, request] = self.pack(b);
-        let large = unpack(b, bloom, [256; 8]);
-        for (i, word) in [a, c, state, withdrawals, request]
-            .into_iter()
-            .chain(large)
-            .enumerate()
-        {
-            let word = if word.bits() == 256 {
-                word
-            } else {
-                b.apply(zero_ext_high, (word, 256))
-            };
-            publish_aux(b, tx, 2 + i as u8, word);
+        let p = self.pack(b);
+        let bloom: [Bits<256>; 8] = b.unpack_lanes(p.bloom);
+        let words = [
+            p.totals.zero_extend(b),
+            p.metadata.zero_extend(b),
+            p.deposits,
+            p.withdrawals_root,
+            p.request,
+        ];
+        for (i, word) in words.into_iter().chain(bloom).enumerate() {
+            publish_aux(b, tx, 2 + i as u8, word.untyped());
         }
     }
+
     fn take(ctx: &mut Context<impl Config>) -> Self {
-        let [a, c, state, withdrawals, request] =
-            std::array::from_fn(|i| ctx.close_aux(2 + i as u8));
-        let large: [Wire; 8] = std::array::from_fn(|i| ctx.close_aux(7 + i as u8));
-        let bloom = join_words(ctx.b, &large);
-        let a = checked_narrow(ctx.b, a, PROGRESS[0]);
-        let c = checked_narrow(ctx.b, c, PROGRESS[1]);
-        Self::unpack(ctx.b, [a, c, bloom, state, withdrawals, request])
+        let [
+            totals,
+            metadata,
+            deposits,
+            withdrawals_root,
+            request,
+            bloom @ ..,
+        ]: [Bits<256>; 13] = std::array::from_fn(|i| {
+            let word = ctx.close_aux(2 + i as u8);
+            ctx.b.typed(word)
+        });
+        let packed = PackedProgress {
+            bloom: ctx.b.pack_lanes(bloom),
+            totals: totals.checked_narrow(ctx.b),
+            metadata: metadata.checked_narrow(ctx.b),
+            deposits,
+            withdrawals_root,
+            request,
+        };
+        Self::unpack(ctx.b, packed)
     }
-    fn image(&self, b: &mut Builder<impl Config>) -> Wire {
-        let base = b.constant(32, &[3]);
-        let extra = b.apply(zero_ext_high, (self.extra, 32));
-        let offset = checked_add(b, base, extra);
-        checked_add(b, offset, self.index)
+
+    fn image(&self, b: &mut Builder<impl Config>) -> Bits<32> {
+        let base = b.literal::<32>(3);
+        let extra = self.totals.extra.zero_extend(b);
+        let offset = base.checked_add(b, extra);
+        offset.checked_add(b, self.totals.index)
     }
+}
+
+/// Both ends of the channel commit to these fields in declaration order.
+#[derive(Lanes)]
+struct Commitments {
+    initial: Bits<256>,
+    state: Bits<256>,
+    transactions: Bits<256>,
+    receipts: Bits<256>,
+    bloom: Bits<2048>,
+    gas: Bits<64>,
+    blob_gas: Bits<64>,
+    withdrawals: Bits<256>,
+    requests: Bits<256>,
 }
 
 fn begin<'a, 'cfg>(b: &'a mut Builder<'cfg, Osaka>, id: u64) -> Context<'a, 'cfg, Osaka> {
@@ -240,35 +251,37 @@ pub fn run(b: &mut Builder<Osaka>) {
     }
     let tag = b.constant(64, &[TAG]);
     b.right(&[tag, parent.hash.untyped(), child.hash.untyped()]);
-    Channel::Block.send(
-        b,
-        &[
-            parent.state.untyped(),
-            child.state.untyped(),
-            child.transactions.untyped(),
-            child.receipts.untyped(),
-            child.bloom.untyped(),
-            child.used.untyped(),
-            child.blob_used.untyped(),
-            child.withdrawals.untyped(),
-            child.requests.untyped(),
-        ],
-    );
-    let empty = zero(b, 32);
+    let commitments = Commitments {
+        initial: parent.state,
+        state: child.state,
+        transactions: child.transactions,
+        receipts: child.receipts,
+        bloom: child.bloom,
+        gas: child.used,
+        blob_gas: child.blob_used,
+        withdrawals: child.withdrawals,
+        requests: child.requests,
+    };
+    Channel::Block.send(b, &commitments.into_lanes());
+    let empty = b.literal(0);
     let p = Progress {
-        index: empty,
-        count,
-        withdrawals,
-        extra,
-        gas: zero(b, 64),
-        blobs: empty,
-        size: empty,
-        max,
-        limit: child.limit.untyped(),
-        header: child.bytes.untyped(),
+        totals: Totals {
+            index: empty,
+            count: b.typed(count),
+            withdrawals: b.typed(withdrawals),
+            extra: b.typed(extra),
+            gas: b.literal(0),
+            blobs: empty,
+            size: empty,
+        },
+        limits: Limits {
+            blob_gas: max,
+            gas: child.limit,
+            header_bytes: child.bytes,
+        },
         deposits: Deposits::new(b),
-        bloom: zero(b, 2048),
-        withdrawals_root: zero(b, 256),
+        bloom: b.literal(0),
+        withdrawals_root: b.literal(0),
         request: Request {
             present: b.literal(0),
             raw: b.literal(0),
@@ -277,33 +290,29 @@ pub fn run(b: &mut Builder<Osaka>) {
     p.send(b, id!(beacon));
 }
 
-#[component(wtns_inputs=PROGRESS)]
+#[component(wtns_inputs=PackedProgress::widths())]
 pub fn next(b: &mut Builder<Osaka>) {
     let p = Progress::receive(b);
-    let (_, more) = overflowing_sub(b, p.index, p.count);
-    let target = select(b, more, id!(signed), id!(withdrawals));
+    let (_, more) = p.totals.index.overflowing_sub(b, p.totals.count);
+    let target = select(b, more.untyped(), id!(signed), id!(withdrawals));
     p.send(b, target);
     b.wtns_return([]);
 }
 
-#[component(wtns_inputs=PROGRESS)]
+#[component(wtns_inputs=PackedProgress::widths())]
 pub fn signed(b: &mut Builder<Osaka>) {
     let p = Progress::receive(b);
-    let first = b.constant(32, &[START]);
-    let tx = checked_add(b, p.index, first);
-    let tx = checked_narrow(b, tx, 24);
+    let first = b.literal(START);
+    let tx = p.totals.index.checked_add(b, first).checked_narrow::<24>(b);
     let image = p.image(b);
-    let gas = checked_sub(b, p.limit, p.gas);
-    let blob_gas = checked_sub(b, p.max, p.blobs);
-    p.save(b, tx);
+    let gas = p.limits.gas.checked_sub(b, p.totals.gas);
+    let blob_gas = p.limits.blob_gas.checked_sub(b, p.totals.blobs);
+    p.save(b, tx.untyped());
     engine::execute(
         b,
-        tx,
-        image,
-        Available {
-            gas: b.typed(gas),
-            blob_gas: b.typed(blob_gas),
-        },
+        tx.untyped(),
+        image.untyped(),
+        Available { gas, blob_gas },
     );
     b.wtns_return([]);
 }
@@ -314,51 +323,45 @@ struct Record {
     frame: Registers,
     image: Bits<32>,
     end: Bits<32>,
-    kind: Bits<8>,
-    success: Bits<1>,
-    gas_used: Bits<32>,
-    blob_gas: Bits<32>,
+    settlement: engine::Settlement,
 }
 
 #[component(wtns_inputs=clocked::<Record>())]
 pub fn record(b: &mut Builder) {
     let (mut call, receipt) = Clocked::receive_record::<Record>(b);
-    let input = rlp::Range {
-        image: receipt.image,
-        start: call.b.literal(0),
-        end: receipt.end,
-    };
     let tx = Executed {
-        input,
-        kind: receipt.kind.untyped(),
-        success: receipt.success.untyped(),
-        gas_used: receipt.gas_used.untyped(),
-        blob_gas: receipt.blob_gas.untyped(),
+        input: rlp::Range {
+            image: receipt.image,
+            start: call.b.literal(0),
+            end: receipt.end,
+        },
+        settlement: receipt.settlement,
     };
     let result = call.with_memory(receipt.frame, |ctx| {
         let mut p = Progress::take(ctx);
-        let (gas, bloom) = receipt::include(ctx, tx, p.index, p.count, p.gas);
-        p.gas = gas;
-        p.blobs = checked_add(ctx.b, p.blobs, tx.blob_gas);
+        let totals = &mut p.totals;
+        let (gas, bloom) = receipt::include(ctx, tx, totals.index, totals.count, totals.gas);
+        totals.gas = gas;
+        totals.blobs = totals.blobs.checked_add(ctx.b, tx.settlement.blob_gas);
         p.bloom = receipt::union(ctx.b, p.bloom, bloom);
         p.deposits.collect(ctx);
         let size = header::transaction_size(ctx.b, tx);
-        p.size = checked_add(ctx.b, p.size, size);
-        p.index = checked_increment(ctx.b, p.index);
+        totals.size = totals.size.checked_add(ctx.b, size);
+        totals.index = totals.index.checked_increment(ctx.b);
         p.pack(ctx.b)
     });
-    call.reply(result);
+    call.reply_record(result);
 }
 
-#[component(wtns_inputs=PROGRESS)]
+#[component(wtns_inputs=PackedProgress::widths())]
 pub fn withdrawals(b: &mut Builder<Osaka>) {
     let mut p = Progress::receive(b);
-    assert_equal(b, p.index, p.count);
+    p.totals.index.assert_equal(b, p.totals.count);
     let image = p.image(b);
     let mut ctx = begin(b, WITHDRAWALS);
-    let (root, len) = body::withdrawals(&mut ctx, image, p.withdrawals);
+    let (root, len) = body::withdrawals(&mut ctx, image, p.totals.withdrawals);
     p.withdrawals_root = root;
-    header::check_size(ctx.b, p.header, p.size, len);
+    header::check_size(ctx.b, p.limits.header_bytes, p.totals.size, len);
     let _ = ctx.settle(Outcome::Success);
     p.send(b, id!(withdrawal_requests));
     b.wtns_return([]);
@@ -369,19 +372,19 @@ const HISTORY: [u64; 3] = [0x335b175320002935, 0x27f1c53a10cb7a02, 0xf908];
 const WITHDRAW: [u64; 3] = [0xd83579a64c007002, 0xef480eb55e80d19a, 0x961];
 const CONSOLIDATE: [u64; 3] = [0x8b00f3a590007251, 0xc7ce488642fb579f, 0xbbdd];
 
-#[component(wtns_inputs=PROGRESS)]
+#[component(wtns_inputs=PackedProgress::widths())]
 pub fn beacon(b: &mut Builder<Osaka>) {
     system(b, 2, BEACON)
 }
-#[component(wtns_inputs=PROGRESS)]
+#[component(wtns_inputs=PackedProgress::widths())]
 pub fn history(b: &mut Builder<Osaka>) {
     system(b, 3, HISTORY)
 }
-#[component(wtns_inputs=PROGRESS)]
+#[component(wtns_inputs=PackedProgress::widths())]
 pub fn withdrawal_requests(b: &mut Builder<Osaka>) {
     system(b, FIRST_REQUEST, WITHDRAW)
 }
-#[component(wtns_inputs=PROGRESS)]
+#[component(wtns_inputs=PackedProgress::widths())]
 pub fn consolidation_requests(b: &mut Builder<Osaka>) {
     system(b, LAST_REQUEST, CONSOLIDATE)
 }
@@ -426,7 +429,7 @@ fn system(b: &mut Builder<Osaka>, id: u64, address: [u64; 3]) {
 }
 
 impl TransactionRunner for Osaka {
-    type Receipt = [Wire; 6];
+    type Receipt = PackedProgress;
     fn root_window(ctx: &mut Context<Self>, image: Wire, base: Wire, len: Wire) -> DataWindow {
         let system = is_zero(ctx.b, image);
         if ctx.b.branch(system) {
@@ -477,16 +480,13 @@ impl TransactionRunner for Osaka {
             frame,
             image: tx.input.image,
             end: tx.input.end,
-            kind: ctx.b.typed(tx.kind),
-            success: ctx.b.typed(tx.success),
-            gas_used: ctx.b.typed(tx.gas_used),
-            blob_gas: ctx.b.typed(tx.blob_gas),
+            settlement: tx.settlement,
         };
-        ctx.call_clocked(id!(record), &request.into_lanes(), PROGRESS)
+        ctx.call_record(id!(record), request)
     }
 
     fn advance(b: &mut Builder<Self>, receipt: Self::Receipt) {
-        b.call_sync(id!(next), &receipt, []);
+        b.call_sync_record::<()>(id!(next), receipt);
     }
 }
 
@@ -519,7 +519,7 @@ pub fn system_return(b: &mut Builder<Osaka>) {
             let deposit = p.deposits.finish(&mut ctx);
             let last = Request::system(&mut ctx, 2, Some(range));
             final_hash = Some(requests::root(&mut ctx, [deposit, p.request, last]));
-            body::close_history(&mut ctx, p.extra);
+            body::close_history(&mut ctx, p.totals.extra.untyped());
             id!(finish)
         }
     };
@@ -534,36 +534,42 @@ pub fn system_return(b: &mut Builder<Osaka>) {
     };
     let _ = ctx.settle(outcome);
     if let Some(hash) = final_hash {
-        let args = p.pack(b);
-        b.call_sync(target, &[&args[..], &[hash]].concat(), []);
+        let args = Final {
+            progress: p.pack(b),
+            requests: b.typed(hash),
+        };
+        b.call_sync_record::<()>(target, args);
     } else {
         p.send(b, target);
     }
     b.wtns_return([]);
 }
 
-#[component(wtns_inputs=[232,169,2048,256,256,256,256])]
+#[derive(Lanes)]
+struct Final {
+    progress: PackedProgress,
+    requests: Bits<256>,
+}
+
+#[component(wtns_inputs=Final::widths())]
 pub fn finish(b: &mut Builder<Osaka>) {
-    let p = Progress::receive(b);
-    let requests = b.wtns_input(6);
+    let input: Final = b.input_lanes(0);
+    let p = Progress::unpack(b, input.progress);
     engine::close_images(b);
     let [initial, state] = trie::state_roots(b);
     let transactions = List::Transactions.root(b);
     let receipts = List::Receipts.root(b);
-    let blobs = b.apply(zero_ext_high, (p.blobs, 64));
-    Channel::Block.receive(
-        b,
-        &[
-            initial,
-            state,
-            transactions,
-            receipts,
-            p.bloom,
-            p.gas,
-            blobs,
-            p.withdrawals_root,
-            requests,
-        ],
-    );
+    let commitments = Commitments {
+        initial: b.typed(initial),
+        state: b.typed(state),
+        transactions: b.typed(transactions),
+        receipts: b.typed(receipts),
+        bloom: p.bloom,
+        gas: p.totals.gas,
+        blob_gas: p.totals.blobs.zero_extend(b),
+        withdrawals: p.withdrawals_root,
+        requests: input.requests,
+    };
+    Channel::Block.receive(b, &commitments.into_lanes());
     b.wtns_return([]);
 }

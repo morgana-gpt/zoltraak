@@ -47,7 +47,7 @@ impl Header {
         &self,
         call: &mut impl Clock<'cfg, C>,
         parent: &Self,
-    ) -> (BlockEnvironment, Wire) {
+    ) -> (BlockEnvironment, Bits<32>) {
         let b = call.clock().b;
         self.parent.assert_equal(b, parent.hash);
         parent.time.assert_lt(b, self.time);
@@ -84,7 +84,7 @@ impl Header {
             base_fee: fee.untyped(),
             blob_base_fee: blob_base_fee.untyped(),
         };
-        (env, max.untyped())
+        (env, max)
     }
 
     /// Calculate the EIP-7934 size from the canonical block body fields.
@@ -92,44 +92,44 @@ impl Header {
     pub fn check_size(
         &self,
         b: &mut Builder<impl CallConvention>,
-        transactions: Wire,
-        withdrawals: Wire,
-    ) -> Wire {
-        check_size(b, self.bytes.untyped(), transactions, withdrawals)
+        transactions: Bits<32>,
+        withdrawals: Bits<32>,
+    ) -> Bits<32> {
+        check_size(b, self.bytes, transactions, withdrawals)
     }
 }
 
 pub(crate) fn check_size(
     b: &mut Builder<impl CallConvention>,
-    header: Wire,
-    transactions: Wire,
-    withdrawals: Wire,
-) -> Wire {
+    header: Bits<32>,
+    transactions: Bits<32>,
+    withdrawals: Bits<32>,
+) -> Bits<32> {
     let tx = list_size(b, transactions);
-    let body = checked_add(b, tx, withdrawals.expect_width(32));
-    let size = checked_add(b, header, body);
-    let total = checked_increment(b, size);
+    let body = tx.checked_add(b, withdrawals);
+    let size = header.checked_add(b, body);
+    let total = size.checked_increment(b);
     let block = list_size(b, total);
-    let limit = b.constant(32, &[1 << 23]);
-    assert_le(b, block, limit);
+    let limit = b.literal(1 << 23);
+    block.assert_le(b, limit);
     block
 }
 
-fn list_size(b: &mut Builder<impl CallConvention>, size: Wire) -> Wire {
-    let prefix = rlp::length_prefix(b, size.expect_width(32), true);
+fn list_size(b: &mut Builder<impl CallConvention>, size: Bits<32>) -> Bits<32> {
+    let prefix = rlp::length_prefix(b, size.untyped(), true);
     let len = prefix.size(b);
-    checked_add(b, size, len)
+    size.checked_add(b, len)
 }
 
 /// A legacy transaction is a list item. A typed envelope is wrapped as a
 /// byte string in the block body, while its trie value retains the type.
-pub fn transaction_size(b: &mut Builder<impl CallConvention>, tx: Executed) -> Wire {
-    let size = tx.input.len(b).untyped();
-    let prefix = rlp::length_prefix(b, size, false);
+pub fn transaction_size(b: &mut Builder<impl CallConvention>, tx: Executed) -> Bits<32> {
+    let size = tx.input.len(b);
+    let prefix = rlp::length_prefix(b, size.untyped(), false);
     let len = prefix.size(b);
-    let wrapped = checked_add(b, size, len);
-    let legacy = is_zero(b, tx.kind);
-    select(b, legacy, size, wrapped)
+    let wrapped = size.checked_add(b, len);
+    let legacy = tx.settlement.kind.is_zero(b);
+    legacy.select(b, size, wrapped)
 }
 
 #[component(wtns_inputs=clocked::<Bits<32>>())]

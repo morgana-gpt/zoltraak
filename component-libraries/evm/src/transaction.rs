@@ -21,7 +21,7 @@ pub mod receipt;
 pub mod rlp;
 pub use admission::{Admission, Available};
 pub use buffer::Buffer;
-pub use engine::{ENGINE, Executed, TransactionRunner};
+pub use engine::{ENGINE, Executed, Settlement, TransactionRunner};
 pub use envelope::Envelope;
 use rlp::Range;
 component_registry!(pub TRANSACTIONS: [...rlp::READER,...buffer::BUFFERS,...envelope::ENVELOPES,

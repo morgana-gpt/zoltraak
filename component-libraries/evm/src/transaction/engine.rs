@@ -54,10 +54,16 @@ pub trait TransactionRunner: CallConvention {
 #[derive(Clone, Copy)]
 pub struct Executed {
     pub input: Range,
-    pub kind: Wire,
-    pub success: Wire,
-    pub gas_used: Wire,
-    pub blob_gas: Wire,
+    pub settlement: Settlement,
+}
+
+/// Transaction fields carried from settlement into the block's receipt pass.
+#[derive(Clone, Copy, Lanes)]
+pub struct Settlement {
+    pub kind: Bits<8>,
+    pub success: Bits<1>,
+    pub gas_used: Bits<32>,
+    pub blob_gas: Bits<32>,
 }
 
 /// Execution and settlement share a single packed word. The image and
@@ -443,10 +449,12 @@ fn settle<C: TransactionRunner>(b: &mut Builder<C>, outcome: Outcome) {
     };
     let result = Executed {
         input: input.bytes(ctx.b),
-        kind: meta.kind.untyped(),
-        success: ctx.b.constant(1, &[(outcome == Outcome::Success) as u64]),
-        gas_used: used.untyped(),
-        blob_gas: meta.blobs.shift_up(ctx.b, 17).untyped(),
+        settlement: Settlement {
+            kind: meta.kind,
+            success: ctx.b.literal((outcome == Outcome::Success) as u64),
+            gas_used: used,
+            blob_gas: meta.blobs.shift_up(ctx.b, 17),
+        },
     };
     let receipt = C::receipt(&mut ctx, result);
     blobs::close_environment(&mut ctx, meta.blobs);

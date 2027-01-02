@@ -27,10 +27,10 @@ impl TransactionRunner for Runner {
     fn receipt(ctx: &mut Context<Self>, tx: Executed) -> Self::Receipt {
         let digest = tx.input.digest(ctx).untyped();
         let [kind, ok, gas, blobs, logs] = [
-            tx.kind,
-            tx.success,
-            tx.gas_used,
-            tx.blob_gas,
+            tx.settlement.kind.untyped(),
+            tx.settlement.success.untyped(),
+            tx.settlement.gas_used.untyped(),
+            tx.settlement.blob_gas.untyped(),
             ctx.log_count(),
         ]
         .map(|x| ctx.b.apply(zero_ext_high, (x, 64)));

@@ -80,30 +80,30 @@ pub fn ancestors_done(b: &mut Builder) {
 /// withdrawal index and validator index carried by the value.
 pub fn withdrawals(
     ctx: &mut Context<impl CallConvention>,
-    image: Wire,
-    count: Wire,
-) -> (Wire, Wire) {
-    let max = ctx.b.constant(32, &[16]);
-    assert_le(ctx.b, count.expect_width(32), max);
-    let input = Buffer::open(ctx, image);
+    image: Bits<32>,
+    count: Bits<32>,
+) -> (Bits<256>, Bits<32>) {
+    let max = ctx.b.literal(16);
+    count.assert_le(ctx.b, max);
+    let input = Buffer::open(ctx, image.untyped());
     let mut raw = input.bytes(ctx.b);
-    let bytes = raw.len(ctx.b).untyped();
+    let bytes = raw.len(ctx.b);
     let items = raw.list(ctx);
     raw.finish(ctx.b);
-    let empty = is_zero(ctx.b, count);
-    if ctx.b.branch(empty) {
+    if count.is_zero(ctx.b).branch(ctx.b) {
         items.finish(ctx.b);
     } else {
         let request = Withdrawals {
             frame: ctx.hot.registers(ctx.b),
             items,
             index: ctx.b.literal(0),
-            count: ctx.b.typed(count),
+            count,
         };
         ctx.call_record::<()>(id!(withdraw), request);
     }
     input.close(ctx);
-    (List::Withdrawals.root(ctx.b), bytes)
+    let root = List::Withdrawals.root(ctx.b);
+    (ctx.b.typed(root), bytes)
 }
 
 #[derive(Lanes)]

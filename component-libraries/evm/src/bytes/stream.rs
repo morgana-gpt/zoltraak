@@ -74,8 +74,8 @@ impl Chunk {
     }
 
     /// Length in the 32-bit byte coordinates used by RLP and ROM.
-    pub(crate) fn size(self, b: &mut Builder<impl Config>) -> Wire {
-        self.len.zero_extend::<32>(b).untyped()
+    pub(crate) fn size(self, b: &mut Builder<impl Config>) -> Bits<32> {
+        self.len.zero_extend(b)
     }
 
     pub fn word(self) -> Wire {
