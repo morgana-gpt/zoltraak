@@ -274,10 +274,11 @@ pub enum DataKind {
 
 /// A runner can resolve a byte interval and its backing store together.
 /// Only the borrowed view exposes reads. Return data must first be sliced.
+#[derive(rcs::dsl::build::Lanes)]
 pub struct DataWindow<S = DataSource> {
-    source: S,
     base: Bits<32>,
     length: Bits<32>,
+    source: S,
 }
 
 impl<S> DataWindow<S> {

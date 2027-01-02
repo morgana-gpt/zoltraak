@@ -1,7 +1,7 @@
 //! Copies run on a paid destination range in the caller's frame.
 //! Each step gathers its entire source before changing any destination word.
 use super::*;
-use crate::{Clock, Clocked};
+use crate::{Clock, Clocked, clocked, hot::Registers};
 use rcs::dsl::build::{
     CallConvention, Lanes, component, component_registry,
     helpers::{is_zero, zero},
@@ -17,10 +17,68 @@ component_registry!(pub COPIES: [...FRAME_COPIES, returndata_step]);
 
 // A custom data_word hook can inspect the whole cursor. Built-in workers
 // only use the destination RAM extent, birth and depth, plus the live clock.
-enum Worker {
-    Runner(Wire),
-    Memory(Wire),
+trait CopyFrame: Copy + Lanes {
+    fn capture(ctx: &mut Context<impl Config>) -> Self;
+    fn registers(self, b: &mut Builder<impl Config>) -> Registers;
 }
+
+impl CopyFrame for Registers {
+    fn capture(ctx: &mut Context<impl Config>) -> Self {
+        ctx.hot.registers(ctx.b)
+    }
+
+    fn registers(self, _: &mut Builder<impl Config>) -> Registers {
+        self
+    }
+}
+
+#[derive(Clone, Copy, Lanes)]
+struct RamFrame {
+    words: Bits<21>,
+    born: Bits<40>,
+    depth: Bits<10>,
+}
+
+impl CopyFrame for RamFrame {
+    fn capture(ctx: &mut Context<impl Config>) -> Self {
+        Self {
+            words: ctx.hot.words,
+            born: ctx.hot.born,
+            depth: ctx.hot.depth,
+        }
+    }
+
+    fn registers(self, b: &mut Builder<impl Config>) -> Registers {
+        let counters = self.words.pad_low(b);
+        let frame = self.born.join::<10, 50>(b, self.depth);
+        let identity = frame.zero_extend(b);
+        Registers {
+            location: b.literal(0),
+            counters,
+            identity,
+        }
+    }
+}
+
+#[derive(Lanes)]
+struct CopyStep<F, S> {
+    frame: F,
+    dst: Bits<26>,
+    len: Bits<26>,
+    left: Bits<26>,
+    input: S,
+}
+
+#[derive(Lanes)]
+struct Move {
+    src: Bits<26>,
+    backward: Bits<1>,
+}
+
+type MemoryCopy = CopyStep<RamFrame, Move>;
+type RunnerCopy = CopyStep<Registers, DataWindow<()>>;
+type FrameCopy = CopyStep<RamFrame, DataWindow<read::FrameWords>>;
+type ImageCopy = CopyStep<RamFrame, DataWindow<Bits<32>>>;
 
 // Padded copies saturate at EOF. Compare the full stack offset before
 // narrowing, so even an address with only high bits set yields zero bytes.
@@ -47,22 +105,27 @@ impl<C: CallConvention> Context<'_, '_, C> {
     #[must_use]
     pub fn try_mcopy(&mut self, dst: Wire, src: Wire, len: Wire) -> bool {
         let b = &mut *self.b;
-        let (diff, backward) = overflowing_sub(b, src.expect_width(256), dst.expect_width(256));
-        let last = select(b, backward, dst, src);
-        let Some(reservation) = self.reserve_memory(last, len) else {
+        let src = b.typed::<256>(src);
+        let dst = b.typed::<256>(dst);
+        let (diff, backward) = src.overflowing_sub(b, dst);
+        let last = backward.select(b, dst, src);
+        let Some(reservation) = self.reserve_memory(last.untyped(), len) else {
             return false;
         };
         // For nonempty ranges the larger offset fits in 26 bits, so both
         // fit. Equality modulo 2^26 is exact. Ignore it for an empty range.
         // Equal addresses still pay for expansion before skipping the copy.
         let b = &mut *self.b;
-        let diff = low(b, diff, 26);
-        let same = is_zero(b, diff);
-        let different = b.apply(not, same);
-        let copy = b.and(different, reservation.nonempty.untyped());
-        if b.branch(copy) {
-            let src = low(self.b, src, 26);
-            self.start_copy(Worker::Memory(id!(mcopy_step)), dst, len, &[src, backward]);
+        let different = diff.low::<26>(b).is_zero(b).not(b);
+        let copy = different.and(b, reservation.nonempty);
+        if copy.branch(b) {
+            let src = src.low(b);
+            self.start_copy::<RamFrame>(
+                id!(mcopy_step),
+                dst.untyped(),
+                len,
+                Move { src, backward },
+            );
         }
         true
     }
@@ -103,33 +166,31 @@ impl<C: CallConvention> Context<'_, '_, C> {
         let src = b.typed(src);
         let available = available_bytes(b, b.typed(size), src);
         let base = src.low::<32>(b);
-        self.start_copy(
-            Worker::Memory(id!(image_step)),
-            range.offset(),
-            range.byte_len(),
-            &[base.untyped(), available.untyped(), id],
-        );
+        let input = DataWindow {
+            base,
+            length: available,
+            source: b.typed::<32>(id),
+        };
+        self.start_copy::<RamFrame>(id!(image_step), range.offset(), range.byte_len(), input);
     }
 
-    fn start_copy(&mut self, worker: Worker, dst: Wire, len: Wire, source: &[Wire]) {
-        let (target, prefix) = match worker {
-            Worker::Runner(id) => {
-                let [a, c, d] = self.hot.registers(self.b).wires();
-                (id, [a, c, d])
-            }
-            Worker::Memory(id) => (
-                id,
-                [
-                    self.hot.memory_words(),
-                    self.hot.frame_start(),
-                    self.hot.depth(),
-                ],
-            ),
-        };
-        let dst = low(self.b, dst, 26);
+    // The caller has already reserved the nonempty range. Its end fits
+    // in 26 bits, so dropping the high bits here needs no second check.
+    fn start_copy<F: CopyFrame>(&mut self, target: Wire, dst: Wire, len: Wire, input: impl Lanes) {
+        let frame = F::capture(self);
+        let dst = self.b.typed::<256>(dst).low(self.b);
+        // A positive per-word charge can already have reduced the stack
+        // length to 37 bits. Both inputs retain the low 26 bits.
         let len = low(self.b, len, 26);
-        let args = [dst, len, len];
-        self.call_clocked(target, &[&prefix[..], &args, source].concat(), []);
+        let len = self.b.typed(len);
+        let args = CopyStep {
+            frame,
+            dst,
+            len,
+            left: len,
+            input,
+        };
+        self.call_record::<()>(target, args);
     }
 }
 
@@ -163,22 +224,15 @@ impl<C: OpcodeRunner> ByteView<'_, '_, '_, C> {
     fn start_data(self, dst: Wire, len: Wire) {
         match self.window.source.0 {
             Backing::Runner(DataKind::Calldata) => {
-                self.start(dst, len, Worker::Runner(id!(calldata_step)), &[])
+                self.start::<Registers>(dst, len, id!(calldata_step), ())
             }
             Backing::Runner(DataKind::Returndata) => {
-                self.start(dst, len, Worker::Runner(id!(returndata_step)), &[])
+                self.start::<Registers>(dst, len, id!(returndata_step), ())
             }
-            Backing::Rom(image) => {
-                self.start(dst, len, Worker::Memory(id!(rom_step)), &[image.untyped()])
-            }
+            Backing::Rom(image) => self.start::<RamFrame>(dst, len, id!(rom_step), image),
             Backing::Frame(kind, memory) => {
                 let words = read::FrameWords::new(self.ctx, kind, memory);
-                self.start(
-                    dst,
-                    len,
-                    Worker::Memory(id!(frame_step)),
-                    &words.into_lanes(),
-                );
+                self.start::<RamFrame>(dst, len, id!(frame_step), words);
             }
         }
     }
@@ -207,7 +261,7 @@ impl<C: CallConvention> ByteView<'_, '_, '_, C, RomWords> {
         self.skip(src);
         let image = self.window.source.0;
         self.copy(dst, len, |view, dst, len| {
-            view.start(dst, len, Worker::Memory(id!(rom_step)), &[image.untyped()])
+            view.start::<RamFrame>(dst, len, id!(rom_step), image)
         })
     }
 }
@@ -230,10 +284,11 @@ impl<C: CallConvention> ByteView<'_, '_, '_, C, crate::code::ImageWords> {
     }
 }
 
-#[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 32, 32, 32, 64, 40])]
+#[component(wtns_inputs=clocked::<ImageCopy>())]
 pub fn image_step(b: &mut Builder) {
-    let image = b.wtns_input(8);
-    view_step(b, crate::code::ImageWords(image), &[image]);
+    let task: ImageCopy = b.input_lanes(0);
+    let image = crate::code::ImageWords(task.input.source.untyped());
+    view_step(b, task, image);
 }
 
 impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {
@@ -261,67 +316,76 @@ impl<C: CallConvention, S> ByteView<'_, '_, '_, C, S> {
         true
     }
 
-    fn start(self, dst: Wire, len: Wire, worker: Worker, extra: &[Wire]) {
-        let src = [self.window.base.untyped(), self.window.length.untyped()];
-        self.ctx
-            .start_copy(worker, dst, len, &[&src[..], extra].concat());
+    fn start<F: CopyFrame>(self, dst: Wire, len: Wire, target: Wire, source: impl Lanes) {
+        let input = DataWindow {
+            base: self.window.base,
+            length: self.window.length,
+            source,
+        };
+        self.ctx.start_copy::<F>(target, dst, len, input);
     }
 }
 
-// Each prefix is followed by destination, total length and bytes left.
-// Source arguments precede the ticket and live step.
-#[component(wtns_inputs = [64, 64, 59, 26, 26, 26, 32, 32, 64, 40])]
+#[component(wtns_inputs=clocked::<RunnerCopy>())]
 pub fn calldata_step<C>(b: &mut Builder<C>)
 where
     C: OpcodeRunner,
 {
-    view_step(b, DataKind::Calldata, &[]);
+    let task: RunnerCopy = b.input_lanes(0);
+    view_step(b, task, DataKind::Calldata);
 }
 
-#[component(wtns_inputs = [64, 64, 59, 26, 26, 26, 32, 32, 64, 40])]
+#[component(wtns_inputs=clocked::<RunnerCopy>())]
 pub fn returndata_step<C>(b: &mut Builder<C>)
 where
     C: OpcodeRunner,
 {
-    view_step(b, DataKind::Returndata, &[]);
+    let task: RunnerCopy = b.input_lanes(0);
+    view_step(b, task, DataKind::Returndata);
 }
 
 // Depth and paid memory come from the same frame as base and len. Carry
 // them unchanged in the clocked call rather than reopening the frame per word.
-#[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 32, 32, 10, 61, 64, 40])]
+#[component(wtns_inputs=clocked::<FrameCopy>())]
 pub fn frame_step(b: &mut Builder) {
-    let words: read::FrameWords = b.input_lanes(8);
-    view_step(b, words, &words.into_lanes());
+    let task: FrameCopy = b.input_lanes(0);
+    let source = task.input.source;
+    view_step(b, task, source);
 }
 
-#[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 32, 32, 32, 64, 40])]
+#[component(wtns_inputs=clocked::<ImageCopy>())]
 pub fn rom_step(b: &mut Builder) {
-    let image = b.wtns_input(8);
-    view_step(b, RomWords(b.typed(image)), &[image]);
+    let task: ImageCopy = b.input_lanes(0);
+    let source = RomWords(task.input.source);
+    view_step(b, task, source);
 }
 
-fn view_step<C: CallConvention>(b: &mut Builder<C>, source: impl WordSource<C>, extra: &[Wire]) {
-    let [base, len] = [6, 7].map(|i| b.wtns_input(i));
-    let args = [&[base, len][..], extra].concat();
-    let forward = zero(b, 1);
-    step(b, &args, forward, |ctx, offset, chunk, dst_lane| {
+fn view_step<C: CallConvention>(
+    b: &mut Builder<C>,
+    task: CopyStep<impl CopyFrame, DataWindow<impl Lanes>>,
+    source: impl WordSource<C>,
+) {
+    let base = task.input.base;
+    let len = task.input.length;
+    let forward = b.literal(0);
+    step(b, task, forward, |ctx, offset, chunk, dst_lane| {
         let b = &mut *ctx.b;
-        let offset = b.apply(zero_ext_high, (offset, 32));
-        let (diff, inside) = overflowing_sub(b, offset, len);
-        if !b.branch(inside) {
+        let offset = offset.zero_extend::<32>(b);
+        let (diff, inside) = offset.overflowing_sub(b, len);
+        if !inside.branch(b) {
             return zero(b, chunk.bytes() * 8);
         }
-        let address = checked_add(b, base, offset);
-        let last = b.apply(not, diff);
+        let address = base.checked_add(b, offset).untyped();
+        let last = diff.not(b);
         if let Chunk::Fragment { last: n, paired } = chunk {
             // The store already masks off bytes outside the requested
             // fragment. Only a short source needs a second mask for padding.
-            let end = b.apply(zero_ext_high, (n, 32));
-            let (_, short) = overflowing_sub(b, last, end);
-            if !b.branch(short) {
-                return fragment(ctx, &source, address, dst_lane, n, paired).0;
+            let end = n.zero_extend(b);
+            let (_, short) = last.overflowing_sub(b, end);
+            if !short.branch(b) {
+                return fragment(ctx, &source, address, dst_lane, n.untyped(), paired).0;
             }
-            let last = low(b, last, 5);
+            let last = last.low::<5>(b).untyped();
             let (data, crossed) = fragment(ctx, &source, address, dst_lane, last, paired);
             // At most 32 bytes are requested. Once the live part enters
             // word two, its checked padding covers the rest. With one
@@ -348,28 +412,32 @@ fn view_step<C: CallConvention>(b: &mut Builder<C>, source: impl WordSource<C>, 
             };
             b.and(data, mask)
         } else {
-            read::window(ctx, &source, address, chunk.bytes(), last)
+            read::window(ctx, &source, address, chunk.bytes(), last.untyped())
         }
     });
 }
 
-#[component(wtns_inputs = [21, 40, 10, 26, 26, 26, 26, 1, 64, 40])]
+#[component(wtns_inputs=clocked::<MemoryCopy>())]
 pub fn mcopy_step(b: &mut Builder) {
-    let src = b.wtns_input(6);
-    let backward = b.wtns_input(7);
-    step(
-        b,
-        &[src, backward],
-        backward,
-        |ctx, offset, chunk, dst_lane| {
-            let address = checked_add(ctx.b, src, offset);
-            if let Chunk::Fragment { last, paired } = chunk {
-                fragment(ctx, &read::Current, address, dst_lane, last, paired).0
-            } else {
-                read::read(ctx, &read::Current, address, chunk.bytes(), None)
-            }
-        },
-    );
+    let task: MemoryCopy = b.input_lanes(0);
+    let src = task.input.src;
+    let backward = task.input.backward;
+    step(b, task, backward, |ctx, offset, chunk, dst_lane| {
+        let address = src.checked_add(ctx.b, offset).untyped();
+        if let Chunk::Fragment { last, paired } = chunk {
+            fragment(
+                ctx,
+                &read::Current,
+                address,
+                dst_lane,
+                last.untyped(),
+                paired,
+            )
+            .0
+        } else {
+            read::read(ctx, &read::Current, address, chunk.bytes(), None)
+        }
+    });
 }
 
 // A fragment is at most 32 bytes. Place it in destination lanes modulo
@@ -416,7 +484,7 @@ pub(crate) fn rotate(b: &mut Builder<impl Config>, mut word: Wire, shift: Wire) 
     word
 }
 
-#[component(wtns_inputs = [64, 40])]
+#[component(wtns_inputs=clocked::<()>())]
 pub fn copy_done(b: &mut Builder) {
     Clocked::receive(b).reply([]);
 }
@@ -425,7 +493,7 @@ pub fn copy_done(b: &mut Builder) {
 enum Chunk {
     Words(usize),
     // Inclusive last byte relative to the start, 0 through 31.
-    Fragment { last: Wire, paired: bool },
+    Fragment { last: Bits<5>, paired: bool },
 }
 
 impl Chunk {
@@ -439,67 +507,54 @@ impl Chunk {
 
 fn step<C: CallConvention>(
     b: &mut Builder<C>,
-    source: &[Wire],
-    backward: Wire,
-    gather: impl FnOnce(&mut Context<C>, Wire, Chunk, Wire) -> Wire,
+    mut task: CopyStep<impl CopyFrame, impl Lanes>,
+    backward: Bits<1>,
+    gather: impl FnOnce(&mut Context<C>, Bits<26>, Chunk, Wire) -> Wire,
 ) {
-    let prefix = std::array::from_fn(|i| b.wtns_input(i));
-    let [dst, len, left] = [3, 4, 5].map(|i| b.wtns_input(i));
-    let done = checked_sub(b, len, left);
+    let done = task.len.checked_sub(b, task.left);
     // The leading edge is exclusive when walking backwards.
-    let cursor = select(b, backward, left, done);
-    let edge = checked_add(b, dst, cursor);
-    let lane = low(b, edge, 5);
-    let (size, chunk) = chunk(b, lane, left, backward);
-    let left = checked_sub(b, left, size);
-    let offset = select(b, backward, left, done);
+    let cursor = backward.select(b, task.left, done);
+    let edge = task.dst.checked_add(b, cursor);
+    let lane = edge.low(b);
+    let (size, chunk) = chunk(b, lane, task.left, backward);
+    task.left = task.left.checked_sub(b, size);
+    let offset = backward.select(b, task.left, done);
     // The forward-only workers have the very same wire for both.
     // A dynamic MCOPY direction still needs a second address.
     let address = if offset == cursor {
         edge
     } else {
-        checked_add(b, dst, offset)
+        task.dst.checked_add(b, offset)
     };
-    let (lane, mut index) = b.apply(split, (address, 5));
-
-    // The component signature fixes the layout at circuit construction.
-    // Restore only the fields used by RAM access in a built-in worker.
-    let hot = match prefix.map(|x| x.bits()) {
-        [64, 64, 59] => prefix,
-        [21, 40, 10] => {
-            let [words, born, depth] = prefix;
-            let counters = b.apply(zero_ext_low, (words, 64));
-            let identity = b.apply(join, (born, depth));
-            let identity = b.apply(zero_ext_high, (identity, 59));
-            [zero(b, 64), counters, identity]
-        }
-        _ => unreachable!("unknown copy prefix"),
-    };
+    let (lane, mut index) = address.split::<5, 21>(b);
+    let hot = task.frame.registers(b);
     let mut call = Clocked::receive(b);
     call.with_memory(hot, |ctx| {
-        let mut raw = gather(ctx, offset, chunk, lane);
+        let mut raw = gather(ctx, offset, chunk, lane.untyped());
         match chunk {
-            Chunk::Fragment { last, paired } => {
-                write::fragment(ctx, index, lane, last, paired, raw)
-            }
+            Chunk::Fragment { last, paired } => write::fragment(
+                ctx,
+                index.untyped(),
+                lane.untyped(),
+                last.untyped(),
+                paired,
+                raw,
+            ),
             Chunk::Words(words) => {
                 for _ in 1..words {
                     let (word, rest) = ctx.b.apply(split, (raw, 256));
-                    ctx.store(index, word);
-                    index = checked_increment(ctx.b, index);
+                    ctx.store(index.untyped(), word);
+                    index = index.checked_increment(ctx.b);
                     raw = rest;
                 }
-                ctx.store(index, raw);
+                ctx.store(index.untyped(), raw);
             }
         }
     });
-
-    let empty = is_zero(call.b, left);
-    let again = call.b.apply(not, empty);
-    let args = [dst, len, left];
+    let again = task.left.is_zero(call.b).not(call.b);
     call.finish_loop(
-        again,
-        &[&prefix[..], &args, source].concat(),
+        again.untyped(),
+        &task.into_lanes(),
         (id!(copy_done), &[]),
         [],
     );
@@ -507,16 +562,21 @@ fn step<C: CallConvention>(
 
 // Use direct stores for whole words. When at most 32 bytes remain, gather
 // them all before writing either destination word, including on overlap.
-fn chunk(b: &mut Builder<impl Config>, lane: Wire, left: Wire, backward: Wire) -> (Wire, Chunk) {
-    let word = b.constant(26, &[32]);
-    let (_, short) = overflowing_sub(b, left, word);
-    let aligned = is_zero(b, lane);
-    let enough = b.apply(not, short);
-    let whole = b.and(aligned, enough);
-    if b.branch(whole) {
-        let block = b.constant(26, &[128]);
-        let (_, small) = overflowing_sub(b, left, block);
-        return if b.branch(small) {
+fn chunk(
+    b: &mut Builder<impl Config>,
+    lane: Bits<5>,
+    left: Bits<26>,
+    backward: Bits<1>,
+) -> (Bits<26>, Chunk) {
+    let word = b.literal(32);
+    let (_, short) = left.overflowing_sub(b, word);
+    let aligned = lane.is_zero(b);
+    let enough = short.not(b);
+    let whole = aligned.and(b, enough);
+    if whole.branch(b) {
+        let block = b.literal(128);
+        let (_, small) = left.overflowing_sub(b, block);
+        return if small.branch(b) {
             (word, Chunk::Words(1))
         } else {
             (block, Chunk::Words(4))
@@ -524,21 +584,20 @@ fn chunk(b: &mut Builder<impl Config>, lane: Wire, left: Wire, backward: Wire) -
     }
     // Room minus one is 31 - lane going up or (lane - 1) mod 32 going down.
     let one = b.constant(5, &[1]);
-    let down = wrapping_sub(b, lane, one);
-    let up = b.apply(not, lane);
-    let room = select(b, backward, down, up);
+    let down = wrapping_sub(b, lane.untyped(), one);
+    let up = lane.not(b);
+    let room = backward.select(b, b.typed(down), up);
     // Work with inclusive ends. The high part of left - 1 is zero
     // exactly when the entire remainder fits in one 32-byte buffer.
-    let one = b.constant(26, &[1]);
-    let remaining = checked_sub(b, left, one);
-    let (end, high) = b.apply(split, (remaining, 5));
-    let fits = is_zero(b, high);
-    let (_, crosses) = overflowing_sub(b, room, end);
-    let pair = b.and(fits, crosses);
-    let paired = b.branch(pair);
-    let last = select(b, fits, end, room);
-    let last_wide = b.apply(zero_ext_high, (last, 6));
-    let len = checked_increment(b, last_wide);
-    let len = b.apply(zero_ext_high, (len, 26));
+    let one = b.literal(1);
+    let remaining = left.checked_sub(b, one);
+    let (end, high) = remaining.split::<5, 21>(b);
+    let fits = high.is_zero(b);
+    let (_, crosses) = room.overflowing_sub(b, end);
+    let pair = fits.and(b, crosses);
+    let paired = pair.branch(b);
+    let last = fits.select(b, end, room);
+    let last_wide = last.zero_extend::<6>(b);
+    let len = last_wide.checked_increment(b).zero_extend(b);
     (len, Chunk::Fragment { last, paired })
 }
