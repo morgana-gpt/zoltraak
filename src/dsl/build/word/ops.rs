@@ -169,6 +169,12 @@ impl<const N: usize> AffineU<N> {
 }
 
 impl AffineU<1> {
+    /// Choose a component path and constrain this bit to the chosen edge.
+    #[track_caller]
+    pub fn branch(self, b: &mut Builder<impl Config>) -> bool {
+        b.branch(self.0)
+    }
+
     pub fn select<const N: usize>(
         self,
         b: &mut Builder<impl Config>,

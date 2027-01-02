@@ -255,7 +255,7 @@ impl<C: Config> Context<'_, '_, C> {
         if let Some(fee) = crate::memory::growth_fee(self.b, old, needed) {
             let gas = self.hot.gas;
             let (remaining, short) = gas::expansion_balance(self.b, gas, fee);
-            if self.b.branch(short.untyped()) {
+            if short.branch(self.b) {
                 return None;
             }
             self.hot.words = needed;

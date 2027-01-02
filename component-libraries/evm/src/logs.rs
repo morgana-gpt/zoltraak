@@ -6,7 +6,7 @@ use crate::{
     bytes::stream::PaidBytes, clocked, storage::Local,
 };
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag, Lanes, component,
+    Builder, CallConvention, Config, Lanes, component,
     helpers::{
         assert_equal, assert_lt, checked_add, checked_increment, checked_narrow, join_words, zero,
     },
@@ -96,7 +96,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
             entry: self.b.typed(entry),
             slot: self.b.literal(DATA),
         };
-        self.call_clocked(id!(data_step), &args.into_lanes(), []);
+        self.call_record::<()>(id!(data_step), args);
     }
 }
 
@@ -111,7 +111,7 @@ struct LogData {
 pub fn data_step(b: &mut Builder) {
     let (mut call, mut data) = Clocked::receive_record::<LogData>(b);
     let empty = data.input.left.is_zero(call.b);
-    if call.b.branch(empty.untyped()) {
+    if empty.branch(call.b) {
         return call.reply([]);
     }
     let chunk = data.input.take(&mut call);

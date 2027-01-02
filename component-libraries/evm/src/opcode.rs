@@ -1,7 +1,7 @@
 //! Instruction bodies use the same cursor and resource traits as continuations.
 use crate::{Bits, Context, DataKind, Frames, MemoryRange, Outcome, Wire, opcodes::gas};
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag,
+    Builder, CallConvention, Config,
     helpers::{assert_equal, checked_increment},
 };
 
@@ -110,7 +110,7 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         assert!(required <= 1024);
         let count = self.b.literal(required.into());
         let (_, short) = self.hot.height.overflowing_sub(self.b, count);
-        self.b.branch(short.untyped())
+        short.branch(self.b)
     }
 }
 
@@ -120,7 +120,7 @@ impl<C: Config> Context<'_, '_, C> {
     pub fn try_charge(&mut self, amount: Wire) -> bool {
         let amount = self.b.typed(amount);
         let (remaining, short) = self.hot.gas.overflowing_sub(self.b, amount);
-        if self.b.branch(short.untyped()) {
+        if short.branch(self.b) {
             return false;
         }
         self.hot.gas = remaining;

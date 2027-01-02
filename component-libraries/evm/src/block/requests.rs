@@ -217,7 +217,7 @@ pub fn read_output(b: &mut Builder) {
     let mut data = output.tail.untyped();
     for _ in 0..2 {
         let empty = output.bytes.left.is_zero(call.b);
-        let word = if call.b.branch(empty.untyped()) {
+        let word = if empty.branch(call.b) {
             zero(call.b, 256)
         } else {
             output.bytes.take(&mut call).word()

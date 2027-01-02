@@ -37,6 +37,17 @@ pub trait Lanes: Handles {
     }
 }
 
+// A call with no payload still has its call or reply ticket.
+impl Handles for () {
+    fn flatten(self, _: &mut Vec<AffineUN>) {}
+    fn take(_: &mut std::vec::IntoIter<AffineUN>) -> Self {}
+}
+
+impl Lanes for () {
+    const COUNT: usize = 0;
+    fn append_widths(_: &mut Vec<usize>) {}
+}
+
 impl<const N: usize> Lanes for AffineU<N> {
     const COUNT: usize = 1;
 

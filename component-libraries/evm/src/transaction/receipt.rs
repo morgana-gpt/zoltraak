@@ -230,7 +230,7 @@ pub fn emit(b: &mut Builder) {
 #[component(wtns_inputs=clocked::<Emit>())]
 pub fn emitted(b: &mut Builder) {
     let (call, logs) = Clocked::receive_record::<Emit>(b);
-    call.reply(logs.hash.into_lanes());
+    call.reply_record(logs.hash);
 }
 
 #[derive(Lanes)]
@@ -264,7 +264,7 @@ pub fn write_data(b: &mut Builder) {
 #[component(wtns_inputs=clocked::<WriteData>())]
 pub fn written(b: &mut Builder) {
     let (call, data) = Clocked::receive_record::<WriteData>(b);
-    call.reply(data.hash.into_lanes());
+    call.reply_record(data.hash);
 }
 
 /// Include an executed envelope and its typed receipt in the two block

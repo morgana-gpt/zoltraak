@@ -207,7 +207,7 @@ where
     let nonzero = no_value.not(ctx.b);
     let distinct = alias.not(ctx.b);
     let transfer = nonzero.and(ctx.b, distinct);
-    if ctx.b.branch(transfer.untyped()) {
+    if transfer.branch(ctx.b) {
         ctx.transfer_call_value(info.caller.untyped(), to, info.value.untyped());
     }
     match target {

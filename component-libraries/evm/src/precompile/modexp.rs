@@ -36,7 +36,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
         ctx.b.typed(length)
     });
     let valid = gas::valid_lengths(ctx.b, lengths);
-    if !ctx.b.branch(valid.untyped()) {
+    if !valid.branch(ctx.b) {
         return C::exit(ctx, Outcome::Fault, None);
     }
     let [base_len, exp_len, mod_len] = lengths.map(|len| len.checked_narrow::<11>(ctx.b));
@@ -57,7 +57,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
         return C::exit(ctx, Outcome::Fault, None);
     }
     let empty = mod_len.is_zero(ctx.b);
-    if ctx.b.branch(empty.untyped()) {
+    if empty.branch(ctx.b) {
         return C::exit(ctx, Outcome::Success, None);
     }
     let clear = zero(ctx.b, MAX_BITS);

@@ -110,7 +110,7 @@ pub fn debit(b: &mut Builder) {
         require(ctx.b, valid);
         let nonce = ctx.b.typed::<64>(nonce).checked_increment(ctx.b);
         let balance = from.balance.checked_sub(ctx.b, ctx.b.typed(amount));
-        if !ctx.b.branch(from.present.untyped()) {
+        if !from.present.branch(ctx.b) {
             let present = ctx.b.literal(1);
             let hash = empty_code_hash(ctx.b);
             ctx.set_account_field(from.address, PRESENT, present);

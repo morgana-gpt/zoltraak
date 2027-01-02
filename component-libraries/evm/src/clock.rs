@@ -229,6 +229,11 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
         self.b.unconstr_return([self.now.step.untyped()]);
     }
 
+    /// Send the fields of a fixed-width reply in their declared order.
+    pub fn reply_record(self, payload: impl Lanes) {
+        self.reply(payload.into_lanes());
+    }
+
     /// Transfer both the original ticket and live step to another clocked helper.
     pub fn forward<const N: usize>(self, target: Wire, args: &[Wire], bits: [usize; N]) {
         self.b.forward_call(

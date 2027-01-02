@@ -58,7 +58,7 @@ impl StoredCode {
 
     pub fn load(self, ctx: &mut Context<impl CallConvention>) -> Option<SealedImage> {
         let empty = self.empty(ctx.b);
-        if ctx.b.branch(empty.untyped()) {
+        if empty.branch(ctx.b) {
             return None;
         }
         Some(ctx.load_advised_code(self.hash.untyped()))
@@ -137,7 +137,7 @@ impl<C: Config> Context<'_, '_, C> {
     pub fn credit(&mut self, address: Wire, amount: Wire) {
         let amount = self.b.typed::<256>(amount);
         let empty = amount.is_zero(self.b);
-        if self.b.branch(empty.untyped()) {
+        if empty.branch(self.b) {
             return;
         }
         let to = self.account(address);

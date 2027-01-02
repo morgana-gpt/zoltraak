@@ -184,7 +184,7 @@ pub fn absorb(b: &mut Builder) {
 #[component(wtns_inputs=clocked::<Absorb>())]
 pub fn finish(b: &mut Builder) {
     let (call, input) = Clocked::receive_record::<Absorb>(b);
-    call.reply(input.hash.into_lanes());
+    call.reply_record(input.hash);
 }
 
 #[test]

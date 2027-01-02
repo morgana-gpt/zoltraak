@@ -1,5 +1,5 @@
 use crate::{Bits, Context, Wire, channels::Channel, hints};
-use rcs::dsl::build::{Builder, Config, Dag, helpers::*, primitives::*, scoped};
+use rcs::dsl::build::{Builder, Config, helpers::*, primitives::*, scoped};
 
 pub trait Stack {
     fn push(&mut self, value: Wire);
@@ -342,7 +342,7 @@ pub(crate) fn growth_fee(
     needed: Bits<21>,
 ) -> Option<Bits<34>> {
     let (difference, grow) = old.overflowing_sub(b, needed);
-    if !b.branch(grow.untyped()) {
+    if !grow.branch(b) {
         return None;
     }
     let extra = difference.not(b);
@@ -353,7 +353,7 @@ pub(crate) fn growth_fee(
 fn word_growth_cost(b: &mut Builder, old: Bits<21>, new: Bits<21>, extra: Bits<21>) -> Bits<34> {
     let (low, high) = extra.split::<2, 19>(b);
     let small = high.is_zero(b);
-    if !b.branch(small.untyped()) {
+    if !small.branch(b) {
         // Subtract the rounded squares separately. Charge 3d just once.
         let before = quadratic_cost(b, old);
         let after = quadratic_cost(b, new);
