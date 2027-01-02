@@ -17,7 +17,7 @@ use crate::{
 };
 use rcs::dsl::build::{
     BuiltProgram, Program,
-    helpers::{assert_equal, equals, is_zero, require, zero},
+    helpers::{assert_equal, is_zero, require, zero},
 };
 use requests::{Deposits, Request};
 
@@ -435,24 +435,18 @@ impl TransactionRunner for Osaka {
     }
 
     fn finish_root(mut ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
-        let tx = ctx.hot.transaction();
-        let first = ctx.b.constant(24, &[START]);
-        let end = ctx.b.constant(24, &[WITHDRAWALS]);
-        let (_, before) = overflowing_sub(ctx.b, tx, first);
-        let (_, after) = overflowing_sub(ctx.b, end, tx);
-        let implicit = ctx.b.apply(xor, (before, after));
-        if ctx.b.branch(implicit) {
-            let hot = ctx.hot.pack(ctx.b);
-            let packed = match output {
-                Some(range) => range.pack(&mut ctx),
-                None => zero(ctx.b, 52),
+        let tx = ctx.hot.clock.tx;
+        let first = ctx.b.literal(START);
+        let end = ctx.b.literal(WITHDRAWALS);
+        let (_, before) = tx.overflowing_sub(ctx.b, first);
+        let (_, after) = end.overflowing_sub(ctx.b, tx);
+        let implicit = before.xor(ctx.b, after);
+        if implicit.branch(ctx.b) {
+            let args = SystemReturn {
+                exit: engine::Exit::capture(&mut ctx, output),
+                success: ctx.b.literal((outcome == Outcome::Success) as u64),
             };
-            let success = ctx.b.constant(1, &[(outcome == Outcome::Success) as u64]);
-            ctx.b.call_sync(
-                id!(system_return),
-                &[&hot[..], &[packed, success]].concat(),
-                [],
-            );
+            ctx.b.call_sync_record::<()>(id!(system_return), args);
         } else {
             engine::finish_signed(ctx, outcome, output);
         }
@@ -475,32 +469,37 @@ impl TransactionRunner for Osaka {
     }
 }
 
-#[component(wtns_inputs=[64,64,64,59,52,1])]
+#[derive(Lanes)]
+struct SystemReturn {
+    exit: engine::Exit,
+    success: Bits<1>,
+}
+
+#[component(wtns_inputs=SystemReturn::widths())]
 pub fn system_return(b: &mut Builder<Osaka>) {
-    let [packed, ok] = std::array::from_fn(|i| b.wtns_input(4 + i));
-    let mut ctx = Context::receive(b);
-    let tx = ctx.hot.transaction();
+    let SystemReturn { exit, success } = b.input_lanes(0);
+    let mut ctx = Context::resume(b, exit.hot);
+    let tx = ctx.hot.clock.tx;
     let mut p = Progress::take(&mut ctx);
-    let first = ctx.b.constant(24, &[START]);
-    let (_, pre) = overflowing_sub(ctx.b, tx, first);
+    let first = ctx.b.literal(START);
+    let (_, pre) = tx.overflowing_sub(ctx.b, first);
     let mut final_hash = None;
-    let target = if ctx.b.branch(pre) {
+    let target = if pre.branch(ctx.b) {
         ctx.close_aux(SYSTEM_DATA);
-        let two = ctx.b.constant(24, &[2]);
-        let beacon = equals(ctx.b, tx, two);
-        select(ctx.b, beacon, id!(history), id!(next))
+        let two = ctx.b.literal(2);
+        let beacon = tx.equals(ctx.b, two);
+        select(ctx.b, beacon.untyped(), id!(history), id!(next))
     } else {
-        require(ctx.b, ok);
-        let (offset, len) = ctx.b.apply(split, (packed, 26));
-        let range = ctx.paid_range(offset, len);
-        let first = ctx.b.constant(24, &[FIRST_REQUEST]);
-        let withdrawal = equals(ctx.b, tx, first);
-        if ctx.b.branch(withdrawal) {
+        success.require(ctx.b);
+        let range = MemoryRange::unpack(&mut ctx, exit.output);
+        let first = ctx.b.literal(FIRST_REQUEST);
+        let withdrawal = tx.equals(ctx.b, first);
+        if withdrawal.branch(ctx.b) {
             p.request = Request::system(&mut ctx, 1, Some(range));
             id!(consolidation_requests)
         } else {
-            let last = ctx.b.constant(24, &[LAST_REQUEST]);
-            assert_equal(ctx.b, tx, last);
+            let last = ctx.b.literal(LAST_REQUEST);
+            tx.assert_equal(ctx.b, last);
             let deposit = p.deposits.finish(&mut ctx);
             let last = Request::system(&mut ctx, 2, Some(range));
             final_hash = Some(requests::root(&mut ctx, [deposit, p.request, last]));
@@ -509,10 +508,10 @@ pub fn system_return(b: &mut Builder<Osaka>) {
         }
     };
     ctx.close_meta();
-    TxEnvironment::close(ctx.b, ctx.hot.clock.tx, 0);
+    TxEnvironment::close(ctx.b, tx, 0);
     // The two unchecked system calls ignore gas and output on failure.
     // Both a revert and an exceptional exit rewind the system checkpoint.
-    let outcome = if ctx.b.branch(ok) {
+    let outcome = if success.branch(ctx.b) {
         Outcome::Success
     } else {
         Outcome::Fault

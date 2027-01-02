@@ -33,16 +33,21 @@ impl MemoryRange {
         self.length.untyped()
     }
 
-    fn bounds(&self, ctx: &mut Context<impl Config>) -> (Bits<26>, Bits<26>) {
+    pub(crate) fn bounds(&self, ctx: &mut Context<impl Config>) -> (Bits<26>, Bits<26>) {
         let frame = ctx.frame_id();
         self.frame.assert_equal(ctx.b, ctx.b.typed(frame));
         // Every reservation proves that the exclusive end fits in 26 bits.
         (self.offset.low(ctx.b), self.length.low(ctx.b))
     }
 
-    pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Wire {
+    pub(crate) fn pack(&self, ctx: &mut Context<impl Config>) -> Bits<52> {
         let (base, len) = self.bounds(ctx);
-        base.join::<26, 52>(ctx.b, len).untyped()
+        base.join(ctx.b, len)
+    }
+
+    pub(crate) fn unpack(ctx: &mut Context<impl Config>, packed: Bits<52>) -> Self {
+        let (base, len) = packed.split::<26, 26>(ctx.b);
+        ctx.paid_range(base.untyped(), len.untyped())
     }
 }
 
@@ -317,8 +322,12 @@ impl DataWindow {
     /// with a separate root input must resolve that case before calling this.
     pub fn frame(ctx: &mut Context<impl Config>, kind: DataKind) -> Self {
         let (memory, base, length) = ctx.frame_view(kind);
-        let source = Backing::Frame(kind, ctx.b.typed(memory));
-        Self::new(DataSource(source), base, length)
+        let source = DataSource(Backing::Frame(kind, memory));
+        Self {
+            base,
+            length,
+            source,
+        }
     }
 }
 

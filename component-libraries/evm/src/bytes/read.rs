@@ -39,11 +39,7 @@ pub(super) struct FrameWords {
 
 impl FrameWords {
     pub fn new(ctx: &mut Context<impl Config>, kind: DataKind, memory: Bits<61>) -> Self {
-        let one = ctx.b.literal(1);
-        let depth = match kind {
-            DataKind::Calldata => ctx.hot.depth.checked_sub(ctx.b, one),
-            DataKind::Returndata => ctx.hot.depth.checked_add(ctx.b, one),
-        };
+        let depth = ctx.related_depth(kind);
         Self { depth, memory }
     }
 }
@@ -51,7 +47,7 @@ impl FrameWords {
 impl<C: Config> WordSource<C> for FrameWords {
     fn read_word(&self, ctx: &mut Context<C>, index: Wire) -> Wire {
         let index = checked_narrow(ctx.b, index, 21);
-        ctx.read_view(self.depth.untyped(), self.memory.untyped(), index)
+        ctx.read_view(self.depth, self.memory, ctx.b.typed(index))
     }
 }
 

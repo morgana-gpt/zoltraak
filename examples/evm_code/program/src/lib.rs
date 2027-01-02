@@ -223,8 +223,8 @@ pub fn call_checks(b: &mut Builder<Evm>) {
     b.wtns_return([
         hit,
         handler,
-        gas.debit,
-        gas.grant,
+        gas.debit.untyped(),
+        gas.grant.untyped(),
         allowed,
         fields[0].0,
         fields[0].1,

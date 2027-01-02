@@ -344,10 +344,7 @@ pub fn forward(
     let none = b.literal(0);
     let extra = value.select(b, stipend, none);
     let grant = debit.checked_add(b, extra);
-    crate::Forwarded {
-        debit: debit.untyped(),
-        grant: grant.untyped(),
-    }
+    crate::Forwarded { debit, grant }
 }
 
 /// The root is depth zero. At depth 1023 the next birth would overflow.

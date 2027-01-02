@@ -94,8 +94,8 @@ impl<C: CallConvention> Context<'_, '_, C> {
         C: OpcodeRunner,
     {
         let (start, length) = if let Some(range) = output {
-            let packed = range.pack(self);
-            self.b.apply(split, (packed, 26))
+            let (start, len) = range.bounds(self);
+            (start.untyped(), len.untyped())
         } else {
             let clear = zero(self.b, 26);
             (clear, clear)

@@ -1,12 +1,12 @@
 //! The continuation belongs to the suspended parent. The child can choose
 //! its return range, but cannot change the destination or result policy.
 use crate::{
-    Context, FrameInfo, Handoff, Hot, MemoryRange, OpcodeRunner, Outcome, Stack, Wire,
-    channels::Channel, hints,
+    Bits, Context, FrameInfo, Handoff, Hot, MemoryRange, OpcodeRunner, Outcome, Stack, Wire,
+    channels::Channel, hints, hot::PackedHot,
 };
 use rcs::dsl::build::{
-    Config, Dag,
-    helpers::{assert_equal, is_zero, zero},
+    Builder, Config, Dag, Lanes,
+    helpers::{is_zero, zero},
     primitives::*,
 };
 
@@ -14,11 +14,12 @@ use rcs::dsl::build::{
 /// grant a stipend on top. Other entries use equal amounts.
 #[derive(Clone, Copy)]
 pub struct Forwarded {
-    pub debit: Wire,
-    pub grant: Wire,
+    pub debit: Bits<32>,
+    pub grant: Bits<32>,
 }
 impl From<Wire> for Forwarded {
     fn from(gas: Wire) -> Self {
+        let gas = gas.try_into().expect("forwarded gas must be 32 bits");
         Self {
             debit: gas,
             grant: gas,
@@ -33,16 +34,23 @@ enum Kind {
     Create = 2,
 }
 
+impl Kind {
+    fn continuation(self, b: &mut Builder<impl Config>, destination: Bits<52>) -> Bits<54> {
+        let kind = b.literal::<2>(self as u64);
+        destination.join(b, kind)
+    }
+}
+
 struct Suspended {
     parent: Hot,
-    output: Wire,
-    kind: Wire,
+    output: Bits<52>,
+    kind: Bits<2>,
 }
 
 impl<C: Config> Context<'_, '_, C> {
     pub(crate) fn enter_raw(&mut self, code: Wire, gas: Wire, info: FrameInfo) {
-        let empty = zero(self.b, 52);
-        let raw = zero(self.b, 54);
+        let empty = self.b.literal(0);
+        let raw = self.b.literal(0);
         self.suspend(code, gas, info, empty, raw);
     }
 
@@ -58,8 +66,7 @@ impl<C: Config> Context<'_, '_, C> {
     ) {
         let calldata = input.pack(self);
         let destination = output.pack(self);
-        let kind = self.b.constant(2, &[Kind::Call as u64]);
-        let continuation = self.b.apply(join, (destination, kind));
+        let continuation = Kind::Call.continuation(self.b, destination);
         self.advance_pc();
         self.suspend(code, gas, info, calldata, continuation);
     }
@@ -70,9 +77,8 @@ impl<C: Config> Context<'_, '_, C> {
         let writable = self.b.literal(0);
         self.hot.read_only.assert_equal(self.b, writable);
         info.read_only.assert_equal(self.b, writable);
-        let empty = zero(self.b, 52);
-        let kind = self.b.constant(2, &[Kind::Create as u64]);
-        let continuation = self.b.apply(join, (empty, kind));
+        let empty = self.b.literal(0);
+        let continuation = Kind::Create.continuation(self.b, empty);
         self.advance_pc();
         self.suspend(code, gas, info, empty, continuation);
     }
@@ -80,8 +86,8 @@ impl<C: Config> Context<'_, '_, C> {
     /// A failed attempt or an immediate empty-code success. No gas is forwarded.
     /// The opcode proves this case and advances normally with ctx.next().
     pub fn call_without_child(&mut self, success: bool) {
-        let empty = zero(self.b, 61);
-        let range = zero(self.b, 52);
+        let empty = self.b.literal(0);
+        let range = self.b.literal(0);
         self.set_return(empty, range);
         let result = self.b.constant(256, &[success as u64, 0, 0, 0]);
         self.push(result);
@@ -93,10 +99,10 @@ impl<C: Config> Context<'_, '_, C> {
         let [location, counters, identity, continuation] =
             hints::resume::apply(b, [id]).map(|v| b.to_wtns(v));
         Channel::Parent.receive(b, &[id, location, counters, identity, continuation]);
-        let parent = Hot::unpack(b, [id, location, counters, identity]);
+        let parent = PackedHot::from_lanes([id, location, counters, identity]).unpack(b);
         let depth = parent.depth.checked_increment(b);
         depth.assert_equal(b, self.hot.depth);
-        let (output, kind) = b.apply(split, (continuation, 52));
+        let (output, kind) = b.typed::<54>(continuation).split(b);
         Suspended {
             parent,
             output,
@@ -125,19 +131,25 @@ impl<C: Config> Context<'_, '_, C> {
         self.restore(saved, Kind::Create, outcome, data);
     }
 
-    fn restore(&mut self, saved: Suspended, kind: Kind, outcome: Outcome, output: Option<Wire>) {
+    fn restore(
+        &mut self,
+        saved: Suspended,
+        kind: Kind,
+        outcome: Outcome,
+        output: Option<Bits<52>>,
+    ) {
         assert!(outcome != Outcome::Fault || output.is_none());
-        let expected = self.b.constant(2, &[kind as u64]);
-        assert_equal(self.b, saved.kind, expected);
-        let data = output.unwrap_or_else(|| zero(self.b, 52));
+        let expected = self.b.literal(kind as u64);
+        saved.kind.assert_equal(self.b, expected);
+        let data = output.unwrap_or_else(|| self.b.literal(0));
         let (refund, account) = self.retire(outcome);
         let b = &mut *self.b;
-        let child_born = self.hot.frame_start();
+        let child_born = self.hot.born;
         let child =
             if outcome == Outcome::Fault || (kind == Kind::Create && outcome == Outcome::Success) {
-                zero(b, 61)
+                b.literal(0)
             } else {
-                b.apply(join, (child_born, self.hot.memory_words()))
+                child_born.join(b, self.hot.words)
             };
         let mut parent = saved.parent;
         parent.clock = self.hot.clock;
@@ -198,8 +210,8 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
             return root(self, outcome, output);
         }
         let saved = self.suspended();
-        let (_, create) = self.b.apply(split, (saved.kind, 1));
-        let kind = if self.b.branch(create) {
+        let (_, create) = saved.kind.split::<1, 1>(self.b);
+        let kind = if create.branch(self.b) {
             if outcome == Outcome::Success {
                 if !deposit(&mut self, output.as_ref()) {
                     outcome = Outcome::Fault;

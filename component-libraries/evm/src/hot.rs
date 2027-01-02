@@ -16,10 +16,10 @@ pub(crate) fn accept_opcode(
     ids: ComponentIds<'_>,
     args: &[Wire],
 ) -> Wire {
-    let lanes = args
+    let lanes: [Wire; 4] = args
         .try_into()
         .expect("shared EVM handlers require HOT_WIDTHS");
-    let opcode = Hot::unpack(b, lanes).opcode();
+    let opcode = PackedHot::from_lanes(lanes).unpack(b).opcode();
     let mut allowed = [zero(b, 1); 256];
     let one = b.constant(1, &[1]);
     for id in ids.iter() {
@@ -139,19 +139,12 @@ impl Hot {
         }
     }
 
-    pub(crate) fn pack(&self, b: &mut Builder<impl Config>) -> [Wire; 4] {
+    pub(crate) fn pack(&self, b: &mut Builder<impl Config>) -> PackedHot {
         let time = self.clock.full(b);
-        let [location, counters, identity] = self.registers(b).wires();
-        [time, location, counters, identity]
-    }
-
-    pub(crate) fn unpack(
-        b: &mut Builder<impl Config>,
-        [time, location, counters, identity]: [Wire; 4],
-    ) -> Self {
-        let (step, tx) = b.typed::<64>(time).split::<40, 24>(b);
-        let regs = [location, counters, identity].into();
-        Self::from_registers(b, Timestamp { tx, step }, regs)
+        PackedHot {
+            time: b.typed(time),
+            frame: self.registers(b),
+        }
     }
 
     pub(crate) fn from_registers(
@@ -222,6 +215,24 @@ impl Hot {
     }
 }
 
+/// A handoff carries the full clock. A clocked helper only needs Registers.
+#[derive(Clone, Copy, Lanes)]
+pub(crate) struct PackedHot {
+    time: Bits<64>,
+    frame: Registers,
+}
+
+impl PackedHot {
+    pub(crate) fn wires(self) -> [Wire; 4] {
+        self.into_lanes().try_into().expect("four hot lanes")
+    }
+
+    pub(crate) fn unpack(self, b: &mut Builder<impl Config>) -> Hot {
+        let (step, tx) = self.time.split::<40, 24>(b);
+        Hot::from_registers(b, Timestamp { tx, step }, self.frame)
+    }
+}
+
 /// A non-copyable execution cursor. Methods that hand control to another
 /// component or settle a transaction consume it.
 #[must_use]
@@ -264,7 +275,7 @@ impl<'a, 'cfg, C: CallConvention> Context<'a, 'cfg, C> {
     /// Hand off to an explicitly named continuation without waiting for results.
     pub fn dispatch(mut self, target: Wire) {
         self.tick();
-        let lanes @ [time, location, counters, identity] = self.hot.pack(self.b);
+        let lanes @ [time, location, counters, identity] = self.hot.pack(self.b).wires();
         hints::dispatch::apply(self.b, [target, time, location, counters, identity]);
         self.b.constrain_call(target, &lanes, &[]);
     }
@@ -277,8 +288,12 @@ impl<'a, 'cfg, C: CallConvention> Context<'a, 'cfg, C> {
 
     /// The DSL has already accepted the dispatch ID and authenticated arguments.
     pub fn receive(b: &'a mut Builder<'cfg, C>) -> Self {
-        let lanes = std::array::from_fn(|i| b.wtns_input(i));
-        let hot = Hot::unpack(b, lanes);
+        let packed = b.input_lanes(0);
+        Self::resume(b, packed)
+    }
+
+    pub(crate) fn resume(b: &'a mut Builder<'cfg, C>, packed: PackedHot) -> Self {
+        let hot = packed.unpack(b);
         Self { b, hot }
     }
 }

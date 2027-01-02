@@ -246,10 +246,16 @@ impl<C: Config> Context<'_, '_, C> {
         value
     }
 
-    pub(crate) fn read_view(&mut self, depth: Wire, view: Wire, index: Wire) -> Wire {
-        let (born, words) = self.b.apply(split, (view, 40));
-        assert_lt(self.b, index.expect_width(21), words);
-        self.access_cell(Bank::Ram, depth, born, index, |_, _| None)
+    pub(crate) fn read_view(&mut self, depth: Bits<10>, view: Bits<61>, index: Bits<21>) -> Wire {
+        let (born, words) = view.split::<40, 21>(self.b);
+        index.assert_lt(self.b, words);
+        self.access_cell(
+            Bank::Ram,
+            depth.untyped(),
+            born.untyped(),
+            index.untyped(),
+            |_, _| None,
+        )
     }
 
     fn read_cell(&mut self, bank: Bank, index: Wire) -> Wire {

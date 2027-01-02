@@ -1,7 +1,7 @@
 //! Variable length work. Each row consumes the incoming cursor and
 //! emits its unique successor. These components have no coordinator effects.
 use crate::{
-    Context, Table, Wire,
+    Bits, Context, Table, Wire,
     bytes::{copy::rotate, write},
     channels::Channel,
     hints,
@@ -13,7 +13,7 @@ use rcs::dsl::build::{
     Builder, Config, Dag, component, component_registry,
     helpers::{
         assert_equal, assert_le, assert_lt, broadcast, checked_add, checked_increment, checked_sub,
-        equals, is_zero, join_words, overflowing_sub, select, wrapping_sub, zero,
+        equals, is_zero, join_words, wrapping_sub, zero,
     },
     id,
     primitives::*,
@@ -174,17 +174,14 @@ pub fn close_transient<C: Config>(b: &mut Builder<C>) {
     Channel::TransientBoundary.send(b, &[end, cursor]);
 }
 
-fn min(b: &mut Builder<impl Config>, x: Wire, y: Wire) -> Wire {
-    let (_, less) = overflowing_sub(b, x, y);
-    select(b, less, x, y)
-}
-
 impl<C: Config> Context<'_, '_, C> {
-    pub(crate) fn copy_return(&mut self, child: Wire, data: Wire, output: Wire) {
+    pub(crate) fn copy_return(&mut self, child: Bits<40>, data: Bits<52>, output: Bits<52>) {
         let b = &mut *self.b;
-        let (source, len) = b.apply(split, (data, 26));
-        let (destination, capacity) = b.apply(split, (output, 26));
-        let n = min(b, len, capacity);
+        let (source, len) = data.split::<26, 26>(b);
+        let (destination, capacity) = output.split::<26, 26>(b);
+        let n = len.unsigned_min(b, capacity).untyped();
+        let (source, destination, child) =
+            (source.untyped(), destination.untyped(), child.untyped());
         let start = self.hot.clock.full(b);
         let [end] = hints::copy_return::apply(b, [id!(copy_chunk), start, source, destination, n]);
         let end = b.to_wtns(end);
@@ -239,9 +236,9 @@ pub fn copy_chunk<C: Config>(b: &mut Builder<C>) {
     let remaining = checked_sub(b, left, one);
     let src_room = b.apply(not, i);
     let dst_room = b.apply(not, j);
-    let room = min(b, src_room, dst_room);
-    let room = b.apply(zero_ext_high, (room, 26));
-    let last = min(b, remaining, room);
+    let room = b.typed::<5>(src_room).unsigned_min(b, b.typed(dst_room));
+    let room = room.zero_extend::<26>(b);
+    let last = b.typed(remaining).unsigned_min(b, room).untyped();
     let n = checked_increment(b, last);
     let whole = b.apply(broadcast, (n, 5, 1));
     let new = if b.branch(whole) {

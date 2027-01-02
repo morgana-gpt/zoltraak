@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     BlockField, Context, DataKind, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner,
-    Outcome, Rom, TxField, bytes::DataWindow, opcodes::message::Execution,
+    Outcome, Rom, TxField, bytes::DataWindow, hot::PackedHot, opcodes::message::Execution,
 };
 
 component_registry!(pub(crate) TRANSACTION_STEPS: [
@@ -97,13 +97,13 @@ impl Meta {
         self.data.in_image(self.image)
     }
 
-    fn input_bounds(&self, b: &mut Builder<impl Config>) -> (Wire, Wire) {
+    fn input_bounds(&self, b: &mut Builder<impl Config>) -> [Bits<32>; 2] {
         let len = self.data().len(b);
         let blank = b.literal(0);
-        (
-            self.creation.select(b, blank, self.data.start).untyped(),
-            self.creation.select(b, blank, len).untyped(),
-        )
+        [
+            self.creation.select(b, blank, self.data.start),
+            self.creation.select(b, blank, len),
+        ]
     }
 }
 
@@ -256,21 +256,16 @@ impl<C: TransactionRunner> OpcodeRunner for C {
             Outcome::Revert => id!(revert),
             Outcome::Fault => id!(fault),
         };
-        let packed = match output {
-            Some(bytes) => bytes.pack(&mut ctx),
-            None => zero(ctx.b, 52),
-        };
-        let lanes = ctx.hot.pack(ctx.b);
-        ctx.b
-            .call_sync(target, &[&lanes[..], &[packed]].concat(), []);
+        let exit = Exit::capture(&mut ctx, output);
+        ctx.b.call_sync_record::<()>(target, exit);
     }
     fn data_bounds(ctx: &mut Context<Self>, kind: DataKind) -> (Wire, Wire) {
         if kind == DataKind::Returndata {
             return ctx.frame_bounds(kind);
         }
-        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-        let [base, len] = ctx.call_clocked(id!(input_bounds), &[a, c, d], [32, 32]);
-        (base, len)
+        let frame = ctx.hot.registers(ctx.b);
+        let [base, len] = ctx.call_record::<[Bits<32>; 2]>(id!(input_bounds), frame);
+        (base.untyped(), len.untyped())
     }
     fn data_size(ctx: &mut Context<Self>, kind: DataKind) -> Wire {
         if kind == DataKind::Calldata {
@@ -292,8 +287,8 @@ impl<C: TransactionRunner> OpcodeRunner for C {
             let root = is_zero(ctx.b, ctx.hot.depth());
             if ctx.b.branch(root) {
                 let meta = Meta::read(ctx);
-                let (base, len) = meta.input_bounds(ctx.b);
-                return C::root_window(ctx, meta.image.untyped(), base, len);
+                let [base, len] = meta.input_bounds(ctx.b);
+                return C::root_window(ctx, meta.image.untyped(), base.untyped(), len.untyped());
             }
         }
         DataWindow::frame(ctx, kind)
@@ -303,81 +298,102 @@ impl<C: TransactionRunner> OpcodeRunner for C {
             let i = checked_narrow(ctx.b, index, 21);
             return ctx.load_child_word(i);
         }
-        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-        ctx.call_clocked(id!(input_word), &[a, c, d, index], [256])[0]
+        let input = InputWord {
+            frame: ctx.hot.registers(ctx.b),
+            index: ctx.b.typed(index),
+        };
+        ctx.call_record::<Bits<256>>(id!(input_word), input)
+            .untyped()
     }
 }
 
-#[component(wtns_inputs=[64,64,59,64,40])]
+#[component(wtns_inputs=clocked::<Registers>())]
 pub fn input_bounds(b: &mut Builder) {
-    let hot = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let result = call.with_memory(hot, |ctx| {
-        let root = is_zero(ctx.b, ctx.hot.depth());
-        let (base, len) = if ctx.b.branch(root) {
+    let (mut call, frame) = Clocked::receive_record::<Registers>(b);
+    let result = call.with_memory(frame, |ctx| {
+        if ctx.hot.depth.is_zero(ctx.b).branch(ctx.b) {
             let meta = Meta::read(ctx);
             meta.input_bounds(ctx.b)
         } else {
-            ctx.frame_bounds(DataKind::Calldata)
-        };
-        [base, len]
+            let (base, len) = ctx.frame_bounds(DataKind::Calldata);
+            [base, len].map(|x| ctx.b.typed(x))
+        }
     });
-    call.reply(result);
+    call.reply_record(result);
 }
 
-#[component(wtns_inputs=[64,64,59,32,64,40])]
+#[derive(Lanes)]
+struct InputWord {
+    frame: Registers,
+    index: Bits<32>,
+}
+
+#[component(wtns_inputs=clocked::<InputWord>())]
 pub fn input_word<C>(b: &mut Builder<C>)
 where
     C: TransactionRunner,
 {
-    let hot = std::array::from_fn(|i| b.wtns_input(i));
-    let index = b.wtns_input(3);
-    let mut call = Clocked::receive(b);
-    let result = call.with_memory(hot, |ctx| {
-        let root = is_zero(ctx.b, ctx.hot.depth());
-        if ctx.b.branch(root) {
+    let (mut call, input) = Clocked::receive_record::<InputWord>(b);
+    let result = call.with_memory(input.frame, |ctx| {
+        if ctx.hot.depth.is_zero(ctx.b).branch(ctx.b) {
             let meta = Meta::read(ctx);
-            C::root_word(ctx, meta.image.untyped(), index)
+            C::root_word(ctx, meta.image.untyped(), input.index.untyped())
         } else {
-            let i = checked_narrow(ctx.b, index, 21);
-            ctx.load_parent_word(i)
+            let i = input.index.checked_narrow::<21>(ctx.b);
+            ctx.load_parent_word(i.untyped())
         }
     });
     call.reply([result]);
 }
 
-const EXIT: [usize; 5] = [64, 64, 64, 59, 52];
+/// Signed and implicit transactions use the same frame and paid range
+/// representation. A fault must carry a zero range.
+#[derive(Lanes)]
+pub(crate) struct Exit {
+    pub hot: PackedHot,
+    pub output: Bits<52>,
+}
+
+impl Exit {
+    pub(crate) fn capture(ctx: &mut Context<impl Config>, output: Option<MemoryRange>) -> Self {
+        let output = match output {
+            Some(bytes) => bytes.pack(ctx),
+            None => ctx.b.literal(0),
+        };
+        let hot = ctx.hot.pack(ctx.b);
+        Self { hot, output }
+    }
+}
 
 fn leave<C: TransactionRunner>(b: &mut Builder<C>, outcome: Outcome) {
-    let packed = b.wtns_input(4);
-    let mut ctx = Context::receive(b);
+    let exit: Exit = b.input_lanes(0);
+    let mut ctx = Context::resume(b, exit.hot);
     let output = if outcome == Outcome::Fault {
-        let empty = zero(ctx.b, 52);
-        assert_equal(ctx.b, packed, empty);
+        let empty = ctx.b.literal(0);
+        exit.output.assert_equal(ctx.b, empty);
         None
     } else {
-        let (off, len) = ctx.b.apply(split, (packed, 26));
-        Some(ctx.paid_range(off, len))
+        Some(MemoryRange::unpack(&mut ctx, exit.output))
     };
     ctx.finish_frame(outcome, output, C::finish_root, Context::deposit_code);
     b.wtns_return([]);
 }
 
-#[component(wtns_inputs=EXIT)]
+#[component(wtns_inputs=Exit::widths())]
 pub fn success<C>(b: &mut Builder<C>)
 where
     C: TransactionRunner,
 {
     leave(b, Outcome::Success)
 }
-#[component(wtns_inputs=EXIT)]
+#[component(wtns_inputs=Exit::widths())]
 pub fn revert<C>(b: &mut Builder<C>)
 where
     C: TransactionRunner,
 {
     leave(b, Outcome::Revert)
 }
-#[component(wtns_inputs=EXIT)]
+#[component(wtns_inputs=Exit::widths())]
 pub fn fault<C>(b: &mut Builder<C>)
 where
     C: TransactionRunner,

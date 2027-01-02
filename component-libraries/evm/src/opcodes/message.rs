@@ -199,8 +199,8 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
     };
     let ok = gas::can_enter(ctx.b, ctx.hot().depth(), funds, amount);
     if !ctx.b.branch(ok) {
-        ctx.charge(budget.debit);
-        ctx.hot.gas = ctx.hot.gas.checked_add(ctx.b, ctx.b.typed(budget.grant));
+        ctx.charge(budget.debit.untyped());
+        ctx.hot.gas = ctx.hot.gas.checked_add(ctx.b, budget.grant);
         ctx.call_without_child(false);
         return ctx.next();
     }
