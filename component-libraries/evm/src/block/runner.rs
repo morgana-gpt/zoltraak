@@ -122,18 +122,18 @@ impl Progress {
                 self.max,
                 self.limit,
                 self.header,
-                self.deposits.count,
-                self.deposits.tail,
-                self.request.present,
+                self.deposits.count.untyped(),
+                self.deposits.tail.untyped(),
+                self.request.present.untyped(),
             ],
         );
         [
             a,
             c,
             self.bloom,
-            self.deposits.state,
+            self.deposits.state.untyped(),
             self.withdrawals_root,
-            self.request.raw,
+            self.request.raw.untyped(),
         ]
     }
 
@@ -145,9 +145,9 @@ impl Progress {
             unpack(b, a, [32, 32, 32, 8, 64, 32, 32]);
         let [max, limit, header, num, tail, present] = unpack(b, c, [32, 64, 32, 32, 8, 1]);
         let deposits = Deposits {
-            count: num,
-            tail,
-            state,
+            count: b.typed(num),
+            tail: b.typed(tail),
+            state: b.typed(state),
         };
         Self {
             index,
@@ -163,7 +163,10 @@ impl Progress {
             deposits,
             bloom,
             withdrawals_root,
-            request: Request { present, raw },
+            request: Request {
+                present: b.typed(present),
+                raw: b.typed(raw),
+            },
         }
     }
     fn receive(b: &mut Builder<impl Config>) -> Self {
@@ -267,8 +270,8 @@ pub fn run(b: &mut Builder<Osaka>) {
         bloom: zero(b, 2048),
         withdrawals_root: zero(b, 256),
         request: Request {
-            present: zero(b, 1),
-            raw: zero(b, 256),
+            present: b.literal(0),
+            raw: b.literal(0),
         },
     };
     p.send(b, id!(beacon));

@@ -18,72 +18,71 @@ pub const TOPIC: [u64; 4] = [
     0x649bbc62d0e31342,
 ];
 
-fn init(b: &mut Builder<impl Config>) -> Wire {
-    let words = sha::IV.map(|x| b.constant(32, &[x as u64]));
-    join_words(b, &words)
-}
-
-fn compress<'cfg, C: CallConvention + 'cfg>(
-    call: &mut impl Clock<'cfg, C>,
-    state: Wire,
-    data: Wire,
-) -> Wire {
-    call.call_tail_only(id!(sha::compress), &[state, data], [256])[0]
+fn initial_state(b: &mut Builder<impl Config>) -> Bits<256> {
+    digest::initial_state(b, sha::IV)
 }
 
 // The type-0 prefix is one byte. Each deposit is exactly three SHA
 // blocks, so exactly one byte stays buffered across every transaction.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Lanes)]
 pub struct Deposits {
-    pub(crate) state: Wire,
-    pub(crate) tail: Wire,
-    pub(crate) count: Wire,
+    pub(crate) state: Bits<256>,
+    pub(crate) tail: Bits<8>,
+    pub(crate) count: Bits<32>,
 }
 
 #[derive(Clone, Copy)]
 pub struct Request {
-    pub(crate) present: Wire,
-    pub(crate) raw: Wire,
+    pub(crate) present: Bits<1>,
+    pub(crate) raw: Bits<256>,
+}
+
+#[derive(Lanes)]
+struct Events {
+    frame: Registers,
+    index: Bits<32>,
+    logs: Bits<32>,
+    deposits: Deposits,
 }
 
 impl Deposits {
     pub fn new(b: &mut Builder<impl Config>) -> Self {
         Self {
-            state: init(b),
-            tail: zero(b, 8),
-            count: zero(b, 32),
+            state: initial_state(b),
+            tail: b.literal(0),
+            count: b.literal(0),
         }
     }
 
     pub fn collect(&mut self, ctx: &mut Context<impl CallConvention>) {
-        let n = ctx.log_count();
-        let empty = is_zero(ctx.b, n);
-        if !ctx.b.branch(empty) {
-            let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-            let first = zero(ctx.b, 32);
-            [self.state, self.tail, self.count] = ctx.call_clocked(
-                id!(events),
-                &[a, c, d, first, n, self.state, self.tail, self.count],
-                [256, 8, 32],
-            );
+        let logs = ctx.log_count();
+        let logs = ctx.b.typed::<32>(logs);
+        if !logs.is_zero(ctx.b).branch(ctx.b) {
+            let input = Events {
+                frame: ctx.hot.registers(ctx.b),
+                index: ctx.b.literal(0),
+                logs,
+                deposits: *self,
+            };
+            *self = ctx.call_record(id!(events), input);
         }
     }
 
     pub fn finish(self, ctx: &mut Context<impl CallConvention>) -> Request {
         let b = &mut *ctx.b;
-        let empty = is_zero(b, self.count);
-        let present = b.apply(not, empty);
-        let n = b.apply(zero_ext_high, (self.count, 64));
-        let low = b.apply(shift_up, (n, 6));
-        let high = b.apply(shift_up, (n, 7));
-        let bytes = checked_add(b, low, high);
-        let total = checked_increment(b, bytes);
-        let bits = b.apply(shift_up, (total, 3));
-        let len = b.apply(digest::swap64, bits);
+        let present = self.count.is_zero(b).not(b);
+        let n = self.count.zero_extend::<64>(b);
+        let low = n.shift_up(b, 6);
+        let high = n.shift_up(b, 7);
+        let bytes = low.checked_add(b, high);
+        let total = bytes.checked_increment(b);
+        let bits = total.shift_up(b, 3);
+        let len = b.apply(digest::swap64, bits.untyped());
         let marker = b.constant(8, &[0x80]);
         let padding = zero(b, 432);
-        let block = join_words(b, &[self.tail, marker, padding, len]);
-        let state = compress(ctx, self.state, block);
+        let block = join_words(b, &[self.tail.untyped(), marker, padding, len]);
+        let block = b.typed(block);
+        let state = digest::sha_block(ctx, self.state, block);
         Request {
             present,
             raw: digest::sha_bytes(ctx.b, state),
@@ -141,32 +140,31 @@ fn payload(ctx: &mut Context<impl Config>, index: Wire) -> Option<Wire> {
     ))
 }
 
-const EVENTS: [usize; 10] = [64, 64, 59, 32, 32, 256, 8, 32, 64, 40];
-#[component(wtns_inputs=EVENTS)]
+#[component(wtns_inputs=clocked::<Events>())]
 pub fn events(b: &mut Builder) {
-    let [a, c, d, i, n, mut state, mut tail, mut count] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let event = call.with_memory([a, c, d], |ctx| payload(ctx, i));
+    let (mut call, mut input) = Clocked::receive_record::<Events>(b);
+    let event = call.with_memory(input.frame, |ctx| payload(ctx, input.index.untyped()));
     if let Some(data) = event {
-        let mut bytes = call.b.apply(join, (tail, data));
+        let deposits = &mut input.deposits;
+        let mut bytes = call.b.apply(join, (deposits.tail.untyped(), data));
         for _ in 0..3 {
             let (block, rest) = call.b.apply(split, (bytes, 512));
-            state = compress(&mut call, state, block);
+            let block = call.b.typed(block);
+            deposits.state = digest::sha_block(&mut call, deposits.state, block);
             bytes = rest;
         }
-        tail = bytes;
-        count = checked_increment(call.b, count);
+        deposits.tail = call.b.typed(bytes);
+        deposits.count = deposits.count.checked_increment(call.b);
     }
-    let next = checked_increment(call.b, i);
-    let (_, more) = overflowing_sub(call.b, next, n);
-    let args = [a, c, d, next, n, state, tail, count];
-    call.finish_loop(more, &args, (id!(events_done), &args), [256, 8, 32]);
+    input.index = input.index.checked_increment(call.b);
+    let (_, more) = input.index.overflowing_sub(call.b, input.logs);
+    call.finish_record::<Deposits>(more, input, id!(events_done));
 }
 
-#[component(wtns_inputs=EVENTS)]
+#[component(wtns_inputs=clocked::<Events>())]
 pub fn events_done(b: &mut Builder) {
-    let out = [5, 6, 7].map(|i| b.wtns_input(i));
-    Clocked::receive(b).reply(out);
+    let (call, input) = Clocked::receive_record::<Events>(b);
+    call.reply_record(input.deposits);
 }
 
 impl Request {
@@ -182,18 +180,18 @@ impl Request {
         let bytes = PaidBytes::new(ctx, output);
         let present = bytes.left.is_zero(ctx.b).not(ctx.b);
         let total = bytes.left.checked_increment(ctx.b);
-        let iv = init(ctx.b);
+        let iv = initial_state(ctx.b);
         let input = Output {
             bytes,
             total,
             index: ctx.b.literal(0),
             tail: ctx.b.literal(kind.into()),
-            state: ctx.b.typed(iv),
+            state: iv,
         };
         let state: Bits<256> = ctx.call_record(id!(read_output), input);
         Request {
-            present: present.untyped(),
-            raw: digest::sha_bytes(ctx.b, state.untyped()),
+            present,
+            raw: digest::sha_bytes(ctx.b, state),
         }
     }
 }
@@ -224,18 +222,11 @@ pub fn read_output(b: &mut Builder) {
     }
     let (block, tail) = call.b.apply(split, (data, 512));
     output.tail = call.b.typed(tail);
-    let sha = call.b.constant(1, &[1]);
-    let (block, more) = digest::pad(
-        call.b,
-        block,
-        sha,
-        output.total.untyped(),
-        output.index.untyped(),
-    );
-    let state = compress(&mut call, output.state.untyped(), block);
-    output.state = call.b.typed(state);
+    let sha = call.b.literal(1);
+    let block = call.b.typed(block);
+    let (block, more) = digest::pad(call.b, block, sha, output.total, output.index);
+    output.state = digest::sha_block(&mut call, output.state, block);
     output.index = output.index.checked_increment(call.b);
-    let more = call.b.typed(more);
     call.finish_record::<Bits<256>>(more, output, id!(output_done));
 }
 
@@ -244,41 +235,40 @@ pub fn output_done(b: &mut Builder) {
     let (call, output) = Clocked::receive_record::<Output>(b);
     let none = call.b.literal(0);
     output.bytes.left.assert_equal(call.b, none);
-    call.reply([output.state.untyped()]);
+    call.reply_record(output.state);
 }
 
 /// SHA-256 over zero to three serialized digests. Absent types contribute
 /// no bytes. Return an EVM word ready to compare with requests_hash.
 pub fn root(ctx: &mut Context<impl CallConvention>, items: [Request; 3]) -> Wire {
     let b = &mut *ctx.b;
-    let mut count = zero(b, 2);
-    let mut data = zero(b, 768);
-    let zero_word = zero(b, 256);
+    let mut count = b.literal::<2>(0);
+    let mut data = b.literal::<768>(0);
+    let zero_word = b.literal(0);
     for item in items {
-        let word = select(b, item.present, item.raw, zero_word);
-        let wide = b.apply(zero_ext_high, (word, 768));
-        let shift = b.apply(zero_ext_low, (count, 10));
-        let shifted = shl(b, wide, shift);
-        data = b.apply(xor, (data, shifted));
-        let delta = b.apply(zero_ext_high, (item.present, 2));
-        count = checked_add(b, count, delta);
+        let word = item.present.select(b, item.raw, zero_word);
+        let wide = word.zero_extend::<768>(b);
+        let shift = count.pad_low::<10>(b);
+        let shifted = shl(b, wide.untyped(), shift.untyped());
+        data = data.xor(b, b.typed(shifted));
+        let delta = item.present.zero_extend(b);
+        count = count.checked_add(b, delta);
     }
-    let len = b.apply(zero_ext_low, (count, 7));
-    let len = b.apply(zero_ext_high, (len, 26));
-    let (first, rest) = b.apply(split, (data, 512));
-    let sha = b.constant(1, &[1]);
-    let start = zero(b, 21);
+    let len = count.pad_low::<7>(b).zero_extend(b);
+    let (first, rest) = data.split::<512, 256>(b);
+    let sha = b.literal(1);
+    let start = b.literal(0);
     let (block, more) = digest::pad(b, first, sha, len, start);
-    let iv = init(b);
-    let mut hash = compress(ctx, iv, block);
-    if ctx.b.branch(more) {
-        let next = checked_increment(ctx.b, start);
-        let tail = ctx.b.apply(zero_ext_high, (rest, 512));
+    let iv = initial_state(b);
+    let mut hash = digest::sha_block(ctx, iv, block);
+    if more.branch(ctx.b) {
+        let next = start.checked_increment(ctx.b);
+        let tail = rest.zero_extend(ctx.b);
         let (block, more) = digest::pad(ctx.b, tail, sha, len, next);
-        let done = zero(ctx.b, 1);
-        assert_equal(ctx.b, more, done);
-        hash = compress(ctx, hash, block);
+        let done = ctx.b.literal(0);
+        more.assert_equal(ctx.b, done);
+        hash = digest::sha_block(ctx, hash, block);
     }
     let bytes = digest::sha_bytes(ctx.b, hash);
-    ctx.b.apply(swap_bytes, bytes)
+    ctx.b.apply(swap_bytes, bytes.untyped())
 }

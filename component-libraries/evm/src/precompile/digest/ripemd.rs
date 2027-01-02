@@ -69,11 +69,12 @@ fn round(
     [e, word_sum(b, t, e), x, ror(b, y, 22), z]
 }
 
-#[component(wtns_inputs=[256,512,64])]
+#[component(wtns_inputs=crate::tail_only::<Compression>())]
 pub fn compress(b: &mut Builder) {
-    let start = checked_narrow(b, b.wtns_input(0), 160);
+    let Compression { state, block } = b.input_lanes(0);
+    let start = checked_narrow(b, state.untyped(), 160);
     let original = unpack::<5>(b, start);
-    let m = unpack::<16>(b, b.wtns_input(1));
+    let m = unpack::<16>(b, block.untyped());
     let mut lines = [original; 2];
     for (line, state) in lines.iter_mut().enumerate() {
         for (group, constant) in K[line].into_iter().enumerate() {

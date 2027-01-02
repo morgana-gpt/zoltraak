@@ -48,11 +48,12 @@ fn round(b: &mut Builder, state: [Wire; 8], input: Wire, constant: Wire) -> [Wir
     [word_sum(b, t1, t2), a, x, c, word_sum(b, d, t1), e, f, g]
 }
 
-#[component(wtns_inputs=[256,512,64])]
+#[component(wtns_inputs=crate::tail_only::<Compression>())]
 pub fn compress(b: &mut Builder) {
-    let original = unpack::<8>(b, b.wtns_input(0));
+    let Compression { state, block } = b.input_lanes(0);
+    let original = unpack::<8>(b, state.untyped());
     let mut state = original;
-    let mut w = unpack::<16>(b, b.wtns_input(1)).map(|v| b.apply(swap32, v));
+    let mut w = unpack::<16>(b, block.untyped()).map(|v| b.apply(swap32, v));
     for (i, k) in K.into_iter().enumerate() {
         let j = i % 16;
         if i >= 16 {
