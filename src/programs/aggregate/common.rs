@@ -367,7 +367,7 @@ impl Phases {
         frames: &mut [Vec<Vec<u64>>],
         id: usize,
         node: &super::NodeProof,
-        meta: &[crate::verifier::Component],
+        meta: &[crate::protocol::Component],
         t: &mut transcript::Tape,
     ) -> crate::Result<(Vec<u64>, [Vec<u64>; 5])> {
         use super::field::Request;

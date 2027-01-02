@@ -33,11 +33,11 @@ fn recursive_statement_and_witness() -> Result<()> {
     let mixed = witness(&app, &pairs[..21], &parts)?;
     let (st, h, words) = app.pack_prepared(&pairs[..21], &mixed.prepared, mixed.images(), 2)?;
     assert!(
-        app.verifier
+        app.protocol
             .prove_wg2(&st, &h, vec![], mixed.images())
             .is_err()
     );
-    let reference = app.verifier.prove(&st, &h, &words)?;
+    let reference = app.protocol.prove(&st, &h, &words)?;
     let middle = app.prove_packed(st, h, words, &mixed.prepared, mixed.images())?;
     assert!(
         middle.proof == reference,
@@ -79,7 +79,7 @@ fn recursive_statement_and_witness() -> Result<()> {
     // Rejection must survive bypassing the host's early consistency checks.
     let mut bad = witness(&app, &pairs[..21], &parts)?;
     let perm = app
-        .verifier
+        .protocol
         .program()
         .components
         .iter()

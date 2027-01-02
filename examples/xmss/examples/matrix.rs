@@ -3,9 +3,9 @@
 //! The optional argument is the thread count. Product times start with
 //! restricted equality vectors. Folding includes the cost of constructing them.
 use rcs::{
-    E, Result, Verifier,
+    E, Protocol, Result,
+    protocol::{F128, FoldChild, pack_wg2},
     transcript::eq_kernel,
-    verifier::{F128, FoldChild, pack_wg2},
 };
 use std::{hint::black_box, time::Instant};
 
@@ -41,15 +41,15 @@ fn main() -> Result<()> {
         .map_or(1, |v| v.parse().expect("thread count"));
     assert!(threads > 0);
     parallel::set_num_threads(threads);
-    let dag = xmss::verifier(Default::default())?;
-    let naive = Verifier::naive(dag.program().clone())?;
+    let dag = xmss::protocol(Default::default())?;
+    let naive = Protocol::naive(dag.program().clone())?;
     assert_ne!(dag.program_id(), naive.program_id());
     let input = xmss::fixture::known_answer();
     let w = xmss::witness(std::slice::from_ref(&input), threads);
     let st = xmss::statement([input.0], w.components.map(|c| c.count as u32).to_vec());
     let (h, words) = pack_wg2(dag.program(), &w.components, &w.images.witness)?;
-    let prove = |v: &Verifier| v.prove_wg2(&st, &h, words.clone(), xmss::images(&w));
-    let prepare = |key: &Verifier| -> Result<_> {
+    let prove = |v: &Protocol| v.prove_wg2(&st, &h, words.clone(), xmss::images(&w));
+    let prepare = |key: &Protocol| -> Result<_> {
         let proof = prove(key)?;
         key.verify(&st, &h, &proof)?;
         let children = [FoldChild {

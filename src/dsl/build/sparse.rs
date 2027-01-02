@@ -1,6 +1,6 @@
 //! Lower finalized affine maps to the verifier's sparse tensor.
 use super::{BuiltComponent, BuiltProgram, CustomComponent, Image, TargetUN, vspark};
-use crate::verifier::{Channel, Component, ComponentStats, Entry, Profile, Program};
+use crate::protocol::{Channel, Component, ComponentStats, Entry, Profile, Program};
 use crate::{Error, Result};
 use std::collections::BTreeMap;
 

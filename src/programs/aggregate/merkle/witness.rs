@@ -1,6 +1,6 @@
 use super::super::permutation_frame;
 use super::*;
-use crate::{Digest, Error, Result, verifier::whir_trace::Level};
+use crate::{Digest, Error, Result, protocol::whir_trace::Level};
 use leanvm_verifier::MerklePath;
 
 struct Node {

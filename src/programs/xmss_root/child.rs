@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{
     description::WordSource::Constant as C,
-    verifier::{MatrixPair, accumulation::record_digest},
+    protocol::{MatrixPair, accumulation::record_digest},
 };
 pub(super) const END: usize = fold::END + 1;
 pub(super) const PUBLIC: u64 = u64::from_le_bytes(*b"RCSpubl1");

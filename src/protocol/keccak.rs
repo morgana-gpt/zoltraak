@@ -1,0 +1,240 @@
+//! Two twelve-round traces per ordinary Keccak-f call. The low pack bit
+//! selects the trace. The midpoint is the first trace's output and the
+//! second trace's input, at the same address in the committed bit view.
+use super::{
+    round_matrix::{Projections, WireWeight},
+    shape::{Shape, log},
+    tiling::LocalPoint,
+};
+use crate::{
+    E, Result,
+    error::require,
+    programs::keccak::HALF_ROUNDS,
+    protocol::{
+        rmfe::{self, active_weight},
+        sumcheck,
+    },
+    transcript::{ONE, ProofTranscript, ZERO, eq_kernel, grinding_bits, multilinear_eval},
+};
+
+/// The instance-pack variables precede the local wire and component variables.
+#[derive(Clone, Copy)]
+pub(super) enum LayerAxis {
+    Pack(usize),
+    Local,
+}
+
+pub(super) const BITS: usize = 1600;
+pub(super) const MIDDLE: usize = 0;
+pub(super) const INPUT: usize = 1 << 11;
+pub(super) const OUTPUT: usize = 1 << 12;
+pub(super) const STATES: [usize; 3] = [OUTPUT, INPUT, MIDDLE];
+
+pub(super) type Opening = (LocalPoint, E);
+#[derive(Clone)]
+pub(super) struct RoundClaim<F, Weights = Vec<F>> {
+    pub value: F,
+    pub mu: [F; 16],
+    pub point: Vec<F>,
+    pub weights: Weights,
+}
+pub(super) struct Prefix {
+    pub output: Opening,
+    pub claim: RoundClaim<E, WireWeight>,
+}
+pub(super) fn challenge(
+    t: &mut ProofTranscript,
+    _: LayerAxis,
+    value: E,
+    equality: Option<E>,
+) -> Result<(E, E)> {
+    let poly = t.sumcheck_round_poly(if equality.is_some() { 3 } else { 4 }, value, equality)?;
+    let r = t.sample();
+    Ok((r, crate::transcript::poly_eval(&poly, r)))
+}
+pub(super) fn state_point(s: &Shape, y: &[E], wire: &[E], segment: E, end: bool) -> LocalPoint {
+    let (component, _) = s.keccak.unwrap();
+    let mut a = wire.to_vec();
+    // The end selects midpoint/output. The start selects input/midpoint.
+    a.extend(if end {
+        [ZERO, segment]
+    } else {
+        [ONE + segment, ZERO]
+    });
+    a.resize(s.x(), ZERO);
+    let mut y = y.to_vec();
+    y.resize(s.y(), ZERO);
+    let z = (0..s.z())
+        .map(|i| if component >> i & 1 == 1 { ONE } else { ZERO })
+        .collect();
+    LocalPoint { a, y, z }
+}
+
+/// The fixed five-lane chi check from LeanVM. Iota is public and applies
+/// only to the live calls, using the constant of the selected half.
+fn round(
+    t: &mut ProofTranscript,
+    count: usize,
+    depth: usize,
+    claim: RoundClaim<E, WireWeight>,
+    projections: &mut Projections,
+    mut draw: impl FnMut(&mut ProofTranscript, LayerAxis, E, Option<E>) -> Result<(E, E)>,
+) -> Result<RoundClaim<E, WireWeight>> {
+    let coeff = t.next_scalars(leanvm_verifier::keccak::PRODUCT_BITS)?;
+    let h = claim.point[0];
+    let active = active_weight(&claim.mu, &claim.point[1..], count);
+    require(
+        crate::transcript::dot(&rmfe::projection_weights(&claim.mu), &coeff)
+            + claim.weights.iota(depth, h) * active
+            == claim.value,
+        "Keccak chi projection",
+    )?;
+    let nonce_at = t.scalars_read();
+    t.grind_check(grinding_bits(rmfe::PROJECTION_DEGREE))?;
+    let s = t.sample();
+    let mu = rmfe::embedding_weights(s);
+    let kappa = (mu).into_iter().sum::<E>();
+    let mut value = crate::transcript::poly_eval(&coeff, s);
+    let mut point = Vec::with_capacity(claim.point.len());
+    let mut pack_messages = Vec::new();
+    let mut wire_messages = Vec::new();
+    for (i, &eq) in claim.point.iter().enumerate() {
+        let (r, next) = draw(t, LayerAxis::Pack(i), value, Some(eq))?;
+        if let Some((stream, _)) = &projections.trace {
+            let end = t.scalars_read();
+            pack_messages.push([stream[end - 2], stream[end - 1], r]);
+        }
+        point.push(r);
+        value = next;
+    }
+    let mut local = Vec::with_capacity(11);
+    for _ in 0..11 {
+        let (r, next) = draw(t, LayerAxis::Local, value, None)?;
+        if let Some((stream, _)) = &projections.trace {
+            let end = t.scalars_read();
+            wire_messages.push([stream[end - 3], stream[end - 2], stream[end - 1], r]);
+        }
+        local.push(r);
+        value = next;
+    }
+    let [u, v, w] = [t.next_scalar()?, t.next_scalar()?, t.next_scalar()?];
+    let weight = projections.project(&claim.weights, &local)?;
+    require(
+        value == weight * (kappa * u + (kappa + v) * w),
+        "Keccak chi terminal",
+    )?;
+    t.grind_check(grinding_bits(2))?;
+    let beta = t.sample();
+    if let Some((stream, trace)) = &mut projections.trace {
+        trace.rounds.push(super::round_matrix::ChiTrace {
+            count,
+            value: claim.value,
+            mu: claim.mu,
+            pack: claim.point,
+            old_wire: claim.weights.output,
+            old_beta: claim.weights.beta,
+            coeff,
+            xi: s,
+            nonce: stream[nonce_at],
+            pack_messages,
+            wire_messages,
+            operands: [u, v, w],
+            projection: weight,
+            beta,
+        });
+    }
+    Ok(RoundClaim {
+        value: u + beta * (v + beta * w),
+        mu,
+        point,
+        weights: WireWeight {
+            output: local.try_into().expect("eleven wire coordinates"),
+            beta: Some(beta),
+        },
+    })
+}
+#[cfg_attr(
+    feature = "profile-verifier",
+    tracing::instrument(name = "Verify Keccak prefix", skip_all)
+)]
+pub(super) fn read(
+    t: &mut ProofTranscript,
+    s: &Shape,
+    projections: &mut Projections,
+) -> Result<Option<Prefix>> {
+    let Some((_, n)) = s.keccak else {
+        return Ok(None);
+    };
+    let y = log(n as u64);
+    let q = super::query(t, y + 1 + 11)?;
+    let (instance, rest) = q.split_at(y);
+    let (segment, wire) = (rest[0], &rest[1..]);
+    let output = (
+        state_point(s, instance, wire, segment, true),
+        t.next_scalar()?,
+    );
+    let (lo, hi) = instance.split_at(y.min(4));
+    let mut mu = [ZERO; 16];
+    mu[..1 << lo.len()].copy_from_slice(&eq_kernel(lo));
+    let mut claim = RoundClaim {
+        value: output.1,
+        mu,
+        point: [vec![segment], hi.to_vec()].concat(),
+        weights: WireWeight {
+            output: wire.try_into().expect("eleven wire coordinates"),
+            beta: None,
+        },
+    };
+    for depth in (1..HALF_ROUNDS).rev() {
+        claim = round(t, n, depth, claim, projections, challenge)?;
+    }
+    Ok(Some(Prefix { output, claim }))
+}
+
+/// The base round contributes its packed polynomial messages to the common
+/// challenge schedule. Its transpose leaves a claim directly on input/midpoint.
+pub(super) fn base(
+    t: &mut ProofTranscript,
+    s: &Shape,
+    prefix: Prefix,
+    projections: &mut Projections,
+    challenge: impl FnMut(&mut ProofTranscript, LayerAxis, E, Option<E>) -> Result<(E, E)>,
+) -> Result<[Opening; 2]> {
+    let (_, n) = s.keccak.unwrap();
+    let claim = round(t, n, 0, prefix.claim, projections, challenge)?;
+    let low = log(n as u64).min(4);
+    let stream_begin = t.scalars_read();
+    let check = sumcheck::verify(t, claim.value, low + 11, 2)?;
+    let (lo, wire) = check.point.split_at(low);
+    let value = t.next_scalar()?;
+    let weight =
+        multilinear_eval(&claim.mu[..1 << low], lo)? * projections.project(&claim.weights, wire)?;
+    require(check.value == weight * value, "Keccak input and midpoint")?;
+    if let Some((stream, trace)) = &mut projections.trace {
+        trace.endpoint = Some(super::round_matrix::EndpointTrace {
+            value: claim.value,
+            mu: claim.mu,
+            pack: claim.point.clone(),
+            wire: claim.weights.output,
+            beta: claim.weights.beta.expect("final round beta"),
+            messages: check
+                .point
+                .iter()
+                .enumerate()
+                .map(|(i, &r)| {
+                    [
+                        stream[stream_begin + 2 * i],
+                        stream[stream_begin + 2 * i + 1],
+                        r,
+                    ]
+                })
+                .collect(),
+            opening: value,
+        });
+    }
+    let y = [lo, &claim.point[1..]].concat();
+    Ok([
+        prefix.output,
+        (state_point(s, &y, wire, claim.point[0], false), value),
+    ])
+}

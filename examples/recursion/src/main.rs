@@ -37,7 +37,7 @@ fn measure(
         if t == 0 && std::env::var_os("RECURSION_STATS").is_some() {
             eprint!(
                 "Self-recursion {kind} calls\n{}",
-                app.verifier.execution_stats(&node.statement.counts)?
+                app.protocol.execution_stats(&node.statement.counts)?
             );
         }
         println!(
@@ -106,7 +106,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let claims: Vec<_> = records.iter().map(|(c, _)| c.words()).collect();
     let signatures: Vec<_> = records.iter().map(|(_, s)| Part::Signature(s)).collect();
     let mut staged = Vec::new();
-    let p = app.verifier.program();
+    let p = app.protocol.program();
     eprintln!(
         "threads={threads} fanout={fanout} components={} tensor={} input_bits={} output_bits={}",
         p.components.len(),
@@ -115,7 +115,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         p.output_bits
     );
     if std::env::var_os("RECURSION_STATS").is_some() {
-        eprint!("Self-recursion program\n{}", app.verifier.program_stats()?);
+        eprint!("Self-recursion program\n{}", app.protocol.program_stats()?);
     }
     for i in 1..fanout {
         let r = i * size..(i + 1) * size;
@@ -141,7 +141,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let (node, root) = measure(&app, &claims, &children, 1, root_bits, Some(trial))?;
         if trial == 0 && std::env::var_os("RECURSION_STATS").is_some() {
             fold::measure(
-                &app.verifier,
+                &app.protocol,
                 std::iter::once(&first).chain(&staged),
                 &app.verify(&claims, &node)?,
             )?;

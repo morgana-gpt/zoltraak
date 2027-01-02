@@ -161,7 +161,7 @@ mod wg2;
 fn main() {
     let p = Target::build();
     #[cfg(feature="prover")]
-    let key = rcs::Verifier::vspark(&p, Default::default()).unwrap();
+    let key = rcs::Protocol::vspark(&p, Default::default()).unwrap();
     for (hint,bit,id) in [(0,0,0),(0,1,2),(1,0,3),(1,1,3)] {
         let mut log = vec![];
         let (records,out) = wg1::wg1(&mut log, &[bit,42,hint]);
@@ -175,7 +175,7 @@ fn main() {
         let w = wg2::write(wg2::allocate(&records,1,&wg2::BalancedStaticScheduler));
         #[cfg(feature="prover")]
         {
-            use rcs::verifier::{pack_wg2, Wg2};
+            use rcs::protocol::{pack_wg2, Wg2};
             let mut st = rcs::Statement {
                 counts: w.components.iter().map(|c| c.count as u32).collect(),
                 // Default call tuple packs bit, x, result, target and terminator.

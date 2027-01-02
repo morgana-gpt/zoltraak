@@ -4,7 +4,7 @@ mod input;
 use input::signature;
 pub use input::{Claim, Input};
 use program::Target;
-use rcs::{Statement, Verifier, dsl::build::Program, verifier::Profile};
+use rcs::{Protocol, Statement, dsl::build::Program, protocol::Profile};
 
 pub mod fixture;
 
@@ -16,23 +16,23 @@ const _: () = {
     assert!(wg1::id!(rcs::dsl::build::custom::keccak) == PERM);
 };
 
-pub fn verifier(profile: Profile) -> rcs::Result<Verifier> {
+pub fn protocol(profile: Profile) -> rcs::Result<Protocol> {
     let built = Target::build();
     built
         .install_extraction(&affine_kernels::extract().expect("affine extraction"))
         .expect("generated kernels match program");
-    Verifier::vspark(&built, profile)
+    Protocol::vspark(&built, profile)
 }
 
-/// Benchmark key. Keep `verifier(profile)` available for direct tensor comparisons.
-pub fn wg2_verifier() -> rcs::Result<Verifier> {
+/// Benchmark key. Keep `protocol(profile)` available for direct tensor comparisons.
+pub fn wg2_protocol() -> rcs::Result<Protocol> {
     #[cfg(feature = "generated-vspark")]
     {
-        Ok(Verifier::load_vspark(prepared::VERIFIER, prepared::PROVER)?.0)
+        Ok(Protocol::load_vspark(prepared::VERIFIER, prepared::PROVER)?.0)
     }
     #[cfg(not(feature = "generated-vspark"))]
     {
-        verifier(Profile::default())
+        protocol(Profile::default())
     }
 }
 
@@ -88,8 +88,8 @@ pub fn statement(claims: impl IntoIterator<Item = Claim>, counts: Vec<u32>) -> S
     }
 }
 
-pub fn images(w: &wg2::Witness) -> rcs::verifier::Wg2<'_> {
-    rcs::verifier::Wg2 {
+pub fn images(w: &wg2::Witness) -> rcs::protocol::Wg2<'_> {
+    rcs::protocol::Wg2 {
         components: &w.components,
         images: &w.images,
         tuple_bits: &wg2::TUPLE_BITS,

@@ -7,7 +7,7 @@ use super::field::{Assembly, Definition};
 use super::field::{Builder, Expr, fields, wires};
 use super::partition::{BASE, OUTPUT};
 use crate::description::WordSource;
-use crate::verifier::accumulation::{FOLD_LINK, FOLD_RECORD, FOLD_SEED};
+use crate::protocol::accumulation::{FOLD_LINK, FOLD_RECORD, FOLD_SEED};
 use WordSource::Constant as C;
 
 pub(super) const ROOT: usize = BASE + 1;
@@ -35,7 +35,7 @@ pub(super) struct Layout {
     pub gamma: usize,
 }
 impl Layout {
-    pub fn from(p: &crate::verifier::Program) -> Self {
+    pub fn from(p: &crate::protocol::Program) -> Self {
         let log = leanvm_verifier::multilinear::log2_ceil;
         Self {
             components: p.components.len(),
@@ -318,12 +318,12 @@ impl Fold {
 impl Fold {
     pub(super) fn frames(
         &self,
-        verifier: &crate::Verifier,
-        children: &[crate::verifier::FoldChild],
+        protocol: &crate::Protocol,
+        children: &[crate::protocol::FoldChild],
         proof: &crate::Proof,
-        pair: &crate::verifier::MatrixPair,
+        pair: &crate::protocol::MatrixPair,
     ) -> crate::Result<Vec<Vec<Vec<u64>>>> {
-        use crate::verifier::accumulation::hash_words;
+        use crate::protocol::accumulation::hash_words;
         use crate::{Error, Result};
         if children.is_empty() || children.iter().any(|c| c.fresh.keccak.len() != 12) {
             return Err(Error::Statement("expected active recursive XMSS children"));
@@ -376,9 +376,9 @@ impl Fold {
                 Ok(out)
             }
         }
-        let key = verifier.program_id().words();
+        let key = protocol.program_id().words();
         let count = children.len() as u64;
-        let digest = verifier.node_fold_digest(children)?.words();
+        let digest = protocol.node_fold_digest(children)?.words();
         let seed = hash_words(&[&[FOLD_SEED][..], &key, &[count]].concat()).words();
         let mut iv = [0; 25];
         iv[..4].copy_from_slice(&key);
@@ -403,7 +403,7 @@ impl Fold {
             records: &records,
             scalars: &scalars,
             round: 0,
-            frames: vec![vec![]; verifier.program().components.len().max(END)],
+            frames: vec![vec![]; protocol.program().components.len().max(END)],
             state: [&iv[16..], &seed, &[0; 6]].concat(),
         };
         let pt = if self.layout.tensor() >= DK {
@@ -418,7 +418,7 @@ impl Fold {
         if v.state[9..13] != digest {
             return Err(Error::Reduction("recursive fold binding digest"));
         }
-        let mut args = super::public_input(verifier.program_id(), 0, pair);
+        let mut args = super::public_input(protocol.program_id(), 0, pair);
         args[0] = count;
         v.call(ROOT, &args)?;
         if scalars.len() != 2 * v.round + 2

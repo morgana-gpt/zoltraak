@@ -230,7 +230,7 @@ fn root(l: Layout, min_y: usize, rate: usize) -> Definition {
             counts[crate::programs::ranges::PERM].clone(),
         ]],
     ));
-    let mut prefix = crate::verifier::shape::HEADER_DOMAIN
+    let mut prefix = crate::protocol::shape::HEADER_DOMAIN
         .iter()
         .map(|&v| C(v.into()))
         .collect::<Vec<_>>();
@@ -251,7 +251,7 @@ fn root(l: Layout, min_y: usize, rate: usize) -> Definition {
     let low = b.bits(nt, 32);
     let residues = b.eq_table(&low[..3]);
     let pad = |tiles| {
-        (8 - (crate::verifier::shape::HEADER_DOMAIN.len() + 11 + descriptor::BYTES * tiles) % 8) % 8
+        (8 - (crate::protocol::shape::HEADER_DOMAIN.len() + 11 + descriptor::BYTES * tiles) % 8) % 8
     };
     let byte_count: Vec<_> = (0..8)
         .map(|n| {
@@ -413,7 +413,7 @@ impl Heading {
         let id = ordinal as u64;
         let used = st.counts.iter().rposition(|&v| v != 0).map_or(0, |i| i + 1);
         let byte_len = st.transcript_bytes().len()
-            + crate::verifier::shape::HEADER_DOMAIN.len()
+            + crate::protocol::shape::HEADER_DOMAIN.len()
             + 10
             + descriptor::BYTES * h.tiles.len();
         let padded_words = (byte_len + 1).div_ceil(8);

@@ -10,7 +10,7 @@ sequenceDiagram
     participant B as BuiltProgram
     participant M as Maps
     participant V as VsparkMatrix
-    participant K as Verifier
+    participant K as Protocol
     C->>B: 1. Borrow the extracted program
     B->>M: 2. Lower components into one dictionary
     M->>M: 3. Check images and collect sizes
@@ -22,13 +22,13 @@ sequenceDiagram
 
 | Step | Source | Lifetime and handoff |
 |---|---|---|
-| 1 | [Verifier::vspark](../../src/verifier/mod.rs#L103 "Verifier::vspark") | The caller supplies a profile. The constructor borrows the build for this call. |
+| 1 | [Protocol::vspark](../../src/protocol/mod.rs#L109 "Protocol::vspark") | The caller supplies a profile. The constructor borrows the build for this call. |
 | 2 | [lower](../../src/dsl/build/vspark/mod.rs#L101 "BuiltProgram::lower") · [ProgramMatrices](../../src/dsl/build/vspark/mod.rs#L22 "ProgramMatrices") | Component maps reference entries by ID. Recursive lowering inlines single-use entries before checking the images. |
 | 3 | [lower_key](../../src/dsl/build/sparse.rs#L89 "BuiltProgram::lower_key") · [sparse_images](../../src/dsl/build/vspark/mod.rs#L124 "BuiltProgram::sparse_images") | During lowering the callback counts live bits and emits sparse entries in prover builds. The validated program, maps and sizes return together. |
-| 4 | [VsparkMatrix::new](../../src/verifier/vspark.rs#L120 "VsparkMatrix::new") · [windows](../../src/verifier/vspark.rs#L76 "windows") | The optional Keccak port is installed first. Windows borrow maps and translate packed tuples to tensor slots. |
-| 5 | [matrix fields](../../src/verifier/vspark.rs#L32 "VsparkMatrix") · [construction](../../src/verifier/vspark.rs#L154 "VsparkMatrix::compile") | Point and fresh plans survive construction. Prover builds also keep products and both directional plans. The local windows and maps expire here. |
-| 6 | [Verifier::new](../../src/verifier/mod.rs#L83 "Verifier::new") | The verifier owns the boxed matrix and program ID. The caller can drop the build and reuse the key across batches. |
-| 7 | [matrix](../../src/verifier/mod.rs#L120 "Verifier::matrix") · [evaluation methods](../../src/verifier/vspark.rs#L202 "VsparkMatrix::eval_fresh") | Each access borrows from the verifier. The alternative [naive constructor](../../src/verifier/mod.rs#L99 "Verifier::naive") takes an owned sparse program. |
+| 4 | [VsparkMatrix::new](../../src/protocol/vspark.rs#L120 "VsparkMatrix::new") · [windows](../../src/protocol/vspark.rs#L76 "windows") | The optional Keccak port is installed first. Windows borrow maps and translate packed tuples to tensor slots. |
+| 5 | [matrix fields](../../src/protocol/vspark.rs#L32 "VsparkMatrix") · [construction](../../src/protocol/vspark.rs#L154 "VsparkMatrix::compile") | Point and fresh plans survive construction. Prover builds also keep products and both directional plans. The local windows and maps expire here. |
+| 6 | [Protocol::new](../../src/protocol/mod.rs#L89 "Protocol::new") | The protocol key owns the boxed matrix and program ID. The caller can drop the build and reuse the key across batches. |
+| 7 | [matrix](../../src/protocol/mod.rs#L126 "Protocol::matrix") · [evaluation methods](../../src/protocol/vspark.rs#L202 "VsparkMatrix::eval_fresh") | Each access borrows from the verifier. The alternative [naive constructor](../../src/protocol/mod.rs#L105 "Protocol::naive") takes an owned sparse program. |
 
 ## Compare generated declarations with actual images
 

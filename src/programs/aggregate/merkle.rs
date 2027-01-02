@@ -32,7 +32,7 @@ const POSITION_SHIFT: u8 = CHILD_BITS + LEVEL_BITS;
 #[cfg(feature = "prover")]
 pub(super) fn group_hash_inputs(
     frames: &mut [Vec<impl std::ops::Deref<Target = [u64]>>],
-) -> crate::Result<Option<crate::verifier::prover::KeccakInputBlocks>> {
+) -> crate::Result<Option<crate::protocol::prover::KeccakInputBlocks>> {
     let branches: usize = frames[LEFT..FORK].iter().map(Vec::len).sum();
     let short = if super::DIRECT {
         0
@@ -78,7 +78,7 @@ pub(super) fn group_hash_inputs(
             rows.swap(i, j);
         }
     }
-    Ok(Some(crate::verifier::prover::KeccakInputBlocks {
+    Ok(Some(crate::protocol::prover::KeccakInputBlocks {
         instances: selected,
         lanes,
     }))

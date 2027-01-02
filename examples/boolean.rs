@@ -2,8 +2,8 @@
 #[path = "support/boolean.rs"]
 mod boolean;
 use rcs::{
-    Program, Statement, Verifier,
-    verifier::{self, Profile, pack_frames},
+    Program, Protocol, Statement,
+    protocol::{self, Profile, pack_frames},
 };
 use std::time::Instant;
 
@@ -28,7 +28,7 @@ fn main() -> rcs::Result<()> {
         entry: 0,
         components: vec![boolean::entry(), boolean::mixer(rounds, false, false)],
     };
-    let key = Verifier::naive(verifier::Program::from_rcs(&source, Profile::default())?)?;
+    let key = Protocol::naive(protocol::Program::from_rcs(&source, Profile::default())?)?;
     println!("backend,instances,rounds,threads,trial,pack_ms,prove_ms,total_ms,verify_ms");
     for trial in 0..=trials {
         let cell = |i: usize| (i as u64 + trial as u64 + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15);

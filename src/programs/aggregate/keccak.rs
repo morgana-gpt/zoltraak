@@ -9,7 +9,7 @@ use super::{
     field::{Builder, Expr, fields, packed as pack, wires},
     fold,
 };
-use crate::verifier::{accumulation::FOLD_RECORD, round_matrix::image};
+use crate::protocol::{accumulation::FOLD_RECORD, round_matrix::image};
 use crate::{E, description::WordSource, transcript::ONE};
 use WordSource::Constant as C;
 use leanvm_verifier::keccak::{EMBED_BITS, PRODUCT_BITS, RMFE_EMBED, RMFE_PROJECT, along};
@@ -338,7 +338,7 @@ impl Layers {
 }
 
 #[cfg(feature = "prover")]
-pub(super) fn native_tape(round: &crate::verifier::round_matrix::ChiTrace, m: usize) -> Vec<E> {
+pub(super) fn native_tape(round: &crate::protocol::round_matrix::ChiTrace, m: usize) -> Vec<E> {
     use crate::transcript::ZERO;
     let mut co = round.pack_messages.clone();
     co.resize(m, [ZERO; 3]);
@@ -358,8 +358,8 @@ impl Layers {
         &self,
         out: &mut [Vec<Vec<u64>>],
         ordinal: usize,
-        t: &crate::verifier::round_matrix::ChildTrace,
-        claims: &[crate::verifier::RoundMatrixClaim],
+        t: &crate::protocol::round_matrix::ChildTrace,
+        claims: &[crate::protocol::RoundMatrixClaim],
     ) -> crate::Result<()> {
         use crate::{Error, transcript::ZERO};
         let Some(end) = &t.endpoint else {

@@ -2,13 +2,13 @@
 //! produces the trace used by the circuit witness, including authenticated
 //! openings. A successful native reduction alone never proves a child.
 use super::*;
-use crate::verifier::round_matrix::ChildTrace;
+use crate::protocol::round_matrix::ChildTrace;
 
 pub(in super::super) struct ChildWitness<'a> {
     pub app: &'a Application,
     pub ordinal: usize,
     pub node: &'a NodeProof,
-    pub trace: &'a crate::verifier::round_matrix::ChildTrace,
+    pub trace: &'a crate::protocol::round_matrix::ChildTrace,
     pub claims: &'a FoldChild,
 }
 
@@ -89,7 +89,7 @@ impl Application {
                         &mut out,
                         ordinal,
                         r.node,
-                        &self.verifier.program().components,
+                        &self.protocol.program().components,
                         &mut tape,
                     )?;
                     let logical = self

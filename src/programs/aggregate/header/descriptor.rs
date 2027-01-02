@@ -5,7 +5,7 @@ pub(super) const BATCH: usize = 8;
 pub(super) const BYTES: usize = 22;
 // The statement ends on a word boundary. The fixed header prefix is followed
 // by the two dimension bytes and the encoded u64 descriptor count.
-const LEADING: usize = (8 - (crate::verifier::shape::HEADER_DOMAIN.len() + 10) % 8) % 8;
+const LEADING: usize = (8 - (crate::protocol::shape::HEADER_DOMAIN.len() + 10) % 8) % 8;
 
 pub(super) fn edges(count: usize) -> impl Iterator<Item = (usize, usize)> {
     let limit = count * BYTES;
@@ -123,7 +123,7 @@ mod tests {
                 assert_eq!(port[3].evaluate(frame), position(first as usize, hi));
                 if hi - lo == 8 {
                     assert_eq!(
-                        (lo + crate::verifier::shape::HEADER_DOMAIN.len() + 10) % 8,
+                        (lo + crate::protocol::shape::HEADER_DOMAIN.len() + 10) % 8,
                         0
                     );
                     assert_eq!(port[0], C(WORD));

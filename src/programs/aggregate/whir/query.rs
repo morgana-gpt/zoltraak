@@ -161,7 +161,7 @@ impl Opening {
         &self,
         out: &mut [Vec<Vec<u64>>],
         paths: &[leanvm_verifier::MerklePath],
-        level: &crate::verifier::whir_trace::Level,
+        level: &crate::protocol::whir_trace::Level,
         ctx: &[u64],
     ) -> crate::Result<Vec<u64>> {
         let ext = ctx[6] != 0;

@@ -40,7 +40,7 @@ fn main() {
     deferred_calls_preserve_records();
     let p = Target::build();
     p.install_extraction(&extract().unwrap()).unwrap();
-    let _key = rcs::Verifier::vspark(&p, Default::default()).unwrap();
+    let _key = rcs::Protocol::vspark(&p, Default::default()).unwrap();
     for (n, bit) in [(0, 0), (2, 1), (4, 0)] {
         let (records, []) = generated::wg1(&mut vec![], &[n, bit, 1]);
         assert_eq!(records.len(), (n + bit + 3) as usize);
@@ -185,7 +185,7 @@ fn returning(p: &rcs::dsl::build::BuiltProgram) {
 // A forged rewind would reuse the outer ticket on the next tick.
 // All local rows must satisfy the constraints in each case.
 #[cfg(feature = "prover")]
-fn check_returns(p: &rcs::dsl::build::BuiltProgram, key: &rcs::Verifier) {
+fn check_returns(p: &rcs::dsl::build::BuiltProgram, key: &rcs::Protocol) {
     let caller = rcs::dsl::build::literal_id!(loops::STEPS; loops::resume);
     let run = |t, x| generated::wg1_at::<4>(&mut vec![], caller, &[t, 0, 0, 0, 2, x, 0]).0;
     let starts = [START, START + (1 << 40)];
@@ -223,7 +223,7 @@ fn check_returns(p: &rcs::dsl::build::BuiltProgram, key: &rcs::Verifier) {
         for (component, rows) in p.components.iter().zip(&frames) {
             assert!(rows.iter().all(|w| component.satisfies(w)));
         }
-        let (header, words) = rcs::verifier::pack_frames(key.program(), &frames).unwrap();
+        let (header, words) = rcs::protocol::pack_frames(key.program(), &frames).unwrap();
         let st = rcs::Statement {
             counts: w.components.iter().map(|c| c.count as u32).collect(),
             left: starts

@@ -1,10 +1,10 @@
 use super::*;
-use crate::verifier::round_matrix::ChildTrace;
+use crate::protocol::round_matrix::ChildTrace;
 use std::ops::Range;
 
 impl AggregateProgram {
     pub(super) fn empty_frames(&self) -> Frames {
-        vec![vec![]; self.verifier.program().components.len()]
+        vec![vec![]; self.protocol.program().components.len()]
     }
 
     pub(super) fn reduce_child<'a>(
@@ -15,11 +15,11 @@ impl AggregateProgram {
         ordinal: usize,
     ) -> Result<(Frames, FoldChild, Replay<'a>)> {
         let mut out = self.empty_frames();
-        let key = self.verifier.program_id();
+        let key = self.protocol.program_id();
         if node.statement.log_inv_rate as usize != CHILD_LOG_INV_RATE {
             return Err(Error::Statement("child WHIR rate differs from program key"));
         }
-        let inherited = read_output(&self.verifier, &node.statement)?;
+        let inherited = read_output(&self.protocol, &node.statement)?;
         if !pairs[range.clone()]
             .iter()
             .map(Claim::as_slice)
@@ -29,7 +29,7 @@ impl AggregateProgram {
         }
         let mut trace = ChildTrace::default();
         let fresh =
-            self.verifier
+            self.protocol
                 .trace_child(&node.statement, &node.header, &node.proof, &mut trace)?;
         self.intake.frames(&mut out, range, ordinal, node)?;
         self.layers

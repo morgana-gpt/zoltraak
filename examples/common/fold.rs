@@ -1,17 +1,17 @@
 use super::NodeProof;
-use rcs::{Verifier, verifier::MatrixPair};
+use rcs::{Protocol, protocol::MatrixPair};
 use std::time::Instant;
 
 // Replay only the fold prover on the same verified leaves used by the root.
 // Reducing the children and checking the root are outside this timer.
 pub fn measure<'a>(
-    key: &Verifier,
+    key: &Protocol,
     leaves: impl Iterator<Item = &'a NodeProof>,
     expected: &MatrixPair,
 ) -> rcs::Result<()> {
     let children = leaves
         .map(|leaf| {
-            Ok(rcs::verifier::FoldChild {
+            Ok(rcs::protocol::FoldChild {
                 inherited: key.empty_matrix_pair()?,
                 fresh: key.child_obligations(&leaf.statement, &leaf.header, &leaf.proof)?,
             })

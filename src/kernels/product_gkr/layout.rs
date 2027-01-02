@@ -226,7 +226,7 @@ fn block_weights(ids: &[usize], point: &[F128]) -> Vec<F128> {
     if ids.len() < 32 {
         return ids
             .iter()
-            .map(|&id| crate::verifier::prover::eq_index(point, id))
+            .map(|&id| crate::protocol::prover::eq_index(point, id))
             .collect();
     }
     let bits = (ids.len().ilog2() as usize - 1).min(10);
@@ -321,7 +321,7 @@ mod tests {
             let ids: Vec<_> = (0..len).map(|i| (i << 19) ^ (i * 73)).collect();
             let expected: Vec<_> = ids
                 .iter()
-                .map(|&i| crate::verifier::prover::eq_index(&point, i))
+                .map(|&i| crate::protocol::prover::eq_index(&point, i))
                 .collect();
             assert_eq!(block_weights(&ids, &point), expected);
         }

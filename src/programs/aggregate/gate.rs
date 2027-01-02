@@ -12,8 +12,8 @@ use super::{
 };
 use crate::{
     description::WordSource,
+    protocol::{accumulation::FOLD_RECORD, rs64},
     transcript::{ONE, grinding_bits},
-    verifier::{accumulation::FOLD_RECORD, rs64},
 };
 use WordSource::Constant as C;
 use leanvm_verifier::keccak::PRODUCT_BITS;
@@ -517,7 +517,7 @@ impl Gate {
         use crate::E;
         use crate::transcript::{ZERO, eq_index, prefix_weight};
         let (id, node, trace, claim) = (child.ordinal, child.node, child.trace, child.claims);
-        let meta = &child.app.verifier.program().components;
+        let meta = &child.app.protocol.program().components;
         let l = self.l;
         let h = &node.header;
         let k = node.statement.counts[crate::programs::ranges::PERM];

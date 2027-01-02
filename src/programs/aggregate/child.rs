@@ -8,7 +8,7 @@ use super::{
     field::{Builder, wires},
     fold, partition,
 };
-use crate::{description::WordSource, verifier::accumulation::FOLD_RECORD};
+use crate::{description::WordSource, protocol::accumulation::FOLD_RECORD};
 use WordSource::Constant as C;
 const START: usize = fold::END;
 pub(super) const END: usize = START + 1;

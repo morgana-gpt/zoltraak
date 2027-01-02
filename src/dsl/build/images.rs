@@ -2,7 +2,7 @@
 //! recursive verifier. Compile each affine slice once, before any instances
 //! are known. In particular, a field scale remains one field operation.
 use super::{AffineDefinition, AffineUN, BuiltComponent, Image, Source, layout, wiring};
-use crate::{E, verifier::Wg2};
+use crate::{E, protocol::Wg2};
 use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Layout};
 
 enum Op {

@@ -5,7 +5,7 @@
 //! [ExecutionWitness]. Keep [Key] across blocks. The verifier supplies the
 //! expected pair of hashes independently of the proof.
 pub use evm::block::{ExecutionWitness, Input};
-use rcs::{Error, Result, Statement, Verifier, verifier::Header};
+use rcs::{Error, Protocol, Result, Statement, protocol::Header};
 use serde::{Deserialize, Serialize};
 
 /// Decode the hex arrays of an execution witness. State nodes and code
@@ -115,7 +115,7 @@ impl ImageCache {
 }
 
 pub struct Key {
-    verifier: Verifier,
+    protocol: Protocol,
     entry_paths: Vec<usize>,
     components: usize,
 }
@@ -146,20 +146,20 @@ impl Key {
 
     #[cfg(feature = "generated-vspark")]
     pub fn load() -> Result<Self> {
-        let (verifier, entry_paths) = Verifier::load_vspark(
+        let (protocol, entry_paths) = Protocol::load_vspark(
             prepared::VERIFIER,
             #[cfg(feature = "proof")]
             prepared::PROVER,
         )?;
         Ok(Self {
-            components: verifier.program().components.len(),
-            verifier,
+            components: protocol.program().components.len(),
+            protocol,
             entry_paths,
         })
     }
 
     pub fn build() -> Result<Self> {
-        use rcs::{dsl::build::Program, verifier::Profile};
+        use rcs::{dsl::build::Program, protocol::Profile};
         let built = program::Target::build();
         let terms = affine_kernels::extract().map_err(|e| Error::Description(e.to_string()))?;
         built.install_extraction(&terms)?;
@@ -167,9 +167,9 @@ impl Key {
             entry_paths: built.paths(built.root).to_vec(),
             components: built.components.len(),
             #[cfg(feature = "proof")]
-            verifier: Verifier::vspark_wg2_only(&built, Profile::default())?,
+            protocol: Protocol::vspark_wg2_only(&built, Profile::default())?,
             #[cfg(not(feature = "proof"))]
-            verifier: Verifier::vspark(&built, Profile::default())?,
+            protocol: Protocol::vspark(&built, Profile::default())?,
         })
     }
 
@@ -179,22 +179,22 @@ impl Key {
     pub fn program_stats(&self) -> Result<impl Serialize + '_> {
         #[derive(Serialize)]
         struct Stats<'a> {
-            total: &'a rcs::verifier::ComponentStats,
+            total: &'a rcs::protocol::ComponentStats,
             // Static declarations and slice payloads before compiler pooling.
             vspark_bytes: usize,
             vspark_dictionary_bytes: usize,
             vspark_depth: usize,
-            linear_layer: rcs::verifier::LinearLayerStats,
-            components: &'a [rcs::verifier::ComponentStats],
-            layout: &'a [rcs::verifier::Component],
-            channels: Vec<rcs::verifier::ChannelStats>,
+            linear_layer: rcs::protocol::LinearLayerStats,
+            components: &'a [rcs::protocol::ComponentStats],
+            layout: &'a [rcs::protocol::Component],
+            channels: Vec<rcs::protocol::ChannelStats>,
             // Declared widths of individual sends and receives, including
             // tags and trailing constants, before any 64-bit rounding.
             tuple_bits: Vec<[&'a [usize]; 2]>,
         }
-        let stats = self.verifier.program_stats()?;
+        let stats = self.protocol.program_stats()?;
         let description = &stats.vspark;
-        let layout = &self.verifier.program().components;
+        let layout = &self.protocol.program().components;
         let tuple_bits = layout
             .iter()
             .enumerate()
@@ -214,13 +214,13 @@ impl Key {
             vspark_dictionary_bytes: description.dictionary_bytes,
             vspark_depth: description.depth,
             linear_layer: self
-                .verifier
+                .protocol
                 .matrix()
                 .linear_layer_stats()
                 .ok_or_else(|| Error::Description("missing compiled V-SPARK statistics".into()))?,
             components: &stats.components,
             layout,
-            channels: self.verifier.channel_stats()?,
+            channels: self.protocol.channel_stats()?,
             tuple_bits,
         })
     }
@@ -248,7 +248,7 @@ impl Key {
 
     pub fn verify(&self, parent: [u8; 32], child: [u8; 32], proof: &BlockProof) -> Result<()> {
         let statement = self.statement(proof.counts.clone(), parent, child)?;
-        self.verifier
+        self.protocol
             .verify(&statement, &proof.header, &proof.proof)
     }
 
@@ -311,9 +311,9 @@ impl Key {
             })
             .collect::<Result<_>>()?;
         let statement = self.statement(counts, parent, child)?;
-        let program = self.verifier.program();
+        let program = self.protocol.program();
         let (header, words) = tracing::info_span!("Block packing")
-            .in_scope(|| rcs::verifier::pack_wg2(program, &w.components, &w.images.witness))?;
+            .in_scope(|| rcs::protocol::pack_wg2(program, &w.components, &w.images.witness))?;
         let proving = tracing::info_span!("Block prover").entered();
         #[cfg(feature = "timings")]
         let prover_start = std::time::Instant::now();
@@ -323,24 +323,24 @@ impl Key {
             && workers > 1
             && ImageCache::bytes(&w) <= c.limit
         {
-            let images = rcs::verifier::Wg2 {
+            let images = rcs::protocol::Wg2 {
                 components: &w.components,
                 images: &w.images,
                 tuple_bits: &writer::TUPLE_BITS,
             };
             let proof = match workspace {
-                Some(ws) => ws.prove_wg2(&self.verifier, &statement, &header, words, images),
-                None => self.verifier.prove_wg2(&statement, &header, words, images),
+                Some(ws) => ws.prove_wg2(&self.protocol, &statement, &header, words, images),
+                None => self.protocol.prove_wg2(&statement, &header, words, images),
             }?;
             (proof, Some((c, Box::new(w))))
         } else {
-            let images = rcs::verifier::Wg2 {
+            let images = rcs::protocol::Wg2 {
                 components: &w.components,
                 images: w.images,
                 tuple_bits: &writer::TUPLE_BITS,
             };
             let proof = self
-                .verifier
+                .protocol
                 .prove_wg2_owned(&statement, &header, words, images, workspace)?;
             (proof, None)
         };
@@ -350,7 +350,7 @@ impl Key {
         #[cfg(feature = "timings")]
         drop(to_proof);
         tracing::info_span!("Block verification")
-            .in_scope(|| self.verifier.verify(&statement, &header, &proof))?;
+            .in_scope(|| self.protocol.verify(&statement, &header, &proof))?;
         if let Some((cache, w)) = pending {
             cache.previous = Some(w);
         }

@@ -93,10 +93,10 @@ fn identity_preserves_the_full_length_and_copies_only_the_requested_prefix() {
 #[cfg(feature = "proof")]
 fn prove(p: &BuiltProgram, w: writer::Witness, mut st: Statement) {
     use rcs::{
-        Verifier,
-        verifier::{Profile, pack_wg2},
+        Protocol,
+        protocol::{Profile, pack_wg2},
     };
-    let key = Verifier::vspark(p, Profile::default()).unwrap();
+    let key = Protocol::vspark(p, Profile::default()).unwrap();
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
     let proof = key.prove_owned(&st, &h, words).unwrap();
     key.verify(&st, &h, &proof).unwrap();

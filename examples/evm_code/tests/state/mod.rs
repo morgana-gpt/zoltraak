@@ -281,10 +281,10 @@ fn check_reset() {
 #[cfg(feature = "proof")]
 fn prove_roots(p: &BuiltProgram, w: &writer::Witness, sides: [Vec<Vec<u64>>; 2]) {
     use rcs::{
-        Statement, Verifier,
-        verifier::{Profile, pack_wg2},
+        Protocol, Statement,
+        protocol::{Profile, pack_wg2},
     };
-    let key = Verifier::vspark(p, Profile::default()).unwrap();
+    let key = Protocol::vspark(p, Profile::default()).unwrap();
     let [left, right] = sides;
     let mut st = Statement {
         counts: w.components.iter().map(|r| r.count as u32).collect(),

@@ -72,11 +72,11 @@ pub(in super::super) fn certify(
 #[cfg(feature = "prover")]
 pub(in super::super) fn pack(
     l: Layout,
-    header: &crate::verifier::Header,
-    tile: &crate::verifier::Tile,
+    header: &crate::protocol::Header,
+    tile: &crate::protocol::Tile,
     count: u32,
 ) -> Vec<u64> {
-    use crate::verifier::shape::offset;
+    use crate::protocol::shape::offset;
     let a = usize::from(tile.local.free_bits);
     let b = usize::from(tile.instance_bits);
     let d = usize::from(header.word_bits) + 6;

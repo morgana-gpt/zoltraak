@@ -314,7 +314,7 @@ impl Prefix {
         ordinal: usize,
         key: crate::Digest,
         node: &super::NodeProof,
-        trace: &crate::verifier::round_matrix::ChildTrace,
+        trace: &crate::protocol::round_matrix::ChildTrace,
     ) -> crate::Result<([u64; 9], Vec<u64>)> {
         let n = trace.rounds[0].count as u64;
         let stack = usize::from(node.header.word_bits).max(leanvm_verifier::MIN_STACKED_LOG);

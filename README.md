@@ -70,8 +70,14 @@ The arithmetization uses recursive constraint systems (RCS) for circuits
 with branching. [Lifecycle diagrams](docs/review/README.md) trace compilation,
 witness generation, key construction, proving and verification.
 
-RCS proves Boolean and field constraints with one optional Keccak-f[1600]
-component. Applications supply public tuples on either side of the
+Build one `rcs::Protocol` per program. It owns the program matrix and key
+identity used by both `prove` and `verify`. The `prover` feature adds proving
+methods and reusable scratch space. Shared types such as `Header` and
+`Profile` live in `rcs::protocol`.
+
+RCS proves Boolean and field constraints. Programs can also call Keccak-f[1600]
+and, with the `bitz` feature, full 256-bit multiplication. Applications supply
+public tuples on either side of the
 [permutation](docs/protocol.txt) to express calls, read-once inputs and RAM
 boundaries. Every witness column represents one bit. The prover packs bits
 into 64-bit words for commitment. Field arithmetic uses basis-weighted bit
@@ -167,11 +173,10 @@ fold timing and packed word counts.
 
 Set `RECURSION_STATS=1` for either root benchmark to print
 [component sizes and call counts](docs/benchmarks/recursion-components.md).
-For a DSL-built V-SPARK verifier, `program_stats()` returns the static report.
+For a DSL-built V-SPARK key, `program_stats()` returns the static report.
 Use `execution_stats(&statement.counts)` for a single run, or pass
 `&proof.counts` for a fixed root. The `calls()` iterator includes unused
 components. A bare sparse tensor lacks the layout metadata for these reports.
-See [src/verifier/stats.rs:87-121](https://github.com/morgana-gpt/zoltraak/blob/f4cba3a9aa39d09d957dbbb10095bccd5fc0085a/src/verifier/stats.rs#L87-L121).
 
 ## Witness generation examples
 

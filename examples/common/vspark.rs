@@ -3,7 +3,7 @@
 mod stack;
 
 use rcs::dsl::build::{BuiltComponent, CustomComponent, Image, Program, vspark::IMAGES};
-use rcs::verifier::{self, Channel, Profile};
+use rcs::protocol::{self, Channel, Profile};
 
 // Map physical WG2 bits to their verifier row and basis bit independently.
 // Count tuple bits in declaration order, including all lanes in a single slot.
@@ -34,7 +34,7 @@ fn coordinates(
 }
 
 fn coefficients(
-    p: &verifier::Program,
+    p: &protocol::Program,
     id: usize,
     channel: Channel,
 ) -> std::collections::BTreeMap<(usize, Option<usize>), u128> {

@@ -111,13 +111,13 @@ fn compare_independent_commitments() {
 #[test]
 fn prove_typed_logs_and_both_roots() {
     use rcs::{
-        Verifier,
-        verifier::{Profile, pack_wg2},
+        Protocol,
+        protocol::{Profile, pack_wg2},
     };
     checks::generated(|| {
         let p = checks::build();
         let (w, st) = execute(&p, 2, 2, true);
-        let key = Verifier::vspark(&p, Profile::default()).unwrap();
+        let key = Protocol::vspark(&p, Profile::default()).unwrap();
         let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
         let proof = key.prove_owned(&st, &h, words).unwrap();
         key.verify(&st, &h, &proof).unwrap();

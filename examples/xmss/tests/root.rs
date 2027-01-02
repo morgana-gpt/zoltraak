@@ -1,11 +1,11 @@
 #![cfg(feature = "xmss-root")]
 use rcs::{
-    Result, Verifier,
+    Protocol, Result,
     programs::xmss_root::{Claim, FAN_IN, NodeProof, XmssRoot},
-    verifier::pack_wg2,
+    protocol::pack_wg2,
 };
 
-fn leaf(key: &Verifier, inputs: &[xmss::Input]) -> Result<NodeProof> {
+fn leaf(key: &Protocol, inputs: &[xmss::Input]) -> Result<NodeProof> {
     let w = xmss::witness(inputs, 4);
     let statement = xmss::statement(
         inputs.iter().map(|x| x.0.clone()),
@@ -24,7 +24,7 @@ fn leaf(key: &Verifier, inputs: &[xmss::Input]) -> Result<NodeProof> {
 #[test]
 fn fixed_root_binds_ordered_standalone_statements_and_both_openings() -> Result<()> {
     parallel::set_num_threads(4);
-    let app = XmssRoot::new(xmss::verifier(Default::default())?)?;
+    let app = XmssRoot::new(xmss::protocol(Default::default())?)?;
     let mut leaves = Vec::new();
     let mut groups: [Vec<Claim>; FAN_IN] = std::array::from_fn(|_| vec![]);
     for (i, group) in groups.iter_mut().enumerate() {

@@ -27,7 +27,7 @@ use program::signature::Signature;
 use rcs::{
     Result,
     programs::aggregate::{Claim as Words, NodeProof, PreparedChildren, Segment},
-    verifier::Wg2,
+    protocol::Wg2,
 };
 
 /// A proof may mix local signatures and ordered, non-overlapping children.
@@ -103,7 +103,7 @@ pub fn witness(app: &AggregateProgram, pairs: &[Words], parts: &[Part<'_>]) -> R
         })
         .collect::<Vec<_>>();
     let prepared = app.prepare_children(pairs, &segments)?;
-    let key = app.verifier.program_id().words();
+    let key = app.protocol.program_id().words();
     let n = pairs.len() as u64;
     let width = if total == 0 { 8 } else { 1 };
     let mut groups = parallel::map_collect(parts.len().div_ceil(width), |group| {

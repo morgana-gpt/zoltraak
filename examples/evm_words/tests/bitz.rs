@@ -145,8 +145,8 @@ fn signed_and_unsigned_reductions() {
 #[cfg(feature = "proof")]
 fn prove(built: &BuiltProgram, (w, tuple): (writer::Witness, Vec<u64>)) {
     use rcs::{
-        Statement, Verifier,
-        verifier::{Profile, Wg2, pack_wg2},
+        Protocol, Statement,
+        protocol::{Profile, Wg2, pack_wg2},
     };
     let mut st = Statement {
         counts: w.components.iter().map(|r| r.count as u32).collect(),
@@ -154,7 +154,7 @@ fn prove(built: &BuiltProgram, (w, tuple): (writer::Witness, Vec<u64>)) {
         right: vec![],
         log_inv_rate: 1,
     };
-    let key = Verifier::vspark(built, Profile::default()).unwrap();
+    let key = Protocol::vspark(built, Profile::default()).unwrap();
     let m = witness::component_index(witness::id!(mul256));
     let size = &key.program_stats().unwrap().components[m];
     assert_eq!((size.witness_bits, size.io_bits), (1024, 18 * 64));
@@ -173,7 +173,7 @@ fn prove(built: &BuiltProgram, (w, tuple): (writer::Witness, Vec<u64>)) {
         .unwrap();
     key.verify(&st, &h, &proof).unwrap();
     assert_eq!(proof, key.prove(&st, &h, &words).unwrap());
-    let naive = Verifier::naive(built.lower_sparse(Profile::default()).unwrap()).unwrap();
+    let naive = Protocol::naive(built.lower_sparse(Profile::default()).unwrap()).unwrap();
     let ordinary = naive.prove(&st, &h, &words).unwrap();
     naive.verify(&st, &h, &ordinary).unwrap();
     for i in (0..st.left[0].len()).step_by(4) {

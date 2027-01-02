@@ -11,7 +11,7 @@ pub mod xmss_root;
 mod node {
     use crate::{
         Digest, Proof, Statement,
-        verifier::{Header, MatrixPair},
+        protocol::{Header, MatrixPair},
     };
 
     pub type Claim = [u64; 8];

@@ -1,7 +1,7 @@
 //! Sparse lowering from the affine DSL, with no call convention.
 use rcs::E;
 use rcs::dsl::build::{Builder, component, component_registry};
-use rcs::verifier::{Channel, Profile};
+use rcs::protocol::{Channel, Profile};
 
 #[component(unconstr_inputs = [128, 128])]
 fn mixed(b: &mut Builder) {
@@ -46,13 +46,13 @@ fn sparse_tensor_uses_physical_bit_columns_and_separate_slots() {
 #[test]
 #[cfg(feature = "prover")]
 fn prove_mixed_component_with_application_supplied_tuples() {
-    use rcs::{Statement, Verifier, verifier::pack_frames};
+    use rcs::{Protocol, Statement, protocol::pack_frames};
 
     let built = component_registry!(mixed)
         .target(mixed::ID)
         .build(&())
         .unwrap();
-    let key = Verifier::vspark(&built, Profile::default()).unwrap();
+    let key = Protocol::vspark(&built, Profile::default()).unwrap();
     let x = [0x9012_3456_789a_bcde, u64::MAX];
     let y = [u64::MAX, 0xfedc_ba98_7654_3210];
     let witness = built.components[0].reference(&[&x, &y]);
@@ -71,7 +71,7 @@ fn prove_mixed_component_with_application_supplied_tuples() {
     };
     let proof = key.prove(&statement, &header, &words).unwrap();
     key.verify(&statement, &header, &proof).unwrap();
-    let sparse = Verifier::naive(built.lower_sparse(Profile::default()).unwrap()).unwrap();
+    let sparse = Protocol::naive(built.lower_sparse(Profile::default()).unwrap()).unwrap();
     assert_ne!(sparse.program_id(), key.program_id());
     let reference = sparse.prove(&statement, &header, &words).unwrap();
     assert_ne!(proof, reference);
@@ -79,7 +79,7 @@ fn prove_mixed_component_with_application_supplied_tuples() {
     assert!(sparse.verify(&statement, &header, &proof).is_err());
     assert!(key.verify(&statement, &header, &reference).is_err());
 
-    let children = [rcs::verifier::FoldChild {
+    let children = [rcs::protocol::FoldChild {
         inherited: key.empty_matrix_pair().unwrap(),
         fresh: key.child_obligations(&statement, &header, &proof).unwrap(),
     }];
@@ -97,7 +97,7 @@ fn prove_mixed_component_with_application_supplied_tuples() {
         sparse.matrix().eval(&pair.tensor.point).unwrap(),
         pair.tensor.value
     );
-    let other = [rcs::verifier::FoldChild {
+    let other = [rcs::protocol::FoldChild {
         inherited: sparse.empty_matrix_pair().unwrap(),
         fresh: sparse
             .child_obligations(&statement, &header, &reference)
@@ -117,9 +117,9 @@ fn prove_mixed_component_with_application_supplied_tuples() {
 #[cfg(feature = "prover")]
 fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
     use rcs::{
-        Statement, Verifier,
+        Protocol, Statement,
         dsl::build::Image,
-        verifier::{Wg2, pack_wg2},
+        protocol::{Wg2, pack_wg2},
     };
     use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Layout};
     let built = component_registry!(mixed)
@@ -127,7 +127,7 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
         .build(&())
         .unwrap();
     let c = &built.components[0];
-    let key = Verifier::vspark(&built, Profile::default()).unwrap();
+    let key = Protocol::vspark(&built, Profile::default()).unwrap();
     let mut st = Statement {
         counts: vec![3],
         left: vec![],
@@ -182,7 +182,7 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
     assert!(direct == key.prove(&st, &h, &words).unwrap());
     // The WG2-only key retains the same matrix and diagnostics but no
     // sparse backing allocation for the ordinary prover.
-    let lean = Verifier::vspark_wg2_only(&built, Profile::default()).unwrap();
+    let lean = Protocol::vspark_wg2_only(&built, Profile::default()).unwrap();
     assert!(!key.program().tensor.is_empty());
     assert_eq!(lean.program().tensor.capacity(), 0);
     assert_eq!(lean.program_id(), key.program_id());
@@ -219,7 +219,7 @@ fn wg2_field_and_unaligned_tuple_images_match_sparse_reconstruction() {
             .unwrap()
     );
     lean.verify(&st, &h, &direct).unwrap();
-    let children = [rcs::verifier::FoldChild {
+    let children = [rcs::protocol::FoldChild {
         inherited: key.empty_matrix_pair().unwrap(),
         fresh: key.child_obligations(&st, &h, &direct).unwrap(),
     }];
@@ -264,7 +264,7 @@ fn identity_binds_the_layout_and_the_selected_matrix_description() {
         .build(&())
         .unwrap();
     let profile = Profile::default();
-    let key = rcs::Verifier::vspark(&built, profile).unwrap();
+    let key = rcs::Protocol::vspark(&built, profile).unwrap();
     let matrix = key.matrix().matrix_digest();
     let mut bytes = b"RCSkey01".to_vec();
     // Profile, dimensions, component count, then the Keccak flag and slot counts.
@@ -285,7 +285,7 @@ fn identity_binds_the_layout_and_the_selected_matrix_description() {
     );
     #[cfg(not(feature = "prover"))]
     assert!(key.program().tensor.is_empty());
-    let changed = rcs::Verifier::vspark(
+    let changed = rcs::Protocol::vspark(
         &built,
         Profile {
             y_max: 23,
@@ -297,26 +297,26 @@ fn identity_binds_the_layout_and_the_selected_matrix_description() {
     assert_ne!(changed.program_id(), key.program_id());
 
     let mut entries = built.lower_sparse(profile).unwrap();
-    let original = rcs::Verifier::naive(entries.clone()).unwrap();
+    let original = rcs::Protocol::naive(entries.clone()).unwrap();
     entries.tensor.pop().unwrap();
-    let other = rcs::Verifier::naive(entries).unwrap();
+    let other = rcs::Protocol::naive(entries).unwrap();
     assert_ne!(original.program_id(), other.program_id());
 }
 
 #[test]
 fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
-    use rcs::verifier::{Accumulator, VsparkMatrix};
+    use rcs::protocol::{Accumulator, VsparkMatrix};
     let built = component_registry!(mixed)
         .target(mixed::ID)
         .build(&())
         .unwrap();
     let profile = Profile::default();
-    let sparse = rcs::Verifier::naive(built.lower_sparse(profile).unwrap()).unwrap();
+    let sparse = rcs::Protocol::naive(built.lower_sparse(profile).unwrap()).unwrap();
     let dim = sparse.program().tensor_dimension();
-    let id = rcs::Verifier::vspark(&built, profile).unwrap().program_id();
+    let id = rcs::Protocol::vspark(&built, profile).unwrap().program_id();
     assert_ne!(id, sparse.program_id());
     for chunk in [1, 3, 8, 16] {
-        let v = rcs::Verifier::new(VsparkMatrix::new(&built, profile, chunk).unwrap()).unwrap();
+        let v = rcs::Protocol::new(VsparkMatrix::new(&built, profile, chunk).unwrap()).unwrap();
         assert_eq!(v.program_id(), id);
         for point in [
             vec![E::ZERO; dim],
@@ -349,8 +349,8 @@ fn vspark_decides_the_same_mixed_tensor_including_unaligned_tuples() {
 #[test]
 fn key_producer_controls_every_tensor_operation() {
     use rcs::{
-        Result, Statement, Verifier,
-        verifier::{
+        Protocol, Result, Statement,
+        protocol::{
             F128, FoldChild, Matrix, Program, ProgramMatrix, TemplateClaim, VsparkMatrix,
             pack_frames,
         },
@@ -394,7 +394,7 @@ fn key_producer_controls_every_tensor_operation() {
         .build(&())
         .unwrap();
     let calls = Arc::new(Mutex::new(Vec::new()));
-    let key = Verifier::new(Traced {
+    let key = Protocol::new(Traced {
         inner: VsparkMatrix::new(&built, Profile::default(), 3).unwrap(),
         calls: calls.clone(),
     })
@@ -418,7 +418,7 @@ fn key_producer_controls_every_tensor_operation() {
     let folded = key.prove_child_fold(&children).unwrap();
     // The traced wrapper uses explicit weights. The same key evaluated
     // through the DAG must produce the identical transcript.
-    let dag = Verifier::vspark(&built, Profile::default()).unwrap();
+    let dag = Protocol::vspark(&built, Profile::default()).unwrap();
     assert_eq!(dag.prove_child_fold(&children).unwrap(), folded);
     assert_eq!(dag.profile_child_fold(&children).unwrap().0, folded);
     let pair = key.fold_children(&children, &folded).unwrap();
@@ -450,13 +450,13 @@ fn dense_scales(b: &mut Builder) {
 #[cfg(feature = "prover")]
 #[test]
 fn projected_dense_scales_match_sparse_in_both_directions() {
-    use rcs::{Verifier, verifier::F128};
+    use rcs::{Protocol, protocol::F128};
     let built = component_registry!(dense_scales)
         .target(dense_scales::ID)
         .build(&())
         .unwrap();
-    let dag = Verifier::vspark(&built, Profile::default()).unwrap();
-    let direct = Verifier::naive(dag.program().clone()).unwrap();
+    let dag = Protocol::vspark(&built, Profile::default()).unwrap();
+    let direct = Protocol::naive(dag.program().clone()).unwrap();
     let (a, b) = (dag.matrix(), direct.matrix());
     assert_eq!(a.support(), b.support());
     let vector = |axis: &[u128]| {
@@ -473,16 +473,16 @@ fn projected_dense_scales_match_sparse_in_both_directions() {
 #[cfg(feature = "prover")]
 #[test]
 fn dag_products_match_explicit_equality_weights() {
-    use rcs::{Verifier, verifier::F128};
+    use rcs::{Protocol, protocol::F128};
     // Include affine selectors, packed field operations, bit rows, tuple
     // boundaries, repeated placements and more than one component.
     let built = component_registry!(dense_scales, mixed)
         .target(dense_scales::ID)
         .build(&())
         .unwrap();
-    let key = Verifier::vspark(&built, Profile::default()).unwrap();
+    let key = Protocol::vspark(&built, Profile::default()).unwrap();
     let p = key.program();
-    let sparse = Verifier::naive(p.clone()).unwrap();
+    let sparse = Protocol::naive(p.clone()).unwrap();
     let (m, reference) = (key.matrix(), sparse.matrix());
     assert_eq!(m.support(), reference.support());
     let (rows, cols) = m.support();
@@ -522,18 +522,18 @@ fn dag_products_match_explicit_equality_weights() {
 #[cfg(all(feature = "generated-vspark", feature = "prover"))]
 #[test]
 fn prepared_keys_bind_program_and_version() {
-    use rcs::Verifier;
+    use rcs::Protocol;
     let built = component_registry!(mixed)
         .target(mixed::ID)
         .build(&())
         .unwrap();
     let profile = Profile::default();
-    let (common, extra) = Verifier::prepare_vspark(&built, profile).unwrap();
+    let (common, extra) = Protocol::prepare_vspark(&built, profile).unwrap();
     // Production borrows embedded data from include_bytes!.
     let common: &'static [u8] = common.leak();
     let extra: &'static [u8] = extra.leak();
-    let (loaded, paths) = Verifier::load_vspark(common, extra).unwrap();
-    let reference = Verifier::vspark_wg2_only(&built, profile).unwrap();
+    let (loaded, paths) = Protocol::load_vspark(common, extra).unwrap();
+    let reference = Protocol::vspark_wg2_only(&built, profile).unwrap();
     assert_eq!(paths, built.paths(built.root));
     assert_eq!(loaded.program_id(), reference.program_id());
     assert_eq!(
@@ -548,14 +548,14 @@ fn prepared_keys_bind_program_and_version() {
         loaded.matrix().linear_layer_stats(),
         reference.matrix().linear_layer_stats()
     );
-    assert!(Verifier::load_vspark(extra, common).is_err());
-    assert!(Verifier::load_vspark(common, &extra[..extra.len() - 1]).is_err());
+    assert!(Protocol::load_vspark(extra, common).is_err());
+    assert!(Protocol::load_vspark(common, &extra[..extra.len() - 1]).is_err());
     for offset in [8, 12, 16] {
         let mut wrong = common.to_vec();
         wrong[offset] ^= 1;
-        assert!(Verifier::load_vspark(wrong.leak(), extra).is_err());
+        assert!(Protocol::load_vspark(wrong.leak(), extra).is_err());
     }
-    let (_, other) = Verifier::prepare_vspark(
+    let (_, other) = Protocol::prepare_vspark(
         &built,
         Profile {
             x_max: 23,
@@ -563,5 +563,5 @@ fn prepared_keys_bind_program_and_version() {
         },
     )
     .unwrap();
-    assert!(Verifier::load_vspark(common, other.leak()).is_err());
+    assert!(Protocol::load_vspark(common, other.leak()).is_err());
 }

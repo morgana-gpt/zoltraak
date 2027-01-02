@@ -3,8 +3,8 @@
 #[path = "../examples/support/boolean.rs"]
 mod boolean;
 use rcs::{
-    Program, Statement, Verifier,
-    verifier::{self, BooleanBackend, Profile, pack_frames},
+    Program, Protocol, Statement,
+    protocol::{self, BooleanBackend, Profile, pack_frames},
 };
 
 #[test]
@@ -38,7 +38,7 @@ fn partial_local_groups_and_ragged_instance_blocks() {
         log_inv_rate: 1,
     };
     let key =
-        Verifier::naive(verifier::Program::from_rcs(&source, Profile::default()).unwrap()).unwrap();
+        Protocol::naive(protocol::Program::from_rcs(&source, Profile::default()).unwrap()).unwrap();
     let (h, words) = pack_frames(key.program(), &frames).unwrap();
     let proof = key.prove_owned(&st, &h, words).unwrap();
     key.verify(&st, &h, &proof).unwrap();
@@ -56,10 +56,10 @@ fn rs64_needs_six_local_coordinates_even_for_one_gate() {
         entry: 0,
         components: vec![boolean::entry()],
     };
-    let mut program = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
+    let mut program = protocol::Program::from_rcs(&source, Profile::default()).unwrap();
     assert_eq!(program.profile.boolean, BooleanBackend::Rs64Component);
     assert_eq!(program.output_bits, 6);
     program.tensor.truncate(1);
     program.output_bits = 5;
-    assert!(Verifier::naive(program).is_err());
+    assert!(Protocol::naive(program).is_err());
 }

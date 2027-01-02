@@ -1,6 +1,6 @@
 use rcs::{
-    E, Verifier,
-    verifier::{FoldChild, pack_wg2},
+    E, Protocol,
+    protocol::{FoldChild, pack_wg2},
 };
 use xmss::*;
 
@@ -8,7 +8,7 @@ use xmss::*;
 fn known_answer() {
     parallel::set_num_threads(2);
     let input = fixture::known_answer();
-    let key = verifier(Default::default()).unwrap();
+    let key = protocol(Default::default()).unwrap();
     let w = witness(std::slice::from_ref(&input), 2);
     let counts = w.components.map(|c| c.count as u32);
     assert_eq!(counts[wg1::id!(rcs::dsl::build::custom::keccak)], 100);
@@ -22,7 +22,7 @@ fn known_answer() {
     assert_eq!(counts[wg1::id!(program::check_root)], 1);
     let mut st = statement([input.0], counts.to_vec());
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
-    let naive = Verifier::naive(key.program().clone()).unwrap();
+    let naive = Protocol::naive(key.program().clone()).unwrap();
     assert_ne!(naive.program_id(), key.program_id());
     let reference = naive.prove(&st, &h, &words).unwrap();
     naive.verify(&st, &h, &reference).unwrap();
@@ -34,7 +34,7 @@ fn known_answer() {
     key.verify(&st, &h, &proof).unwrap();
     #[cfg(feature = "generated-vspark")]
     {
-        let loaded = wg2_verifier().unwrap();
+        let loaded = wg2_protocol().unwrap();
         assert_eq!(loaded.program_id(), key.program_id());
         assert_eq!(
             loaded.program_stats().unwrap(),
@@ -92,7 +92,7 @@ fn known_answer() {
 fn rejects_upstream_vectors() {
     parallel::set_num_threads(2);
     use lean_xmss::{LeanXmssPublicKey, LeanXmssSignature};
-    let key = verifier(Default::default()).unwrap();
+    let key = protocol(Default::default()).unwrap();
     for line in include_str!("../fixtures/known_answer_rejects.hex").lines() {
         let [name, pk, msg, sig]: [&str; 4] = line
             .split_whitespace()

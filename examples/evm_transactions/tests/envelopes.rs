@@ -296,13 +296,13 @@ fn signed_but_noncanonical_or_forbidden_fields_are_unsatisfied() {
 #[test]
 fn proof_binds_sender_and_data() {
     use rcs::{
-        Verifier,
-        verifier::{Profile, pack_wg2},
+        Protocol,
+        protocol::{Profile, pack_wg2},
     };
     checks::generated(|| {
         let p = checks::build();
         let (w, st) = execute(&p, transaction(2, true, 64, Case::Normal), true);
-        let key = Verifier::vspark(&p, Profile::default()).unwrap();
+        let key = Protocol::vspark(&p, Profile::default()).unwrap();
         let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
         let proof = key.prove_owned(&st, &h, words).unwrap();
         key.verify(&st, &h, &proof).unwrap();

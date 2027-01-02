@@ -238,13 +238,13 @@ fn execute_and_settle() {
 #[test]
 fn proof_binds_raw_input_status_gas_and_both_roots() {
     use rcs::{
-        Verifier,
-        verifier::{Profile, pack_wg2},
+        Protocol,
+        protocol::{Profile, pack_wg2},
     };
     checks::generated(|| {
         let p = checks::build();
         let (w, st) = execute(&p, Case::Revert);
-        let key = Verifier::vspark(&p, Profile::default()).unwrap();
+        let key = Protocol::vspark(&p, Profile::default()).unwrap();
         let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
         let proof = key.prove_owned(&st, &h, words).unwrap();
         key.verify(&st, &h, &proof).unwrap();

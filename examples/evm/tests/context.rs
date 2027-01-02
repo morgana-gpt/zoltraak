@@ -252,11 +252,11 @@ fn gas_extent_and_permission_constraints() {
 #[cfg(feature = "proof")]
 fn verify_with_v_spark() {
     use rcs::{
-        Verifier,
-        verifier::{Profile, pack_wg2},
+        Protocol,
+        protocol::{Profile, pack_wg2},
     };
     let built = build();
-    let key = Verifier::vspark(&built, Profile::default()).unwrap();
+    let key = Protocol::vspark(&built, Profile::default()).unwrap();
     let prove = |result: &writer::Witness, mut st: Statement| {
         let (h, w) = pack_wg2(key.program(), &result.components, &result.images.witness).unwrap();
         let proof = key.prove_owned(&st, &h, w).unwrap();

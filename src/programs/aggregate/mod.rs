@@ -25,8 +25,8 @@ mod sponge;
 mod tiling;
 mod transcript;
 mod whir;
-use crate::verifier::{Accumulator, MatrixPair, Profile};
-use crate::{Digest, E, Error, Result, Statement, Verifier};
+use crate::protocol::{Accumulator, MatrixPair, Profile};
+use crate::{Digest, E, Error, Protocol, Result, Statement};
 
 const WIRES: usize = 11;
 /// The WHIR schedule embedded in the recursive child verifier.
@@ -37,7 +37,7 @@ pub const ENTRY: u32 = partition::ROOT as u32;
 /// One fixed point of the circuit layout, including its own verifier.
 #[cfg_attr(not(feature = "prover"), allow(dead_code))]
 pub struct AggregateProgram {
-    pub verifier: Verifier,
+    pub protocol: Protocol,
     #[cfg(feature = "prover")]
     images: crate::dsl::build::images::FrameImages,
     partition: partition::Partition,
@@ -56,7 +56,7 @@ pub struct AggregateProgram {
     whir: whir::Opening,
 }
 
-fn read_output(key: &Verifier, st: &Statement) -> Result<MatrixPair> {
+fn read_output(key: &Protocol, st: &Statement) -> Result<MatrixPair> {
     let bad = || Error::Statement("aggregate public statement");
     let dimension = key.program().tensor_dimension();
     let entry = st.left.first().ok_or_else(bad)?;
@@ -144,7 +144,7 @@ impl AggregateProgram {
                     images: crate::dsl::build::images::FrameImages::new(
                         &built.components[partition::ROOT..],
                     ),
-                    verifier: Verifier::vspark(&built, profile)?,
+                    protocol: Protocol::vspark(&built, profile)?,
                     partition,
                     fold,
                     intake,
@@ -169,7 +169,7 @@ impl AggregateProgram {
 
     /// Final receiver decision, including the two carried matrix openings.
     pub fn verify(&self, pairs: &[Claim], node: &NodeProof) -> Result<MatrixPair> {
-        let carried = read_output(&self.verifier, &node.statement)?;
+        let carried = read_output(&self.protocol, &node.statement)?;
         if !pairs
             .iter()
             .map(Claim::as_slice)
@@ -177,9 +177,9 @@ impl AggregateProgram {
         {
             return Err(Error::Statement("aggregate signature rows"));
         }
-        self.verifier
+        self.protocol
             .verify(&node.statement, &node.header, &node.proof)?;
-        self.verifier.decide_pair(&carried)?;
+        self.protocol.decide_pair(&carried)?;
         Ok(carried)
     }
 }

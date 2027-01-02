@@ -7,7 +7,7 @@
 use rcs::{
     Result,
     programs::xmss_root::{CHILD_LOG_INV_RATE, FAN_IN, NodeProof, XmssRoot},
-    verifier::pack_wg2,
+    protocol::pack_wg2,
 };
 use std::time::{Duration, Instant};
 
@@ -53,7 +53,7 @@ fn main() -> Result<()> {
         });
     }
     let start = Instant::now();
-    let app = XmssRoot::with_child_rate(xmss::verifier(Default::default())?, rate)?;
+    let app = XmssRoot::with_child_rate(xmss::protocol(Default::default())?, rate)?;
     let key = app.inner_key();
     println!(
         "Setup {:?} for {FAN_IN} × {n} on {threads} workers, rate 1/{}",
@@ -125,12 +125,12 @@ fn main() -> Result<()> {
         }
         if sample == 0 {
             if std::env::var_os("RECURSION_STATS").is_some() {
-                for (label, verifier, counts) in [
+                for (label, protocol, counts) in [
                     ("XMSS leaf", key, &leaves[0].statement.counts),
                     ("Fixed root", app.root_key(), &proof.counts),
                 ] {
-                    eprint!("{label} program\n{}", verifier.program_stats()?);
-                    eprint!("{label} calls\n{}", verifier.execution_stats(counts)?);
+                    eprint!("{label} program\n{}", protocol.program_stats()?);
+                    eprint!("{label} calls\n{}", protocol.execution_stats(counts)?);
                 }
                 fold::measure(key, leaves.iter(), &proof.inner)?;
             }

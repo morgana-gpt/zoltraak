@@ -110,7 +110,7 @@ fn mul256_has_a_unique_fixed_boundary_and_requires_bitz() {
     if let Ok(mut p) = layout {
         assert_eq!((p.input_bits, p.tuple_words), (10, 18));
         p.components.push(p.components[0]);
-        assert!(rcs::Verifier::naive(p).is_err());
+        assert!(rcs::Protocol::naive(p).is_err());
     }
     assert!(
         component_registry!(mul256 = 302..=303)

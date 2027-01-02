@@ -1,7 +1,7 @@
 #![cfg(feature = "prover")]
 use rcs::{
     Statement,
-    verifier::{self, Profile, pack_frames},
+    protocol::{self, Profile, pack_frames},
 };
 
 // The older callable components in these fixtures receive [0, 0, ...payload].
@@ -29,9 +29,9 @@ fn public_tuples_balance_both_sides_without_a_call_convention() {
             right: vec![vec![Witness(1)]],
         }],
     };
-    let program = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
+    let program = protocol::Program::from_rcs(&source, Profile::default()).unwrap();
     assert_eq!(program.tuple_words, 1);
-    let key = verifier::Verifier::naive(program).unwrap();
+    let key = protocol::Protocol::naive(program).unwrap();
     let (header, words) = pack_frames(key.program(), &[vec![vec![17, 23]]]).unwrap();
     let mut st = Statement {
         counts: vec![1],
@@ -100,7 +100,7 @@ fn permutation(damaged: bool) {
         entry: 0,
         components: vec![k],
     };
-    let p = verifier::Program::from_rcs(&program, Profile::default()).unwrap();
+    let p = protocol::Program::from_rcs(&program, Profile::default()).unwrap();
     let input = std::array::from_fn::<_, 25, _>(|j| ((j + 13) * 87997) as u64);
     let mut output = input;
     keccak256::keccak_f(&mut output);
@@ -110,9 +110,9 @@ fn permutation(damaged: bool) {
     let statement = entry_statement(vec![1], [input, output].concat());
     let (header, words) = pack_frames(&p, &[vec![[output, input].concat()]]).unwrap();
     assert_eq!(words.len(), 75);
-    let verifier = verifier::Verifier::naive(p).unwrap();
-    let proof = verifier.prove(&statement, &header, &words).unwrap();
-    let decision = verifier.verify(&statement, &header, &proof);
+    let protocol = protocol::Protocol::naive(p).unwrap();
+    let proof = protocol.prove(&statement, &header, &words).unwrap();
+    let decision = protocol.verify(&statement, &header, &proof);
     if damaged {
         assert!(decision.is_err());
     } else {
@@ -127,7 +127,7 @@ fn checkpointed_keccak_with_rs64_r1cs() {
 
 #[test]
 fn all_children_and_rounds_share_one_matrix_sumcheck() {
-    use rcs::verifier::FoldChild;
+    use rcs::protocol::FoldChild;
     let perm = rcs::programs::keccak::callable_permutation(0);
     let source = rcs::Program {
         version: rcs::PROTOCOL_VERSION,
@@ -135,7 +135,7 @@ fn all_children_and_rounds_share_one_matrix_sumcheck() {
         components: vec![perm],
     };
     let key =
-        rcs::Verifier::naive(verifier::Program::from_rcs(&source, Profile::default()).unwrap())
+        rcs::Protocol::naive(protocol::Program::from_rcs(&source, Profile::default()).unwrap())
             .unwrap();
     let old = key.empty_matrix_pair().unwrap();
     key.decide_pair(&old).unwrap();
@@ -194,7 +194,7 @@ fn midpoint_is_bound_as_the_output_of_the_first_half() {
         entry: 0,
         components: vec![rcs::programs::keccak::callable_permutation(0)],
     };
-    let p = verifier::Program::from_rcs(&program, Profile::default()).unwrap();
+    let p = protocol::Program::from_rcs(&program, Profile::default()).unwrap();
     let input = [0; 25];
     let mut other = input;
     other[24] = 1 << 63;
@@ -209,7 +209,7 @@ fn midpoint_is_bound_as_the_output_of_the_first_half() {
             claimed[start..end].copy_from_slice(&alternate[start..end]);
         }
     }
-    let v = verifier::Verifier::naive(p).unwrap();
+    let v = protocol::Protocol::naive(p).unwrap();
     let st = entry_statement(vec![1], [input, output].concat());
     let proof = v.prove(&st, &h, &claimed).unwrap();
     assert!(v.verify(&st, &h, &proof).is_err());
@@ -240,11 +240,11 @@ fn checkpoint_in_the_last_partial_packed_block_is_authenticated() {
         entry: 0,
         components: vec![caller, rcs::programs::keccak::callable_permutation(1)],
     };
-    let p = verifier::Program::from_rcs(&program, Profile::default()).unwrap();
+    let p = protocol::Program::from_rcs(&program, Profile::default()).unwrap();
     let frames = [vec![vec![0]], vec![[output, input].concat(); N]];
     let (h, mut words) = pack_frames(&p, &frames).unwrap();
     assert_eq!(words.len(), 75 * N + 1);
-    let v = verifier::Verifier::naive(p).unwrap();
+    let v = protocol::Protocol::naive(p).unwrap();
     let st = entry_statement(vec![1, N as u32], vec![]);
     let proof = v.prove(&st, &h, &words).unwrap();
     v.verify(&st, &h, &proof).unwrap();
@@ -258,7 +258,7 @@ fn checkpoint_in_the_last_partial_packed_block_is_authenticated() {
     assert!(v.verify(&st, &h, &proof).is_err());
 }
 
-fn two_component() -> (verifier::Verifier, Statement, verifier::Header, Vec<u64>) {
+fn two_component() -> (protocol::Protocol, Statement, protocol::Header, Vec<u64>) {
     use rcs::description::{AffineBit, FieldAffine, Layer, Relation, WordSource::*};
     // The all-zero suffix and a word with bit 63 set are both valid.
     // Check (23 + 17u) w (w + value) = 0 against the same bits as the calls.
@@ -296,10 +296,10 @@ fn two_component() -> (verifier::Verifier, Statement, verifier::Header, Vec<u64>
         entry: 0,
         components: vec![caller, callee],
     };
-    let p = verifier::Program::from_rcs(&program, Profile::default()).unwrap();
+    let p = protocol::Program::from_rcs(&program, Profile::default()).unwrap();
     let st = entry_statement(vec![1, 17], vec![value]);
     let (header, words) = pack_frames(&p, &[vec![vec![value]], vec![vec![value]; 17]]).unwrap();
-    (verifier::Verifier::naive(p).unwrap(), st, header, words)
+    (protocol::Protocol::naive(p).unwrap(), st, header, words)
 }
 
 #[test]
@@ -311,9 +311,9 @@ fn field_and_boolean_gates_share_bit_columns_in_batched_rounds_and_accumulation(
     // This program finishes its tensor coordinates before the carried
     // Keccak matrix. The remaining joint rounds bind its zero-padding.
     assert!(v.program().tensor_dimension() < 22);
-    let children = [verifier::FoldChild {
+    let children = [protocol::FoldChild {
         inherited: v.empty_matrix_pair().unwrap(),
-        fresh: verifier::ChildObligations {
+        fresh: protocol::ChildObligations {
             tensor: q,
             keccak: vec![],
         },
@@ -382,7 +382,7 @@ fn overlapping_tiles_add_in_the_shared_opening() {
 
 #[test]
 fn initial_support_includes_affine_only_components() {
-    use verifier::{Channel, Component, Entry, Program};
+    use protocol::{Channel, Component, Entry, Program};
     let p = Program {
         profile: Profile::default(),
         input_bits: 0,
@@ -402,12 +402,12 @@ fn initial_support_includes_affine_only_components() {
         }],
     };
     let s = entry_statement(vec![1], vec![]);
-    let h = verifier::Header {
+    let h = protocol::Header {
         word_bits: 0,
         instance_bits: 0,
         tiles: vec![],
     };
-    let v = verifier::Verifier::naive(p).unwrap();
+    let v = protocol::Protocol::naive(p).unwrap();
     let proof = v.prove(&s, &h, &[]).unwrap();
     v.verify(&s, &h, &proof).unwrap();
     let mut extra = proof.clone();
@@ -441,16 +441,16 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
     keccak256::keccak_f(&mut output);
     let frame = [output, input].concat();
     let statement = entry_statement(vec![1, 1], vec![]);
-    let verifier = verifier::Verifier::naive(
-        verifier::Program::from_rcs(&program, Profile::default()).unwrap(),
+    let protocol = protocol::Protocol::naive(
+        protocol::Program::from_rcs(&program, Profile::default()).unwrap(),
     )
     .unwrap();
     for flag in [0, 1] {
         let mut caller = frame.clone();
         caller.push(flag);
-        let (h, w) = pack_frames(verifier.program(), &[vec![caller], vec![frame.clone()]]).unwrap();
-        let p = verifier.prove(&statement, &h, &w).unwrap();
-        let result = verifier.verify(&statement, &h, &p);
+        let (h, w) = pack_frames(protocol.program(), &[vec![caller], vec![frame.clone()]]).unwrap();
+        let p = protocol.prove(&statement, &h, &w).unwrap();
+        let result = protocol.verify(&statement, &h, &p);
         if flag == 0 {
             result.unwrap();
         } else {
@@ -461,7 +461,7 @@ fn valid_permutation_and_balanced_calls_still_check_the_other_boolean_rows() {
 
 #[test]
 fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
-    use verifier::{Channel, Component, Entry, Header, Interval, Program, Tile};
+    use protocol::{Channel, Component, Entry, Header, Interval, Program, Tile};
     let p = Program {
         profile: Profile::default(),
         input_bits: 1,
@@ -480,7 +480,7 @@ fn subword_tile_binds_a_single_bit_inside_a_committed_word() {
             coefficient: [1, 0],
         }],
     };
-    let v = verifier::Verifier::naive(p).unwrap();
+    let v = protocol::Protocol::naive(p).unwrap();
     let h = Header {
         word_bits: 0,
         instance_bits: 0,
@@ -509,8 +509,8 @@ fn full_integer_product() {
         entry: 0,
         components: vec![rcs::programs::mul256::callable(0)],
     };
-    let p = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
-    let key = verifier::Verifier::naive(p.clone()).unwrap();
+    let p = protocol::Program::from_rcs(&source, Profile::default()).unwrap();
+    let key = protocol::Protocol::naive(p.clone()).unwrap();
     // (2^256 - 1)^2 = 2^512 - 2^257 + 1.
     let mut frame = vec![u64::MAX; 16];
     frame[8..12].copy_from_slice(&[1, 0, 0, 0]);
@@ -578,10 +578,10 @@ fn mul256_padded_calls() {
         entry: 0,
         components: vec![caller, rcs::programs::mul256::callable(1)],
     };
-    let p = verifier::Program::from_rcs(&source, Profile::default()).unwrap();
+    let p = protocol::Program::from_rcs(&source, Profile::default()).unwrap();
     let (mut h, mut words) = pack_frames(&p, &[vec![vec![0]], rows]).unwrap();
     assert_eq!(words.len(), 16 * N + 1);
-    let key = verifier::Verifier::naive(p).unwrap();
+    let key = protocol::Protocol::naive(p).unwrap();
     let statement = entry_statement(vec![1, N as u32], vec![]);
     // The logical instance order must follow the offsets, even when
     // the physical tile descriptors arrive in reverse order.

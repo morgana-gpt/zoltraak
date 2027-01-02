@@ -181,7 +181,7 @@ impl SplitEq {
     #[inline(always)]
     fn high(&self, block: usize) -> F128 {
         self.hi[block % self.hi.len()]
-            * crate::verifier::prover::eq_index(&self.upper, block / self.hi.len())
+            * crate::protocol::prover::eq_index(&self.upper, block / self.hi.len())
     }
 
     /// `Σ_{p ∈ range} eq(p)·f(p)`, where `term(p, w)` is `f(p)` already weighted by `w`,
@@ -1178,7 +1178,7 @@ mod tests {
                         .iter()
                         .enumerate()
                         .map(|(i, &v)| {
-                            (v + F128::ONE) * crate::verifier::prover::eq_index(&point, i)
+                            (v + F128::ONE) * crate::protocol::prover::eq_index(&point, i)
                         })
                         .sum::<F128>();
                 assert_eq!(values[side], expected, "mu {mu}, side {side}");
@@ -1194,7 +1194,7 @@ mod tests {
                 transcript.next_scalar().unwrap(),
                 transcript.next_scalar().unwrap(),
             ];
-            let claims = crate::verifier::product::verify_tree(&mut transcript, mu, roots).unwrap();
+            let claims = crate::protocol::product::verify_tree(&mut transcript, mu, roots).unwrap();
             for side in 0..2 {
                 assert_eq!(claims[side].value, E::new(values[side].c0, values[side].c1));
             }

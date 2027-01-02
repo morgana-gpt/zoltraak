@@ -1,7 +1,7 @@
 //! The RS64 message has values on L and implicit zeroes on S. Both
 //! interpolation bases use the same challenge drawn after that message.
 use super::{Builder, Cursor, E, Expr, ONE, grinding_bits};
-use crate::verifier::rs64::{MESSAGE, PRODUCT_DEGREE, bytes};
+use crate::protocol::rs64::{MESSAGE, PRODUCT_DEGREE, bytes};
 
 pub(super) fn read(b: &mut Builder, cur: &mut Cursor) -> (Vec<Expr>, Expr) {
     let values = (0..MESSAGE).map(|_| cur.read(b)).collect::<Vec<_>>();
@@ -47,7 +47,7 @@ fn interpolate(b: &mut Builder, z: &Expr, values: &[Expr]) -> (Vec<Expr>, Expr) 
 #[test]
 fn recursive_interpolation_matches_native_at_nodes_and_off_domain() {
     use super::{fields, packed, wires};
-    use crate::verifier::rs64;
+    use crate::protocol::rs64;
 
     let words = 2 * (MESSAGE + 1);
     let mut b = Builder::new(words, words);
@@ -80,7 +80,7 @@ fn recursive_interpolation_matches_native_at_nodes_and_off_domain() {
 #[test]
 fn interpolation_rejects_a_consistent_claim_for_the_wrong_message() {
     use super::{fields, wires};
-    use crate::verifier::rs64;
+    use crate::protocol::rs64;
 
     // The only inputs are z, the message and the claimed evaluation.
     // No transcript, call ports or receiving gate can reject the forgery.

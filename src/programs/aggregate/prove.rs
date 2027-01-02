@@ -1,6 +1,6 @@
 use super::*;
-use crate::verifier::prover::{Wg2, wg2_frames};
-use crate::verifier::{FoldChild, Header, prover::pack_recursive_frames};
+use crate::protocol::prover::{Wg2, wg2_frames};
+use crate::protocol::{FoldChild, Header, prover::pack_recursive_frames};
 mod scheduled;
 mod witness;
 
@@ -48,7 +48,7 @@ impl AggregateProgram {
         wg2: Wg2<'_>,
     ) -> Result<NodeProof> {
         if wg2.components.len() != partition::ROOT
-            || prepared.execution_frames.len() != self.verifier.program().components.len()
+            || prepared.execution_frames.len() != self.protocol.program().components.len()
         {
             return Err(Error::Statement("recursive WG2 component count"));
         }
@@ -56,7 +56,7 @@ impl AggregateProgram {
             .images
             .generate(&prepared.execution_frames[partition::ROOT..]);
         let tuples = self.images.tuples();
-        let proof = self.verifier.prove_wg2_parts(
+        let proof = self.protocol.prove_wg2_parts(
             &statement,
             &header,
             words,
@@ -80,7 +80,7 @@ impl AggregateProgram {
         let _span = tracing::info_span!("Recursive witness packing").entered();
         let n = u32::try_from(pairs.len())
             .map_err(|_| Error::Statement("too many aggregate signature rows"))?;
-        let len = self.verifier.program().components.len();
+        let len = self.protocol.program().components.len();
         if prepared.execution_frames.len() != len
             || wg2.components.len() != partition::ROOT
             || !matches!(log_inv_rate, 1 | 2)
@@ -92,7 +92,7 @@ impl AggregateProgram {
         for (rows, more) in frames.iter_mut().zip(&prepared.execution_frames) {
             rows.extend(more.iter().map(Vec::as_slice));
         }
-        let public = public_input(self.verifier.program_id(), n, &prepared.output);
+        let public = public_input(self.protocol.program_id(), n, &prepared.output);
         let mut left = vec![[vec![0, ENTRY.into()], public].concat()];
         left.extend(
             pairs
@@ -113,7 +113,7 @@ impl AggregateProgram {
                 .collect::<Result<_>>()?,
         };
         let hash_blocks = merkle::group_hash_inputs(&mut frames)?;
-        let (header, words) = pack_recursive_frames(self.verifier.program(), &frames, hash_blocks)?;
+        let (header, words) = pack_recursive_frames(self.protocol.program(), &frames, hash_blocks)?;
         Ok((statement, header, words))
     }
 }

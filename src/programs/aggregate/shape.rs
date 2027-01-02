@@ -12,7 +12,7 @@ use super::{
         address::{self, Width},
     },
 };
-use crate::{E, description::WordSource, verifier::Component as Metadata};
+use crate::{E, description::WordSource, protocol::Component as Metadata};
 use WordSource::Constant as C;
 const POP: usize = header::END;
 const TILE: usize = POP + 1;

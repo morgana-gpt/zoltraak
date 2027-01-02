@@ -1,12 +1,12 @@
 //! Measure setup only. Each sample creates a new key and excludes destruction.
-use rcs::{Result, Verifier, dsl::build::Program};
+use rcs::{Protocol, Result, dsl::build::Program};
 use std::time::Instant;
 
-fn build() -> Result<Verifier> {
+fn build() -> Result<Protocol> {
     let built = program::Target::build();
     let terms = affine_kernels::extract().map_err(|e| rcs::Error::Description(e.to_string()))?;
     built.install_extraction(&terms)?;
-    Verifier::vspark_wg2_only(&built, Default::default())
+    Protocol::vspark_wg2_only(&built, Default::default())
 }
 
 fn main() -> Result<()> {
@@ -16,7 +16,7 @@ fn main() -> Result<()> {
         let reference = build()?;
         let built = start.elapsed();
         let start = Instant::now();
-        let loaded = xmss::wg2_verifier()?;
+        let loaded = xmss::wg2_protocol()?;
         let loaded_time = start.elapsed();
         assert_eq!(reference.program_id(), loaded.program_id());
         assert_eq!(reference.program_stats()?, loaded.program_stats()?);

@@ -29,12 +29,12 @@ fn mixed_signature_keeps_executor_lanes_out_of_the_tuple() {
 #[cfg(feature = "prover")]
 #[test]
 fn public_call_can_supply_the_entrypoint() {
-    use rcs::{Statement, Verifier, verifier::pack_frames};
+    use rcs::{Protocol, Statement, protocol::pack_frames};
     let p = component_registry!(echo)
         .target(echo::ID)
         .build(&())
         .unwrap();
-    let key = Verifier::vspark(&p, Default::default()).unwrap();
+    let key = Protocol::vspark(&p, Default::default()).unwrap();
     let w = p.components[0].reference(&[&[7], &[11], &[13], &[17]]);
     let (header, words) = pack_frames(key.program(), &[vec![w]]).unwrap();
     let mut st = Statement {
@@ -165,8 +165,8 @@ fn loop_pads_after_encoding_and_selects_literal_payloads_affinely() {
     );
     #[cfg(feature = "prover")]
     {
-        use rcs::{Statement, Verifier, verifier::pack_frames};
-        let key = Verifier::vspark(&p, Default::default()).unwrap();
+        use rcs::{Protocol, Statement, protocol::pack_frames};
+        let key = Protocol::vspark(&p, Default::default()).unwrap();
         let st = Statement {
             counts: vec![2, 1],
             left: vec![step.declaration().evaluate(Image::Right, &start)],

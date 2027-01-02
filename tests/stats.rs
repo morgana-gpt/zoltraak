@@ -1,5 +1,5 @@
 use rcs::{
-    Verifier,
+    Protocol,
     dsl::build::{
         Builder, CallConvention, component, component_registry, custom::keccak, id, primitives::xor,
     },
@@ -37,7 +37,7 @@ fn trailing_zeros_do_not_hide_internal_gaps_or_affine_constants() {
     built.binary_definitions()[0]
         .extract(|a| vec![vec![a[0][0] ^ a[1][0]]])
         .unwrap();
-    let key = Verifier::vspark(&built, Default::default()).unwrap();
+    let key = Protocol::vspark(&built, Default::default()).unwrap();
     let report = key.program_stats().unwrap();
     let row = &report.components[0];
     assert_eq!(report.vspark, built.lower_vspark().stats());
@@ -55,10 +55,10 @@ fn trailing_zeros_do_not_hide_internal_gaps_or_affine_constants() {
         assert_eq!(stats.support_columns, cols.len());
         assert_eq!(stats.nonzeros, key.program().tensor.len());
         assert!(stats.nonzeros >= stats.copies + stats.weighted + stats.packed_columns);
-        let wg2 = Verifier::vspark_wg2_only(&built, Default::default()).unwrap();
+        let wg2 = Protocol::vspark_wg2_only(&built, Default::default()).unwrap();
         assert!(wg2.program().tensor.is_empty());
         assert_eq!(Some(stats), wg2.matrix().linear_layer_stats());
-        let bare = Verifier::naive(built.lower_sparse(Default::default()).unwrap()).unwrap();
+        let bare = Protocol::naive(built.lower_sparse(Default::default()).unwrap()).unwrap();
         assert!(bare.matrix().linear_layer_stats().is_none());
     }
     assert!(key.execution_stats(&[]).is_err());
@@ -81,7 +81,7 @@ fn shared_definitions_are_counted_once_and_execution_includes_zeros() {
         .build(&())
         .unwrap();
     let maps = built.lower_vspark().stats();
-    let key = Verifier::vspark(&built, Default::default()).unwrap();
+    let key = Protocol::vspark(&built, Default::default()).unwrap();
     let report = key.program_stats().unwrap();
     for row in &report.components {
         assert_eq!(row.witness_bits, 64);
@@ -124,7 +124,7 @@ fn io_combines_call_ports_and_ordinary_tuples() {
         .target(caller::ID)
         .build(&())
         .unwrap();
-    let key = Verifier::vspark(&built, Default::default()).unwrap();
+    let key = Protocol::vspark(&built, Default::default()).unwrap();
     let report = key.program_stats().unwrap();
     // The caller also sends and receives 7, each with three live bits.
     let call = 64 + 64 + 64 + 1;
@@ -139,7 +139,7 @@ fn keccak_uses_committed_states_and_fixed_port() {
         .target(keccak::ID)
         .build(&())
         .unwrap();
-    let key = Verifier::vspark(&built, Default::default()).unwrap();
+    let key = Protocol::vspark(&built, Default::default()).unwrap();
     let report = key.program_stats().unwrap();
     let row = &report.components[0];
     assert_eq!(row.witness_bits, 3 * 1600);
@@ -151,7 +151,7 @@ fn keccak_uses_committed_states_and_fixed_port() {
     assert!(report.vspark.dictionary_bytes > raw.dictionary_bytes);
     #[cfg(feature = "prover")]
     {
-        let wg2 = Verifier::vspark_wg2_only(&built, Default::default()).unwrap();
+        let wg2 = Protocol::vspark_wg2_only(&built, Default::default()).unwrap();
         assert_eq!(key.program_id(), wg2.program_id());
         assert_eq!(report, wg2.program_stats().unwrap());
         assert_eq!(key.channel_stats().unwrap(), wg2.channel_stats().unwrap());
@@ -161,7 +161,7 @@ fn keccak_uses_committed_states_and_fixed_port() {
         assert_eq!(linear.nonzeros, 50 * 64);
     }
     assert!(
-        Verifier::naive(built.lower_sparse(Default::default()).unwrap())
+        Protocol::naive(built.lower_sparse(Default::default()).unwrap())
             .unwrap()
             .program_stats()
             .is_err()

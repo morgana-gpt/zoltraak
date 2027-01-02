@@ -247,10 +247,10 @@ fn check_copy_binding() {
     #[cfg(feature = "proof")]
     {
         use rcs::{
-            Verifier,
-            verifier::{Profile, pack_wg2},
+            Protocol,
+            protocol::{Profile, pack_wg2},
         };
-        let key = Verifier::vspark(&p, Profile::default()).unwrap();
+        let key = Protocol::vspark(&p, Profile::default()).unwrap();
         let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
         let proof = key.prove_owned(&st, &h, words).unwrap();
         key.verify(&st, &h, &proof).unwrap();
@@ -387,10 +387,10 @@ fn check_log_memory() {
                 #[cfg(feature = "proof")]
                 {
                     use rcs::{
-                        Verifier,
-                        verifier::{Profile, pack_wg2},
+                        Protocol,
+                        protocol::{Profile, pack_wg2},
                     };
-                    let key = Verifier::vspark(&p, Profile::default()).unwrap();
+                    let key = Protocol::vspark(&p, Profile::default()).unwrap();
                     let (header, words) =
                         pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
                     let proof = key.prove_owned(&st, &header, words).unwrap();
@@ -512,10 +512,10 @@ fn selfdestruct_halts_and_commits_only_new_account_deletion() {
             #[cfg(feature = "proof")]
             if ok && created && new_account && gas == cost {
                 use rcs::{
-                    Verifier,
-                    verifier::{Profile, pack_wg2},
+                    Protocol,
+                    protocol::{Profile, pack_wg2},
                 };
-                let key = Verifier::vspark(&p, Profile::default()).unwrap();
+                let key = Protocol::vspark(&p, Profile::default()).unwrap();
                 let (header, words) =
                     pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
                 let proof = key.prove_owned(&st, &header, words).unwrap();

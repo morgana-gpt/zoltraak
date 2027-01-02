@@ -417,11 +417,11 @@ fn proof_binds_published_words_flags_and_logical_length() {
 #[cfg(feature = "proof")]
 fn check_image_proof() {
     use rcs::{
-        Statement, Verifier,
-        verifier::{Profile, Wg2, pack_wg2},
+        Protocol, Statement,
+        protocol::{Profile, Wg2, pack_wg2},
     };
     let p = program();
-    let key = Verifier::vspark(&p, Profile::default()).unwrap();
+    let key = Protocol::vspark(&p, Profile::default()).unwrap();
     let mut bytes = vec![0x5f; 137];
     bytes[31] = 0x61;
     bytes[32] = 0x5b;

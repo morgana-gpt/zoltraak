@@ -409,8 +409,8 @@ frame layout and a corresponding verifier relation. BitZ uses the same header fo
 Its frame holds the two 256-bit operands followed by the full 512-bit product.
 
 The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
-affine extraction, call `Verifier::vspark`, pack WG2 frames with `pack_wg2`
-and pass all nine buffers to `Verifier::prove_wg2` for RS64.
+affine extraction, call `Protocol::vspark`, pack WG2 frames with `pack_wg2`
+and pass all nine buffers to `Protocol::prove_wg2` for RS64.
 
 ## Bit selection
 
@@ -1119,7 +1119,7 @@ each field row uses the two limbs of one extension field element.
 
 ```rust
 use rcs::dsl::build::Program;
-use rcs::verifier::Profile;
+use rcs::protocol::Profile;
 
 let built = program::Target::build();
 built.install_extraction(&affine_kernels::extract().unwrap()).unwrap();
@@ -1196,7 +1196,7 @@ point and verify each proof with its original key.
 
 When folding, the prover reuses intermediate matrix images and chooses
 equality table widths separately for the forward and transpose products.
-[src/verifier/vspark.rs:144-148](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/verifier/vspark.rs#L144-L148) exposes the chosen widths.
+[src/protocol/vspark.rs:144-148](https://github.com/morgana-gpt/zoltraak/blob/9b32a142d0ec00ea21d26157a81b08032e1d65df/src/protocol/vspark.rs#L144-L148) exposes the chosen widths.
 The widths depend on the requested prefixes and leave the key digest
 unchanged. See [fold measurements](../../docs/benchmarks/recursion-components.md#inside-the-fold).
 

@@ -3,9 +3,9 @@
 //! from examples/xmss. Preparation is timed separately. Each timed decision
 //! includes building equality tables at a fresh point.
 use rcs::{
-    E, Result, Verifier,
+    E, Protocol, Result,
     dsl::build::Program,
-    verifier::{Accumulator, Profile, VsparkMatrix},
+    protocol::{Accumulator, Profile, VsparkMatrix},
 };
 use std::{hint::black_box, time::Instant};
 
@@ -30,13 +30,13 @@ fn main() -> Result<()> {
         .unwrap();
     let profile = Profile::default();
     let start = Instant::now();
-    let sparse = Verifier::naive(built.lower_sparse(profile)?)?;
+    let sparse = Protocol::naive(built.lower_sparse(profile)?)?;
     let setup = start.elapsed();
     let dim = sparse.program().tensor_dimension();
 
     // Reproducible challenges. The sparse verifier independently checks
     // every claimed value before we compare the various chunk sizes.
-    let reference = Verifier::vspark(&built, profile)?;
+    let reference = Protocol::vspark(&built, profile)?;
     let mut state = 0xb5ae_d42b_4dee_1c23u64;
     let mut next = || {
         state ^= state << 13;
@@ -72,7 +72,7 @@ fn main() -> Result<()> {
         let start = Instant::now();
         let matrix = VsparkMatrix::new(&built, profile, bits)?;
         let stats = matrix.stats();
-        let v = Verifier::new(matrix)?;
+        let v = Protocol::new(matrix)?;
         let setup_ms = start.elapsed().as_secs_f64() * 1e3;
         let kib = stats.arena_elements * size_of::<E>() / 1024;
         let us = median_us(&claims, |q| v.decide_accumulator(q))?;

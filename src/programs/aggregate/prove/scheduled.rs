@@ -51,16 +51,16 @@ pub(super) fn prepare(
         replays.push(replay);
     }
     let (output, fold_frames) = if children.is_empty() {
-        (app.verifier.empty_matrix_pair()?, app.empty_frames())
+        (app.protocol.empty_matrix_pair()?, app.empty_frames())
     } else {
-        let proof = app.verifier.prove_child_fold(&children)?;
-        let output = app.verifier.fold_children(&children, &proof)?;
-        let frames = app.fold.frames(&app.verifier, &children, &proof, &output)?;
+        let proof = app.protocol.prove_child_fold(&children)?;
+        let output = app.protocol.fold_children(&children, &proof)?;
+        let frames = app.fold.frames(&app.protocol, &children, &proof, &output)?;
         (output, frames)
     };
 
     let mut execution_frames = app.empty_frames();
-    let words = public_input(app.verifier.program_id(), n, &output);
+    let words = public_input(app.protocol.program_id(), n, &output);
     app.partition
         .begin(&mut execution_frames, &words, children.len() as u64)?;
     let suffixes = app.segment_suffixes(&replays, &children)?;

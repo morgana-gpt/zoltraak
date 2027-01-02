@@ -43,8 +43,8 @@ mod transcript;
 mod whir;
 
 use crate::{
-    Error, Proof, Result, Statement, Verifier,
-    verifier::{Header, MatrixPair, Profile},
+    Error, Proof, Protocol, Result, Statement,
+    protocol::{Header, MatrixPair, Profile},
 };
 /// The inner claim is part of the public statement of the root proof.
 #[derive(Clone)]
@@ -58,8 +58,8 @@ pub struct RootProof {
 #[cfg_attr(not(feature = "prover"), allow(dead_code))]
 pub struct XmssRoot {
     rate: usize,
-    verifier: Verifier,
-    outer: Verifier,
+    protocol: Protocol,
+    outer: Protocol,
     #[cfg(feature = "prover")]
     images: crate::dsl::build::images::FrameImages,
     rows: partition::PublicRows,
@@ -79,16 +79,16 @@ pub struct XmssRoot {
 }
 
 impl XmssRoot {
-    pub fn new(verifier: Verifier) -> Result<Self> {
-        Self::with_child_rate(verifier, CHILD_LOG_INV_RATE)
+    pub fn new(protocol: Protocol) -> Result<Self> {
+        Self::with_child_rate(protocol, CHILD_LOG_INV_RATE)
     }
     /// The rate is part of the root key. Every child uses its fixed WHIR ladder.
-    pub fn with_child_rate(verifier: Verifier, rate: usize) -> Result<Self> {
+    pub fn with_child_rate(protocol: Protocol, rate: usize) -> Result<Self> {
         if !matches!(rate, 1 | 2) {
             return Err(Error::Statement("unsupported XMSS child log inverse rate"));
         }
         let profile = Profile::default();
-        let program = verifier.program();
+        let program = protocol.program();
         let shape = fold::Layout::from(program);
         if program.profile != profile
             || shape.components != super::ranges::XMSS_COMPONENTS
@@ -103,7 +103,7 @@ impl XmssRoot {
         let mut source = field::Assembly::default();
         let rows = partition::PublicRows::build(&mut source);
         let fold = fold::Fold::build(&mut source, shape);
-        let intake = child::build(&mut source, &verifier.empty_matrix_pair()?);
+        let intake = child::build(&mut source, &protocol.empty_matrix_pair()?);
         let layers = keccak::Layers::build(&mut source, profile.y_max as usize);
         let sponge = sponge::Prefix::build(&mut source, profile.y_max as usize);
         // Even one signature supplies all pre-Keccak rounds.
@@ -120,12 +120,12 @@ impl XmssRoot {
         let built = source.finish();
         #[cfg(feature = "prover")]
         let images = crate::dsl::build::images::FrameImages::new(&built.components);
-        let outer = Verifier::vspark(&built, profile)?;
+        let outer = Protocol::vspark(&built, profile)?;
         Ok(Self {
             #[cfg(feature = "prover")]
             images,
             rate,
-            verifier,
+            protocol,
             outer,
             rows,
             fold,
@@ -144,10 +144,10 @@ impl XmssRoot {
         })
     }
 
-    pub fn inner_key(&self) -> &Verifier {
-        &self.verifier
+    pub fn inner_key(&self) -> &Protocol {
+        &self.protocol
     }
-    pub fn root_key(&self) -> &Verifier {
+    pub fn root_key(&self) -> &Protocol {
         &self.outer
     }
 
@@ -159,9 +159,9 @@ impl XmssRoot {
         output: &MatrixPair,
         counts: Vec<u32>,
     ) -> Result<Statement> {
-        let id = self.verifier.program_id();
+        let id = self.protocol.program_id();
         if output.tensor.program_id != id
-            || output.tensor.point.len() != self.verifier.program().tensor_dimension()
+            || output.tensor.point.len() != self.protocol.program().tensor_dimension()
         {
             return Err(Error::Statement("wrong inner program or point dimension"));
         }
@@ -207,7 +207,7 @@ impl XmssRoot {
     /// The final receiver also evaluates both accumulated inner maps.
     pub fn verify(&self, groups: [&[Claim]; FAN_IN], proof: &RootProof) -> Result<()> {
         let pair = self.verify_deferred(groups, proof)?;
-        self.verifier.decide_pair(&pair)
+        self.protocol.decide_pair(&pair)
     }
 }
 

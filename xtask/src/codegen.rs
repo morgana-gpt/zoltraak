@@ -136,7 +136,7 @@ fn codegen<P: Program>(name: &str, libraries: &str) -> Result<(), Box<dyn std::e
             #[cfg(feature = "generated-vspark")]
             {
                 let start = std::time::Instant::now();
-                let (verify, prove) = rcs::Verifier::prepare_vspark(&built, Default::default())?;
+                let (verify, prove) = rcs::Protocol::prepare_vspark(&built, Default::default())?;
                 eprintln!(
                     "V-SPARK preparation {:?}, verifier {} bytes, prover extension {} bytes",
                     start.elapsed(),

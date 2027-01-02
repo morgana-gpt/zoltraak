@@ -130,43 +130,43 @@
     ["WG2", "src/dsl/build/wg2.rs#emit_writer+18", "Backward · require pieces", "Forward · emit stores"]
   ]},
   {"page": "claims", "title": "Fresh proof  /  eight image channels lead to two obligations", "links": "00-10 01-10 02-10 10-20 20-30 30-40 30-41 40-50 41-51 50-60 51-61 60-70 61-70", "rows": [
-    [["src/verifier/prover/layer.rs#prove+12", 0, "Native gates τ", "A, B, C"], ["src/verifier/prover/layer.rs#prove+58", 2, "RS64 gates q", "BitA, BitB, BitC"], ["src/verifier/prover/layer.rs#bus", 3, "Permutation roots", "Left, Right"]],
-    [["src/verifier/quadratic.rs#Schedule::new", 1, "Shared rounds  ·  y, z₀, ρ", "Normalize six Boolean bits and introduce the slot child bit"]],
-    [["src/verifier/quadratic.rs#reduce+69", 1, "V  ·  weighted sum of eight image evaluations", "Transpose the row weights through the key matrix"]],
-    [["src/verifier/prover/open.rs#universal+54", 1, "Universal contraction", "Selector d    ·    column x    ·    component z"]],
-    [["src/verifier/mod.rs#Verifier::reduce_child+58", 2, "m  ·  matrix functional", "Operands, (d, x), z₀ and z"], ["src/verifier/prover/open.rs#universal+58", 0, "p  ·  witness W(x, y, z)", "Mix optional Keccak endpoints"]],
-    [["src/verifier/tensor.rs#TemplateClaim::weight", 2, "TemplateClaim", "Keep m pending until verify_core returns"], ["src/verifier/prover/tiles.rs#claims+8", 0, "Source bit sumcheck", "Six bit coordinates and H word coordinates"]],
-    [["src/verifier/mod.rs#Verifier::verify", 2, "verify_core returns m", "The remaining obligation is program-bound"], ["src/verifier/mod.rs#close+45", 0, "Check 64 slices and ring switch", "WHIR checks the opening and OOD claim"]],
-    [["src/verifier/tensor.rs#Verifier::decide_fresh", 1, "decide_fresh", "Evaluate the pending functional against the key"]]
+    [["src/protocol/prover/layer.rs#prove+12", 0, "Native gates τ", "A, B, C"], ["src/protocol/prover/layer.rs#prove+58", 2, "RS64 gates q", "BitA, BitB, BitC"], ["src/protocol/prover/layer.rs#bus", 3, "Permutation roots", "Left, Right"]],
+    [["src/protocol/quadratic.rs#Schedule::new", 1, "Shared rounds  ·  y, z₀, ρ", "Normalize six Boolean bits and introduce the slot child bit"]],
+    [["src/protocol/quadratic.rs#reduce+69", 1, "V  ·  weighted sum of eight image evaluations", "Transpose the row weights through the key matrix"]],
+    [["src/protocol/prover/open.rs#universal+54", 1, "Universal contraction", "Selector d    ·    column x    ·    component z"]],
+    [["src/protocol/mod.rs#Protocol::reduce_child+58", 2, "m  ·  matrix functional", "Operands, (d, x), z₀ and z"], ["src/protocol/prover/open.rs#universal+58", 0, "p  ·  witness W(x, y, z)", "Mix optional Keccak endpoints"]],
+    [["src/protocol/tensor.rs#TemplateClaim::weight", 2, "TemplateClaim", "Keep m pending until verify_core returns"], ["src/protocol/prover/tiles.rs#claims+8", 0, "Source bit sumcheck", "Six bit coordinates and H word coordinates"]],
+    [["src/protocol/mod.rs#Protocol::verify", 2, "verify_core returns m", "The remaining obligation is program-bound"], ["src/protocol/mod.rs#close+45", 0, "Check 64 slices and ring switch", "WHIR checks the opening and OOD claim"]],
+    [["src/protocol/tensor.rs#Protocol::decide_fresh", 1, "decide_fresh", "Evaluate the pending functional against the key"]]
   ]},
   {"page": "claims", "title": "Coordinate order  /  low coordinate first, symbolic widths", "bands": [
-    ["Sampled τ and q", "src/verifier/tiling.rs#LocalPoint::from_rounds", "Row A", "Instance Y", "Component Z"],
-    ["Shared rounds", "src/verifier/quadratic.rs#Schedule::new", "y · instance Y", "z₀ · component Z", "ρ · max(A, S−1)"],
-    ["Native row", "src/verifier/prover/layer.rs#prove+58", "ρ[0:A]"],
-    ["Boolean row", "src/verifier/quadratic.rs#reduce+43", "b[0:6]", "ρ[0:A−6]"],
-    ["Tuple slot", "src/verifier/quadratic.rs#reduce+67", "Child", "ρ[0:max(S−1, 0)]"],
-    ["Tuple row", "src/verifier/tensor.rs#Operands::at", "Word D · γ", "Slot S", "Zero padding"],
-    ["Contraction", "src/verifier/mod.rs#Verifier::reduce_child+48", "d · 1", "x · X", "z · Z"],
-    ["Key tensor", "src/verifier/tensor.rs#TemplateClaim::weight", "Op 3", "Row A", "d · 1", "x · X", "Component Z"],
-    ["Witness point", "src/verifier/mod.rs#Verifier::reduce_child+58", "x · X", "y · Y", "z · Z"]
+    ["Sampled τ and q", "src/protocol/tiling.rs#LocalPoint::from_rounds", "Row A", "Instance Y", "Component Z"],
+    ["Shared rounds", "src/protocol/quadratic.rs#Schedule::new", "y · instance Y", "z₀ · component Z", "ρ · max(A, S−1)"],
+    ["Native row", "src/protocol/prover/layer.rs#prove+58", "ρ[0:A]"],
+    ["Boolean row", "src/protocol/quadratic.rs#reduce+43", "b[0:6]", "ρ[0:A−6]"],
+    ["Tuple slot", "src/protocol/quadratic.rs#reduce+67", "Child", "ρ[0:max(S−1, 0)]"],
+    ["Tuple row", "src/protocol/tensor.rs#Operands::at", "Word D · γ", "Slot S", "Zero padding"],
+    ["Contraction", "src/protocol/mod.rs#Protocol::reduce_child+48", "d · 1", "x · X", "z · Z"],
+    ["Key tensor", "src/protocol/tensor.rs#TemplateClaim::weight", "Op 3", "Row A", "d · 1", "x · X", "Component Z"],
+    ["Witness point", "src/protocol/mod.rs#Protocol::reduce_child+58", "x · X", "y · Y", "z · Z"]
   ]},
   {"page": "claims", "title": "Affine selector  /  consecutive table positions", "bands": [
-    ["Logical index", "src/verifier/prover/open/columns.rs#Term", "0", "1", "2", "3", "4", "5"],
-    ["Column and d", "src/verifier/prover/open/columns.rs#Term", "(0, 0)", "(0, 1)", "(1, 0)", "(1, 1)", "(2, 0)", "(2, 1)"],
-    ["Matrix", "src/verifier/prover/open/columns.rs#Term", "M₀", "Constant", "M₁", "0", "M₂", "0"],
-    ["Witness", "src/verifier/prover/open/columns.rs#Term", "W₀", "Support", "W₁", "0", "W₂", "0"],
-    ["Final product", "src/verifier/mod.rs#Verifier::reduce_child+53", "m · ((1+d) · p + d · eq(x,0) · support(y,z))"]
+    ["Logical index", "src/protocol/prover/open/columns.rs#Term", "0", "1", "2", "3", "4", "5"],
+    ["Column and d", "src/protocol/prover/open/columns.rs#Term", "(0, 0)", "(0, 1)", "(1, 0)", "(1, 1)", "(2, 0)", "(2, 1)"],
+    ["Matrix", "src/protocol/prover/open/columns.rs#Term", "M₀", "Constant", "M₁", "0", "M₂", "0"],
+    ["Witness", "src/protocol/prover/open/columns.rs#Term", "W₀", "Support", "W₁", "0", "W₂", "0"],
+    ["Final product", "src/protocol/mod.rs#Protocol::reduce_child+53", "m · ((1+d) · p + d · eq(x,0) · support(y,z))"]
   ]},
   {"page": "claims", "title": "Tile coordinates  /  source order after permutation", "bands": [
-    ["Whole word", "src/verifier/prover/tiles.rs#pieces", "x[0:6]", "y[0:b]", "x[6:a]"],
-    ["Other tile", "src/verifier/prover/tiles.rs#pieces", "y[0:b]", "x[0:a]"],
-    ["Weighted pieces", "src/verifier/prover/tiles.rs#pieces", "Source offset and fixed-coordinate weights"],
-    ["New source point", "src/verifier/mod.rs#close+45", "Low 6", "Word index H"],
-    ["Opening", "src/verifier/mod.rs#close+64", "64 slices at word point", "Evaluate at low 6 to obtain v"]
+    ["Whole word", "src/protocol/prover/tiles.rs#pieces", "x[0:6]", "y[0:b]", "x[6:a]"],
+    ["Other tile", "src/protocol/prover/tiles.rs#pieces", "y[0:b]", "x[0:a]"],
+    ["Weighted pieces", "src/protocol/prover/tiles.rs#pieces", "Source offset and fixed-coordinate weights"],
+    ["New source point", "src/protocol/mod.rs#close+45", "Low 6", "Word index H"],
+    ["Opening", "src/protocol/mod.rs#close+64", "64 slices at word point", "Evaluate at low 6 to obtain v"]
   ]},
   {"page": "claims", "title": "Keccak endpoints  /  local column coordinates", "bands": [
-    ["Coordinate", "src/verifier/keccak.rs#state_point", "0…10", "11", "12", "13…X−1"],
-    ["Saved end", "src/verifier/keccak.rs#state_point", "Wire", "0", "h", "Zero"],
-    ["Reduced start", "src/verifier/keccak.rs#state_point", "Wire", "1+h", "0", "Zero"]
+    ["Coordinate", "src/protocol/keccak.rs#state_point", "0…10", "11", "12", "13…X−1"],
+    ["Saved end", "src/protocol/keccak.rs#state_point", "Wire", "0", "h", "Zero"],
+    ["Reduced start", "src/protocol/keccak.rs#state_point", "Wire", "1+h", "0", "Zero"]
   ]}
 ]

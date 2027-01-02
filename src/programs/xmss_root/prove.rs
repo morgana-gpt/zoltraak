@@ -1,7 +1,7 @@
 use super::XmssRoot as Application;
 use super::*;
-use crate::verifier::round_matrix::ChildTrace;
-use crate::verifier::{FoldChild, prover::pack_recursive_frames};
+use crate::protocol::round_matrix::ChildTrace;
+use crate::protocol::{FoldChild, prover::pack_recursive_frames};
 #[path = "../aggregate/prove/replay.rs"]
 mod replay;
 pub(super) use replay::ChildWitness;
@@ -18,11 +18,11 @@ impl XmssRoot {
         ordinal: usize,
     ) -> Result<(Frames, FoldChild, Replay<'a>)> {
         let mut out = self.empty_frames();
-        let key = self.verifier.program_id();
+        let key = self.protocol.program_id();
         if node.statement.log_inv_rate as usize != self.rate {
             return Err(Error::Statement("child WHIR rate differs from program key"));
         }
-        let inherited = self.verifier.empty_matrix_pair()?;
+        let inherited = self.protocol.empty_matrix_pair()?;
         let rows = &node.statement.left;
         if !node.statement.right.is_empty()
             || rows.is_empty()
@@ -34,7 +34,7 @@ impl XmssRoot {
         }
         let mut trace = ChildTrace::default();
         let fresh =
-            self.verifier
+            self.protocol
                 .trace_child(&node.statement, &node.header, &node.proof, &mut trace)?;
         let args = [&[ordinal as u64, rows.len() as u64][..], &key.words()].concat();
         self.intake
@@ -68,12 +68,12 @@ impl XmssRoot {
             children.push(child);
             replays.push(replay);
         }
-        let proof = self.verifier.prove_child_fold(&children)?;
-        let inner = self.verifier.fold_children(&children, &proof)?;
+        let proof = self.protocol.prove_child_fold(&children)?;
+        let inner = self.protocol.fold_children(&children, &proof)?;
         append(
             &mut frames,
             self.fold
-                .frames(&self.verifier, &children, &proof, &inner)?,
+                .frames(&self.protocol, &children, &proof, &inner)?,
         );
         for pieces in self.segment_suffixes(&replays, &children)? {
             for piece in pieces {
