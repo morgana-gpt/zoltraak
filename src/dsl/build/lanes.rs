@@ -10,7 +10,10 @@ use super::{AffineU, AffineUN, Builder, Config, affine::Handles, helpers, primit
 /// struct MissingWidth { length: AffineUN }
 /// ```
 pub trait Lanes: Handles {
+    /// Number of arguments in the flattened call signature.
     const COUNT: usize;
+    /// Exact width of a tightly packed record, in bits.
+    const BITS: usize;
 
     #[doc(hidden)]
     fn append_widths(out: &mut Vec<usize>);
@@ -45,11 +48,13 @@ impl Handles for () {
 
 impl Lanes for () {
     const COUNT: usize = 0;
+    const BITS: usize = 0;
     fn append_widths(_: &mut Vec<usize>) {}
 }
 
 impl<const N: usize> Lanes for AffineU<N> {
     const COUNT: usize = 1;
+    const BITS: usize = N;
 
     fn append_widths(out: &mut Vec<usize>) {
         out.push(N);
@@ -58,6 +63,7 @@ impl<const N: usize> Lanes for AffineU<N> {
 
 impl<T: Lanes, const N: usize> Lanes for [T; N] {
     const COUNT: usize = T::COUNT * N;
+    const BITS: usize = T::BITS * N;
 
     fn append_widths(out: &mut Vec<usize>) {
         for _ in 0..N {
@@ -94,10 +100,7 @@ impl<C: Config> Builder<'_, C> {
         let mut rest = word.into();
         let widths = T::widths();
         let (&last, prefix) = widths.split_last().expect("cannot unpack an empty record");
-        assert!(
-            widths.iter().sum::<usize>() <= rest.bits(),
-            "record exceeds packed width"
-        );
+        assert!(T::BITS <= rest.bits(), "record exceeds packed width");
         let mut lanes = Vec::with_capacity(T::COUNT);
         for &bits in prefix {
             let (field, high) = self.apply(primitives::split, (rest, bits));

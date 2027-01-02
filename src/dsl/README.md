@@ -74,7 +74,9 @@ or `b.wtns_return(result.into_lanes())` to return a record. The receiver's
 past them into executor-only inputs. The builder checks each lane's width
 and preserves the original handles.
 
-For a single packed lane, `let word: AffineU<64> = b.pack_lanes(window);`
+Use `AffineU<{ Window::BITS }>` for an exact-width packed window. Here
+`Window::BITS` is 48 and `Window::COUNT` is 2. A wider destination is also
+valid. For example, `let word: AffineU<64> = b.pack_lanes(window);`
 puts the offset in bits 0–31 and the length in bits 32–47, then clears
 bits 48–63. Decode with `let window: Window = b.unpack_lanes(word);`.
 The decoder constrains those high bits to zero. Packing into fewer than
