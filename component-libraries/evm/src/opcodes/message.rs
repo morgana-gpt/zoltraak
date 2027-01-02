@@ -1,7 +1,10 @@
 //! CALL-family entry. Accesses and gas charges belong to the caller.
 //! Value transfer is journaled only after the child checkpoint exists.
 use super::*;
-use crate::{FrameInfo, Precompile, account::Account};
+use crate::{
+    FrameInfo, Precompile,
+    account::{Account, BALANCE},
+};
 use rcs::dsl::build::{helpers::equals, primitives::not};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -67,46 +70,61 @@ pub enum Execution {
     Empty,
 }
 
+enum DelegationAccess {
+    Charge,
+    Warm,
+}
+
 impl<C: OpcodeRunner> Context<'_, '_, C> {
     /// Resolve a paid destination once. Return None only if the additional
     /// delegated access is unaffordable. The original account stays unchanged.
     pub fn resolve_call_code(&mut self, destination: Account) -> Option<Execution> {
-        self.resolve_code(destination, true)
+        self.resolve_code(destination, DelegationAccess::Charge)
     }
 
-    pub(crate) fn resolve_code(&mut self, destination: Account, charge: bool) -> Option<Execution> {
-        let (direct, handler) = Precompile::dispatch(self.b, destination.address);
+    /// Transactions and system calls warm the delegation target without
+    /// charging the CALL access fee. Resolution cannot run out of gas.
+    pub(crate) fn resolve_root_code(&mut self, destination: Account) -> Execution {
+        self.resolve_code(destination, DelegationAccess::Warm)
+            .expect("root resolution has no CALL surcharge")
+    }
+
+    fn resolve_code(
+        &mut self,
+        destination: Account,
+        access: DelegationAccess,
+    ) -> Option<Execution> {
+        let (direct, handler) = Precompile::dispatch(self.b, destination.address.untyped());
         if self.b.branch(direct) {
             return Some(Execution::Precompile(handler));
         }
-        let empty = destination.empty_code(self.b);
-        if self.b.branch(empty) {
+        let Some(image) = destination.code().load(self) else {
             return Some(Execution::Empty);
-        }
-        let image = self.load_advised_code(destination.code_hash);
+        };
         let (is_delegated, target) = self.delegation(image.id);
         if !self.b.branch(is_delegated) {
             return Some(Execution::Bytecode(image.id));
         }
-        if charge {
-            if !self.charge_access(target) {
-                return None;
+        match access {
+            DelegationAccess::Charge => {
+                if !self.charge_access(target) {
+                    return None;
+                }
             }
-        } else {
-            // A transaction warms the delegation target without a CALL charge.
-            self.touch_account(target);
+            DelegationAccess::Warm => {
+                self.touch_account(target);
+            }
         }
         let (precompile, _) = Precompile::dispatch(self.b, target);
         if self.b.branch(precompile) {
             return Some(Execution::Empty);
         }
+        // Follow exactly one hop, even if the target stores another indicator.
         let other = self.account(target);
-        let empty = other.empty_code(self.b);
-        if self.b.branch(empty) {
-            return Some(Execution::Empty);
-        }
-        let image = self.load_advised_code(other.code_hash);
-        Some(Execution::Bytecode(image.id))
+        Some(match other.code().load(self) {
+            Some(image) => Execution::Bytecode(image.id),
+            None => Execution::Empty,
+        })
     }
 }
 
@@ -173,7 +191,7 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, kind: Kind) -> Handoff {
     // immutable fields since dispatch, so this step is fresh for them.
     let caller = kind.takes_value().then(|| ctx.account_at_current_step());
     let funds = if let Some(account) = caller {
-        ctx.field(account, 2)
+        ctx.account_field(ctx.b.typed(account), BALANCE).untyped()
     } else {
         zero(ctx.b, 256)
     };

@@ -201,9 +201,7 @@ where
     let mut ctx = Context::receive(b);
     let info = ctx.initial_frame_info();
     let to = ctx.account(info.account);
-    let target = ctx
-        .resolve_code(to, false)
-        .expect("root resolution has no CALL surcharge");
+    let target = ctx.resolve_root_code(to);
     let no_value = is_zero(ctx.b, info.value);
     let alias = equals(ctx.b, info.caller, info.account);
     let nonzero = ctx.b.apply(not, no_value);

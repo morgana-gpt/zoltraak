@@ -4,7 +4,7 @@
 use super::*;
 use crate::{
     Context,
-    account::{Account, empty_code_hash},
+    account::{Account, CODE_HASH, NONCE, PRESENT, empty_code_hash},
     bytes::swap_bytes,
     precompile::signature,
 };
@@ -111,12 +111,10 @@ pub fn apply_one(b: &mut Builder) {
 /// The only nonempty code allowed on a sender or authority is an
 /// authenticated delegation indicator, irrespective of its destination.
 pub(crate) fn eligible(ctx: &mut Context<impl CallConvention>, account: Account) -> Wire {
-    let empty = account.empty_code(ctx.b);
-    if ctx.b.branch(empty) {
-        return empty;
+    match account.code().load(ctx) {
+        None => ctx.b.constant(1, &[1]),
+        Some(image) => ctx.delegation(image.id).0,
     }
-    let image = ctx.load_advised_code(account.code_hash);
-    ctx.delegation(image.id).0
 }
 
 fn assign(ctx: &mut Context<impl CallConvention>, authority: Wire, delegate: Wire, nonce: Wire) {
@@ -124,21 +122,22 @@ fn assign(ctx: &mut Context<impl CallConvention>, authority: Wire, delegate: Wir
     ctx.touch_account(authority);
     let account = ctx.account(authority);
     let can_set = eligible(ctx, account);
-    let current = equals(ctx.b, nonce, account.nonce);
+    let current = equals(ctx.b, nonce, account.nonce.untyped());
     let valid = ctx.b.and(can_set, current);
     if !ctx.b.branch(valid) {
         return;
     }
     let credit = ctx.b.constant(32, &[12500]);
     let none = zero(ctx.b, 32);
-    let refund = select(ctx.b, account.present, credit, none);
+    let refund = select(ctx.b, account.present.untyped(), credit, none);
     ctx.adjust_refund(refund);
     let hash = delegation_hash(ctx.b, delegate);
-    let present = ctx.b.constant(1, &[1]);
-    let next = bump(ctx.b, nonce);
-    ctx.update(authority, 0, present);
-    ctx.update(authority, 3, hash);
-    ctx.update(authority, 1, next);
+    let present = ctx.b.literal(1);
+    let one = ctx.b.literal(1);
+    let next = ctx.b.typed::<64>(nonce).checked_add(ctx.b, one);
+    ctx.set_account_field(account.address, PRESENT, present);
+    ctx.set_account_field(account.address, CODE_HASH, ctx.b.typed(hash));
+    ctx.set_account_field(account.address, NONCE, next);
 }
 
 fn delegation_hash(b: &mut Builder<impl CallConvention>, delegate: Wire) -> Wire {

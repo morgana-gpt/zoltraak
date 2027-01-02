@@ -392,10 +392,7 @@ fn system(b: &mut Builder<Osaka>, id: u64, address: [u64; 3]) {
         let valid = ctx.b.apply(not, empty);
         require(ctx.b, valid);
     }
-    match ctx
-        .resolve_code(to, false)
-        .expect("no system call surcharge")
-    {
+    match ctx.resolve_root_code(to) {
         Execution::Bytecode(code) => {
             ctx.hot.code = ctx.b.typed(code);
             ctx.dispatch(id!(engine::fetch));

@@ -140,8 +140,8 @@ impl<C: Config> Context<'_, '_, C> {
 
     // Index four is block-local metadata, separate from the four RLP fields.
     pub(crate) fn creation_tx(&mut self, owner: Wire) -> Wire {
-        let word = self.field(owner, 4);
-        checked_narrow(self.b, word, 24)
+        self.account_field(self.b.typed(owner), crate::account::CREATION_TX)
+            .untyped()
     }
 
     pub fn created_in_transaction(&mut self, owner: Wire) -> Wire {

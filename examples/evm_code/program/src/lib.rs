@@ -157,11 +157,11 @@ pub fn creation(b: &mut Builder<Evm>) {
     let ok = eligible(b, depth, balance, value, nonce);
     let (price, long) = deposit_quote(b, length);
     let available = Account {
-        address,
-        present,
-        nonce: dest_nonce,
-        balance,
-        code_hash,
+        address: b.typed(address),
+        present: b.typed(present),
+        nonce: b.typed(dest_nonce),
+        balance: b.typed(balance),
+        code_hash: b.typed(code_hash),
     }
     .deployable(b);
     b.wtns_return([address, salted, ok, price, long, available]);

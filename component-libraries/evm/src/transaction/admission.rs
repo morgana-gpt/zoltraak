@@ -1,7 +1,10 @@
 //! Transaction costs, sender validation and assignment of the execution
 //! budget. All durable writes precede the root execution checkpoint.
 use super::*;
-use crate::{BlockField, Context, Precompile, account::empty_code_hash};
+use crate::{
+    BlockField, Context, Precompile,
+    account::{BALANCE, CODE_HASH, NONCE, PRESENT, empty_code_hash},
+};
 use rcs::dsl::build::custom::mul256;
 
 component_registry!(pub ADMISSION:[debit,warm]);
@@ -101,20 +104,21 @@ pub fn debit(b: &mut Builder) {
     let mut call = Clocked::receive(b);
     call.with_memory([a, c, d], |ctx| {
         let from = ctx.account(sender);
-        assert_equal(ctx.b, from.nonce, nonce);
-        at_most(ctx.b, required, from.balance);
+        from.nonce.assert_equal(ctx.b, ctx.b.typed(nonce));
+        at_most(ctx.b, required, from.balance.untyped());
         let valid = authorization::eligible(ctx, from);
         require(ctx.b, valid);
-        let nonce = bump(ctx.b, nonce);
-        let balance = checked_sub(ctx.b, from.balance, amount);
-        if !ctx.b.branch(from.present) {
-            let present = ctx.b.constant(1, &[1]);
+        let one = ctx.b.literal(1);
+        let nonce = ctx.b.typed::<64>(nonce).checked_add(ctx.b, one);
+        let balance = from.balance.checked_sub(ctx.b, ctx.b.typed(amount));
+        if !ctx.b.branch(from.present.untyped()) {
+            let present = ctx.b.literal(1);
             let hash = empty_code_hash(ctx.b);
-            ctx.update(sender, 0, present);
-            ctx.update(sender, 3, hash);
+            ctx.set_account_field(from.address, PRESENT, present);
+            ctx.set_account_field(from.address, CODE_HASH, ctx.b.typed(hash));
         }
-        ctx.update(sender, 1, nonce);
-        ctx.update(sender, 2, balance);
+        ctx.set_account_field(from.address, NONCE, nonce);
+        ctx.set_account_field(from.address, BALANCE, balance);
     });
     call.reply([]);
 }

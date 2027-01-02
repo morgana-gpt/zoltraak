@@ -1,21 +1,13 @@
 //! Account inspection reads the stored code, including a delegation
 //! indicator verbatim. Only message entry follows that indicator.
 use super::*;
-use crate::code::SealedImage;
+use crate::account::BALANCE;
 use rcs::dsl::build::helpers::select;
 
 component_registry!(pub ACCOUNTS: [
     inspect = 0x31, inspect = 0x3b, inspect = 0x3f,
     extcodecopy = 0x3c, selfbalance = 0x47,
 ]);
-
-fn code(ctx: &mut Context<impl OpcodeRunner>, address: Wire) -> Option<SealedImage> {
-    let (hash, empty) = ctx.stored_code(address);
-    if ctx.b.branch(empty) {
-        return None;
-    }
-    Some(ctx.load_advised_code(hash))
-}
 
 // BALANCE, EXTCODESIZE and EXTCODEHASH have the same stack and access
 // checks. Only the success conformation needs to distinguish the bytes.
@@ -27,8 +19,8 @@ pub fn inspect(ctx: Context) -> Handoff {
             return None;
         }
         Some(match instruction(ctx, &[0x31, 0x3b, 0x3f]) {
-            0x31 => ctx.field(address, 2),
-            0x3b => match code(ctx, address) {
+            0x31 => ctx.account_field(ctx.b.typed(address), BALANCE).untyped(),
+            0x3b => match ctx.stored_code(address).load(ctx) {
                 Some(image) => stack_word(ctx.b, image.byte_len),
                 None => zero(ctx.b, 256),
             },
@@ -38,7 +30,7 @@ pub fn inspect(ctx: Context) -> Handoff {
                 let account = ctx.account(address);
                 let dead = account.dead(ctx.b);
                 let none = zero(ctx.b, 256);
-                select(ctx.b, dead, none, account.code_hash)
+                select(ctx.b, dead, none, account.code_hash.untyped())
             }
             _ => unreachable!(),
         })
@@ -52,8 +44,8 @@ pub fn selfbalance(mut ctx: Context) -> Handoff {
         return ctx.exit(Outcome::Fault);
     }
     let owner = ctx.account_at_current_step();
-    let balance = ctx.field(owner, 2);
-    ctx.push_at_current_step(balance);
+    let balance = ctx.account_field(ctx.b.typed(owner), BALANCE);
+    ctx.push_at_current_step(balance.untyped());
     ctx.next()
 }
 
@@ -72,7 +64,7 @@ pub fn extcodecopy(mut ctx: Context) -> Handoff {
     };
     // A zero-length copy still warms the account, but needs no code advice.
     if copy {
-        let image = code(&mut ctx, address);
+        let image = ctx.stored_code(address).load(&mut ctx);
         ctx.copy_external_code(range, src, image);
     }
     ctx.next()

@@ -11,7 +11,8 @@ type W = AffineUN;
 fn word(b: &mut B, n: u64) -> W {
     b.constant(256, &[n, 0, 0, 0])
 }
-fn expect(b: &mut B, x: W, n: u64) {
+fn expect(b: &mut B, x: impl Into<W>, n: u64) {
+    let x = x.into();
     let mut words = vec![0; x.bits().div_ceil(64)];
     words[0] = n;
     let expected = b.constant(x.bits(), &words);
@@ -839,9 +840,10 @@ pub fn second_deployment(b: &mut Builder<Evm>) {
     let [a, other] = lifecycle_slots(b);
     let mut ctx = Context::receive(b);
     let owner = ctx.account(a.account);
-    for v in [owner.present, owner.nonce, owner.balance, owner.code_hash] {
-        expect(ctx.b, v, 0);
-    }
+    expect(ctx.b, owner.present, 0);
+    expect(ctx.b, owner.nonce, 0);
+    expect(ctx.b, owner.balance, 0);
+    expect(ctx.b, owner.code_hash, 0);
     for key in [a, other] {
         let value = ctx.get(key);
         expect(ctx.b, value, 0);

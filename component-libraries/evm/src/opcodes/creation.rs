@@ -3,7 +3,7 @@
 use super::*;
 use crate::{
     FrameInfo, MemoryRange,
-    account::{Account, empty_code_hash},
+    account::{Account, BALANCE, CODE_HASH, CREATION_TX, NONCE, PRESENT, empty_code_hash},
     channels::*,
     trie::creation_address,
 };
@@ -28,33 +28,39 @@ impl<C: Config> Context<'_, '_, C> {
     /// effects. Its own caller can still revert them.
     pub fn creation_attempt(&mut self, sender: Account, destination: Wire) {
         self.touch_account(destination);
-        let next = bump(self.b, sender.nonce);
-        self.update(sender.address, 1, next);
+        let one = self.b.literal(1);
+        let next = sender.nonce.checked_add(self.b, one);
+        self.set_account_field(sender.address, NONCE, next);
     }
 
     /// Invoke after entering the creation frame. Existing balance is
     /// preserved. Namespace selection is journaled with the account writes.
     pub fn initialize_created(&mut self, destination: Account) {
         let info = self.frame_info();
-        assert_equal(self.b, info.account, destination.address);
+        destination
+            .address
+            .assert_equal(self.b, self.b.typed(info.account));
         let available = destination.deployable(self.b);
         require(self.b, available);
         // An earlier deletion left an empty fresh trie. The marker must
         // predate this transaction, even for a second deployment in a block.
         let marker = self.creation_tx(info.account);
         before(self.b, marker, self.hot().transaction());
-        let original = self.field(info.caller, 2);
-        let balance = checked_sub(self.b, original, info.value);
-        let total = checked_add(self.b, destination.balance, info.value);
-        self.update(info.caller, 2, balance);
-        self.update(info.account, 2, total);
-        let one = self.b.constant(1, &[1]);
-        let nonce = self.b.constant(64, &[1]);
+        let caller = self.b.typed(info.caller);
+        let account = self.b.typed(info.account);
+        let value = self.b.typed(info.value);
+        let original = self.account_field(caller, BALANCE);
+        let balance = original.checked_sub(self.b, value);
+        let total = destination.balance.checked_add(self.b, value);
+        self.set_account_field(caller, BALANCE, balance);
+        self.set_account_field(account, BALANCE, total);
+        let one = self.b.literal(1);
+        let nonce = self.b.literal(1);
         let empty = empty_code_hash(self.b);
-        self.update(info.account, 0, one);
-        self.update(info.account, 1, nonce);
-        self.update(info.account, 3, empty);
-        self.update(info.account, 4, self.hot().transaction());
+        self.set_account_field(account, PRESENT, one);
+        self.set_account_field(account, NONCE, nonce);
+        self.set_account_field(account, CODE_HASH, self.b.typed(empty));
+        self.set_account_field(account, CREATION_TX, self.hot.clock.tx);
     }
 }
 
@@ -106,7 +112,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
             return false;
         }
         let owner = self.frame_account();
-        self.update(owner, 3, image.digest);
+        self.set_account_field(self.b.typed(owner), CODE_HASH, self.b.typed(image.digest));
         true
     }
 }
@@ -143,15 +149,20 @@ fn invoke(mut ctx: Context<impl OpcodeRunner>, salted: bool) -> Handoff {
     let ok = eligible(
         ctx.b,
         ctx.hot().depth(),
-        sender.balance,
+        sender.balance.untyped(),
         amount,
-        sender.nonce,
+        sender.nonce.untyped(),
     );
     if !ctx.b.branch(ok) {
         ctx.call_without_child(false);
         return ctx.next();
     }
-    let address = creation_address(ctx.b, owner, sender.nonce, salt.map(|s| (s, init.digest)));
+    let address = creation_address(
+        ctx.b,
+        owner,
+        sender.nonce.untyped(),
+        salt.map(|s| (s, init.digest)),
+    );
     let budget = gas::cap(ctx.b, ctx.hot().gas());
     ctx.creation_attempt(sender, address);
     let destination = ctx.account(address);
