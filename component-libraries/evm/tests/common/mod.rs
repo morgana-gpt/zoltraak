@@ -1,29 +1,9 @@
-use evm::{Context, DataKind, Evm, MemoryRange, OpcodeRunner, Outcome};
+use evm::{Context, DataKind, MemoryRange, OpcodeRunner, Outcome};
 use rcs::dsl::build::*;
 
 pub struct Fixture;
 
-impl Config for Fixture {
-    type Metadata = ();
-    const WORD_BITS: usize = 64;
-    const COMPONENT_ID_BITS: usize = 64;
-    const FIELD_BITS: usize = 128;
-}
-
-impl CallConvention for Fixture {
-    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[AffineUN]) -> AffineUN {
-        Evm::accept(b, ids, args)
-    }
-
-    fn call_tuple(
-        b: &mut Builder<Self>,
-        target: AffineUN,
-        args: &[AffineUN],
-        results: &[AffineUN],
-    ) -> Vec<AffineUN> {
-        Evm::call_tuple(b, target, args, results)
-    }
-}
+evm::impl_evm_config!(Fixture);
 
 // Test continuations consume the authenticated handoffs. No bytecode fixture.
 #[component(wtns_inputs = evm::HOT_WIDTHS)]

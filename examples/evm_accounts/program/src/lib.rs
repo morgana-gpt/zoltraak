@@ -2,7 +2,7 @@
 //! catalogue, operand stack and gas are public test inputs. The caller
 //! supplies code by digest and checks stack, gas and memory at STOP.
 use evm::{
-    Boundary, Catalog, Context, Coordinator, Evm, FrameInfo, Frames, HOT_WIDTHS, MemoryRange,
+    Boundary, Catalog, Context, Coordinator, FrameInfo, Frames, HOT_WIDTHS, MemoryRange,
     OpcodeRunner, Outcome, Ram, Stack, Table,
     bytes::copy,
     code, keccak as hash,
@@ -17,25 +17,8 @@ use rcs::dsl::build::{
 };
 
 pub struct Runner;
-impl Config for Runner {
-    type Metadata = ();
-    const WORD_BITS: usize = 64;
-    const COMPONENT_ID_BITS: usize = 64;
-    const FIELD_BITS: usize = 128;
-}
-impl CallConvention for Runner {
-    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[AffineUN]) -> AffineUN {
-        Evm::accept(b, ids, args)
-    }
-    fn call_tuple(
-        b: &mut Builder<Self>,
-        target: AffineUN,
-        args: &[AffineUN],
-        results: &[AffineUN],
-    ) -> Vec<AffineUN> {
-        Evm::call_tuple(b, target, args, results)
-    }
-}
+evm::impl_evm_config!(Runner);
+
 impl OpcodeRunner for Runner {
     fn exit(ctx: Context<Self>, outcome: Outcome, output: Option<MemoryRange>) {
         assert!(output.is_none());

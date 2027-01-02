@@ -1,28 +1,14 @@
 //! Exercise precompiles in a child with real parent RAM and a short return
 //! window. The public statement includes the entire input and output buffers.
 use evm::{
-    Context, Coordinator, DataKind, Evm, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner,
+    Context, Coordinator, DataKind, FrameInfo, Frames, HOT_WIDTHS, MemoryRange, OpcodeRunner,
     Outcome, Precompile, Ram, Stack, bytes::DataWindow, precompile,
 };
 use rcs::dsl::build::{AffineUN as Wire, helpers::checked_add, primitives::zero_ext_high, *};
 
 pub struct Runner;
 
-impl Config for Runner {
-    type Metadata = ();
-    const WORD_BITS: usize = 64;
-    const FIELD_BITS: usize = 128;
-    const COMPONENT_ID_BITS: usize = 64;
-}
-
-impl CallConvention for Runner {
-    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[Wire]) -> Wire {
-        Evm::accept(b, ids, args)
-    }
-    fn call_tuple(b: &mut Builder<Self>, id: Wire, args: &[Wire], results: &[Wire]) -> Vec<Wire> {
-        Evm::call_tuple(b, id, args, results)
-    }
-}
+evm::impl_evm_config!(Runner);
 
 impl OpcodeRunner for Runner {
     // These handlers always run in a child with an authenticated parent.

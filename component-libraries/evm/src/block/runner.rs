@@ -3,7 +3,7 @@
 //! Each asynchronous return consumes the progress record for its own ID.
 use super::*;
 use crate::{
-    Context, Coordinator, Evm, FrameInfo, Frames, MemoryRange, OpcodeRunner, Outcome, Rom,
+    Context, Coordinator, FrameInfo, Frames, MemoryRange, OpcodeRunner, Outcome, Rom,
     TxEnvironment,
     bytes::{DataWindow, swap_bytes},
     channels::Channel,
@@ -16,7 +16,7 @@ use crate::{
     },
 };
 use rcs::dsl::build::{
-    BuiltProgram, ComponentIds, Program,
+    BuiltProgram, Program,
     helpers::{assert_equal, equals, is_zero, require, zero},
 };
 use requests::{Deposits, Request};
@@ -30,20 +30,7 @@ component_registry!(pub BLOCK:[
 ]);
 
 pub struct Osaka;
-impl Config for Osaka {
-    type Metadata = ();
-    const WORD_BITS: usize = 64;
-    const FIELD_BITS: usize = 128;
-    const COMPONENT_ID_BITS: usize = 64;
-}
-impl CallConvention for Osaka {
-    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[Wire]) -> Wire {
-        Evm::accept(b, ids, args)
-    }
-    fn call_tuple(b: &mut Builder<Self>, id: Wire, args: &[Wire], results: &[Wire]) -> Vec<Wire> {
-        Evm::call_tuple(b, id, args, results)
-    }
-}
+crate::impl_evm_config!(Osaka);
 
 /// Public statement order is tag, trusted parent hash, child hash. The
 /// child includes the beacon root, header fields and all body commitments.

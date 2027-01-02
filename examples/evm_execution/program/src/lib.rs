@@ -1,27 +1,15 @@
 //! Execute one signed transaction with the full Osaka instruction and
 //! precompile registries. Authenticate the two state roots in one trie walk.
 use evm::{
-    BlockEnvironment, Context, Coordinator, Evm,
+    BlockEnvironment, Context, Coordinator,
     transaction::{self, Available, Executed, TransactionRunner},
     trie,
 };
 use rcs::dsl::build::{AffineUN as Wire, primitives::zero_ext_high, *};
 
 pub struct Runner;
-impl Config for Runner {
-    type Metadata = ();
-    const WORD_BITS: usize = 64;
-    const FIELD_BITS: usize = 128;
-    const COMPONENT_ID_BITS: usize = 64;
-}
-impl CallConvention for Runner {
-    fn accept(b: &mut Builder<Self>, ids: ComponentIds<'_>, args: &[Wire]) -> Wire {
-        Evm::accept(b, ids, args)
-    }
-    fn call_tuple(b: &mut Builder<Self>, id: Wire, args: &[Wire], results: &[Wire]) -> Vec<Wire> {
-        Evm::call_tuple(b, id, args, results)
-    }
-}
+evm::impl_evm_config!(Runner);
+
 impl TransactionRunner for Runner {
     type Receipt = [Wire; 6];
     fn receipt(ctx: &mut Context<Self>, tx: Executed) -> Self::Receipt {

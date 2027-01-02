@@ -55,11 +55,12 @@ The opcode macro handles receipt and return for opcode bodies.
 ## Runner contract
 
 The program supplies external transaction input and root settlement.
-Its configuration implements [`Config`](../../src/dsl/build/mod.rs#L65),
-[`CallConvention`](../../src/dsl/build/program.rs#L34) and
-[`OpcodeRunner`](src/opcode.rs#L11). Follow the [fixture's delegation](tests/common/mod.rs#L13)
-to `Evm::accept` and `Evm::call_tuple`. The latter encodes the tag, target,
-arguments and results in that order. See the runner hooks in
+Use `evm::impl_evm_config!(Runner);` on your own runner type, as in the
+[fixture](tests/common/mod.rs#L6). This implements [`Config`](../../src/dsl/build/mod.rs#L69)
+and [`CallConvention`](../../src/dsl/build/program.rs#L34) with the EVM's
+64-bit dispatch IDs and its tuple order of tag, target, arguments and results.
+Implement [`OpcodeRunner`](src/opcode.rs#L11) for the continuation hooks, or
+`TransactionRunner` for the signed transaction engine. See the runner hooks in
 [component-libraries/evm/src/opcode.rs:9-62](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcode.rs#L9-L62) and the transaction engine overrides in
 [component-libraries/evm/src/transaction/engine.rs:239-265](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/transaction/engine.rs#L239-L265).
 
