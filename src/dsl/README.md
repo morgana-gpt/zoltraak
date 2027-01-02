@@ -79,6 +79,8 @@ and `let window: Window = b.bind_private_inputs(0);` use a separate offset
 starting at the first private lane. This applies `to_wtns` to every field.
 The component still has to constrain the values. Bind an optional record
 inside the branch that consumes it to avoid adding unused witness lanes.
+Size the executor buffer with `Window::INPUT_WORDS`. It holds two u64
+words because each input lane starts on a word boundary.
 
 Use `AffineU<{ Window::BITS }>` for an exact-width packed window. Here
 `Window::BITS` is 48 and `Window::COUNT` is 2. A wider destination is also

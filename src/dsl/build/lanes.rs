@@ -14,6 +14,9 @@ pub trait Lanes: Handles {
     const COUNT: usize;
     /// Exact width of a tightly packed record, in bits.
     const BITS: usize;
+    /// Length of the executor input buffer in u64 words. Each lane starts
+    /// on its own word boundary, including fields of nested records.
+    const INPUT_WORDS: usize;
 
     #[doc(hidden)]
     fn append_widths(out: &mut Vec<usize>);
@@ -49,12 +52,14 @@ impl Handles for () {
 impl Lanes for () {
     const COUNT: usize = 0;
     const BITS: usize = 0;
+    const INPUT_WORDS: usize = 0;
     fn append_widths(_: &mut Vec<usize>) {}
 }
 
 impl<const N: usize> Lanes for AffineU<N> {
     const COUNT: usize = 1;
     const BITS: usize = N;
+    const INPUT_WORDS: usize = N.div_ceil(64);
 
     fn append_widths(out: &mut Vec<usize>) {
         out.push(N);
@@ -64,6 +69,7 @@ impl<const N: usize> Lanes for AffineU<N> {
 impl<T: Lanes, const N: usize> Lanes for [T; N] {
     const COUNT: usize = T::COUNT * N;
     const BITS: usize = T::BITS * N;
+    const INPUT_WORDS: usize = T::INPUT_WORDS * N;
 
     fn append_widths(out: &mut Vec<usize>) {
         for _ in 0..N {

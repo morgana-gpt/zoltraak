@@ -26,6 +26,7 @@ fn relay(b: &mut Builder) {
 #[test]
 fn unit_is_an_empty_argument_or_result() {
     assert_eq!(<()>::BITS, 0);
+    assert_eq!(<()>::INPUT_WORDS, 0);
     assert!(<()>::widths().is_empty());
     assert!(().into_lanes().is_empty());
     <()>::from_lanes([]);
@@ -34,6 +35,8 @@ fn unit_is_an_empty_argument_or_result() {
 #[test]
 fn nested_records_use_declaration_order_for_calls_and_replies() {
     assert_eq!(Request::BITS, 81);
+    assert_eq!(Request::INPUT_WORDS, 5);
+    assert_eq!(<[Span<65>; 2]>::INPUT_WORDS, 6);
     assert_eq!(Request::widths(), [1, 32, 8, 32, 8]);
     let p = component_registry!(relay)
         .target(relay::ID)

@@ -37,6 +37,7 @@ pub fn derive(mut item: ItemStruct) -> TokenStream {
         impl #generics #lanes for #name #args #bounds {
             const COUNT: usize = 0 #(+ <#types as #lanes>::COUNT)*;
             const BITS: usize = 0 #(+ <#types as #lanes>::BITS)*;
+            const INPUT_WORDS: usize = 0 #(+ <#types as #lanes>::INPUT_WORDS)*;
             fn append_widths(out: &mut ::std::vec::Vec<usize>) {
                 #(<#types as #lanes>::append_widths(out);)*
             }
