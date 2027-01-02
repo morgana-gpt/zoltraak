@@ -18,7 +18,7 @@ The complete output of Program::build. Registry entries precede additional physi
 
 ## BuiltComponent
 
-One component type, shared by all of its runtime instances. [Declaration](../../src/dsl/build/mod.rs#L193 "BuiltComponent") · [Build or planning](../../src/dsl/build/mod.rs#L479 "Builder::finish") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
+One component type, shared by all of its runtime instances. [Declaration](../../src/dsl/build/mod.rs#L193 "BuiltComponent") · [Build or planning](../../src/dsl/build/mod.rs#L479 "Builder::finish") · [Use](../../src/dsl/build/wg2.rs#L251 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -71,7 +71,7 @@ An execution value that can still be private. [Declaration](../../src/dsl/build/
 
 ## WitnessUN
 
-An allocated witness and its identity expression. [Declaration](../../src/dsl/build/mod.rs#L122 "WitnessUN") · [Build or planning](../../src/dsl/build/mod.rs#L336 "Builder::allocate_source") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
+An allocated witness and its identity expression. [Declaration](../../src/dsl/build/mod.rs#L122 "WitnessUN") · [Build or planning](../../src/dsl/build/mod.rs#L336 "Builder::allocate_source") · [Use](../../src/dsl/build/wg2.rs#L251 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -80,7 +80,7 @@ An allocated witness and its identity expression. [Declaration](../../src/dsl/bu
 
 ## TargetUN
 
-A target is a destination paired with the formula that supplies its bits. [Declaration](../../src/dsl/build/mod.rs#L136 "TargetUN") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
+A target is a destination paired with the formula that supplies its bits. [Declaration](../../src/dsl/build/mod.rs#L136 "TargetUN") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L251 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -235,7 +235,7 @@ A loop carries its context in input lanes. The component has no direct return va
 
 ## Family
 
-One layout is used by all three channels in the family. [Declaration](../../src/dsl/build/mod.rs#L162 "Family") · [Build or planning](../../src/dsl/build/mod.rs#L436 "Builder::product") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
+One layout is used by all three channels in the family. [Declaration](../../src/dsl/build/mod.rs#L162 "Family") · [Build or planning](../../src/dsl/build/mod.rs#L436 "Builder::product") · [Use](../../src/dsl/build/wg2.rs#L251 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -253,7 +253,7 @@ One permutation image. The physical bitstream has no gaps between tuples. [Decla
 
 ## Image
 
-Selector for a physical target buffer. [Declaration](../../src/dsl/build/matrix.rs#L40 "Image") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
+Selector for a physical target buffer. [Declaration](../../src/dsl/build/matrix.rs#L40 "Image") · [Build or planning](../../src/dsl/build/matrix.rs#L13 "Builder::port") · [Use](../../src/dsl/build/wg2.rs#L251 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -274,7 +274,7 @@ WitnessLocation uses the zero-sized Witness marker. TargetLocation uses Image. [
 
 ## Layout
 
-Physical placement for one instance. K distinguishes witness and image locations. [Declaration](../../src/dsl/build/layout.rs#L136 "Layout") · [Build or planning](../../src/dsl/build/layout.rs#L180 "Layout::finish") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
+Physical placement for one instance. K distinguishes witness and image locations. [Declaration](../../src/dsl/build/layout.rs#L136 "Layout") · [Build or planning](../../src/dsl/build/layout.rs#L180 "Layout::finish") · [Use](../../src/dsl/build/wg2.rs#L251 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -287,7 +287,7 @@ Physical placement for one instance. K distinguishes witness and image locations
 
 ## Part
 
-Mapping for a contiguous interval within a logical value. [Declaration](../../src/dsl/build/layout.rs#L33 "Part") · [Build or planning](../../src/dsl/build/layout.rs#L157 "Layout::allocate") · [Use](../../src/dsl/build/wg2.rs#L213 "Output::assign")
+Mapping for a contiguous interval within a logical value. [Declaration](../../src/dsl/build/layout.rs#L33 "Part") · [Build or planning](../../src/dsl/build/layout.rs#L157 "Layout::allocate") · [Use](../../src/dsl/build/wg2.rs#L200 "Output::assign")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -316,7 +316,7 @@ A helper invocation that groups allocations. [Declaration](../../src/dsl/build/l
 
 ## CustomComponent
 
-The backend owns the internal relation of a custom component. [Declaration](../../src/custom.rs#L11 "CustomComponent") · [Build or planning](../../src/dsl/build/custom.rs#L31 "CustomComponent::check") · [Use](../../src/dsl/build/wg2.rs#L264 "outputs")
+The backend owns the internal relation of a custom component. [Declaration](../../src/custom.rs#L11 "CustomComponent") · [Build or planning](../../src/dsl/build/custom.rs#L31 "CustomComponent::check") · [Use](../../src/dsl/build/wg2.rs#L251 "outputs")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
@@ -353,23 +353,23 @@ How an execution ID is obtained when needed. [Declaration](../../src/dsl/build/e
 
 ## Output
 
-One physical destination. This local type is independent of the affine Output alias. [Declaration](../../src/dsl/build/wg2.rs#L198 "Output") · [Build or planning](../../src/dsl/build/wg2.rs#L205 "Output::new") · [Use](../../src/dsl/build/wg2.rs#L336 "emit_writer")
+One physical destination. This local type is independent of the affine Output alias. [Declaration](../../src/dsl/build/wg2.rs#L185 "Output") · [Build or planning](../../src/dsl/build/wg2.rs#L192 "Output::new") · [Use](../../src/dsl/build/wg2.rs#L323 "emit_writer")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [name](../../src/dsl/build/wg2.rs#L199) | `String` | Generated function parameter, such as w or b0. |
-| [path](../../src/dsl/build/wg2.rs#L200) | `String` | Destination field used by the dispatch arm. |
-| [bits](../../src/dsl/build/wg2.rs#L201) | `usize` | Physical span checked for complete coverage. |
-| [stores](../../src/dsl/build/wg2.rs#L202) | `Vec<Store>` | One store per destination word in physical order. |
+| [name](../../src/dsl/build/wg2.rs#L186) | `String` | Generated function parameter, such as w or b0. |
+| [path](../../src/dsl/build/wg2.rs#L187) | `String` | Destination field used by the dispatch arm. |
+| [bits](../../src/dsl/build/wg2.rs#L188) | `usize` | Physical span checked for complete coverage. |
+| [stores](../../src/dsl/build/wg2.rs#L189) | `Vec<Store>` | One store per destination word in physical order. |
 
 ## Store
 
-A single word before the writer emits its final write. [Declaration](../../src/dsl/build/wg2.rs#L191 "Store") · [Build or planning](../../src/dsl/build/wg2.rs#L213 "Output::assign") · [Use](../../src/dsl/build/wg2.rs#L354 "emit_writer+18")
+A single word before the writer emits its final write. [Declaration](../../src/dsl/build/wg2.rs#L178 "Store") · [Build or planning](../../src/dsl/build/wg2.rs#L200 "Output::assign") · [Use](../../src/dsl/build/wg2.rs#L341 "emit_writer+18")
 
 | Field or variant | Rust type or payload | Meaning |
 |---|---|---|
-| [mask](../../src/dsl/build/wg2.rs#L192) | `u64` | Reservation mask including padded positions. Detects overlaps and gaps. |
-| [pieces](../../src/dsl/build/wg2.rs#L193) | `Vec<(AffineUN, String)>` | Source handles and Rust expressions for meaningful bits. The maximum ID determines store order. The pieces are joined by OR. |
+| [mask](../../src/dsl/build/wg2.rs#L179) | `u64` | Reservation mask including padded positions. Detects overlaps and gaps. |
+| [pieces](../../src/dsl/build/wg2.rs#L180) | `Vec<(AffineUN, String)>` | Source handles and Rust expressions for meaningful bits. The maximum ID determines store order. The pieces are joined by OR. |
 
 ## Emitter
 

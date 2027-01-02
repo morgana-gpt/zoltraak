@@ -177,6 +177,9 @@ For a DSL-built V-SPARK key, `program_stats()` returns the static report.
 Use `execution_stats(&statement.counts)` for a single run, or pass
 `&proof.counts` for a fixed root. The `calls()` iterator includes unused
 components. A bare sparse tensor lacks the layout metadata for these reports.
+With the prover enabled, `key.program_report(&writer::TUPLE_BITS)` combines
+the static report with the compiled linear layer, channel usage and tuple
+widths, including the fixed Keccak and Mul256 call ports.
 
 ## Witness generation examples
 

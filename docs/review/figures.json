@@ -100,8 +100,8 @@
     ["w[0] · bitwise OR", "src/dsl/build/wg2.rs#emit_writer+38", "x & 7", "(y & 7) << 4", "(carries & 3) << 8"]
   ]},
   {"page": "wg2", "title": "Static dispatch  /  checked_sum", "links": "00-10 01-10 10-20 20-30 20-31 20-32 20-33", "rows": [
-    [["src/dsl/build/wg2.rs#ENTRY+68", 0, "Flat batch", "Indices into records"], ["src/dsl/build/wg2.rs#ENTRY+53", 2, "Grouped stream", "Rows in producer order"]],
-    [["src/dsl/build/wg2.rs#ENTRY+76", 1, "write_rows", "Match component 3, then iterate over rows"]],
+    [["src/dsl/build/wg2.rs#ENTRY+55", 0, "Flat batch", "Indices into records"], ["src/dsl/build/wg2.rs#ENTRY+40", 2, "Grouped stream", "Rows in producer order"]],
+    [["src/dsl/build/wg2.rs#ENTRY+63", 1, "write_rows", "Match component 3, then iterate over rows"]],
     [["src/dsl/build/wg2.rs#emit_writer", 1, "checked_sum::write", "inputs[2]   ·   advice[0]"]],
     [["src/dsl/build/wg2.rs#emit_writer", 3, "w[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b0[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b1[1]", ""], ["src/dsl/build/wg2.rs#emit_writer", 3, "b2[1]", ""]]
   ]},

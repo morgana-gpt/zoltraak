@@ -70,6 +70,23 @@ pub struct ProgramStats {
     pub vspark: VsparkStats,
 }
 
+/// Serializable program-wide metrics in the same component order as the
+/// execution counts. Shared V-SPARK definitions count once in the totals.
+#[cfg(feature = "prover")]
+#[derive(serde::Serialize)]
+pub struct ProgramReport<'a> {
+    pub total: &'a ComponentStats,
+    pub vspark_bytes: usize,
+    pub vspark_dictionary_bytes: usize,
+    pub vspark_depth: usize,
+    pub linear_layer: LinearLayerStats,
+    pub components: &'a [ComponentStats],
+    pub layout: &'a [super::Component],
+    pub channels: Vec<ChannelStats>,
+    /// Widths of the individual sends and receives before word rounding.
+    pub tuple_bits: Vec<[&'a [usize]; 2]>,
+}
+
 impl ProgramStats {
     pub(super) fn new(mut components: Vec<ComponentStats>, maps: &ProgramMatrices) -> Self {
         let d = &maps.dictionary;
@@ -138,6 +155,39 @@ impl ExecutionStats<'_> {
 }
 
 impl Protocol {
+    /// Add the generated writer's tuple widths to the compiled key statistics.
+    /// A fixed relation has one receive tuple supplied by the protocol itself.
+    #[cfg(feature = "prover")]
+    pub fn program_report<'a>(
+        &'a self,
+        writer_tuples: &'a [[&'a [usize]; 2]],
+    ) -> Result<ProgramReport<'a>> {
+        let stats = self.program_stats()?;
+        let layout = &self.program().components;
+        ensure(
+            writer_tuples.len() == layout.len(),
+            "writer component count",
+        )?;
+        let mut tuple_bits = writer_tuples.to_vec();
+        for (id, _) in self.program().custom_ports() {
+            tuple_bits[id] = [&[], std::slice::from_ref(&stats.components[id].io_bits)];
+        }
+        Ok(ProgramReport {
+            total: &stats.total,
+            vspark_bytes: stats.vspark.total_bytes,
+            vspark_dictionary_bytes: stats.vspark.dictionary_bytes,
+            vspark_depth: stats.vspark.depth,
+            linear_layer: self
+                .matrix()
+                .linear_layer_stats()
+                .ok_or_else(|| Error::Description("missing compiled V-SPARK statistics".into()))?,
+            components: &stats.components,
+            layout,
+            channels: self.channel_stats()?,
+            tuple_bits,
+        })
+    }
+
     /// Exact DSL sizes are unavailable from a bare list of sparse entries.
     pub fn program_stats(&self) -> Result<&ProgramStats> {
         self.matrix()

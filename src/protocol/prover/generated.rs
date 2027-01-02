@@ -2,7 +2,7 @@
 //! The verifier always contracts its own sparse tensor against the commitment.
 use super::*;
 use std::sync::Arc;
-use zoltraak_witness_runtime::allocation::{ComponentRange, Images};
+use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Witness};
 
 #[derive(Clone, Copy)]
 pub struct Wg2<'a, I = &'a Images<Box<[u64]>>> {
@@ -10,6 +10,21 @@ pub struct Wg2<'a, I = &'a Images<Box<[u64]>>> {
     pub images: I,
     /// Exact bit lengths per tuple, in each side's declaration order.
     pub tuple_bits: &'a [[&'a [usize]; 2]],
+}
+
+impl<'a> Wg2<'a> {
+    /// Borrow all images. The writer and tuple table must agree on the number
+    /// of components even when some components have no calls in this run.
+    pub fn borrow<const C: usize>(
+        witness: &'a Witness<C>,
+        tuple_bits: &'a [[&'a [usize]; 2]; C],
+    ) -> Self {
+        Self {
+            components: &witness.components,
+            images: &witness.images,
+            tuple_bits,
+        }
+    }
 }
 
 // A consuming proof moves only the Box handles. Components share one

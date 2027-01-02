@@ -44,11 +44,7 @@ pub struct Witness {
 
 impl Witness {
     pub fn images(&self) -> Wg2<'_> {
-        Wg2 {
-            components: &self.affine.components,
-            images: &self.affine.images,
-            tuple_bits: &wg2::TUPLE_BITS,
-        }
+        Wg2::borrow(&self.affine, &wg2::TUPLE_BITS)
     }
 }
 

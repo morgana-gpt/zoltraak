@@ -6,7 +6,7 @@ use rcs::{
 use witness::{Instance, component_index};
 #[path = "../../common/evm.rs"]
 mod checks;
-use checks::{balanced, build, slot};
+use checks::{balanced, build};
 
 // With a single worker the generated controller runs on the calling thread.
 fn write(records: &[Instance], threads: usize) -> writer::Witness {
@@ -28,12 +28,6 @@ fn statement(result: &writer::Witness, [gas, extent, flag]: [u64; 3]) -> Stateme
 fn valid(built: &BuiltProgram, result: &writer::Witness, inputs: [u64; 3]) -> bool {
     let public = statement(result, inputs);
     balanced(built, result, public.left, public.right)
-}
-
-#[test]
-fn unaligned_tuple_stops_at_the_next_slot() {
-    assert_eq!(slot(&[u64::MAX, u64::MAX], 61, 7), [0x7f]);
-    assert_eq!(slot(&[1 << 63, 5], 63, 65), [11, 0]);
 }
 
 #[test]

@@ -89,11 +89,7 @@ pub fn statement(claims: impl IntoIterator<Item = Claim>, counts: Vec<u32>) -> S
 }
 
 pub fn images(w: &wg2::Witness) -> rcs::protocol::Wg2<'_> {
-    rcs::protocol::Wg2 {
-        components: &w.components,
-        images: &w.images,
-        tuple_bits: &wg2::TUPLE_BITS,
-    }
+    rcs::protocol::Wg2::borrow(w, &wg2::TUPLE_BITS)
 }
 
 #[test]

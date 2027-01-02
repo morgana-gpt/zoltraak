@@ -90,4 +90,4 @@ These branches show dependencies. The [code generation driver](../../xtask/src/c
 
 [Dependency construction](../../src/dsl/build/execution.rs#L57 "ExecutionPlan::build+23") requires each dependency ID to precede its user. Stateful values are leaves for replay. The [WG1 visitor](wg1.md) executes stateful sites in order and saves live results.
 
-[WG2 output planning](../../src/dsl/build/wg2.rs#L264 "outputs") starts from witness and image destinations. [The writer](../../src/dsl/build/wg2.rs#L336 "emit_writer") checks coverage, sorts stores by each word's largest contributing ID and requires only reachable producers. The custom Keccak frame uses its own output layout.
+[WG2 output planning](../../src/dsl/build/wg2.rs#L251 "outputs") starts from witness and image destinations. [The writer](../../src/dsl/build/wg2.rs#L323 "emit_writer") checks coverage, sorts stores by each word's largest contributing ID and requires only reachable producers. The custom Keccak frame uses its own output layout.

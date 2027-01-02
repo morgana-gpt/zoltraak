@@ -412,7 +412,10 @@ Use [`CustomComponent`](../custom.rs) to inspect a fixed relation without
 assuming a frame order. `split_frame` returns the input and output in call
 order. `callable(id)` builds the corresponding source component.
 `BuiltComponent::satisfies` checks one local row, including either fixed
-relation. A complete execution must also balance its permutation tuples.
+relation. For a trusted generated witness, use
+`built.check_witness(&witness, [left, right])` to check all rows and balance
+the permutation tuples with the public sides. This is a fixture diagnostic.
+Use `Protocol::verify` to check a proof.
 
 The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
 affine extraction, call `Protocol::vspark`, pack WG2 frames with `pack_wg2`

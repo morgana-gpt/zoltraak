@@ -37,7 +37,7 @@ pub use round_matrix::{KeccakMatrix, RoundMatrixClaim};
 pub(crate) mod shape;
 mod stats;
 #[cfg(feature = "prover")]
-pub use stats::{ChannelStats, LinearLayerStats};
+pub use stats::{ChannelStats, LinearLayerStats, ProgramReport};
 pub use stats::{ComponentStats, ExecutionStats, ProgramStats};
 mod sumcheck;
 mod tensor;

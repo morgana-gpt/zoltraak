@@ -192,3 +192,43 @@ fn layout_encoding_keeps_exactly_one_relation() {
         assert!(serde_json::from_value::<Component>(invalid).is_err());
     }
 }
+
+#[test]
+fn fixture_checks_require_a_valid_relation_and_matching_calls() {
+    use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Layout, Witness};
+
+    let built = component_registry!(keccak)
+        .target(keccak::ID)
+        .build(&())
+        .unwrap();
+    let input = [11; 25];
+    let mut output = input;
+    keccak256::keccak_f(&mut output);
+    let mut witness = Witness {
+        components: [ComponentRange {
+            count: 1,
+            base: Layout::ZERO,
+            stride: Layout {
+                witness: 50,
+                ..Layout::ZERO
+            },
+        }],
+        images: Images {
+            witness: [output, input].concat().into_boxed_slice(),
+            ..Default::default()
+        },
+    };
+    let call = [&[0, 0][..], &input, &output].concat();
+    assert_eq!(
+        witness.retained_bytes(),
+        std::mem::size_of_val(&witness) + 50 * 8
+    );
+    assert!(built.check_witness(&witness, [vec![call.clone()], vec![]]));
+    assert!(!built.check_witness(&witness, [vec![], vec![]]));
+    assert!(!built.check_witness(&witness, [vec![call.clone(), call.clone()], vec![]]));
+    // Both sides agree, but the declared output is wrong.
+    let mut wrong = call;
+    wrong[27] ^= 1;
+    witness.images.witness[0] ^= 1;
+    assert!(!built.check_witness(&witness, [vec![wrong], vec![]]));
+}

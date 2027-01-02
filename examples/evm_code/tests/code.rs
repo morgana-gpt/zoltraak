@@ -437,16 +437,7 @@ fn check_image_proof() {
     };
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
     let proof = key
-        .prove_wg2(
-            &st,
-            &h,
-            words,
-            Wg2 {
-                components: &w.components,
-                images: &w.images,
-                tuple_bits: &writer::TUPLE_BITS,
-            },
-        )
+        .prove_wg2(&st, &h, words, Wg2::borrow(&w, &writer::TUPLE_BITS))
         .unwrap();
     key.verify(&st, &h, &proof).unwrap();
     for i in [1, 11, 12, 13, 14, 15] {

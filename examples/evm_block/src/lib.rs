@@ -94,23 +94,13 @@ impl ImageCache {
     /// The boxed witness, including component ranges, and its nine images.
     /// Allocator overhead is excluded.
     pub fn retained_bytes(&self) -> usize {
-        self.previous.as_deref().map_or(0, Self::bytes)
+        self.previous
+            .as_deref()
+            .map_or(0, writer::Witness::retained_bytes)
     }
 
     pub fn clear(&mut self) {
         self.previous = None;
-    }
-
-    fn bytes(w: &writer::Witness) -> usize {
-        use std::mem::size_of_val;
-        let v = &w.images;
-        size_of_val(w)
-            + std::iter::once(&v.witness)
-                .chain(&v.boolean)
-                .chain(&v.field)
-                .chain(&v.permutation)
-                .map(|image| size_of_val(image.as_ref()))
-                .sum::<usize>()
     }
 }
 
@@ -177,52 +167,7 @@ impl Key {
     /// The program total counts each shared V-SPARK definition once.
     #[cfg(feature = "timings")]
     pub fn program_stats(&self) -> Result<impl Serialize + '_> {
-        #[derive(Serialize)]
-        struct Stats<'a> {
-            total: &'a rcs::protocol::ComponentStats,
-            // Static declarations and slice payloads before compiler pooling.
-            vspark_bytes: usize,
-            vspark_dictionary_bytes: usize,
-            vspark_depth: usize,
-            linear_layer: rcs::protocol::LinearLayerStats,
-            components: &'a [rcs::protocol::ComponentStats],
-            layout: &'a [rcs::protocol::Component],
-            channels: Vec<rcs::protocol::ChannelStats>,
-            // Declared widths of individual sends and receives, including
-            // tags and trailing constants, before any 64-bit rounding.
-            tuple_bits: Vec<[&'a [usize]; 2]>,
-        }
-        let stats = self.protocol.program_stats()?;
-        let description = &stats.vspark;
-        let layout = &self.protocol.program().components;
-        let tuple_bits = layout
-            .iter()
-            .enumerate()
-            .map(|(i, c)| {
-                if c.custom.is_some() {
-                    // These ports are supplied by the verifier. Their
-                    // single receive spans the entire fixed image.
-                    [&[][..], std::slice::from_ref(&stats.components[i].io_bits)]
-                } else {
-                    writer::TUPLE_BITS[i]
-                }
-            })
-            .collect();
-        Ok(Stats {
-            total: &stats.total,
-            vspark_bytes: description.total_bytes,
-            vspark_dictionary_bytes: description.dictionary_bytes,
-            vspark_depth: description.depth,
-            linear_layer: self
-                .protocol
-                .matrix()
-                .linear_layer_stats()
-                .ok_or_else(|| Error::Description("missing compiled V-SPARK statistics".into()))?,
-            components: &stats.components,
-            layout,
-            channels: self.protocol.channel_stats()?,
-            tuple_bits,
-        })
+        self.protocol.program_report(&writer::TUPLE_BITS)
     }
 
     /// The DSL splits different branch choices into separate physical
@@ -321,13 +266,9 @@ impl Key {
         // transfer ownership so each image can be freed at its last use.
         let (proof, pending) = if let Some(c) = cache
             && workers > 1
-            && ImageCache::bytes(&w) <= c.limit
+            && w.retained_bytes() <= c.limit
         {
-            let images = rcs::protocol::Wg2 {
-                components: &w.components,
-                images: &w.images,
-                tuple_bits: &writer::TUPLE_BITS,
-            };
+            let images = rcs::protocol::Wg2::borrow(&w, &writer::TUPLE_BITS);
             let proof = match workspace {
                 Some(ws) => ws.prove_wg2(&self.protocol, &statement, &header, words, images),
                 None => self.protocol.prove_wg2(&statement, &header, words, images),

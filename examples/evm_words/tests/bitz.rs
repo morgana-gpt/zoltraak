@@ -160,16 +160,7 @@ fn prove(built: &BuiltProgram, (w, tuple): (writer::Witness, Vec<u64>)) {
     assert_eq!((size.witness_bits, size.io_bits), (1024, 18 * 64));
     let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
     let proof = key
-        .prove_wg2(
-            &st,
-            &h,
-            words.clone(),
-            Wg2 {
-                components: &w.components,
-                images: &w.images,
-                tuple_bits: &writer::TUPLE_BITS,
-            },
-        )
+        .prove_wg2(&st, &h, words.clone(), Wg2::borrow(&w, &writer::TUPLE_BITS))
         .unwrap();
     key.verify(&st, &h, &proof).unwrap();
     assert_eq!(proof, key.prove(&st, &h, &words).unwrap());

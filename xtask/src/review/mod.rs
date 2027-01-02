@@ -30,7 +30,12 @@ const LIFETIMES: &[(&str, usize, usize, &str)] = &[
     ("Generated crates", 1, 6, "xtask/src/codegen.rs#codegen+48"),
     ("Program key", 2, 7, "src/protocol/mod.rs#Protocol::new"),
     ("Discovery records", 3, 4, "src/dsl/build/wg2.rs#ENTRY+5"),
-    ("WG2 witness", 4, 6, "src/dsl/build/wg2.rs#ENTRY+19"),
+    (
+        "WG2 witness",
+        4,
+        6,
+        "witness-runtime/src/allocation.rs#Witness",
+    ),
     ("Packed words", 5, 6, "src/protocol/prover/pack.rs#pack_wg2"),
     ("Statement", 6, 7, "src/description.rs#Statement"),
     ("Header", 5, 7, "src/protocol/shape.rs#Header"),

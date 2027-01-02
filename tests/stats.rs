@@ -159,6 +159,9 @@ fn keccak_uses_committed_states_and_fixed_port() {
         assert_eq!(Some(linear), wg2.matrix().linear_layer_stats());
         assert_eq!(linear.packed_columns, 50 * 64);
         assert_eq!(linear.nonzeros, 50 * 64);
+        let report = key.program_report(&[[&[], &[]]]).unwrap();
+        assert_eq!(report.tuple_bits[0][1], [52 * 64]);
+        assert!(key.program_report(&[]).is_err());
     }
     assert!(
         Protocol::naive(built.lower_sparse(Default::default()).unwrap())

@@ -155,6 +155,46 @@ pub struct ComponentRange {
     pub stride: Layout,
 }
 
+impl ComponentRange {
+    fn row<'a>(&self, image: &'a [u64], i: usize, words: impl Fn(Layout) -> usize) -> &'a [u64] {
+        assert!(i < self.count);
+        let stride = words(self.stride);
+        let start = words(self.base) + i * stride;
+        &image[start..start + stride]
+    }
+}
+
+/// Initialized WG2 output. All nine images share one component order.
+pub struct Witness<const C: usize> {
+    pub components: [ComponentRange; C],
+    pub images: Images<Box<[u64]>>,
+}
+
+impl<const C: usize> Witness<C> {
+    pub fn frame(&self, component: usize, instance: usize) -> &[u64] {
+        self.components[component].row(&self.images.witness, instance, |s| s.witness)
+    }
+
+    pub fn permutation_instance(&self, component: usize, instance: usize, side: usize) -> &[u64] {
+        self.components[component].row(&self.images.permutation[side], instance, |s| {
+            s.permutation[side]
+        })
+    }
+
+    /// Inline ranges and image storage, excluding allocator overhead.
+    pub fn retained_bytes(&self) -> usize {
+        use std::mem::size_of_val;
+        let v = &self.images;
+        size_of_val(self)
+            + std::iter::once(&v.witness)
+                .chain(&v.boolean)
+                .chain(&v.field)
+                .chain(&v.permutation)
+                .map(|image| size_of_val(image.as_ref()))
+                .sum::<usize>()
+    }
+}
+
 fn ranges<const C: usize>(
     layouts: &[Layout; C],
     counts: [usize; C],
