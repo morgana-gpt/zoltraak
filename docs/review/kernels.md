@@ -33,11 +33,11 @@ Follow the first split in the generated left_shift fixture. Its input is a 64-bi
  broadcast::apply_u64_c5_…               &[u64;1] → ([u64;1],)
 ```
 
-The [wrapper emitter](../../src/dsl/build/kernels.rs#L57 "BuiltProgram::emit_kernel_crates+16") reconstructs [typed inputs](../../src/dsl/build/kernels.rs#L150 "input"), inserts constants at their original positions and flattens [return values](../../src/dsl/build/kernels.rs#L186 "result"). Two 32-bit outputs occupy separate arrays here. Packing them together is a later writer decision.
+The [wrapper emitter](../../src/dsl/build/kernels.rs#L72 "BuiltProgram::emit_kernel_crates+16") reconstructs [typed inputs](../../src/dsl/build/kernels.rs#L165 "input"), inserts constants at their original positions and flattens [return values](../../src/dsl/build/kernels.rs#L201 "result"). Two 32-bit outputs occupy separate arrays here. Packing them together is a later writer decision.
 
 ## 2 · Compile the wrapper and recover its columns
 
-The [candidate crate](../../xtask/src/codegen.rs#L104 "codegen+24") depends on one crate per helper and contains an [extract function](../../src/dsl/build/kernels.rs#L132 "BuiltProgram::emit_kernel_crates+91") that adapts dynamic vectors to their fixed array signatures. Cargo runs the [wgc binary](../../xtask/src/codegen.rs#L30 "WGC") with extraction enabled. The original BuiltProgram stays in the driver process.
+The [candidate crate](../../xtask/src/codegen.rs#L104 "codegen+24") depends on one crate per helper and contains an [extract function](../../src/dsl/build/kernels.rs#L147 "BuiltProgram::emit_kernel_crates+91") that adapts dynamic vectors to their fixed array signatures. Cargo runs the [wgc binary](../../xtask/src/codegen.rs#L30 "WGC") with extraction enabled. The original BuiltProgram stays in the driver process.
 
 ```text
  split::native::<64,32,32>(U::<64>::from_words(*v0))
@@ -58,7 +58,7 @@ The [candidate crate](../../xtask/src/codegen.rs#L104 "codegen+24") depends on o
 
 [Probe](../../src/dsl/build/affine.rs#L242 "probe") evaluates zero once, then one basis vector per input bit. XOR with the constant removes the affine offset. For every set destination bit, the [diagonal table](../../src/dsl/build/affine.rs#L269 "probe+27") indexes the latest run by input_width − 1 − src + dst. Consecutive source positions on the same diagonal extend a run. This avoids materializing a dense bit matrix.
 
-The [split](../../src/dsl/build/primitives.rs#L25 "split") compresses 64 contributions to two runs. [Broadcast](../../src/dsl/build/helpers/mod.rs#L158 "broadcast") maps source bit 5 to all 32 destinations, each on a different diagonal. Its extracted output keeps 32 one-bit terms. These counts and IDs come from the local left_shift kernel source and WG1 terms.json, and can change with definition order.
+The [split](../../src/dsl/build/primitives.rs#L25 "split") compresses 64 contributions to two runs. [Broadcast](../../src/dsl/build/helpers/mod.rs#L177 "broadcast") maps source bit 5 to all 32 destinations, each on a different diagonal. Its extracted output keeps 32 one-bit terms. These counts and IDs come from the local left_shift kernel source and WG1 terms.json, and can change with definition order.
 
 ## 3 · Validate, install and consume
 

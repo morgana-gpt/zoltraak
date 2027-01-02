@@ -4,7 +4,7 @@ This guide covers program integration and the resource protocols. For opcode
 bodies, use the [opcode API](README.md#opcode-api) and [worked examples](OPCODES.md).
 See [shared helpers](HELPERS.md) for opcode-specific review points.
 
-The DSL [call convention](src/lib.rs#L99) authenticates component dispatch.
+The DSL [call convention](src/lib.rs#L104) authenticates component dispatch.
 The [EVM call protocol](src/calls.rs) suspends and restores an EVM frame,
 including its gas, stack, byte views and continuation. One EVM frame can
 span many component dispatches.
@@ -43,8 +43,8 @@ in place of the manual slot openings and closures in the example below.
 | Custom frame protocol | `enter` saves the current instruction. Set the continuation explicitly before entry. | `leave` restores the parent. The surrounding component supplies its own result and byte semantics. |
 
 The saved policy is constrained. Mixing entry and return protocols fails
-the relation. [The example](../../examples/evm/program/src/lib.rs#L138) uses
-[`paid_range`](src/bytes.rs#L132) for ranges within an already paid extent.
+the relation. [The example](../../examples/evm/program/src/lib.rs#L139) uses
+[`paid_range`](src/bytes.rs#L207) for ranges within an already paid extent.
 
 A manual component transfers control with `ctx.dispatch(id!(next))` for a fixed
 destination or `ctx.dispatch_opcode()` for the current instruction byte. Declare
@@ -59,10 +59,10 @@ Use `evm::impl_evm_config!(Runner);` on your own runner type, as in the
 [fixture](tests/common/mod.rs#L6). This implements [`Config`](../../src/dsl/build/mod.rs#L69)
 and [`CallConvention`](../../src/dsl/build/program.rs#L34) with the EVM's
 64-bit dispatch IDs and its tuple order of tag, target, arguments and results.
-Implement [`OpcodeRunner`](src/opcode.rs#L11) for the continuation hooks, or
+Implement [`OpcodeRunner`](src/opcode.rs#L10) for the continuation hooks, or
 `TransactionRunner` for the signed transaction engine. See the runner hooks in
-[component-libraries/evm/src/opcode.rs:9-62](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcode.rs#L9-L62) and the transaction engine overrides in
-[component-libraries/evm/src/transaction/engine.rs:239-265](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/transaction/engine.rs#L239-L265).
+[component-libraries/evm/src/opcode.rs:8-80](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/opcode.rs#L8-L80) and the transaction engine overrides in
+[component-libraries/evm/src/transaction/engine.rs:234-261](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/transaction/engine.rs#L234-L261).
 
 | Hook | Required behavior |
 | --- | --- |
@@ -89,10 +89,10 @@ Precompiles and size queries continue to use the ordinary byte views.
 `ctx.next()` adds one before calling the runner. A successful PUSH advances
 by one plus its declared immediate width. `ctx.handoff(id!(name))` transfers
 to a named continuation. `ctx.exit(outcome)` sends no bytes.
-See [component-libraries/evm/src/opcode.rs:112-128](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcode.rs#L112-L128).
+See [component-libraries/evm/src/opcode.rs:131-170](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/opcode.rs#L131-L170).
 
 `settle_root(ctx, outcome, output)` binds the result. For transaction pricing,
-call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L254).
+call [`ctx.settle_with_refund(outcome, gas_limit, calldata_floor)`](src/frames.rs#L375).
 The runner authenticates both 32-bit inputs, the original gas limit including
 intrinsic gas and the minimum total charge under [EIP-7623](https://eips.ethereum.org/EIPS/eip-7623).
 The controller rolls back a failed root before reading the counter, caps
@@ -230,23 +230,23 @@ cargo test --locked --release --manifest-path examples/evm_precompiles/Cargo.tom
 
 | Interface | Responsibility and reduction |
 | --- | --- |
-| [`Hot`](src/hot.rs#L57) | `ctx.hot()` exposes transaction 24, step 40, PC 32, image 32, gas 32, height 11, paid words 21, frame birth 40, depth 10, opcode 8 and read-only flag 1. Widths are bits. The [four lanes](src/hot.rs#L9) total 251 bits. |
-| [`Frames`](src/frames.rs#L35) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
-| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L111) for fallible instructions. |
-| [`Kv`](src/storage.rs#L86) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
-| [`Catalog` and `Boundary`](src/boundary.rs#L36) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
-| [`CodeLoader` and `CodeReader`](src/code.rs#L19) | Load advised bytes against an expected hash or read a paid RAM range. Close every sealed image at the block boundary. See [code loading](#code-loading-and-dispatch). |
-| [`Coordinator`](src/backend.rs#L132) and [workers](src/workers.rs#L18) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L199), rollback and history closure one row at a time. |
-| [`Program`](../../src/dsl/build/program.rs#L185) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
+| [`Hot`](src/hot.rs#L101) | `ctx.hot()` exposes transaction 24, step 40, PC 32, image 32, gas 32, height 11, paid words 21, frame birth 40, depth 10, opcode 8 and read-only flag 1. Widths are bits. The [four lanes](src/hot.rs#L9) total 251 bits. |
+| [`Frames`](src/frames.rs#L71) | For raw `enter` set the continuation explicitly. Raw word reads check paid extent only. Use the byte views to restrict reads to the communicated slice. |
+| [`Stack` and `Ram`](src/memory.rs#L4) | Both reduce to timestamped scratch cells. Raw RAM uses 21-bit word indices. `grow_memory` and `charge` assume success. Use the checked byte helpers and [`try_charge`](src/opcode.rs#L120) for fallible instructions. |
+| [`Kv`](src/storage.rs#L175) | `Table::{Storage,Account,Transient}` + `.at(account, index)` select a slot with a 160-bit account and 256-bit key. `get` reads, `set` returns the old word and journals the write. Check static restrictions and opcode-specific gas first. |
+| [`Catalog` and `Boundary`](src/boundary.rs#L14) | The program authenticates initial values, publishes preloaded code and opens persistent keys once, then closes them and binds outputs. Current [`Rom`](src/memory.rs#L33) reads published 256-bit words only. |
+| [`CodeLoader` and `CodeReader`](src/code.rs#L23) | Load advised bytes against an expected hash or read a paid RAM range. Close every sealed image at the block boundary. See [code loading](#code-loading-and-dispatch). |
+| [`Coordinator`](src/backend.rs#L132) and [workers](src/workers.rs#L19) | Ordered advice updates WG1 state. Timestamped [channel tuples](src/channels.rs#L8) constrain resource histories. Passive workers check [return copies](src/workers.rs#L320), rollback and history closure one row at a time. |
+| [`Program`](../../src/dsl/build/program.rs#L191) | Select the root, configuration, state, inputs and registry, including `...evm::RESOURCES`. WG1 discovers invocations. WG2 writes witnesses and images. [Lowering guide](../../docs/review/pipeline.md) |
 
-- [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L150) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L203) must stay on its selected path.
-- A raw [dispatch](src/hot.rs#L204) includes both scheduling advice and a constrained call. Either half alone is insufficient.
+- [`wtns_input` and `wtns_return`](../../src/dsl/build/program.rs#L151) participate in the call receipt. `unconstr_input` and `unconstr_return` are executor-only. Ordered [advice](../../dsl-macros/src/lib.rs#L217) must stay on its selected path.
+- A raw [dispatch](src/hot.rs#L285) includes both scheduling advice and a constrained call. Either half alone is insufficient.
 
 ## How Hot finds a frame
 
-[`ctx.frame_id()`](src/hot.rs#L183) joins the transaction from hot word 0
+[`ctx.frame_id()`](src/hot.rs#L260) joins the transaction from hot word 0
 with the birth tick from word 3. Its value is `(tx << 40) | born`. This key
-identifies both the current [Frame](src/frames.rs#L73) and the [Parent](src/calls.rs#L70)
+identifies both the current [Frame](src/frames.rs#L116) and the [Parent](src/calls.rs#L96)
 saved when entering it. The root has birth zero and no suspended parent.
 
 Suppose A enters B at tick 7. A's clock at suspension is B's birth, so the
@@ -350,14 +350,14 @@ which histories are open.
 - For `TransactionRunner`, register `evm::transaction::ENGINE` and call
   `evm::transaction::engine::close_images(b)`. This settles outstanding
   instruction records and then closes the raw images. See
-  [component-libraries/evm/src/transaction/engine.rs:12-24](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/transaction/engine.rs#L12-L24) and the example in
-  [examples/evm_execution/program/src/lib.rs:77-85](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/examples/evm_execution/program/src/lib.rs#L77-L85).
+  [component-libraries/evm/src/transaction/engine.rs:9-22](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/transaction/engine.rs#L9-L22) and the example in
+  [examples/evm_execution/program/src/lib.rs:65-78](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/examples/evm_execution/program/src/lib.rs#L65-L78).
 - A standalone program using only the raw code store calls
   `evm::code::close_images(b)`. Its registry needs `evm::code::IMAGES`,
   `evm::keccak::HASHING` and the custom Keccak port. Both `EXECUTION` and
   `ENGINE` already include these. See
-  [component-libraries/evm/src/lib.rs:56-62](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/lib.rs#L56-L62) and
-  [component-libraries/evm/src/code/history.rs:281-291](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/code/history.rs#L281-L291).
+  [component-libraries/evm/src/lib.rs:58-64](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/lib.rs#L58-L64) and
+  [component-libraries/evm/src/code/history.rs:279-289](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/code/history.rs#L279-L289).
 
 ### Publishing code images
 
@@ -404,13 +404,13 @@ code. An untaken JUMPI continues at the next byte.
 
 | Operation | Implementation |
 | --- | --- |
-| Host index and immediate reads | [component-libraries/evm/src/code/history/decoded.rs:14-80](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/code/history/decoded.rs#L14-L80) |
-| Short instructions, PUSH and implicit STOP | [component-libraries/evm/src/code/instruction.rs:144-196](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/code/instruction.rs#L144-L196) |
-| Taken jump | [component-libraries/evm/src/code/instruction.rs:198-223](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/code/instruction.rs#L198-L223) |
-| Jump conditions and gas | [component-libraries/evm/src/opcodes/mod.rs:155-185](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcodes/mod.rs#L155-L185) |
-| PUSH gas, stack and PC | [component-libraries/evm/src/opcodes/mod.rs:263-279](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/opcodes/mod.rs#L263-L279) |
-| Block settlement | [component-libraries/evm/src/block/runner.rs:525-532](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/component-libraries/evm/src/block/runner.rs#L525-L532) |
-| Single-transaction settlement | [examples/evm_execution/program/src/lib.rs:39-45](https://github.com/morgana-gpt/zoltraak/blob/749713c174fa7d2a9dbdafc85291186dc567b73c/examples/evm_execution/program/src/lib.rs#L39-L45) |
+| Host index and immediate reads | [component-libraries/evm/src/code/history/decoded.rs:14-80](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/code/history/decoded.rs#L14-L80) |
+| Short instructions, PUSH and implicit STOP | [component-libraries/evm/src/code/instruction.rs:145-197](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/code/instruction.rs#L145-L197) |
+| Taken jump | [component-libraries/evm/src/code/instruction.rs:199-226](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/code/instruction.rs#L199-L226) |
+| Jump conditions and gas | [component-libraries/evm/src/opcodes/mod.rs:166-196](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/opcodes/mod.rs#L166-L196) |
+| PUSH gas, stack and PC | [component-libraries/evm/src/opcodes/mod.rs:283-300](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/opcodes/mod.rs#L283-L300) |
+| Block settlement | [component-libraries/evm/src/block/runner.rs:548-569](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/block/runner.rs#L548-L569) |
+| Single-transaction settlement | [examples/evm_execution/program/src/lib.rs:27-33](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/examples/evm_execution/program/src/lib.rs#L27-L33) |
 
 ### Standalone bytecode runner
 
@@ -522,7 +522,7 @@ reverse order at new timestamps. Fault also burns the remaining frame gas.
 Code bytes stay immutable. Reverting deployment rolls back the account's
 stored code hash. [Creation tracking](../../docs/review/evm-state.md#creation-and-storage-reset) spans transactions within a block.
 
-The [slot domain](src/storage.rs#L11) packs the transaction ordinal in the low
+The [slot domain](src/storage.rs#L19) packs the transaction ordinal in the low
 24 bits and a kind in the high 3 bits. Ordinal zero selects block tables.
 For nonzero ordinals, kinds 0 through 7 select transient storage, account
 warmth, the written flag, original storage, slot warmth and the refund
@@ -537,6 +537,13 @@ decreasing journal head and settlement tick. Ordinary records preserve the
 tick. Each fresh storage or deletion record advances it once. The two
 specialized workers apply [deferred deletion](../../docs/review/evm-state.md#creation-and-storage-reset)
 before the controller closes local histories.
+
+Worker records derive `Lanes`. Their field order determines both the component
+input widths and the number of u64 words reserved by the coordinator.
+`bind_private_inputs` adds those fields to the witness. The worker must
+authenticate them through the corresponding channel and range checks.
+For example, the [fresh storage worker](https://github.com/morgana-gpt/zoltraak/blob/c8fb27048e552d1fc3f775ad6a85d9fa5489eb66/component-libraries/evm/src/workers.rs#L109-L146)
+reads the deletion flag first and binds the stored value only on deletion.
 
 ## Running the two-transaction example
 

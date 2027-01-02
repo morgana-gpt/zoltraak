@@ -10,9 +10,9 @@ The Rust examples here are compiled by the EVM crate's documentation tests.
 
 | Status | What you can rely on |
 | --- | --- |
-| Runnable | Straight-line and branching components, the resource protocols, multi-ID dispatch, WG1 and WG2. The [two-transaction example](../../examples/evm/program/src/lib.rs#L76) exercises these without an opcode interpreter. |
+| Runnable | Straight-line and branching components, the resource protocols, multi-ID dispatch, WG1 and WG2. The [two-transaction example](../../examples/evm/program/src/lib.rs#L77) exercises these without an opcode interpreter. |
 | Preview | Use [`preview`](../../src/dsl/registry.rs#L563) to inspect one path. [`build`](../../src/dsl/registry.rs#L593) enumerates all paths and produces a separate relation for each. |
-| Interface | The [stateless runner](src/block/runner.rs) links the precompile handlers and settles each root frame. The [test runner](tests/common/mod.rs#L51) has synthetic bounds and dispatch targets. |
+| Interface | The [stateless runner](src/block/runner.rs) links the precompile handlers and settles each root frame. The [test runner](tests/common/mod.rs#L31) has synthetic bounds and dispatch targets. |
 
 **For an opcode assignment**, check the [coverage table](HELPERS.md#opcode-coverage),
 then implement the instruction and its tests.
@@ -37,10 +37,10 @@ and records its component index for WG2.
 
 ## First opcode
 
-An opcode consumes one [`Context`](src/hot.rs#L171). The [macro](../../dsl-macros/src/lib.rs#L161)
+An opcode consumes one [`Context`](src/hot.rs#L248). The [macro](../../dsl-macros/src/lib.rs#L169)
 receives the authenticated registers, binds the opcode to the accepted ID,
 runs your body and closes the incoming call with an empty result list.
-A [`Handoff`](src/opcode.rs#L82) is the Rust token returned after consuming the cursor.
+A [`Handoff`](src/opcode.rs#L91) is the Rust token returned after consuming the cursor.
 
 ```rust
 use evm::{Context, Handoff, Outcome, Stack, opcode};
@@ -77,7 +77,7 @@ fn main() {
 
 The choices mean sufficient stack, then sufficient gas. For a new integration
 test under `component-libraries/evm/tests/`, use `mod common;` in place of the
-inline module. Import your handler, register it with [`common::RUNNER`](tests/common/mod.rs#L49)
+inline module. Import your handler, register it with [`common::RUNNER`](tests/common/mod.rs#L29)
 and put the assertions inside a `#[test]`. This keeps each assignment independent.
 
 The first pop reads the top item. Check operand order for noncommutative operations.
@@ -93,7 +93,7 @@ itself. It cannot substitute for an EVM fault or a circuit constraint.
 
 | Question | Mechanism |
 | --- | --- |
-| Which operation did the caller request? | [`component_registry!`](../../src/dsl/registry.rs#L654) assigns dispatch IDs. `logic = 0x16..=0x17` routes both bytes to one body. [`id!(logic)`](../../src/dsl/registry.rs#L636) is the primary ID, 0x16. |
+| Which operation did the caller request? | [`component_registry!`](../../src/dsl/registry.rs#L660) assigns dispatch IDs. `logic = 0x16..=0x17` routes both bytes to one body. [`id!(logic)`](../../src/dsl/registry.rs#L642) is the primary ID, 0x16. |
 | Which instruction is active? | Read `ctx.hot().opcode()` for the authenticated 8-bit opcode. The macro binds it to the accepted ID, including for shared bodies. |
 | Which relation checks this execution? | Each complete DAG path describes a conformation. A path can restrict the accepted IDs and choose its own outgoing target. It cannot change the incoming ID. |
 
@@ -216,9 +216,9 @@ The instruction owns base gas and other dynamic charges.
 
 | Method | Success | Failure |
 | --- | --- | --- |
-| [`try_memory_range(offset, len)`](src/bytes.rs#L149) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
-| [`try_mload(offset)`](src/bytes/read.rs#L261) | `Some(word)` in stack byte order | `None` |
-| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L266) | `Some([Wire; N])` in stack byte order | `None` |
+| [`try_memory_range(offset, len)`](src/bytes.rs#L223) | `Some(MemoryRange)` with `offset()` and `byte_len()` in bytes, both 256 bits | `None` |
+| [`try_mload(offset)`](src/bytes/read.rs#L262) | `Some(word)` in stack byte order | `None` |
+| [`try_mload_words::<N>(offset)`](src/bytes/read.rs#L267) | `Some([Wire; N])` in stack byte order | `None` |
 | [`try_mstore(offset, value)`](src/bytes/write.rs#L32) | Writes 32 bytes, returns `true` | `false` |
 | [`try_mstore_words(offset, words)`](src/bytes/write.rs#L39) | Writes an array of stack words in order, returns `true` | `false` |
 | [`try_mstore8(offset, value)`](src/bytes/write.rs#L82) | Writes the low byte, returns `true` | `false` |
@@ -254,7 +254,7 @@ It does not refund earlier charges or undo previous stack operations.
 
 The helper checks the full sum and rounding before accepting a 21-bit extent.
 It expands to `max(old_words, ceil(end / 32))` and charges the difference in
-[`3w + floor(w² / 512)`](src/memory.rs#L213) using 34-bit arithmetic.
+[`3w + floor(w² / 512)`](src/memory.rs#L323) using 34-bit arithmetic.
 A zero-length request ignores even a maximal offset and yields the empty range at zero.
 
 For a fixed positive width the helper checks that `offset + bytes + 31`
@@ -292,17 +292,17 @@ See [memory semantics in the Yellow Paper](https://ethereum.github.io/yellowpape
 
 ## Calldata and returndata
 
-The [views](src/bytes.rs#L265) borrow the cursor so it cannot change frames
+The [views](src/bytes.rs#L345) borrow the cursor so it cannot change frames
 under a live view. Prepare any constants before borrowing. `byte_len()` returns
 a stack-width wire. Offsets are relative to the view, in bytes.
 
-- [`ctx.calldata()`](src/bytes.rs#L340) returns a `ByteView`.
+- [`ctx.calldata()`](src/bytes.rs#L411) returns a `ByteView`.
   `load_padded(offset)` returns 32 bytes with missing bytes zeroed on the right.
   A start beyond the buffer produces zero without a backing read.
-- [`ctx.returndata()`](src/bytes.rs#L346) returns `ReturnData`.
-  [`try_slice(offset, len)`](src/bytes.rs#L373) checks the **entire** requested
+- [`ctx.returndata()`](src/bytes.rs#L417) returns `ReturnData`.
+  [`try_slice(offset, len)`](src/bytes.rs#L444) checks the **entire** requested
   source interval without wrapping. On failure the opcode must fault. On success,
-  [`load_padded`](src/bytes.rs#L400) reads relative to the checked slice.
+  [`load_padded`](src/bytes.rs#L476) reads relative to the checked slice.
   A zero-length slice at the end succeeds and one byte beyond fails.
   See [EIP-211](https://eips.ethereum.org/EIPS/eip-211).
 
@@ -335,8 +335,8 @@ fn copy_128(ctx: &mut Context<impl OpcodeRunner>, dst: Wire, src: Wire) -> bool 
 }
 ```
 
-[`load_words_padded`](src/bytes/read.rs#L301) returns stack words in increasing
-address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L289) returns a
+[`load_words_padded`](src/bytes/read.rs#L304) returns stack words in increasing
+address order. [`read_bytes(offset, 17)`](src/bytes/read.rs#L286) returns a
 136-bit wire with the first byte low. Both pad missing bytes on the right and
 work on calldata or a checked return slice. Use the raw form for 1–8160 bytes.
 
@@ -446,7 +446,7 @@ pub fn revert(mut ctx: Context) -> Handoff {
 }
 ```
 
-[`ctx.return_bytes` and `ctx.revert`](src/opcode.rs#L140) pay for expansion
+[`ctx.return_bytes` and `ctx.revert`](src/opcode.rs#L150) pay for expansion
 and pass the exact checked range to the runner. Unaffordable output becomes a
 fault. Revert preserves unspent gas and the selected bytes while undoing writes.
 See [EIP-140](https://eips.ethereum.org/EIPS/eip-140).
@@ -509,7 +509,7 @@ Even a zero-length destination keeps the complete CALL result per
 Use `ctx.next()` for single-byte fallthrough. For PUSH, pass the PC after the
 immediate to `ctx.next_at(pc)`. For a taken jump, prove that the destination
 fits in 32 bits and names a valid JUMPDEST. The runner fetches at the exact
-PC you supply. See [control transfers](src/opcode.rs#L123). Use the
+PC you supply. See [control transfers](src/opcode.rs#L133). Use the
 [code reader hooks](HELPERS.md#code-and-environment) for PUSH data and
 destination checks.
 
@@ -519,9 +519,9 @@ resuming a parent and settling a transaction.
 
 ## Registers and storage
 
-Read [`ctx.hot()`](src/hot.rs#L177) for registers. Import `evm::Frames` to use
+Read [`ctx.hot()`](src/hot.rs#L254) for registers. Import `evm::Frames` to use
 `ctx.frame_info()` for the executing account, caller and value. For a slot use
-[`Table::Storage.at(account, index)`](src/storage.rs#L55) or the corresponding
+[`Table::Storage.at(account, index)`](src/storage.rs#L62) or the corresponding
 `Account` or `Transient` table. The account is 160 bits and the index is 256 bits.
 Import `evm::Kv` for `ctx.get(slot)` and `ctx.set(slot, value)`. Check static
 restrictions and charge gas first. The controller journals writes.
@@ -529,9 +529,9 @@ restrictions and charge gas first. The controller journals writes.
 Use `ctx.frame_account()` to read just the storage owner, including under DELEGATECALL.
 Both handlers check stack depth before touching a slot. Pricing uses [the gas helpers](src/opcodes/gas.rs).
 
-- [**SLOAD**](src/opcodes/mod.rs#L425) gets `warm = ctx.touch_slot(owner, index)`, charges
+- [**SLOAD**](src/opcodes/mod.rs#L426) gets `warm = ctx.touch_slot(owner, index)`, charges
   `gas::sload(ctx.b, warm)` via `ctx.try_charge`, then reads and pushes the word.
-- [**SSTORE**](src/opcodes/mod.rs#L441) faults in a static frame or when `gas::below_sstore_sentry`
+- [**SSTORE**](src/opcodes/mod.rs#L438) faults in a static frame or when `gas::below_sstore_sentry`
   reports at most 2,300 gas, even for an unchanged value. Check both before
   touching the slot. Then price the write as follows.
 
@@ -558,8 +558,8 @@ previous counter if that child later reverts.
 
 ## DSL reference
 
-- [`AffineUN`](../../src/dsl/build/mod.rs#L83) is an affine expression with a build-time width. A `Val` can carry private advice. [`to_wtns`](../../src/dsl/build/mod.rs#L289) materializes a witness. It does not prove the advised value is correct.
-- [`b.apply`](../../src/dsl/build/mod.rs#L378) applies an affine helper. [`split` and `join`](../../src/dsl/build/primitives.rs#L25) put low bits first. Use [integer helpers](../../src/dsl/build/helpers/mod.rs#L88) for carries, borrow and wrapping arithmetic. [`b.and` and `b.assert_and`](../../src/dsl/build/mod.rs#L465) compute or constrain a product.
+- [`AffineUN`](../../src/dsl/build/mod.rs#L87) is an affine expression with a build-time width. A `Val` can carry private advice. [`to_wtns`](../../src/dsl/build/mod.rs#L300) materializes a witness. It does not prove the advised value is correct.
+- [`b.apply`](../../src/dsl/build/mod.rs#L389) applies an affine helper. [`split` and `join`](../../src/dsl/build/primitives.rs#L25) put low bits first. Use [integer helpers](../../src/dsl/build/helpers/mod.rs#L104) for carries, borrow and wrapping arithmetic. [`b.and` and `b.assert_and`](../../src/dsl/build/mod.rs#L476) compute or constrain a product.
 
 ## Handoff checklist
 

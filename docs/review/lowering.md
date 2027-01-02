@@ -13,11 +13,11 @@ pub fn add_word(b: &mut Builder) {
 }
 ```
 
-The component takes a **Builder** because it runs during Build. The attribute declares the widths of the three runtime arguments. The first line in the body gives each argument a witness slot. [carrying_add](../../src/dsl/build/helpers/mod.rs#L91 "carrying_add") constructs the computation and its constraints. The last line declares the two executor outputs.
+The component takes a **Builder** because it runs during Build. The attribute declares the widths of the three runtime arguments. The first line in the body gives each argument a witness slot. [carrying_add](../../src/dsl/build/helpers/mod.rs#L104 "carrying_add") constructs the computation and its constraints. The last line declares the two executor outputs.
 
 ## What Build records
 
-A 64-bit addition has an outgoing carry at every bit position. [carries](../../src/dsl/build/helpers/mod.rs#L32 "carries") packs all 64 outgoing carries into one word. Shift that word left by one and insert cin at bit zero to get the incoming carry at each position. [carry_terms](../../src/dsl/build/helpers/mod.rs#L53 "carry_terms") computes this word, the sum and the final carry. [assert_majority](../../src/dsl/build/helpers/mod.rs#L21 "assert_majority") constrains each outgoing carry to equal the majority of the two input bits and their incoming carry.
+A 64-bit addition has an outgoing carry at every bit position. [carries](../../src/dsl/build/helpers/mod.rs#L45 "carries") packs all 64 outgoing carries into one word. Shift that word left by one and insert cin at bit zero to get the incoming carry at each position. [carry_terms](../../src/dsl/build/helpers/mod.rs#L66 "carry_terms") computes this word, the sum and the final carry. [assert_majority](../../src/dsl/build/helpers/mod.rs#L34 "assert_majority") constrains each outgoing carry to equal the majority of the two input bits and their incoming carry.
 
 | Value IDs | Build operation | Meaning and consumer |
 |---|---|---|
@@ -57,14 +57,14 @@ Read the graph from the inputs down. The purple branch supplies the Boolean cons
 
 | Input structure | Transformation | Concrete output |
 |---|---|---|
-| [BinaryDefinition](../../src/dsl/build/affine.rs#L143 "BinaryDefinition") for carry_terms | [Generate a typed wrapper](../../src/dsl/build/kernels.rs#L41 "BuiltProgram::emit_kernel_crates"), compile, [probe](../../src/dsl/build/affine.rs#L242 "probe") and coalesce runs | One callable kernel plus three affine outputs containing 2, 4 and 1 terms. [Kernel passes](kernels.md) |
-| [ComponentIr](../../src/dsl/build/mod.rs#L170 "ComponentIr") with 26 value IDs | [Resolve producers and dependencies](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build") | ExecutionPlan with three input words, zero advice words and output offsets [0,1]. Pure advice is recomputed. |
-| [Outputs and effects](../../src/dsl/build/sequential.rs#L405 "BuiltProgram::emit_family") | Select reachable nodes and [emit the visitor](../../src/dsl/build/sequential.rs#L559 "emit_leaf") | add_word::visit needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
+| [BinaryDefinition](../../src/dsl/build/affine.rs#L143 "BinaryDefinition") for carry_terms | [Generate a typed wrapper](../../src/dsl/build/kernels.rs#L56 "BuiltProgram::emit_kernel_crates"), compile, [probe](../../src/dsl/build/affine.rs#L242 "probe") and coalesce runs | One callable kernel plus three affine outputs containing 2, 4 and 1 terms. [Kernel passes](kernels.md) |
+| [ComponentIr](../../src/dsl/build/mod.rs#L177 "ComponentIr") with 26 value IDs | [Resolve producers and dependencies](../../src/dsl/build/execution.rs#L34 "ExecutionPlan::build") | ExecutionPlan with three input words, zero advice words and output offsets [0,1]. Pure advice is recomputed. |
+| [Outputs and effects](../../src/dsl/build/sequential.rs#L424 "BuiltProgram::emit_family") | Select reachable nodes and [emit the visitor](../../src/dsl/build/sequential.rs#L578 "emit_leaf") | add_word::visit needs v19, v21 and v22. It emits no XOR applications for the gate. [WG1 passes](wg1.md) |
 | [Layouts and target handles](../../src/dsl/build/wg2.rs#L251 "outputs") | Group pieces by destination, [sort stores and require operands](../../src/dsl/build/wg2.rs#L341 "emit_writer+18") | add_word::write needs v19, v20 and v23–25. It never materializes v21 or v22. [WG2 passes](wg2.md) |
 
 ## What extraction puts in the definition
 
-The [native function](../../src/dsl/build/helpers/mod.rs#L53 "carry_terms") receives four arguments. The extracted terms below use formal argument numbers 0–3. Each application maps those arguments back to component IDs. All three constant vectors are zero.
+The [native function](../../src/dsl/build/helpers/mod.rs#L66 "carry_terms") receives four arguments. The extracted terms below use formal argument numbers 0–3. Each application maps those arguments back to component IDs. All three constant vectors are zero.
 
 ```text
   output          extracted XOR contributions                 component ID
@@ -78,7 +78,7 @@ The [native function](../../src/dsl/build/helpers/mod.rs#L53 "carry_terms") rece
                                         application 3  [19,20]
 ```
 
-[Definition reuse](../../src/dsl/build/mod.rs#L407 "Builder::application+13") shares one XOR implementation. The three argument lists still require three different calls. The [installed terms](../../src/dsl/build/kernels.rs#L21 "BuiltProgram::install_extraction") feed matrix lowering. Generated witness functions use the native wrapper.
+[Definition reuse](../../src/dsl/build/mod.rs#L414 "Builder::application+13") shares one XOR implementation. The three argument lists still require three different calls. The [installed terms](../../src/dsl/build/kernels.rs#L21 "BuiltProgram::install_extraction") feed matrix lowering. Generated witness functions use the native wrapper.
 
 ## What the shared emitter removes
 

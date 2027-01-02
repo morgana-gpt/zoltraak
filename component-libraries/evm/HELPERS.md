@@ -24,7 +24,7 @@ binds the execution to parent and child headers.
 | PUSH1–PUSH32, CODESIZE, CODECOPY, JUMP, JUMPI | [Code access](#code-and-environment) through the generic opcode interface. CODECOPY can copy from an authenticated ROM view. |
 | ORIGIN, GASPRICE, BLOCKHASH, COINBASE, TIMESTAMP, NUMBER, PREVRANDAO, GASLIMIT, CHAINID, BASEFEE, BLOBHASH, BLOBBASEFEE | [Publish authenticated transaction and block inputs](#code-and-environment). |
 | BALANCE, SELFBALANCE, EXTCODESIZE, EXTCODEHASH, EXTCODECOPY | [Account queries](src/opcodes/external.rs) read the stored code directly. EXTCODECOPY uses the image copy worker. |
-| [SLOAD and SSTORE](src/opcodes/mod.rs#L425) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
+| [SLOAD and SSTORE](src/opcodes/mod.rs#L426) | [Storage access order](OPCODES.md#registers-and-storage). The controller journals slot warmth and gas refunds. |
 | CALL, CALLCODE, DELEGATECALL, STATICCALL, CREATE, CREATE2 | [Entry, routing and deposit](OPCODES.md#call-continuations). |
 | SELFDESTRUCT | [Creation tracking and rollback](#accounts-and-storage). |
 | KECCAK256 | [Hash a paid range](#hashing-and-logs). |
@@ -38,7 +38,7 @@ The [opcode handlers](src/opcodes/mod.rs) test the high bit of the bounded
 stack height before growing the stack. Check `ctx.hot().read_only()`
 before a storage write, even when the value stays unchanged.
 
-[`ctx.try_charge_words(len, rate)`](src/opcode.rs#L165)
+[`ctx.try_charge_words(len, rate)`](src/opcode.rs#L175)
 charges `ceil(len / 32) * rate` with a constant `u32` rate. Unaffordable
 lengths return `false` and preserve the gas register.
 
@@ -50,7 +50,7 @@ It covers MCOPY, calldata, returndata and authenticated ROM views. A view
 copy consumes the view and borrows the cursor only once. The runner
 owns authentication of the transaction input and code images.
 
-The [return worker](src/workers.rs#L175) separately handles copying the child
+The [return worker](src/workers.rs#L269) separately handles copying the child
 return prefix to its parent.
 
 Test lengths 0, 1, 31, 32 and 33, mismatched alignments, both overlap
@@ -70,18 +70,21 @@ fetches at the supplied PC, updates the instruction and dispatches once.
   missing bytes with zero, and returns a stack word. Advance by 1 + n.
 - `ctx.try_jumpdest(dst) -> Option<Wire>` checks the full destination, then
   returns the verified 32-bit PC. Reject a JUMPDEST byte inside PUSH data.
-  Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L129)
+  Skip the check entirely on an untaken JUMPI. [`next_at`](src/opcode.rs#L139)
   expects an already validated PC.
 
 **Runner inputs.**
 
 - Open [BlockEnvironment and TxEnvironment](src/environment.rs) from
-  authenticated header and transaction data. Each has a matching close
-  operation. Use ordinal zero for the shared block and the nonzero
-  transaction ordinal for origin, effective gas price and blob hashes.
+  authenticated header and transaction data. Coinbase and origin use
+  `Bits<160>`. Scalar values and hashes use `Bits<256>`. Each environment
+  has a matching close operation. Use ordinal zero for the shared block
+  and the nonzero transaction ordinal for origin, effective gas price and
+  blob hashes.
   The runner binds the supplied values to the external statement.
 - `ctx.tx_field(field)`, `ctx.block_field(field)`, `ctx.block_hash(number)`
-  and `ctx.blob_hash(index)` return stack words. The scalar handler reads the
+  and `ctx.blob_hash(index)` return `Bits<256>`. Pass `word.untyped()` to
+  `ctx.push` at the stack boundary. The scalar handler reads the
   key selected by the accepted opcode. BLOCKHASH uses parent-first offsets
   0 through 255. Supply consecutive headers from the oldest
   requested ancestor through the parent. The [history walk](src/block/body.rs)
@@ -115,12 +118,12 @@ provides current values and journaled writes.
   If tx 1 commits 7 → 9, tx 2 sees original 9 even after it writes 11.
   [Creation](../../docs/review/evm-state.md#creation-and-storage-reset)
   makes this value zero until the next transaction or a revert.
-- [`ctx.touch_slot(owner, index)`](src/storage.rs#L187) returns the previous
+- [`ctx.touch_slot(owner, index)`](src/storage.rs#L276) returns the previous
   warm bit. Seeding an access list and reading in a static frame use this same
   helper. Warming an account leaves all of its slots untouched.
-- [`ctx.storage_values(owner, index)`](src/storage.rs#L156) returns the
-  original and current words together for [SSTORE pricing](src/opcodes/gas.rs#L41).
-- [`ctx.adjust_refund(delta)`](src/storage.rs#L205) journals the signed 32-bit
+- [`ctx.storage_values(owner, index)`](src/storage.rs#L245) returns the
+  original and current words together for [SSTORE pricing](src/opcodes/gas.rs#L52).
+- [`ctx.adjust_refund(delta)`](src/storage.rs#L294) journals the signed 32-bit
   adjustment from `gas::sstore`. `ctx.refund_counter()` reads the unsigned
   64-bit transaction total. Only [settlement](CONTROLLER.md#runner-contract)
   can turn this credit into returned gas.
@@ -153,7 +156,7 @@ at transaction validation. Starting at that cap, a [warm call](https://eips.ethe
 with no other costs leaves `g = gas - 100` before forwarding. Repeatedly
 forwarding the [maximum](https://eips.ethereum.org/EIPS/eip-150)
 `g - floor(g / 64)` allows 501 nested calls. The native
-[frame limit](src/hints.rs#L272) alone cannot model a failed call.
+[frame limit](src/hints.rs#L274) alone cannot model a failed call.
 
 ## Hashing and logs
 

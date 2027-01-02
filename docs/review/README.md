@@ -11,7 +11,7 @@ Follow the objects across four reviews. Time runs down each sequence diagram. Th
 | [Witness generation](witness.md) | State and root inputs | Records, then a witness containing ranges and images |
 | [Proving and verification](proof.md) | Key, public statement and packed execution | Proof bytes, then a decision using the key, statement and header |
 
-Key setup and witness generation can proceed independently. They meet at proving. For the generated-image path, [packing](../../src/protocol/prover/pack.rs#L75 "pack_wg2") creates a header and a new vector. [Proving](../../src/protocol/prover/mod.rs#L102 "Protocol::prove_wg2") takes that vector and borrows images. [Verification](../../src/protocol/mod.rs#L138 "Protocol::verify") needs the header alongside the proof and statement. A separate verifier can construct a matching key.
+Key setup and witness generation can proceed independently. They meet at proving. For the generated-image path, [packing](../../src/protocol/prover/pack.rs#L76 "Protocol::pack_wg2") creates a header and a new vector. [Proving](../../src/protocol/prover/mod.rs#L102 "Protocol::prove_wg2") takes that vector and borrows images. [Verification](../../src/protocol/mod.rs#L138 "Protocol::verify") needs the header alongside the proof and statement. A separate verifier can construct a matching key.
 
 ## Clickable edition
 

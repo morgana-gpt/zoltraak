@@ -52,8 +52,10 @@ return even on early exits.
 * The runner owns code bounds, authenticated fetch, dispatch, external input,
   code deposit and root settlement. Delegate exits to `ctx.finish_frame`.
   Implement [OpcodeRunner](../../component-libraries/evm/src/opcode.rs)
-  on the program configuration. Delegate the call convention to `Evm::accept`
-  and `Evm::call_tuple`. See [code loading and dispatch](../../component-libraries/evm/CONTROLLER.md#code-loading-and-dispatch)
+  on the program configuration. Use `evm::impl_evm_config!(Runner);` for
+  the standard call convention. A runner that observes calls can implement
+  the hooks directly and delegate to `Evm::accept` and `Evm::call_tuple`.
+  See [code loading and dispatch](../../component-libraries/evm/CONTROLLER.md#code-loading-and-dispatch)
   for the `next_at` contract. The fixture's fetch and fault continuations are test stubs.
 * The compiler owns frame storage, WG2 writers and physical layouts. Opcode
   bodies use dispatch IDs. Only the selected path produces a record.
