@@ -124,7 +124,7 @@ fn list_size(b: &mut Builder<impl CallConvention>, size: Wire) -> Wire {
 /// A legacy transaction is a list item. A typed envelope is wrapped as a
 /// byte string in the block body, while its trie value retains the type.
 pub fn transaction_size(b: &mut Builder<impl CallConvention>, tx: Executed) -> Wire {
-    let size = tx.input.len(b);
+    let size = tx.input.len(b).untyped();
     let prefix = rlp::length_prefix(b, size, false);
     let len = prefix.size(b);
     let wrapped = checked_add(b, size, len);
@@ -137,9 +137,8 @@ pub fn decode(b: &mut Builder) {
     let (mut call, image) = Clocked::receive_record::<Bits<32>>(b);
     let buf = Buffer::open(&mut call, image.untyped());
     let mut whole = buf.bytes(call.b);
-    let digest = whole.digest(&mut call);
-    let hash = call.b.typed(digest);
-    let bytes = whole.end.checked_sub(call.b, whole.start);
+    let hash = whole.digest(&mut call);
+    let bytes = whole.len(call.b);
     let mut fields = whole.list(&mut call);
     whole.finish(call.b);
     let parent = fields.fixed(&mut call);
@@ -155,8 +154,8 @@ pub fn decode(b: &mut Builder) {
     let receipts = fields.fixed(&mut call);
     let mut raw = fields.bytes(&mut call);
     let n = raw.len(call.b);
-    let size = call.b.constant(32, &[256]);
-    assert_equal(call.b, n, size);
+    let size = call.b.literal(256);
+    n.assert_equal(call.b, size);
     let step = call.b.literal(32);
     let words: [Bits<256>; 8] = std::array::from_fn(|_| {
         let chunk = raw.window(&mut call);
@@ -173,7 +172,7 @@ pub fn decode(b: &mut Builder) {
     let time = fields.uint(&mut call);
     let extra = fields.bytes(&mut call);
     let len = extra.len(call.b);
-    assert_le(call.b, len, step.untyped());
+    len.assert_le(call.b, step);
     let random = fields.fixed(&mut call);
     let nonce: Bits<64> = fields.fixed(&mut call);
     nonce.assert_equal(call.b, blank);

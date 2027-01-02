@@ -114,7 +114,7 @@ pub fn run(b: &mut Builder<Evm>) {
     b.right(&[
         tag,
         chain,
-        digest,
+        digest.untyped(),
         fields.signing_hash.untyped(),
         sender,
         kind,
@@ -125,7 +125,7 @@ pub fn run(b: &mut Builder<Evm>) {
         creation,
         to,
         fields.value.untyped(),
-        data,
+        data.untyped(),
         fields.blob_fee_cap.untyped(),
         regular,
         floor,

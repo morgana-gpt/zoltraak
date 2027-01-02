@@ -24,13 +24,13 @@ impl Envelope {
         authorization_gas: Bits<32>,
     ) -> Gas {
         let data = self.data();
-        let init = data.end.checked_sub(ctx.b, data.start);
+        let init = data.len(ctx.b);
         let max = ctx.b.literal(49152);
         let empty = ctx.b.literal(0);
         let init_code = self.fields.creation.select(ctx.b, init, empty);
         init_code.assert_le(ctx.b, max);
-        let no_data = data.empty(ctx.b);
-        let tokens = if ctx.b.branch(no_data) {
+        let no_data = data.is_empty(ctx.b);
+        let tokens = if no_data.branch(ctx.b) {
             empty
         } else {
             ctx.call_record(
@@ -42,8 +42,8 @@ impl Envelope {
             )
         };
         let items = self.access();
-        let no_access = items.empty(ctx.b);
-        let list_cost = if ctx.b.branch(no_access) {
+        let no_access = items.is_empty(ctx.b);
+        let list_cost = if no_access.branch(ctx.b) {
             empty
         } else {
             let input = Access {
@@ -186,8 +186,8 @@ fn walk(b: &mut Builder<impl CallConvention>, entry: Entry) {
             call.with_memory(input.frame, |ctx| {
                 ctx.touch_account(owner.untyped());
             });
-            let empty = keys.empty(call.b);
-            if !call.b.branch(empty) {
+            let empty = keys.is_empty(call.b);
+            if !empty.branch(call.b) {
                 let request = Access {
                     frame: input.frame,
                     items: keys,
@@ -198,7 +198,7 @@ fn walk(b: &mut Builder<impl CallConvention>, entry: Entry) {
             }
         }
     }
-    let last = input.items.empty(call.b);
-    let again = call.b.typed::<1>(last).not(call.b);
+    let last = input.items.is_empty(call.b);
+    let again = last.not(call.b);
     call.finish_record::<Bits<32>>(again, input, id!(warmed));
 }

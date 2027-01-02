@@ -50,7 +50,7 @@ pub fn ancestor(b: &mut Builder) {
         let image = checked_add(call.b, base, i);
         let input = Buffer::open(&mut call, image);
         let mut raw = input.bytes(call.b);
-        let hash = raw.digest(&mut call);
+        let hash = raw.digest(&mut call).untyped();
         assert_equal(call.b, hash, expected);
         let mut fields = raw.list(&mut call);
         raw.finish(call.b);
@@ -87,7 +87,7 @@ pub fn withdrawals(
     assert_le(ctx.b, count.expect_width(32), max);
     let input = Buffer::open(ctx, image);
     let mut raw = input.bytes(ctx.b);
-    let bytes = raw.len(ctx.b);
+    let bytes = raw.len(ctx.b).untyped();
     let items = raw.list(ctx);
     raw.finish(ctx.b);
     let empty = is_zero(ctx.b, count);

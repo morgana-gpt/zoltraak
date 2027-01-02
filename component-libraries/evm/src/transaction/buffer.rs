@@ -77,18 +77,25 @@ impl Buffer {
         let b = call.clock().b;
         let [len] = input_len::apply(b, [image.expect_width(32)]);
         let len = b.to_wtns(len);
-        let max = b.constant(32, &[MAX_INPUT_BYTES as u64]);
-        let none = zero(b, 32);
-        assert_lt(b, none, len);
-        assert_le(b, len, max);
-        let opening = zero(b, 1);
+        let len = b.typed(len);
+        let max = b.literal(MAX_INPUT_BYTES as u64);
+        let first = b.literal(0);
+        first.assert_lt(b, len);
+        len.assert_le(b, max);
         let input = Self {
             image: b.typed(image),
-            len: b.typed(len),
+            len,
         };
-        call.call_tail_only(id!(word), &[image, none, len, opening], []);
+        let words = Words {
+            image: input.image,
+            index: first,
+            left: len,
+            close: b.literal(0),
+        };
+        call.call_tail_record::<()>(id!(word), words);
         input
     }
+
     pub fn bytes(&self, b: &mut Builder<impl Config>) -> Range {
         Range {
             image: self.image,
@@ -98,22 +105,31 @@ impl Buffer {
     }
     pub fn close<'cfg, C: CallConvention + 'cfg>(self, call: &mut impl Clock<'cfg, C>) {
         let b = call.clock().b;
-        let first = zero(b, 32);
-        let close = b.constant(1, &[1]);
-        call.call_tail_only(
-            id!(word),
-            &[self.image.untyped(), first, self.len.untyped(), close],
-            [],
-        );
+        let words = Words {
+            image: self.image,
+            index: b.literal(0),
+            left: self.len,
+            close: b.literal(1),
+        };
+        call.call_tail_record::<()>(id!(word), words);
     }
 }
 
-const WORD: [usize; 5] = [32, 32, 32, 1, 64];
-#[component(wtns_inputs=WORD)]
+#[derive(Lanes)]
+struct Words {
+    image: Bits<32>,
+    index: Bits<32>,
+    left: Bits<32>,
+    close: Bits<1>,
+}
+
+#[component(wtns_inputs=crate::tail_only::<Words>())]
 pub fn word(b: &mut Builder) {
-    let [image, index, left, close] = std::array::from_fn(|i| b.wtns_input(i));
-    let (n, rest) = take_word(b, b.typed::<32>(left));
-    if b.branch(close) {
+    let mut input: Words = b.input_lanes(0);
+    let (n, rest) = take_word(b, input.left);
+    let image = input.image.untyped();
+    let index = input.index.untyped();
+    if input.close.branch(b) {
         b.close_code(image, index);
     } else {
         let [raw] = input_word::apply(b, [image, index]);
@@ -121,13 +137,13 @@ pub fn word(b: &mut Builder) {
         let chunk = Chunk::checked(b, word, n.untyped());
         publish_word(b, image, index, chunk.word());
     }
-    let last = rest.is_zero(b).untyped();
-    let again = b.apply(not, last);
-    let next = [image, checked_increment(b, index), rest.untyped(), close];
-    TailOnly::receive(b).finish_loop(again, &next, (id!(done), &next), []);
+    let again = rest.is_zero(b).not(b);
+    input.index = input.index.checked_increment(b);
+    input.left = rest;
+    TailOnly::receive(b).finish_record::<()>(again, input, id!(done));
 }
 
-#[component(wtns_inputs=WORD)]
+#[component(wtns_inputs=crate::tail_only::<Words>())]
 pub fn done(b: &mut Builder) {
     TailOnly::receive(b).reply([]);
 }
@@ -141,8 +157,7 @@ impl Range {
         hash: Keccak256,
     ) -> Keccak256 {
         let b = call.clock().b;
-        let empty = self.empty(b);
-        if b.branch(empty) {
+        if self.is_empty(b).branch(b) {
             return hash;
         }
         call.call_record(id!(absorb), Absorb { input: self, hash })
@@ -156,16 +171,20 @@ impl Range {
         consume: impl FnOnce(&mut Builder<C>, Bits<264>, Bits<6>),
     ) -> Bits<1> {
         let raw = self.window(call);
-        let left = self.end.checked_sub(call.b, self.start);
+        let left = self.len(call.b);
         let (n, rest) = take_word(call.b, left);
         consume(call.b, raw, n);
         self.start = self.end.checked_sub(call.b, rest);
         rest.is_zero(call.b).not(call.b)
     }
 
-    pub fn digest<'cfg, C: CallConvention + 'cfg>(self, call: &mut impl Clock<'cfg, C>) -> Wire {
+    pub fn digest<'cfg, C: CallConvention + 'cfg>(
+        self,
+        call: &mut impl Clock<'cfg, C>,
+    ) -> Bits<256> {
         let hash = Keccak256::new(call.clock().b);
-        self.absorb(call, hash).finish_stack(call.clock().b)
+        let digest = self.absorb(call, hash).finish_stack(call.clock().b);
+        call.clock().b.typed(digest)
     }
 }
 

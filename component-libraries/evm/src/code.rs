@@ -243,7 +243,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
 
     /// Root deployment reads init code directly from the signed envelope.
     pub(crate) fn load_init(&mut self, data: crate::transaction::rlp::Range) -> SealedImage {
-        let len = data.len(self.b);
+        let len = data.len(self.b).untyped();
         let offset = data.start.checked_narrow::<26>(self.b).untyped();
         let source = data.image.join::<32, 64>(self.b, data.end).untyped();
         let unused = [zero(self.b, 64), zero(self.b, 59)];

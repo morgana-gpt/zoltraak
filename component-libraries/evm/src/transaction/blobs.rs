@@ -51,8 +51,8 @@ pub fn open(b: &mut Builder) {
     ) = Clocked::receive_record::<Open>(b);
     let mut hashes = Vec::with_capacity(6);
     for _ in 0..6 {
-        let done = entries.empty(call.b);
-        if call.b.branch(done) {
+        let done = entries.is_empty(call.b);
+        if done.branch(call.b) {
             break;
         }
         let hash = entries.fixed::<256, _>(&mut call).untyped();

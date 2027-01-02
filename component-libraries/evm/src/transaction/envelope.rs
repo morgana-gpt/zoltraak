@@ -261,10 +261,10 @@ pub fn signing_hash(b: &mut Builder) {
     if let Some(chunks) = suffix {
         for chunk in chunks {
             let n = chunk.size(b);
-            size = checked_add(b, size, n);
+            size = size.checked_add(b, b.typed(n));
         }
     }
-    let prefix = rlp::length_prefix(b, size, true);
+    let prefix = rlp::length_prefix(b, size.untyped(), true);
     hash.update(b, prefix);
     let mut call = Clocked::receive(b);
     let mut hash = payload.absorb(&mut call, hash);

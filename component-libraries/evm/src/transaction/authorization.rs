@@ -27,9 +27,9 @@ struct Walk {
 impl Envelope {
     pub fn authorize(&self, ctx: &mut Context<impl CallConvention>, chain: Wire) -> Bits<32> {
         let input = self.authorizations();
-        let none = input.empty(ctx.b);
+        let none = input.is_empty(ctx.b);
         let gas = ctx.b.literal(0);
-        if ctx.b.branch(none) {
+        if none.branch(ctx.b) {
             return gas;
         }
         let list = Authorization {
@@ -52,8 +52,8 @@ pub fn step(b: &mut Builder) {
     call.call_record::<()>(id!(apply_one), request);
     let item = call.b.literal(25000);
     walk.gas = walk.gas.checked_add(call.b, item);
-    let last = walk.list.input.empty(call.b);
-    let again = call.b.typed::<1>(last).not(call.b);
+    let last = walk.list.input.is_empty(call.b);
+    let again = last.not(call.b);
     call.finish_record::<Bits<32>>(again, walk, id!(done));
 }
 

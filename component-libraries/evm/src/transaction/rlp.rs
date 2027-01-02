@@ -52,12 +52,12 @@ impl Range {
         }
     }
 
-    pub fn len(&self, b: &mut Builder<impl Config>) -> Wire {
-        self.end.checked_sub(b, self.start).untyped()
+    pub fn len(&self, b: &mut Builder<impl Config>) -> Bits<32> {
+        self.end.checked_sub(b, self.start)
     }
 
-    pub fn empty(&self, b: &mut Builder<impl Config>) -> Wire {
-        self.start.equals(b, self.end).untyped()
+    pub fn is_empty(&self, b: &mut Builder<impl Config>) -> Bits<1> {
+        self.start.equals(b, self.end)
     }
 
     pub fn finish(self, b: &mut Builder<impl Config>) {
@@ -104,7 +104,7 @@ impl Range {
     ) -> (Bits<256>, Bits<32>) {
         let (range, raw) = self.next(call, false);
         let b = call.clock().b;
-        let len = range.end.checked_sub(b, range.start);
+        let len = range.len(b);
         let strict = b.constant(1, &[minimal as u64]);
         let [value] = b.call_sync(id!(integer), &[raw.untyped(), len.untyped(), strict], [256]);
         (b.typed(value), len)

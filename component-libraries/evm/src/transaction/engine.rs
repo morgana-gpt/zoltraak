@@ -92,7 +92,7 @@ impl Meta {
     }
 
     fn input_bounds(&self, b: &mut Builder<impl Config>) -> (Wire, Wire) {
-        let len = self.data.end.checked_sub(b, self.data.start);
+        let len = self.data().len(b);
         let blank = b.literal(0);
         (
             self.creation.select(b, blank, self.data.start).untyped(),
@@ -275,8 +275,8 @@ impl<C: TransactionRunner> OpcodeRunner for C {
                 let entry = ctx.meta_at_dispatch();
                 let meta = Meta::decode(ctx.b, entry);
                 let len = meta.data().len(ctx.b);
-                let blank = zero(ctx.b, 32);
-                return select(ctx.b, meta.creation.untyped(), blank, len);
+                let blank = ctx.b.literal(0);
+                return meta.creation.select(ctx.b, blank, len).untyped();
             }
         }
         ctx.frame_size_at_dispatch(kind)

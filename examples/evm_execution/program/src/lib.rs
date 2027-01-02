@@ -25,7 +25,7 @@ impl CallConvention for Runner {
 impl TransactionRunner for Runner {
     type Receipt = [Wire; 6];
     fn receipt(ctx: &mut Context<Self>, tx: Executed) -> Self::Receipt {
-        let digest = tx.input.digest(ctx);
+        let digest = tx.input.digest(ctx).untyped();
         let [kind, ok, gas, blobs, logs] = [
             tx.kind,
             tx.success,

@@ -39,7 +39,7 @@ impl List {
         data: Range,
     ) {
         let b = call.clock().b;
-        let size = data.len(b);
+        let size = data.len(b).untyped();
         let (leaf, hash) = self.begin(b, index, count, size);
         let hash = data.absorb(call, hash);
         leaf.finish(call.clock().b, hash);
