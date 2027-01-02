@@ -225,7 +225,7 @@ fn check_returns(p: &rcs::dsl::build::BuiltProgram, key: &rcs::Protocol) {
         }
         let (header, words) = rcs::protocol::pack_frames(key.program(), &frames).unwrap();
         let st = rcs::Statement {
-            counts: w.components.iter().map(|c| c.count as u32).collect(),
+            counts: w.counts().unwrap(),
             left: starts
                 .map(|t| vec![1 | ((caller as u64) << 8), t << 8])
                 .into(),

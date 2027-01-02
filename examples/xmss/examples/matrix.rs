@@ -4,7 +4,7 @@
 //! restricted equality vectors. Folding includes the cost of constructing them.
 use rcs::{
     E, Protocol, Result,
-    protocol::{F128, FoldChild, pack_wg2},
+    protocol::{F128, FoldChild},
     transcript::eq_kernel,
 };
 use std::{hint::black_box, time::Instant};
@@ -46,8 +46,8 @@ fn main() -> Result<()> {
     assert_ne!(dag.program_id(), naive.program_id());
     let input = xmss::fixture::known_answer();
     let w = xmss::witness(std::slice::from_ref(&input), threads);
-    let st = xmss::statement([input.0], w.components.map(|c| c.count as u32).to_vec());
-    let (h, words) = pack_wg2(dag.program(), &w.components, &w.images.witness)?;
+    let st = xmss::statement([input.0], w.counts()?);
+    let (h, words) = dag.pack_wg2(&w)?;
     let prove = |v: &Protocol| v.prove_wg2(&st, &h, words.clone(), xmss::images(&w));
     let prepare = |key: &Protocol| -> Result<_> {
         let proof = prove(key)?;

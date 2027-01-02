@@ -225,7 +225,7 @@ fn execute(p: &BuiltProgram, tx: Signed, valid: bool) -> (writer::Witness, State
     let (rows, []) = witness::wg1(&mut state, &[1]);
     let w = checks::write(&rows, 2);
     let st = Statement {
-        counts: w.components.iter().map(|c| c.count as u32).collect(),
+        counts: w.counts().unwrap(),
         left: vec![tx.public],
         right: vec![],
         log_inv_rate: 1,
@@ -295,15 +295,12 @@ fn signed_but_noncanonical_or_forbidden_fields_are_unsatisfied() {
 #[cfg(feature = "proof")]
 #[test]
 fn proof_binds_sender_and_data() {
-    use rcs::{
-        Protocol,
-        protocol::{Profile, pack_wg2},
-    };
+    use rcs::{Protocol, protocol::Profile};
     checks::generated(|| {
         let p = checks::build();
         let (w, st) = execute(&p, transaction(2, true, 64, Case::Normal), true);
         let key = Protocol::vspark(&p, Profile::default()).unwrap();
-        let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+        let (h, words) = key.pack_wg2(&w).unwrap();
         let proof = key.prove_owned(&st, &h, words).unwrap();
         key.verify(&st, &h, &proof).unwrap();
         for index in [2, 6, 10, 34] {

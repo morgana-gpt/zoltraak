@@ -194,6 +194,32 @@ fn layout_encoding_keeps_exactly_one_relation() {
 }
 
 #[test]
+fn statement_counts_include_zero_width_calls_and_reject_overflow() {
+    use zoltraak_witness_runtime::allocation::{ComponentRange, Layout, Witness};
+
+    let empty = ComponentRange {
+        count: 0,
+        base: Layout::ZERO,
+        stride: Layout::ZERO,
+    };
+    let mut witness = Witness {
+        components: [
+            empty,
+            ComponentRange {
+                count: u32::MAX as usize,
+                ..empty
+            },
+        ],
+        images: Default::default(),
+    };
+    assert_eq!(witness.counts().unwrap(), [0, u32::MAX]);
+    if let Some(over_limit) = (u32::MAX as usize).checked_add(1) {
+        witness.components[1].count = over_limit;
+        assert!(witness.counts().is_err());
+    }
+}
+
+#[test]
 fn fixture_checks_require_a_valid_relation_and_matching_calls() {
     use zoltraak_witness_runtime::allocation::{ComponentRange, Images, Layout, Witness};
 

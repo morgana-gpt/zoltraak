@@ -1,4 +1,5 @@
 use std::fmt;
+use zoltraak_witness_runtime::allocation::CountOverflow;
 
 #[derive(Debug)]
 pub enum Error {
@@ -26,6 +27,11 @@ impl std::error::Error for Error {}
 impl From<leanvm_verifier::VerifierError> for Error {
     fn from(e: leanvm_verifier::VerifierError) -> Self {
         Self::Upstream(e)
+    }
+}
+impl From<CountOverflow> for Error {
+    fn from(_: CountOverflow) -> Self {
+        Self::Statement(CountOverflow::MESSAGE)
     }
 }
 impl From<serde_json::Error> for Error {

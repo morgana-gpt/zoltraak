@@ -79,7 +79,7 @@ fn execute(p: &BuiltProgram, n: usize, kind: u8, ok: bool) -> (writer::Witness, 
             .map(|v| u64::from_le_bytes(v.try_into().unwrap())),
     );
     let st = Statement {
-        counts: w.components.iter().map(|c| c.count as u32).collect(),
+        counts: w.counts().unwrap(),
         left: vec![result],
         right: vec![],
         log_inv_rate: 1,
@@ -110,15 +110,12 @@ fn compare_independent_commitments() {
 #[cfg(feature = "proof")]
 #[test]
 fn prove_typed_logs_and_both_roots() {
-    use rcs::{
-        Protocol,
-        protocol::{Profile, pack_wg2},
-    };
+    use rcs::{Protocol, protocol::Profile};
     checks::generated(|| {
         let p = checks::build();
         let (w, st) = execute(&p, 2, 2, true);
         let key = Protocol::vspark(&p, Profile::default()).unwrap();
-        let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+        let (h, words) = key.pack_wg2(&w).unwrap();
         let proof = key.prove_owned(&st, &h, words).unwrap();
         key.verify(&st, &h, &proof).unwrap();
         for i in [4, 8, 12] {

@@ -201,7 +201,7 @@ fn execute(p: &BuiltProgram, case: Case) -> (writer::Witness, Statement) {
     public.extend(state::root(&before));
     public.extend(state::root(&after));
     let st = Statement {
-        counts: w.components.iter().map(|c| c.count as u32).collect(),
+        counts: w.counts().unwrap(),
         left: vec![public],
         right: vec![],
         log_inv_rate: 1,
@@ -237,15 +237,12 @@ fn execute_and_settle() {
 #[cfg(feature = "proof")]
 #[test]
 fn proof_binds_raw_input_status_gas_and_both_roots() {
-    use rcs::{
-        Protocol,
-        protocol::{Profile, pack_wg2},
-    };
+    use rcs::{Protocol, protocol::Profile};
     checks::generated(|| {
         let p = checks::build();
         let (w, st) = execute(&p, Case::Revert);
         let key = Protocol::vspark(&p, Profile::default()).unwrap();
-        let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+        let (h, words) = key.pack_wg2(&w).unwrap();
         let proof = key.prove_owned(&st, &h, words).unwrap();
         key.verify(&st, &h, &proof).unwrap();
         for i in [1, 6, 7, 10, 14] {

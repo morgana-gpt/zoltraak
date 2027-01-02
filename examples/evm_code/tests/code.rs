@@ -418,7 +418,7 @@ fn proof_binds_published_words_flags_and_logical_length() {
 fn check_image_proof() {
     use rcs::{
         Protocol, Statement,
-        protocol::{Profile, Wg2, pack_wg2},
+        protocol::{Profile, Wg2},
     };
     let p = program();
     let key = Protocol::vspark(&p, Profile::default()).unwrap();
@@ -430,12 +430,12 @@ fn check_image_proof() {
     let (mut records, tuple) = records_for_image(&bytes, digest(&bytes), 31, [34, 0, 0, 0]);
     let w = write(&records);
     let mut st = Statement {
-        counts: w.components.iter().map(|r| r.count as u32).collect(),
+        counts: w.counts().unwrap(),
         left: vec![tuple],
         right: vec![],
         log_inv_rate: 1,
     };
-    let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+    let (h, words) = key.pack_wg2(&w).unwrap();
     let proof = key
         .prove_wg2(&st, &h, words, Wg2::borrow(&w, &writer::TUPLE_BITS))
         .unwrap();
@@ -461,7 +461,7 @@ fn check_image_proof() {
         let original = std::mem::replace(&mut records[i], altered);
         let w = write(&records);
         assert!(valid(&p, &w));
-        let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+        let (h, words) = key.pack_wg2(&w).unwrap();
         assert!(
             key.prove(&st, &h, &words)
                 .and_then(|proof| key.verify(&st, &h, &proof))

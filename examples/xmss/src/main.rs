@@ -1,6 +1,6 @@
 //! Reuse witness buffers and report each RS64 proof after verification.
 //! Trial zero warms the process.
-use rcs::{Protocol, Result, protocol::pack_wg2};
+use rcs::{Protocol, Result};
 use std::time::Instant;
 use xmss::{Input, WitnessGenerator, fixture, statement, wg2_protocol};
 
@@ -14,10 +14,10 @@ fn run(
     let start = Instant::now();
     let p = key.program();
     let w = generator.generate(inputs, threads);
-    let counts = w.components.map(|c| u32::try_from(c.count).unwrap());
-    let st = statement(inputs.iter().map(|(c, _)| c.clone()), counts.to_vec());
+    let counts = w.counts()?;
+    let st = statement(inputs.iter().map(|(c, _)| c.clone()), counts);
     let generated = Instant::now();
-    let (h, words) = pack_wg2(p, &w.components, &w.images.witness)?;
+    let (h, words) = key.pack_wg2(w)?;
     let packed = Instant::now();
     assert_eq!(
         st.counts[rcs::programs::ranges::PERM] as usize,

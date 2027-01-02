@@ -280,19 +280,16 @@ fn check_reset() {
 
 #[cfg(feature = "proof")]
 fn prove_roots(p: &BuiltProgram, w: &writer::Witness, sides: [Vec<Vec<u64>>; 2]) {
-    use rcs::{
-        Protocol, Statement,
-        protocol::{Profile, pack_wg2},
-    };
+    use rcs::{Protocol, Statement, protocol::Profile};
     let key = Protocol::vspark(p, Profile::default()).unwrap();
     let [left, right] = sides;
     let mut st = Statement {
-        counts: w.components.iter().map(|r| r.count as u32).collect(),
+        counts: w.counts().unwrap(),
         left,
         right,
         log_inv_rate: 1,
     };
-    let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+    let (h, words) = key.pack_wg2(w).unwrap();
     let proof = key.prove_owned(&st, &h, words).unwrap();
     key.verify(&st, &h, &proof).unwrap();
     // The public call includes both roots. Change one bit of the post-state root.

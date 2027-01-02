@@ -175,15 +175,15 @@ fn main() {
         let w = wg2::write(wg2::allocate(&records,1,&wg2::BalancedStaticScheduler));
         #[cfg(feature="prover")]
         {
-            use rcs::protocol::{pack_wg2, Wg2};
+            use rcs::protocol::Wg2;
             let mut st = rcs::Statement {
-                counts: w.components.iter().map(|c| c.count as u32).collect(),
+                counts: w.counts().unwrap(),
                 // Default call tuple packs bit, x, result, target and terminator.
                 left: vec![vec![bit | 42 << 1, 42 << 1, 4 << 1, 1 << 1]],
                 right: vec![], log_inv_rate: 1,
             };
-            let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
-            let wg = Wg2 { components: &w.components, images: &w.images, tuple_bits: &wg2::TUPLE_BITS };
+            let (h, words) = key.pack_wg2(&w).unwrap();
+            let wg = Wg2::borrow(&w, &wg2::TUPLE_BITS);
             let proof = key.prove_wg2(&st, &h, words, wg).unwrap();
             key.verify(&st, &h, &proof).unwrap();
             st.left[0][0] ^= 1;

@@ -70,6 +70,17 @@ fn padded_end(
     best
 }
 
+impl Protocol {
+    /// Pack a generated witness with this key's program. Keep the component
+    /// ranges and their backing buffer together until the packing step.
+    pub fn pack_wg2<const C: usize>(
+        &self,
+        witness: &zoltraak_witness_runtime::allocation::Witness<C>,
+    ) -> Result<(Header, Vec<u64>)> {
+        pack_wg2(self.program(), &witness.components, &witness.images.witness)
+    }
+}
+
 /// Read the component-major WG2 witness buffer without copying frame contents.
 /// Zero-width components still have a well-defined invocation count.
 pub fn pack_wg2(

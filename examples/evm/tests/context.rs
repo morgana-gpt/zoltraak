@@ -18,7 +18,7 @@ fn statement(result: &writer::Witness, [gas, extent, flag]: [u64; 3]) -> Stateme
     let payload = gas | extent << 32 | flag << 53;
     let entry = Evm::CALL_TAG as u128 | target << 8 | (payload as u128) << 72;
     Statement {
-        counts: result.components.iter().map(|c| c.count as u32).collect(),
+        counts: result.counts().unwrap(),
         left: vec![vec![entry as u64, (entry >> 64) as u64]],
         right: vec![],
         log_inv_rate: 1,
@@ -245,14 +245,11 @@ fn gas_extent_and_permission_constraints() {
 #[test]
 #[cfg(feature = "proof")]
 fn verify_with_v_spark() {
-    use rcs::{
-        Protocol,
-        protocol::{Profile, pack_wg2},
-    };
+    use rcs::{Protocol, protocol::Profile};
     let built = build();
     let key = Protocol::vspark(&built, Profile::default()).unwrap();
     let prove = |result: &writer::Witness, mut st: Statement| {
-        let (h, w) = pack_wg2(key.program(), &result.components, &result.images.witness).unwrap();
+        let (h, w) = key.pack_wg2(result).unwrap();
         let proof = key.prove_owned(&st, &h, w).unwrap();
         key.verify(&st, &h, &proof).unwrap();
         eprintln!("verified {} proof bytes", proof.len());
@@ -273,7 +270,7 @@ fn verify_with_v_spark() {
         let (records, _) = witness::wg1_at::<0>(&mut Coordinator::default(), id, &[arg]);
         let result = write(&records, 2);
         let st = Statement {
-            counts: result.components.iter().map(|c| c.count as u32).collect(),
+            counts: result.counts().unwrap(),
             left: vec![entry(id, arg)],
             right: vec![],
             log_inv_rate: 1,

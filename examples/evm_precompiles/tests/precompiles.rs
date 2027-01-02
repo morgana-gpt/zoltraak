@@ -52,7 +52,7 @@ fn execute(
     ];
     response.extend(limbs(&output));
     let st = Statement {
-        counts: w.components.iter().map(|c| c.count as u32).collect(),
+        counts: w.counts().unwrap(),
         left: vec![input, response],
         right: vec![],
         log_inv_rate: 1,
@@ -92,12 +92,9 @@ fn identity_preserves_the_full_length_and_copies_only_the_requested_prefix() {
 
 #[cfg(feature = "proof")]
 fn prove(p: &BuiltProgram, w: writer::Witness, mut st: Statement) {
-    use rcs::{
-        Protocol,
-        protocol::{Profile, pack_wg2},
-    };
+    use rcs::{Protocol, protocol::Profile};
     let key = Protocol::vspark(p, Profile::default()).unwrap();
-    let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+    let (h, words) = key.pack_wg2(&w).unwrap();
     let proof = key.prove_owned(&st, &h, words).unwrap();
     key.verify(&st, &h, &proof).unwrap();
     st.left[1][10 + OFFSET / 8] ^= 1 << (8 * (OFFSET % 8));

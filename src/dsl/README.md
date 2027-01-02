@@ -482,9 +482,12 @@ relation. For a trusted generated witness, use
 the permutation tuples with the public sides. This is a fixture diagnostic.
 Use `Protocol::verify` to check a proof.
 
-The [XMSS application](../../examples/xmss/src/lib.rs) shows how to install
-affine extraction, call `Protocol::vspark`, pack WG2 frames with `pack_wg2`
-and pass all nine buffers to `Protocol::prove_wg2` for RS64.
+The [XMSS application](../../examples/xmss/src/main.rs) builds its statement
+with the checked counts from `witness.counts()?`. Given a `Protocol`, call
+`key.pack_wg2(&witness)?` to pack the frames. Pass the resulting header
+and words together with `Wg2::borrow(&witness, &writer::TUPLE_BITS)` to
+`key.prove_wg2` for RS64. The caller supplies the public tuples and
+checks the proof against the expected claims.
 
 ## Bit selection
 

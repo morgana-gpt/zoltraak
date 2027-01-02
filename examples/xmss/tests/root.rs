@@ -2,16 +2,12 @@
 use rcs::{
     Protocol, Result,
     programs::xmss_root::{Claim, FAN_IN, NodeProof, XmssRoot},
-    protocol::pack_wg2,
 };
 
 fn leaf(key: &Protocol, inputs: &[xmss::Input]) -> Result<NodeProof> {
     let w = xmss::witness(inputs, 4);
-    let statement = xmss::statement(
-        inputs.iter().map(|x| x.0.clone()),
-        w.components.map(|c| c.count as u32).to_vec(),
-    );
-    let (header, words) = pack_wg2(key.program(), &w.components, &w.images.witness)?;
+    let statement = xmss::statement(inputs.iter().map(|x| x.0.clone()), w.counts()?);
+    let (header, words) = key.pack_wg2(&w)?;
     let proof = key.prove_wg2(&statement, &header, words, xmss::images(&w))?;
     key.verify(&statement, &header, &proof)?;
     Ok(NodeProof {

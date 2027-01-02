@@ -107,7 +107,6 @@ impl ImageCache {
 pub struct Key {
     protocol: Protocol,
     entry_paths: Vec<usize>,
-    components: usize,
 }
 
 /// Only execution counts, the packing layout and the proof travel with
@@ -142,7 +141,6 @@ impl Key {
             prepared::PROVER,
         )?;
         Ok(Self {
-            components: protocol.program().components.len(),
             protocol,
             entry_paths,
         })
@@ -153,7 +151,6 @@ impl Key {
         let built = program::Target::build_with_kernels(affine_kernels::extract)?;
         Ok(Self {
             entry_paths: built.paths(built.root).to_vec(),
-            components: built.components.len(),
             #[cfg(feature = "proof")]
             protocol: Protocol::vspark_wg2_only(&built, Profile::default())?,
             #[cfg(not(feature = "proof"))]
@@ -171,7 +168,7 @@ impl Key {
     /// The DSL splits different branch choices into separate physical
     /// components. Exactly one root path must occur across the entire block.
     fn statement(&self, counts: Vec<u32>, parent: [u8; 32], child: [u8; 32]) -> Result<Statement> {
-        if counts.len() != self.components
+        if counts.len() != self.protocol.program().components.len()
             || self
                 .entry_paths
                 .iter()
@@ -246,17 +243,10 @@ impl Key {
         let previous = cache.as_deref_mut().map(|c| &mut c.previous);
         let w = tracing::info_span!("Block witness")
             .in_scope(|| execute_inner(input, workers, previous))?;
-        let counts = w
-            .components
-            .iter()
-            .map(|c| {
-                u32::try_from(c.count).map_err(|_| Error::Statement("component count overflow"))
-            })
-            .collect::<Result<_>>()?;
+        let counts = w.counts()?;
         let statement = self.statement(counts, parent, child)?;
-        let program = self.protocol.program();
-        let (header, words) = tracing::info_span!("Block packing")
-            .in_scope(|| rcs::protocol::pack_wg2(program, &w.components, &w.images.witness))?;
+        let (header, words) =
+            tracing::info_span!("Block packing").in_scope(|| self.protocol.pack_wg2(&w))?;
         let proving = tracing::info_span!("Block prover").entered();
         #[cfg(feature = "timings")]
         let prover_start = std::time::Instant::now();

@@ -143,10 +143,10 @@ fn signed_and_unsigned_reductions() {
 fn prove(built: &BuiltProgram, (w, tuple): (writer::Witness, Vec<u64>)) {
     use rcs::{
         Protocol, Statement,
-        protocol::{Profile, Wg2, pack_wg2},
+        protocol::{Profile, Wg2},
     };
     let mut st = Statement {
-        counts: w.components.iter().map(|r| r.count as u32).collect(),
+        counts: w.counts().unwrap(),
         left: vec![tuple],
         right: vec![],
         log_inv_rate: 1,
@@ -155,7 +155,7 @@ fn prove(built: &BuiltProgram, (w, tuple): (writer::Witness, Vec<u64>)) {
     let m = witness::component_index(witness::id!(mul256));
     let size = &key.program_stats().unwrap().components[m];
     assert_eq!((size.witness_bits, size.io_bits), (1024, 18 * 64));
-    let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+    let (h, words) = key.pack_wg2(&w).unwrap();
     let proof = key
         .prove_wg2(&st, &h, words.clone(), Wg2::borrow(&w, &writer::TUPLE_BITS))
         .unwrap();

@@ -1,7 +1,4 @@
-use rcs::{
-    E, Protocol,
-    protocol::{FoldChild, pack_wg2},
-};
+use rcs::{E, Protocol, protocol::FoldChild};
 use xmss::*;
 
 #[test]
@@ -10,7 +7,7 @@ fn known_answer() {
     let input = fixture::known_answer();
     let key = protocol(Default::default()).unwrap();
     let w = witness(std::slice::from_ref(&input), 2);
-    let counts = w.components.map(|c| c.count as u32);
+    let counts = w.counts().unwrap();
     assert_eq!(counts[wg1::id!(rcs::dsl::build::custom::keccak)], 100);
     assert_eq!(counts[wg1::id!(program::verify)], 1);
     assert_eq!(counts[wg1::id!(program::chains)], 8);
@@ -20,8 +17,8 @@ fn known_answer() {
         32 / program::PATH_CHUNK
     );
     assert_eq!(counts[wg1::id!(program::check_root)], 1);
-    let mut st = statement([input.0], counts.to_vec());
-    let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+    let mut st = statement([input.0], counts);
+    let (h, words) = key.pack_wg2(&w).unwrap();
     let naive = Protocol::naive(key.program().clone()).unwrap();
     assert_ne!(naive.program_id(), key.program_id());
     let reference = naive.prove(&st, &h, &words).unwrap();
@@ -113,8 +110,8 @@ fn rejects_upstream_vectors() {
             "{name}"
         );
         let w = witness(&[(claim.clone(), sig)], 2);
-        let st = statement([claim], w.components.map(|c| c.count as u32).to_vec());
-        let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+        let st = statement([claim], w.counts().unwrap());
+        let (h, words) = key.pack_wg2(&w).unwrap();
         let proof = key.prove_wg2(&st, &h, words, images(&w)).unwrap();
         assert!(key.verify(&st, &h, &proof).is_err(), "{name}");
     }

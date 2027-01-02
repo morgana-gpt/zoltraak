@@ -7,7 +7,6 @@
 use rcs::{
     Result,
     programs::xmss_root::{CHILD_LOG_INV_RATE, FAN_IN, NodeProof, XmssRoot},
-    protocol::pack_wg2,
 };
 use std::time::{Duration, Instant};
 
@@ -75,12 +74,9 @@ fn main() -> Result<()> {
         let chunk = &inputs[i * n..(i + 1) * n];
         let start = Instant::now();
         let w = generator.generate(chunk, threads);
-        let mut statement = xmss::statement(
-            chunk.iter().map(|x| x.0.clone()),
-            w.components.map(|c| c.count as u32).to_vec(),
-        );
+        let mut statement = xmss::statement(chunk.iter().map(|x| x.0.clone()), w.counts()?);
         statement.log_inv_rate = rate as u32;
-        let (header, words) = pack_wg2(key.program(), &w.components, &w.images.witness)?;
+        let (header, words) = key.pack_wg2(w)?;
         let proof = key.prove_wg2(&statement, &header, words, xmss::images(w))?;
         let elapsed = start.elapsed();
         key.verify(&statement, &header, &proof)?;

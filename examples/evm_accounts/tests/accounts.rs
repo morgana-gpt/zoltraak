@@ -62,7 +62,7 @@ impl Case {
         let w = checks::write(&rows, 2);
         inputs.insert(0, 0x1000);
         let st = Statement {
-            counts: w.components.iter().map(|c| c.count as u32).collect(),
+            counts: w.counts().unwrap(),
             left: vec![inputs, expected.to_vec()],
             right: vec![],
             log_inv_rate: 1,
@@ -246,12 +246,9 @@ fn check_copy_binding() {
     assert!(checks::balanced(&p, &w, st.left.clone(), vec![]));
     #[cfg(feature = "proof")]
     {
-        use rcs::{
-            Protocol,
-            protocol::{Profile, pack_wg2},
-        };
+        use rcs::{Protocol, protocol::Profile};
         let key = Protocol::vspark(&p, Profile::default()).unwrap();
-        let (h, words) = pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+        let (h, words) = key.pack_wg2(&w).unwrap();
         let proof = key.prove_owned(&st, &h, words).unwrap();
         key.verify(&st, &h, &proof).unwrap();
         let mut changed = st;
@@ -386,13 +383,9 @@ fn check_log_memory() {
                 }
                 #[cfg(feature = "proof")]
                 {
-                    use rcs::{
-                        Protocol,
-                        protocol::{Profile, pack_wg2},
-                    };
+                    use rcs::{Protocol, protocol::Profile};
                     let key = Protocol::vspark(&p, Profile::default()).unwrap();
-                    let (header, words) =
-                        pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+                    let (header, words) = key.pack_wg2(&w).unwrap();
                     let proof = key.prove_owned(&st, &header, words).unwrap();
                     key.verify(&st, &header, &proof).unwrap();
                     st.left[7][1] ^= 1;
@@ -500,7 +493,7 @@ fn selfdestruct_halts_and_commits_only_new_account_deletion() {
                 output.extend(field);
             }
             let st = Statement {
-                counts: w.components.iter().map(|r| r.count as u32).collect(),
+                counts: w.counts().unwrap(),
                 left: vec![input, output],
                 right: vec![],
                 log_inv_rate: 1,
@@ -511,13 +504,9 @@ fn selfdestruct_halts_and_commits_only_new_account_deletion() {
             );
             #[cfg(feature = "proof")]
             if ok && created && new_account && gas == cost {
-                use rcs::{
-                    Protocol,
-                    protocol::{Profile, pack_wg2},
-                };
+                use rcs::{Protocol, protocol::Profile};
                 let key = Protocol::vspark(&p, Profile::default()).unwrap();
-                let (header, words) =
-                    pack_wg2(key.program(), &w.components, &w.images.witness).unwrap();
+                let (header, words) = key.pack_wg2(&w).unwrap();
                 let proof = key.prove_owned(&st, &header, words).unwrap();
                 key.verify(&st, &header, &proof).unwrap();
                 let mut changed = st;

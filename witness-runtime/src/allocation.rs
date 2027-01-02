@@ -170,7 +170,32 @@ pub struct Witness<const C: usize> {
     pub images: Images<Box<[u64]>>,
 }
 
+/// A component has more invocations than a statement can represent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CountOverflow;
+
+impl CountOverflow {
+    pub const MESSAGE: &'static str = "component count overflow";
+}
+
+impl std::fmt::Display for CountOverflow {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(Self::MESSAGE)
+    }
+}
+
+impl std::error::Error for CountOverflow {}
+
 impl<const C: usize> Witness<C> {
+    /// Invocation counts in statement order, including components with
+    /// zero-width frames. Check the wire format's limit before conversion.
+    pub fn counts(&self) -> Result<Vec<u32>, CountOverflow> {
+        self.components
+            .iter()
+            .map(|c| u32::try_from(c.count).map_err(|_| CountOverflow))
+            .collect()
+    }
+
     pub fn frame(&self, component: usize, instance: usize) -> &[u64] {
         self.components[component].row(&self.images.witness, instance, |s| s.witness)
     }
