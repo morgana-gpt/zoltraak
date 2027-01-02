@@ -815,6 +815,61 @@ fn permutation_declarations_do_not_change_discovery() {
 mod typed_operations {
     use super::*;
 
+    #[derive(Lanes)]
+    struct Pair {
+        first: AffineU<3>,
+        second: AffineU<2>,
+    }
+
+    #[test]
+    fn record_packing_uses_zero_padding_and_rejects_noncanonical_inputs() {
+        let mut b = Builder::new(&(), &[7]);
+        let raw = b.to_wtns(b.unconstr_input(0));
+        let pair: Pair = b.unpack_lanes(raw);
+        let (first, second) = (pair.first, pair.second);
+        let packed = b.pack_lanes::<5>(pair);
+        let padded = b.pack_lanes::<7>(packed);
+        let c = b.finish();
+        probe(&c, first.untyped(), |x| {
+            let (lo, hi) = split::native::<7, 3, 4>(as_uint(&x[0]));
+            vec![lo.words().to_vec(), hi.words().to_vec()]
+        });
+        probe(&c, second.untyped(), |x| {
+            let (lo, hi) = split::native::<4, 2, 2>(as_uint(&x[0]));
+            vec![lo.words().to_vec(), hi.words().to_vec()]
+        });
+        probe(&c, packed.untyped(), |x| {
+            vec![
+                join::native::<3, 2, 5>(as_uint(&x[0]), as_uint(&x[1]))
+                    .words()
+                    .to_vec(),
+            ]
+        });
+        probe(&c, padded.untyped(), |x| {
+            vec![
+                zero_ext_high::native::<5, 7>(as_uint(&x[0]))
+                    .words()
+                    .to_vec(),
+            ]
+        });
+        for value in 0..128 {
+            let w = c.reference(&[&[value]]);
+            assert_eq!(c.satisfies(&w), value < 32);
+            assert_eq!(c.evaluate(first.untyped(), &w), [value & 7]);
+            assert_eq!(c.evaluate(second.untyped(), &w), [(value >> 3) & 3]);
+            assert_eq!(c.evaluate(padded.untyped(), &w), [value & 31]);
+        }
+    }
+
+    #[test]
+    #[should_panic(expected = "record exceeds packed width")]
+    fn record_cannot_be_packed_into_a_short_word() {
+        let mut b = Builder::new(&(), &[]);
+        let first = b.literal(0);
+        let second = b.literal(0);
+        b.pack_lanes::<4>(Pair { first, second });
+    }
+
     #[test]
     fn dynamic_width_and_packing_preserve_low_first_order() {
         let mut b = Builder::new(&(), &[]);

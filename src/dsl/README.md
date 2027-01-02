@@ -71,6 +71,13 @@ Send `window.into_lanes()` as the arguments. The receiver's
 past them into executor-only inputs. The builder checks each lane's width
 and preserves the original handles.
 
+For a single packed lane, `let word: AffineU<64> = b.pack_lanes(window);`
+puts the offset in bits 0–31 and the length in bits 32–47, then clears
+bits 48–63. Decode with `let window: Window = b.unpack_lanes(word);`.
+The decoder constrains those high bits to zero. Packing into fewer than
+48 bits fails at build time. An exact-width round trip uses only affine
+joins and splits.
+
 ### Running a generated example
 
 From the repository root, generate WG1 and WG2 for the RAM example and run it.

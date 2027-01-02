@@ -1,5 +1,5 @@
 //! Fixed-width records for component calls. Field order is the wire order.
-use super::{AffineU, AffineUN, Builder, Config, affine::Handles};
+use super::{AffineU, AffineUN, Builder, Config, affine::Handles, helpers, primitives};
 
 /// Derive on named structs of fixed-width lanes, arrays and nested records.
 /// A single declaration describes both the call signature and its packing.
@@ -62,5 +62,38 @@ impl<C: Config> Builder<'_, C> {
         let end = start.checked_add(T::COUNT).expect("input index overflow");
         assert!(end <= self.wtns_arity(), "record exceeds call arguments");
         T::from_lanes((start..end).map(|i| self.wtns_input(i)).collect::<Vec<_>>())
+    }
+
+    /// Pack a record into a single lane, first field low. Unused high bits
+    /// are zero. The record must fit without truncation.
+    pub fn pack_lanes<const N: usize>(&mut self, record: impl Lanes) -> AffineU<N> {
+        let word = helpers::join_words(self, &record.into_lanes());
+        assert!(word.bits() <= N, "record exceeds packed width");
+        if word.bits() == N {
+            self.typed(word)
+        } else {
+            let padded = self.apply(primitives::zero_ext_high, (word, N));
+            self.typed(padded)
+        }
+    }
+
+    /// Decode a low-first record and constrain any unused high bits to
+    /// zero. Exactly sized records require only affine splits.
+    pub fn unpack_lanes<T: Lanes>(&mut self, word: impl Into<AffineUN>) -> T {
+        let mut rest = word.into();
+        let widths = T::widths();
+        let (&last, prefix) = widths.split_last().expect("cannot unpack an empty record");
+        assert!(
+            widths.iter().sum::<usize>() <= rest.bits(),
+            "record exceeds packed width"
+        );
+        let mut lanes = Vec::with_capacity(T::COUNT);
+        for &bits in prefix {
+            let (field, high) = self.apply(primitives::split, (rest, bits));
+            lanes.push(field);
+            rest = high;
+        }
+        lanes.push(helpers::checked_narrow(self, rest, last));
+        T::from_lanes(lanes)
     }
 }
