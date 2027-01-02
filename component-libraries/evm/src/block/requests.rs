@@ -3,13 +3,11 @@
 //! log list. The other two streams come directly from paid system output.
 use super::*;
 use crate::{
-    Bits, Context, MemoryRange,
+    Context, MemoryRange,
     bytes::stream::PaidBytes,
     bytes::swap_bytes,
-    clocked,
     precompile::digest::{self, sha},
 };
-use rcs::dsl::build::Lanes;
 component_registry!(pub REQUESTS:[events,events_done,read_output,output_done]);
 
 pub const DEPOSIT: [u64; 3] = [0x9cbe05303d7705fa, 0x219ab540356cbb83, 0];

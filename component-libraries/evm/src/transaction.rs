@@ -1,12 +1,13 @@
 //! Stateless envelope processing. Input images live in the raw ROM
 //! catalogue and have their own indices independent of executable images.
 use crate::{
-    Boundary, Clock, Clocked, Coordinator, EvmState, TailOnly, Wire,
+    Bits, Boundary, Clock, Clocked, Coordinator, EvmState, TailOnly, Wire, clocked,
+    hot::Registers,
     keccak::{Chunk, Keccak256},
 };
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag, U, advice, component, component_registry, helpers::*, id,
-    primitives::*, scoped,
+    Builder, CallConvention, Config, Dag, Lanes, U, advice, component, component_registry,
+    helpers::*, id, primitives::*, scoped,
 };
 
 pub mod admission;

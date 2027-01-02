@@ -2,14 +2,12 @@
 //! the list and builds the bloom. The second streams canonical RLP directly
 //! into the indexed trie leaf, with no separate receipt advice.
 use super::*;
-use crate::{Bits, clocked, hot::Registers};
 use crate::{
     Context,
     bytes::stream::take_word,
     bytes::swap_bytes,
     trie::{index_chunk, ordered::List},
 };
-use rcs::dsl::build::Lanes;
 use rlp::length_prefix;
 
 component_registry!(pub RECEIPTS:[scan,scanned,emit,emitted,write_data,written,insert,layout]);

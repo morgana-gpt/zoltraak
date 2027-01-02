@@ -67,8 +67,8 @@ pub fn run(b: &mut Builder<Runner>) {
     let tx = b.constant(24, &[1]);
     let image = b.constant(32, &[1]);
     let available = Available {
-        gas: b.constant(64, &[LIMIT]),
-        blob_gas: b.constant(32, &[9 << 17]),
+        gas: b.literal(LIMIT),
+        blob_gas: b.literal(9 << 17),
     };
     transaction::engine::execute(b, tx, image, available);
 }

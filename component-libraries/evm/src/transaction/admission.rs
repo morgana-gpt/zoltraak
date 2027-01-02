@@ -10,27 +10,52 @@ use rcs::dsl::build::custom::mul256;
 component_registry!(pub ADMISSION:[debit,warm]);
 
 pub struct Admission {
-    pub recipient: Wire,
-    pub price: Wire,
-    pub priority: Wire,
+    pub recipient: Bits<160>,
+    pub price: Bits<256>,
+    pub priority: Bits<256>,
     pub gas: intrinsic::Gas,
-    pub blobs: Wire,
-    pub blob_gas: Wire,
+    pub blobs: Bits<32>,
+    pub blob_gas: Bits<32>,
 }
 
 /// Both budgets are supplied by the block accumulator. The normal budget
 /// is a u64 and decreases by actual gas used after each transaction.
 pub struct Available {
-    pub gas: Wire,
-    pub blob_gas: Wire,
+    pub gas: Bits<64>,
+    pub blob_gas: Bits<32>,
 }
 
-pub(crate) fn fee(b: &mut Builder<impl CallConvention>, amount: Wire, price: Wire) -> Wire {
-    let units = b.apply(zero_ext_high, (amount.expect_width(32), 256));
-    let (low, high) = b.mul256(id!(mul256), units, price.expect_width(256));
+pub(crate) fn fee(
+    b: &mut Builder<impl CallConvention>,
+    amount: Bits<32>,
+    price: Bits<256>,
+) -> Bits<256> {
+    let units = amount.zero_extend::<256>(b);
+    let (low, high) = b.mul256(id!(mul256), units.untyped(), price.untyped());
     let clear = zero(b, 256);
     assert_equal(b, high, clear);
-    low
+    b.typed(low)
+}
+
+#[derive(Clone, Copy, Lanes)]
+struct Sender {
+    frame: Registers,
+    address: Bits<160>,
+    nonce: Bits<64>,
+}
+
+#[derive(Lanes)]
+struct Debit {
+    sender: Sender,
+    required: Bits<256>,
+    amount: Bits<256>,
+}
+
+#[derive(Lanes)]
+struct Warm {
+    sender: Sender,
+    destination: Bits<160>,
+    creation: Bits<1>,
 }
 
 impl Envelope {
@@ -42,48 +67,53 @@ impl Envelope {
         chain: Wire,
         budget: Available,
     ) -> Admission {
-        let limit = ctx.b.apply(zero_ext_high, (self.gas_limit, 64));
-        assert_le(ctx.b, limit, budget.gas.expect_width(64));
+        let tx = &self.fields;
+        let limit = tx.gas_limit.zero_extend(ctx.b);
+        limit.assert_le(ctx.b, budget.gas);
         let base = ctx.block_field(BlockField::BaseFee);
-        let room = checked_sub(ctx.b, self.fee_cap, base);
-        let (_, less) = overflowing_sub(ctx.b, self.tip, room);
-        let priority = select(ctx.b, less, self.tip, room);
-        let price = checked_add(ctx.b, base, priority);
+        let base = ctx.b.typed(base);
+        let room = tx.fee_cap.checked_sub(ctx.b, base);
+        let priority = tx.tip.unsigned_min(ctx.b, room);
+        let price = base.checked_add(ctx.b, priority);
 
         let blobs = self.open_environment(ctx, price);
-        let blob_gas = ctx.b.apply(shift_up, (blobs, 17));
-        assert_le(ctx.b, blob_gas, budget.blob_gas.expect_width(32));
+        let blob_gas = blobs.shift_up(ctx.b, 17);
+        blob_gas.assert_le(ctx.b, budget.blob_gas);
         let blob_base = ctx.block_field(BlockField::BlobBaseFee);
-        let no_blobs = is_zero(ctx.b, blobs);
-        let zero = zero(ctx.b, 256);
-        let blob_price = select(ctx.b, no_blobs, zero, blob_base);
-        assert_le(ctx.b, blob_price, self.blob_fee_cap);
+        let no_blobs = blobs.is_zero(ctx.b);
+        let zero = ctx.b.literal(0);
+        let blob_price = no_blobs.select(ctx.b, zero, ctx.b.typed(blob_base));
+        blob_price.assert_le(ctx.b, tx.blob_fee_cap);
 
-        let charge = fee(ctx.b, self.gas_limit, price);
+        // Solvency uses the signed caps and the transfer value. Debit only
+        // the effective gas prices before entering the execution checkpoint.
+        let charge = fee(ctx.b, tx.gas_limit, price);
         let data = fee(ctx.b, blob_gas, blob_price);
-        let debit_amount = checked_add(ctx.b, charge, data);
-        let max_gas = fee(ctx.b, self.gas_limit, self.fee_cap);
-        let max_blob = fee(ctx.b, blob_gas, self.blob_fee_cap);
-        let max_total = checked_add(ctx.b, max_gas, max_blob);
-        let required = checked_add(ctx.b, max_total, self.value);
-        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-        ctx.call_clocked(
+        let amount = charge.checked_add(ctx.b, data);
+        let max_gas = fee(ctx.b, tx.gas_limit, tx.fee_cap);
+        let max_blob = fee(ctx.b, blob_gas, tx.blob_fee_cap);
+        let max_total = max_gas.checked_add(ctx.b, max_blob);
+        let required = max_total.checked_add(ctx.b, tx.value);
+        let sender = Sender {
+            frame: ctx.hot.registers(ctx.b),
+            address: tx.sender,
+            nonce: tx.nonce,
+        };
+        ctx.call_record::<()>(
             id!(debit),
-            &[a, c, d, self.sender, self.nonce, required, debit_amount],
-            [],
+            Debit {
+                sender,
+                required,
+                amount,
+            },
         );
-        let [recipient] = ctx.call_clocked(
+        let recipient = ctx.call_record(
             id!(warm),
-            &[
-                a,
-                c,
-                d,
-                self.sender,
-                self.nonce,
-                self.destination,
-                self.creation,
-            ],
-            [160],
+            Warm {
+                sender,
+                destination: tx.destination,
+                creation: tx.creation,
+            },
         );
         let authorizations = self.authorize(ctx, chain);
         let gas = self.intrinsic(ctx, authorizations);
@@ -98,18 +128,24 @@ impl Envelope {
     }
 }
 
-#[component(wtns_inputs=[64,64,59,160,64,256,256,64,40])]
+#[component(wtns_inputs=clocked::<Debit>())]
 pub fn debit(b: &mut Builder) {
-    let [a, c, d, sender, nonce, required, amount] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    call.with_memory([a, c, d], |ctx| {
-        let from = ctx.account(sender);
-        from.nonce.assert_equal(ctx.b, ctx.b.typed(nonce));
-        ctx.b.typed(required).assert_le(ctx.b, from.balance);
+    let (
+        mut call,
+        Debit {
+            sender,
+            required,
+            amount,
+        },
+    ) = Clocked::receive_record::<Debit>(b);
+    call.with_memory(sender.frame, |ctx| {
+        let from = ctx.account(sender.address.untyped());
+        from.nonce.assert_equal(ctx.b, sender.nonce);
+        required.assert_le(ctx.b, from.balance);
         let valid = authorization::eligible(ctx, from);
         require(ctx.b, valid);
-        let nonce = ctx.b.typed::<64>(nonce).checked_increment(ctx.b);
-        let balance = from.balance.checked_sub(ctx.b, ctx.b.typed(amount));
+        let nonce = sender.nonce.checked_increment(ctx.b);
+        let balance = from.balance.checked_sub(ctx.b, amount);
         if !from.present.branch(ctx.b) {
             let present = ctx.b.literal(1);
             let hash = empty_code_hash(ctx.b);
@@ -122,16 +158,16 @@ pub fn debit(b: &mut Builder) {
     call.reply([]);
 }
 
-#[component(wtns_inputs=[64,64,59,160,64,160,1,64,40])]
+#[component(wtns_inputs=clocked::<Warm>())]
 pub fn warm(b: &mut Builder) {
-    let [a, c, d, sender, nonce, to, create] = std::array::from_fn(|i| b.wtns_input(i));
-    let recipient = if b.branch(create) {
-        crate::trie::creation_address(b, sender, nonce, None)
+    let (mut call, input) = Clocked::receive_record::<Warm>(b);
+    let sender = input.sender.address.untyped();
+    let recipient = if input.creation.branch(call.b) {
+        crate::trie::creation_address(call.b, sender, input.sender.nonce.untyped(), None)
     } else {
-        to
+        input.destination.untyped()
     };
-    let mut call = Clocked::receive(b);
-    call.with_memory([a, c, d], |ctx| {
+    call.with_memory(input.sender.frame, |ctx| {
         let coinbase = ctx.block_field(BlockField::Coinbase);
         let coinbase = checked_narrow(ctx.b, coinbase, 160);
         for address in [sender, recipient, coinbase] {

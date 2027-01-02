@@ -293,32 +293,50 @@ pub fn signed(b: &mut Builder<Osaka>) {
     let gas = checked_sub(b, p.limit, p.gas);
     let blob_gas = checked_sub(b, p.max, p.blobs);
     p.save(b, tx);
-    engine::execute(b, tx, image, Available { gas, blob_gas });
+    engine::execute(
+        b,
+        tx,
+        image,
+        Available {
+            gas: b.typed(gas),
+            blob_gas: b.typed(blob_gas),
+        },
+    );
     b.wtns_return([]);
 }
 
-#[component(wtns_inputs=[64,64,59,32,32,8,1,32,32,64,40])]
+// A transaction input always starts at zero. Carry its image and length.
+#[derive(Lanes)]
+struct Record {
+    frame: Registers,
+    image: Bits<32>,
+    end: Bits<32>,
+    kind: Bits<8>,
+    success: Bits<1>,
+    gas_used: Bits<32>,
+    blob_gas: Bits<32>,
+}
+
+#[component(wtns_inputs=clocked::<Record>())]
 pub fn record(b: &mut Builder) {
-    let [a, c, d, image, end, kind, success, gas_used, blob_gas] =
-        std::array::from_fn(|i| b.wtns_input(i));
+    let (mut call, receipt) = Clocked::receive_record::<Record>(b);
     let input = rlp::Range {
-        image,
-        start: zero(b, 32),
-        end,
+        image: receipt.image,
+        start: call.b.literal(0),
+        end: receipt.end,
     };
     let tx = Executed {
         input,
-        kind,
-        success,
-        gas_used,
-        blob_gas,
+        kind: receipt.kind.untyped(),
+        success: receipt.success.untyped(),
+        gas_used: receipt.gas_used.untyped(),
+        blob_gas: receipt.blob_gas.untyped(),
     };
-    let mut call = Clocked::receive(b);
-    let result = call.with_memory([a, c, d], |ctx| {
+    let result = call.with_memory(receipt.frame, |ctx| {
         let mut p = Progress::take(ctx);
         let (gas, bloom) = receipt::include(ctx, tx, p.index, p.count, p.gas);
         p.gas = gas;
-        p.blobs = checked_add(ctx.b, p.blobs, blob_gas);
+        p.blobs = checked_add(ctx.b, p.blobs, tx.blob_gas);
         p.bloom = receipt::union(ctx.b, p.bloom, bloom);
         p.deposits.collect(ctx);
         let size = header::transaction_size(ctx.b, tx);
@@ -449,25 +467,21 @@ impl TransactionRunner for Osaka {
         }
     }
     fn receipt(ctx: &mut Context<Self>, tx: Executed) -> Self::Receipt {
-        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-        let first = zero(ctx.b, 32);
-        assert_equal(ctx.b, tx.input.start, first);
-        ctx.call_clocked(
-            id!(record),
-            &[
-                a,
-                c,
-                d,
-                tx.input.image,
-                tx.input.end,
-                tx.kind,
-                tx.success,
-                tx.gas_used,
-                tx.blob_gas,
-            ],
-            PROGRESS,
-        )
+        let frame = ctx.hot.registers(ctx.b);
+        let first = ctx.b.literal(0);
+        tx.input.start.assert_equal(ctx.b, first);
+        let request = Record {
+            frame,
+            image: tx.input.image,
+            end: tx.input.end,
+            kind: ctx.b.typed(tx.kind),
+            success: ctx.b.typed(tx.success),
+            gas_used: ctx.b.typed(tx.gas_used),
+            blob_gas: ctx.b.typed(tx.blob_gas),
+        };
+        ctx.call_clocked(id!(record), &request.into_lanes(), PROGRESS)
     }
+
     fn advance(b: &mut Builder<Self>, receipt: Self::Receipt) {
         b.call_sync(id!(next), &receipt, []);
     }

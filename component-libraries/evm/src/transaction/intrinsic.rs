@@ -1,9 +1,6 @@
 //! Osaka intrinsic gas, calldata floor and EIP-2930 access-list effects.
 use super::*;
-use crate::{
-    Bits, Context,
-    bytes::stream::{mask, take_word},
-};
+use crate::Context;
 
 component_registry!(pub INTRINSIC:[calldata,data_done,accounts,slots,warmed]);
 
@@ -24,55 +21,53 @@ impl Envelope {
     pub fn intrinsic(
         &self,
         ctx: &mut Context<impl CallConvention>,
-        authorization_gas: Wire,
+        authorization_gas: Bits<32>,
     ) -> Gas {
-        let init = self.data.len(ctx.b);
-        let max = ctx.b.constant(32, &[49152]);
-        let empty = zero(ctx.b, 32);
-        let init_code = select(ctx.b, self.creation, init, empty);
-        assert_le(ctx.b, init_code, max);
-        let mut tokens = empty;
-        let no_data = self.data.empty(ctx.b);
-        if !ctx.b.branch(no_data) {
-            let Range { image, start, end } = self.data;
-            [tokens] = ctx.call_clocked(id!(calldata), &[image, start, end, empty], [32]);
-        }
-        let mut list_cost = empty;
-        let no_access = self.access.empty(ctx.b);
-        if !ctx.b.branch(no_access) {
-            let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-            let Range { image, start, end } = self.access;
-            let owner = zero(ctx.b, 160);
-            [list_cost] = ctx.call_clocked(
-                id!(accounts),
-                &[a, c, d, image, start, end, owner, empty],
-                [32],
-            );
-        }
+        let data = self.data();
+        let init = data.end.checked_sub(ctx.b, data.start);
+        let max = ctx.b.literal(49152);
+        let empty = ctx.b.literal(0);
+        let init_code = self.fields.creation.select(ctx.b, init, empty);
+        init_code.assert_le(ctx.b, max);
+        let no_data = data.empty(ctx.b);
+        let tokens = if ctx.b.branch(no_data) {
+            empty
+        } else {
+            ctx.call_record(
+                id!(calldata),
+                Calldata {
+                    data,
+                    tokens: empty,
+                },
+            )
+        };
+        let items = self.access();
+        let no_access = items.empty(ctx.b);
+        let list_cost = if ctx.b.branch(no_access) {
+            empty
+        } else {
+            let input = Access {
+                frame: ctx.hot.registers(ctx.b),
+                items,
+                owner: ctx.b.literal(0),
+                cost: empty,
+            };
+            ctx.call_record(id!(accounts), input)
+        };
         let b = &mut *ctx.b;
-        let tokens = b.typed(tokens);
-        let limit = b.typed::<32>(self.gas_limit);
+        let limit = self.fields.gas_limit;
         let base = b.literal(21000);
         let floor_cost = token_cost(b, tokens, 10);
         let floor = base.checked_add(b, floor_cost);
         limit.checked_sub(b, floor);
         let data = token_cost(b, tokens, 4);
         let creation = b.literal(32000);
-        let creation = b
-            .typed::<1>(self.creation)
-            .select(b, creation, b.typed(empty));
+        let creation = self.fields.creation.select(b, creation, empty);
         // Initcode has already been bounded by 49,152 bytes.
-        let init_code = b.typed::<32>(init_code);
         let words: Bits<27> = crate::bytes::checked_word_count(b, init_code);
         let word_charge = words.pad_low::<28>(b).zero_extend(b);
         let mut regular = base;
-        for item in [
-            data,
-            creation,
-            word_charge,
-            b.typed(list_cost),
-            b.typed(authorization_gas),
-        ] {
+        for item in [data, creation, word_charge, list_cost, authorization_gas] {
             regular = regular.checked_add(b, item);
         }
         let execution = limit.checked_sub(b, regular);
@@ -87,9 +82,8 @@ impl Envelope {
 // A zero byte costs one token. Every other byte adds three tokens.
 // Padded bytes contribute no surcharge.
 #[scoped]
-fn count_tokens(b: &mut Builder, raw: Bits<256>, n: Bits<6>) -> Bits<32> {
-    let keep = mask(b, n);
-    let mut bytes = b.and(raw.untyped(), keep);
+fn count_tokens(b: &mut Builder, padded: Bits<256>, n: Bits<6>) -> Bits<32> {
+    let mut bytes = padded.untyped();
     let mut counts = Vec::with_capacity(32);
     for i in 0..32 {
         let byte = if i == 31 {
@@ -121,75 +115,90 @@ fn count_tokens(b: &mut Builder, raw: Bits<256>, n: Bits<6>) -> Bits<32> {
     n.checked_add(b, three).zero_extend(b)
 }
 
-const DATA: [usize; 6] = [32, 32, 32, 32, 64, 40];
-#[component(wtns_inputs=DATA)]
+#[derive(Lanes)]
+struct Calldata {
+    data: Range,
+    tokens: Bits<32>,
+}
+
+#[component(wtns_inputs=clocked::<Calldata>())]
 pub fn calldata(b: &mut Builder) {
-    let [image, pos, end, tokens] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let [raw] = call.call_clocked(id!(rlp::window), &[image, pos, end], [264]);
-    let b = &mut *call.b;
-    let left = b.typed::<32>(end).checked_sub(b, b.typed(pos));
-    let (n, rest) = take_word(b, left);
-    let raw = b.apply(split, (raw, 256)).0;
-    let amount = count_tokens(b, b.typed(raw), n);
-    let total = b.typed(tokens).checked_add(b, amount).untyped();
-    let pos = checked_sub(b, end, rest.untyped());
-    let last = is_zero(b, rest.untyped());
-    let again = b.apply(not, last);
-    let next = [image, pos, end, total];
-    call.finish_loop(again, &next, (id!(data_done), &next), [32]);
+    let (mut call, mut input) = Clocked::receive_record::<Calldata>(b);
+    let (chunk, rest) = input.data.take_chunk(&mut call);
+    let amount = count_tokens(call.b, chunk.word, chunk.len);
+    input.tokens = input.tokens.checked_add(call.b, amount);
+    let again = rest.is_zero(call.b).not(call.b);
+    call.finish_record::<Bits<32>>(again, input, id!(data_done));
 }
-#[component(wtns_inputs=DATA)]
+
+#[component(wtns_inputs=clocked::<Calldata>())]
 pub fn data_done(b: &mut Builder) {
-    let result = b.wtns_input(3);
-    Clocked::receive(b).reply([result]);
+    let (call, input) = Clocked::receive_record::<Calldata>(b);
+    call.reply_record(input.tokens);
 }
 
-const ACCESS: [usize; 10] = [64, 64, 59, 32, 32, 32, 160, 32, 64, 40];
-#[component(wtns_inputs=ACCESS)]
+#[derive(Lanes)]
+struct Access {
+    frame: Registers,
+    items: Range,
+    owner: Bits<160>,
+    cost: Bits<32>,
+}
+
+enum Entry {
+    Account,
+    Slot,
+}
+
+#[component(wtns_inputs=clocked::<Access>())]
 pub fn accounts(b: &mut Builder) {
-    walk(b, false);
+    walk(b, Entry::Account);
 }
-#[component(wtns_inputs=ACCESS)]
+#[component(wtns_inputs=clocked::<Access>())]
 pub fn slots(b: &mut Builder) {
-    walk(b, true);
+    walk(b, Entry::Slot);
 }
-#[component(wtns_inputs=ACCESS)]
+#[component(wtns_inputs=clocked::<Access>())]
 pub fn warmed(b: &mut Builder) {
-    let cost = b.wtns_input(7);
-    Clocked::receive(b).reply([cost]);
+    let (call, input) = Clocked::receive_record::<Access>(b);
+    call.reply_record(input.cost);
 }
 
-fn walk(b: &mut Builder<impl CallConvention>, slot: bool) {
-    let [a, c, d, image, start, end, owner, cost] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let mut list = Range { image, start, end };
-    let price = call.b.constant(32, &[if slot { 1900 } else { 2400 }]);
-    let mut cost = checked_add(call.b, cost, price);
-    if slot {
-        let index = list.fixed(&mut call, 32);
-        call.with_memory([a, c, d], |ctx| {
-            ctx.touch_slot(owner, index);
-        });
-    } else {
-        let mut entry = list.list(&mut call);
-        let address = entry.fixed(&mut call, 20);
-        let keys = entry.list(&mut call);
-        entry.finish(call.b);
-        call.with_memory([a, c, d], |ctx| {
-            ctx.touch_account(address);
-        });
-        let empty = keys.empty(call.b);
-        if !call.b.branch(empty) {
-            [cost] = call.call_clocked(
-                id!(slots),
-                &[a, c, d, image, keys.start, keys.end, address, cost],
-                [32],
-            );
+fn walk(b: &mut Builder<impl CallConvention>, entry: Entry) {
+    let (mut call, mut input) = Clocked::receive_record::<Access>(b);
+    let price = call.b.literal(match entry {
+        Entry::Account => 2400,
+        Entry::Slot => 1900,
+    });
+    input.cost = input.cost.checked_add(call.b, price);
+    match entry {
+        Entry::Slot => {
+            let index = input.items.fixed::<256, _>(&mut call);
+            call.with_memory(input.frame, |ctx| {
+                ctx.touch_slot(input.owner.untyped(), index.untyped());
+            });
+        }
+        Entry::Account => {
+            let mut entry = input.items.list(&mut call);
+            let owner = entry.fixed::<160, _>(&mut call);
+            let keys = entry.list(&mut call);
+            entry.finish(call.b);
+            call.with_memory(input.frame, |ctx| {
+                ctx.touch_account(owner.untyped());
+            });
+            let empty = keys.empty(call.b);
+            if !call.b.branch(empty) {
+                let request = Access {
+                    frame: input.frame,
+                    items: keys,
+                    owner,
+                    cost: input.cost,
+                };
+                input.cost = call.call_record(id!(slots), request);
+            }
         }
     }
-    let last = list.empty(call.b);
-    let again = call.b.apply(not, last);
-    let next = [a, c, d, image, list.start, end, owner, cost];
-    call.finish_loop(again, &next, (id!(warmed), &next), [32]);
+    let last = input.items.empty(call.b);
+    let again = call.b.typed::<1>(last).not(call.b);
+    call.finish_record::<Bits<32>>(again, input, id!(warmed));
 }

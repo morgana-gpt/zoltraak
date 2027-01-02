@@ -2,9 +2,7 @@
 //! then close each published word once. The runner must bind each image
 //! to its authenticated block field or trie leaf before accepting.
 use super::*;
-use crate::{Bits, clocked};
 use crate::{boundary::publish_word, bytes::stream::take_word};
-use rcs::dsl::build::Lanes;
 
 component_registry!(pub BUFFERS:[word,done,absorb,finish]);
 
@@ -65,8 +63,8 @@ pub fn input_word<S: EvmState>(s: &mut S, image: u32, index: u32) -> U<256> {
 
 #[must_use = "close every published input after its final read"]
 pub struct Buffer {
-    pub(super) image: Wire,
-    pub(super) len: Wire,
+    pub(super) image: Bits<32>,
+    pub(super) len: Bits<32>,
 }
 
 impl Buffer {
@@ -84,13 +82,17 @@ impl Buffer {
         assert_lt(b, none, len);
         assert_le(b, len, max);
         let opening = zero(b, 1);
+        let input = Self {
+            image: b.typed(image),
+            len: b.typed(len),
+        };
         call.call_tail_only(id!(word), &[image, none, len, opening], []);
-        Self { image, len }
+        input
     }
     pub fn bytes(&self, b: &mut Builder<impl Config>) -> Range {
         Range {
             image: self.image,
-            start: zero(b, 32),
+            start: b.literal(0),
             end: self.len,
         }
     }
@@ -98,7 +100,11 @@ impl Buffer {
         let b = call.clock().b;
         let first = zero(b, 32);
         let close = b.constant(1, &[1]);
-        call.call_tail_only(id!(word), &[self.image, first, self.len, close], []);
+        call.call_tail_only(
+            id!(word),
+            &[self.image.untyped(), first, self.len.untyped(), close],
+            [],
+        );
     }
 }
 
@@ -139,13 +145,20 @@ impl Range {
         if b.branch(empty) {
             return hash;
         }
-        let args = Absorb {
-            image: b.typed(self.image),
-            start: b.typed(self.start),
-            end: b.typed(self.end),
-            hash,
-        };
-        call.call_record(id!(absorb), args)
+        call.call_record(id!(absorb), Absorb { input: self, hash })
+    }
+
+    /// Advance an authenticated nonempty subrange by at most one word.
+    pub(super) fn take_chunk(
+        &mut self,
+        call: &mut Clocked<impl CallConvention>,
+    ) -> (Chunk, Bits<32>) {
+        let raw = self.window(call);
+        let left = self.end.checked_sub(call.b, self.start);
+        let (n, rest) = take_word(call.b, left);
+        let chunk = Chunk::from_window(call.b, raw, n);
+        self.start = self.end.checked_sub(call.b, rest);
+        (chunk, rest)
     }
 
     pub fn digest<'cfg, C: CallConvention + 'cfg>(self, call: &mut impl Clock<'cfg, C>) -> Wire {
@@ -156,29 +169,17 @@ impl Range {
 
 #[derive(Lanes)]
 struct Absorb {
-    image: Bits<32>,
-    start: Bits<32>,
-    end: Bits<32>,
+    input: Range,
     hash: Keccak256,
 }
 
 #[component(wtns_inputs=clocked::<Absorb>())]
 pub fn absorb(b: &mut Builder) {
-    let (mut call, mut input) = Clocked::receive_record::<Absorb>(b);
-    let range = [
-        input.image.untyped(),
-        input.start.untyped(),
-        input.end.untyped(),
-    ];
-    let [raw] = call.call_clocked(id!(rlp::window), &range, [264]);
-    let b = &mut *call.b;
-    let left = input.end.checked_sub(b, input.start);
-    let (n, rest) = take_word(b, left);
-    let chunk = Chunk::from_window(b, b.typed(raw), n);
-    input.hash.update(b, chunk);
-    input.start = input.end.checked_sub(b, rest);
-    let again = rest.is_zero(b).not(b);
-    call.finish_record::<Keccak256>(again, input, id!(finish));
+    let (mut call, mut stream) = Clocked::receive_record::<Absorb>(b);
+    let (chunk, rest) = stream.input.take_chunk(&mut call);
+    stream.hash.update(call.b, chunk);
+    let again = rest.is_zero(call.b).not(call.b);
+    call.finish_record::<Keccak256>(again, stream, id!(finish));
 }
 
 #[component(wtns_inputs=clocked::<Absorb>())]

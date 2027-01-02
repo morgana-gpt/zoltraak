@@ -244,8 +244,8 @@ impl<C: CallConvention> Context<'_, '_, C> {
     /// Root deployment reads init code directly from the signed envelope.
     pub(crate) fn load_init(&mut self, data: crate::transaction::rlp::Range) -> SealedImage {
         let len = data.len(self.b);
-        let offset = checked_narrow(self.b, data.start, 26);
-        let source = self.b.apply(join, (data.image, data.end));
+        let offset = data.start.checked_narrow::<26>(self.b).untyped();
+        let source = data.image.join::<32, 64>(self.b, data.end).untyped();
         let unused = [zero(self.b, 64), zero(self.b, 59)];
         let progress = Progress::new(self.b);
         load_stream(
@@ -367,12 +367,12 @@ fn load_step(b: &mut Builder<impl CallConvention>, source: Source) {
         Source::Transaction => {
             let (image, end) = stream.location.split::<32, 32>(call.b);
             let pos = stream.start.zero_extend::<32>(call.b);
-            let [raw] = call.call_clocked(
-                id!(crate::transaction::rlp::window),
-                &[image.untyped(), pos.untyped(), end.untyped()],
-                [264],
-            );
-            let raw = call.b.typed(raw);
+            let range = crate::transaction::rlp::Range {
+                image,
+                start: pos,
+                end,
+            };
+            let raw = range.window(&mut call);
             Chunk::from_window(call.b, raw, n)
         }
         Source::Advice => {

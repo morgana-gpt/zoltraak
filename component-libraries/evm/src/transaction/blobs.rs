@@ -5,44 +5,68 @@ use crate::{Context, TxEnvironment};
 
 component_registry!(pub BLOBS:[open,close]);
 
+#[derive(Lanes)]
+struct Open {
+    tx: Bits<24>,
+    origin: Bits<160>,
+    gas_price: Bits<256>,
+    entries: Range,
+}
+
 impl Envelope {
     /// Publish only the authenticated versioned hashes. Keep the count
     /// with the transaction until the last BLOBHASH read is closed.
-    pub fn open_environment(&self, ctx: &mut Context<impl CallConvention>, price: Wire) -> Wire {
-        let Range { image, start, end } = self.hashes;
-        let tx = ctx.hot.transaction();
-        ctx.call_clocked(
+    pub fn open_environment(
+        &self,
+        ctx: &mut Context<impl CallConvention>,
+        gas_price: Bits<256>,
+    ) -> Bits<32> {
+        ctx.call_record(
             id!(open),
-            &[tx, self.sender, price, image, start, end],
-            [32],
-        )[0]
+            Open {
+                tx: ctx.hot.clock.tx,
+                origin: self.fields.sender,
+                gas_price,
+                entries: self.hashes(),
+            },
+        )
     }
 }
 
-pub fn close_environment(ctx: &mut Context<impl CallConvention>, count: Wire) {
+pub fn close_environment(ctx: &mut Context<impl CallConvention>, count: Bits<32>) {
     let tx = ctx.hot.transaction();
-    ctx.call_tail_only(id!(close), &[tx, count], []);
+    ctx.call_tail_only(id!(close), &[tx, count.untyped()], []);
 }
 
-#[component(wtns_inputs=[24,160,256,32,32,32,64,40])]
+#[component(wtns_inputs=clocked::<Open>())]
 pub fn open(b: &mut Builder) {
-    let [tx, origin, gas_price, image, start, end] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut entries = Range { image, start, end };
-    let mut call = Clocked::receive(b);
+    let (
+        mut call,
+        Open {
+            tx,
+            origin,
+            gas_price,
+            mut entries,
+        },
+    ) = Clocked::receive_record::<Open>(b);
     let mut hashes = Vec::with_capacity(6);
     for _ in 0..6 {
         let done = entries.empty(call.b);
         if call.b.branch(done) {
             break;
         }
-        let hash = entries.fixed(&mut call, 32);
+        let hash = entries.fixed::<256, _>(&mut call).untyped();
         let tag = call.b.apply(split, (hash, 248)).1;
         let expected = call.b.constant(8, &[1]);
         assert_equal(call.b, tag, expected);
         hashes.push(hash);
     }
     entries.finish(call.b);
-    TxEnvironment { origin, gas_price }.open(call.b, tx, &hashes);
+    TxEnvironment {
+        origin: origin.untyped(),
+        gas_price: gas_price.untyped(),
+    }
+    .open(call.b, tx.untyped(), &hashes);
     let count = call.b.constant(32, &[hashes.len() as u64]);
     call.reply([count]);
 }

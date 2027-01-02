@@ -47,7 +47,7 @@ pub fn run(b: &mut Builder<Evm>) {
     let raw = input.bytes(ctx.b);
     let digest = raw.digest(&mut ctx);
     let envelope = Envelope::read(&mut ctx, &input, chain);
-    let data = envelope.data.digest(&mut ctx);
+    let data = envelope.data().digest(&mut ctx);
     let (z, keys, available) = {
         let b = &mut *ctx.b;
         let z = b.constant(256, &[0; 4]);
@@ -66,8 +66,12 @@ pub fn run(b: &mut Builder<Evm>) {
             blob_base_fee,
         }
         .open(b, &[]);
-        let keys = [0, 1, 2, 3]
-            .map(|i| Table::Account.at(envelope.sender, b.constant(256, &[i, 0, 0, 0])));
+        let keys = [0, 1, 2, 3].map(|i| {
+            Table::Account.at(
+                envelope.fields.sender.untyped(),
+                b.constant(256, &[i, 0, 0, 0]),
+            )
+        });
         let mut catalog = Catalog::default();
         for (key, word) in keys.into_iter().zip([
             [1, 0, 0, 0],
@@ -79,8 +83,8 @@ pub fn run(b: &mut Builder<Evm>) {
             catalog.open(b, key, value);
         }
         let available = Available {
-            gas: b.constant(64, &[60_000_000]),
-            blob_gas: b.constant(32, &[9 << 17]),
+            gas: b.literal(60_000_000),
+            blob_gas: b.literal(9 << 17),
         };
         (z, keys, available)
     };
@@ -94,40 +98,42 @@ pub fn run(b: &mut Builder<Evm>) {
     BlockEnvironment::close(b, &[]);
     evm::code::close_images(b);
     let tag = b.constant(64, &[0x1200]);
-    let [kind, gas, creation] = [envelope.kind, envelope.gas_limit, envelope.creation]
-        .map(|v| b.apply(zero_ext_high, (v, 64)));
-    let [sender, to] =
-        [envelope.sender, envelope.destination].map(|v| b.apply(zero_ext_high, (v, 256)));
+    let fields = envelope.fields;
+    let kind = fields.kind.zero_extend::<64>(b).untyped();
+    let gas = fields.gas_limit.zero_extend::<64>(b).untyped();
+    let creation = fields.creation.zero_extend::<64>(b).untyped();
+    let sender = fields.sender.zero_extend::<256>(b).untyped();
+    let to = fields.destination.zero_extend::<256>(b).untyped();
     let [regular, floor, execution, blob_gas] = [
         admitted.gas.regular.untyped(),
         admitted.gas.floor.untyped(),
         admitted.gas.execution.untyped(),
-        admitted.blob_gas,
+        admitted.blob_gas.untyped(),
     ]
     .map(|v| b.apply(zero_ext_high, (v, 64)));
     b.right(&[
         tag,
         chain,
         digest,
-        envelope.signing_hash,
+        fields.signing_hash.untyped(),
         sender,
         kind,
-        envelope.nonce,
+        fields.nonce.untyped(),
         gas,
-        envelope.tip,
-        envelope.fee_cap,
+        fields.tip.untyped(),
+        fields.fee_cap.untyped(),
         creation,
         to,
-        envelope.value,
+        fields.value.untyped(),
         data,
-        envelope.blob_fee_cap,
+        fields.blob_fee_cap.untyped(),
         regular,
         floor,
         execution,
         blob_gas,
         hash,
-        admitted.price,
-        admitted.priority,
+        admitted.price.untyped(),
+        admitted.priority.untyped(),
         credit,
         final_state[0],
         final_state[1],

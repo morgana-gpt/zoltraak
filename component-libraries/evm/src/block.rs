@@ -1,10 +1,11 @@
 //! Mainnet Osaka execution block validation.
 use crate::{
-    BlockEnvironment, Clock, Clocked, TailOnly, Wire,
+    Bits, BlockEnvironment, Clock, Clocked, TailOnly, Wire, clocked,
+    hot::Registers,
     transaction::{Buffer, rlp},
 };
 use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag, component, component_registry, custom::mul256,
+    Builder, CallConvention, Config, Dag, Lanes, component, component_registry, custom::mul256,
     helpers::*, id, primitives::*,
 };
 

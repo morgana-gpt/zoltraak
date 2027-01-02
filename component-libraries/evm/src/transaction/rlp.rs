@@ -6,47 +6,82 @@ use crate::bytes::{read::align, swap_bytes};
 
 component_registry!(pub READER:[window,header,take,integer,prefix]);
 
-#[derive(Clone, Copy)]
+/// Absolute coordinates in one ROM image. The byte at end is excluded.
+#[derive(Clone, Copy, Lanes)]
 pub struct Range {
-    pub image: Wire,
-    pub start: Wire,
-    pub end: Wire,
+    pub image: Bits<32>,
+    pub start: Bits<32>,
+    pub end: Bits<32>,
+}
+
+/// When the enclosing message already identifies the image, send only
+/// the endpoints. Reattach the authenticated image before reading bytes.
+#[derive(Clone, Copy, Lanes)]
+pub(super) struct Bounds {
+    pub start: Bits<32>,
+    pub end: Bits<32>,
+}
+
+impl Bounds {
+    pub fn in_image(self, image: Bits<32>) -> Range {
+        Range {
+            image,
+            start: self.start,
+            end: self.end,
+        }
+    }
+}
+
+#[derive(Lanes)]
+struct Take {
+    input: Range,
+    list: Bits<1>,
+}
+
+#[derive(Lanes)]
+struct Item {
+    payload: Bounds,
+    raw: Bits<256>,
 }
 
 impl Range {
+    pub(super) fn bounds(self) -> Bounds {
+        Bounds {
+            start: self.start,
+            end: self.end,
+        }
+    }
+
     pub fn len(&self, b: &mut Builder<impl Config>) -> Wire {
-        checked_sub(b, self.end, self.start)
+        self.end.checked_sub(b, self.start).untyped()
     }
 
     pub fn empty(&self, b: &mut Builder<impl Config>) -> Wire {
-        equals(b, self.start, self.end)
+        self.start.equals(b, self.end).untyped()
     }
 
     pub fn finish(self, b: &mut Builder<impl Config>) {
-        assert_equal(b, self.start, self.end);
+        self.start.assert_equal(b, self.end);
+    }
+
+    /// One byte of lookahead plus a full word. Bytes after the logical
+    /// end can belong to another field and must be masked before use.
+    pub(crate) fn window<'cfg, C: CallConvention + 'cfg>(
+        self,
+        call: &mut impl Clock<'cfg, C>,
+    ) -> Bits<264> {
+        call.call_record(id!(window), self)
     }
 
     fn next<'cfg, C: CallConvention + 'cfg>(
         &mut self,
         call: &mut impl Clock<'cfg, C>,
         list: bool,
-    ) -> (Self, Wire) {
-        let b = call.clock().b;
-        let kind = b.constant(1, &[list as u64]);
-        let [start, end, raw] = call.call_clocked(
-            id!(take),
-            &[self.image, self.start, self.end, kind],
-            [32, 32, 256],
-        );
-        self.start = end;
-        (
-            Self {
-                image: self.image,
-                start,
-                end,
-            },
-            raw,
-        )
+    ) -> (Self, Bits<256>) {
+        let list = call.clock().b.literal(list as u64);
+        let item: Item = call.call_record(id!(take), Take { input: *self, list });
+        self.start = item.payload.end;
+        (item.payload.in_image(self.image), item.raw)
     }
 
     pub fn list<'cfg, C: CallConvention + 'cfg>(&mut self, call: &mut impl Clock<'cfg, C>) -> Self {
@@ -66,68 +101,66 @@ impl Range {
         &mut self,
         call: &mut impl Clock<'cfg, C>,
         minimal: bool,
-    ) -> [Wire; 2] {
+    ) -> (Bits<256>, Bits<32>) {
         let (range, raw) = self.next(call, false);
         let b = call.clock().b;
-        let len = range.len(b);
+        let len = range.end.checked_sub(b, range.start);
         let strict = b.constant(1, &[minimal as u64]);
-        let [value] = b.call_sync(id!(integer), &[raw, len, strict], [256]);
-        [value, len]
+        let [value] = b.call_sync(id!(integer), &[raw.untyped(), len.untyped(), strict], [256]);
+        (b.typed(value), len)
     }
 
-    pub fn uint<'cfg, C: CallConvention + 'cfg>(
+    /// A minimally encoded unsigned integer that must fit in N bits.
+    pub fn uint<'cfg, const N: usize, C: CallConvention + 'cfg>(
         &mut self,
         call: &mut impl Clock<'cfg, C>,
-        bits: usize,
-    ) -> Wire {
-        let [x, _] = self.word(call, true);
-        if bits == 256 {
-            x
-        } else {
-            checked_narrow(call.clock().b, x, bits)
-        }
+    ) -> Bits<N> {
+        let (x, _) = self.word(call, true);
+        x.checked_narrow(call.clock().b)
     }
 
-    pub fn fixed<'cfg, C: CallConvention + 'cfg>(
+    /// An exactly N-bit byte string. Leading zeros are preserved.
+    pub fn fixed<'cfg, const N: usize, C: CallConvention + 'cfg>(
         &mut self,
         call: &mut impl Clock<'cfg, C>,
-        bytes: usize,
-    ) -> Wire {
-        assert!((1..=32).contains(&bytes));
-        let [x, len] = self.word(call, false);
+    ) -> Bits<N> {
+        const { assert!(N > 0 && N <= 256 && N.is_multiple_of(8)) }
+        let (x, len) = self.word(call, false);
         let b = call.clock().b;
-        let expected = b.constant(32, &[bytes as u64]);
-        assert_equal(b, len, expected);
-        if bytes == 32 {
-            x
+        let expected = b.literal((N / 8) as u64);
+        len.assert_equal(b, expected);
+        // The length check and right-alignment prove the high bits are zero.
+        let word = if N == 256 {
+            x.untyped()
         } else {
-            b.apply(split, (x, 8 * bytes)).0
-        }
+            b.apply(split, (x.untyped(), N)).0
+        };
+        b.typed(word)
     }
 }
 
 // One RLP prefix and a full word fit in two aligned ROM reads even
 // at lane 31. A partial final word never requires a read past the image.
-#[component(wtns_inputs=[32,32,32,64,40])]
+#[component(wtns_inputs=clocked::<Range>())]
 pub fn window(b: &mut Builder) {
-    let [image, start, end] = std::array::from_fn(|i| b.wtns_input(i));
-    assert_lt(b, start, end);
-    let (lane, word) = b.apply(split, (start, 5));
-    let word = b.apply(zero_ext_high, (word, 32));
-    let next = checked_increment(b, word);
-    let at = b.apply(shift_up, (next, 5));
-    let (_, cross) = overflowing_sub(b, at, end);
-    let mut call = Clocked::receive(b);
+    let (mut call, input) = Clocked::receive_record::<Range>(b);
+    input.start.assert_lt(call.b, input.end);
+    let (lane, word) = input.start.split::<5, 27>(call.b);
+    let word = word.zero_extend::<32>(call.b);
+    let next = word.checked_increment(call.b);
+    let at = next.shift_up(call.b, 5);
+    let (_, cross) = at.overflowing_sub(call.b, input.end);
+    let image = input.image.untyped();
     let time = call.fresh_tick();
-    let lo = crate::memory::lookup_at(call.b, image, word, time);
-    let hi = if call.b.branch(cross) {
+    let lo = crate::memory::lookup_at(call.b, image, word.untyped(), time);
+    let hi = if cross.branch(call.b) {
         let time = call.fresh_tick();
-        crate::memory::lookup_at(call.b, image, next, time)
+        crate::memory::lookup_at(call.b, image, next.untyped(), time)
     } else {
         zero(call.b, 256)
     };
     let bytes = call.b.apply(join, (lo, hi));
-    let bytes = align(call.b, bytes, lane, 33);
+    let bytes = align(call.b, bytes, lane.untyped(), 33);
     call.reply([bytes]);
 }
 
@@ -177,24 +210,27 @@ pub fn header(b: &mut Builder) {
     b.wtns_return([list, size, len]);
 }
 
-#[component(wtns_inputs=[32,32,32,1,64,40])]
+#[component(wtns_inputs=clocked::<Take>())]
 pub fn take(b: &mut Builder) {
-    let [image, pos, limit, want_list] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let [bytes] = call.call_clocked(id!(window), &[image, pos, limit], [264]);
+    let (mut call, request) = Clocked::receive_record::<Take>(b);
+    let bytes = request.input.window(&mut call);
     let b = &mut *call.b;
-    let [list, size, len] = b.call_sync(id!(header), &[bytes], [1, 32, 32]);
-    assert_equal(b, list, want_list);
-    let start = checked_add(b, pos, size);
-    let end = checked_add(b, start, len);
-    assert_le(b, end, limit);
+    let [list, size, len] = b.call_sync(id!(header), &[bytes.untyped()], [1, 32, 32]);
+    request.list.assert_equal(b, b.typed(list));
+    let size = b.typed(size);
+    let start = request.input.start.checked_add(b, size);
+    let end = start.checked_add(b, b.typed(len));
+    end.assert_le(b, request.input.end);
     // Only a short string consumes this lookahead. Long strings and lists
     // are represented by their absolute bounds and reread through ROM.
-    let bare = is_zero(b, size);
-    let low = b.apply(split, (bytes, 256)).0;
-    let following = b.apply(split, (bytes, 8)).1;
-    let raw = select(b, bare, low, following);
-    call.reply([start, end, raw]);
+    let bare = size.is_zero(b);
+    let low = bytes.low(b);
+    let following = bytes.split::<8, 256>(b).1;
+    let raw = bare.select(b, low, following);
+    call.reply_record(Item {
+        payload: Bounds { start, end },
+        raw,
+    });
 }
 
 #[component(wtns_inputs=[256,32,1])]

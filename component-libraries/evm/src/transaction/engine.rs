@@ -60,54 +60,27 @@ pub struct Executed {
     pub blob_gas: Wire,
 }
 
+/// Execution and settlement share a single packed word. The image and
+/// input length identify the buffer that settlement must close.
+#[derive(Clone, Copy, Lanes)]
 struct Meta {
-    input: Buffer,
-    start: Wire,
-    end: Wire,
-    limit: Wire,
-    floor: Wire,
-    blobs: Wire,
-    kind: Wire,
-    creation: Wire,
+    image: Bits<32>,
+    len: Bits<32>,
+    data: rlp::Bounds,
+    limit: Bits<32>,
+    floor: Bits<32>,
+    blobs: Bits<32>,
+    kind: Bits<8>,
+    creation: Bits<1>,
 }
 
 impl Meta {
-    fn encode(&self, b: &mut Builder<impl Config>) -> Wire {
-        let entry = join_words(
-            b,
-            &[
-                self.input.image,
-                self.input.len,
-                self.start,
-                self.end,
-                self.limit,
-                self.floor,
-                self.blobs,
-                self.kind,
-                self.creation,
-            ],
-        );
-        b.apply(zero_ext_high, (entry, 256))
+    fn encode(self, b: &mut Builder<impl Config>) -> Wire {
+        b.pack_lanes::<256>(self).untyped()
     }
 
-    fn decode(b: &mut Builder<impl Config>, mut entry: Wire) -> Self {
-        let [image, len, start, end, limit, floor, blobs] = std::array::from_fn(|_| {
-            let (v, rest) = b.apply(split, (entry, 32));
-            entry = rest;
-            v
-        });
-        let (kind, rest) = b.apply(split, (entry, 8));
-        let creation = checked_narrow(b, rest, 1);
-        Self {
-            input: Buffer { image, len },
-            start,
-            end,
-            limit,
-            floor,
-            blobs,
-            kind,
-            creation,
-        }
+    fn decode(b: &mut Builder<impl Config>, entry: Wire) -> Self {
+        b.unpack_lanes(entry.expect_width(256))
     }
 
     fn read(ctx: &mut Context<impl Config>) -> Self {
@@ -115,19 +88,15 @@ impl Meta {
         Self::decode(ctx.b, entry)
     }
     fn data(&self) -> Range {
-        Range {
-            image: self.input.image,
-            start: self.start,
-            end: self.end,
-        }
+        self.data.in_image(self.image)
     }
 
     fn input_bounds(&self, b: &mut Builder<impl Config>) -> (Wire, Wire) {
-        let len = self.data().len(b);
-        let blank = zero(b, 32);
+        let len = self.data.end.checked_sub(b, self.data.start);
+        let blank = b.literal(0);
         (
-            select(b, self.creation, blank, self.start),
-            select(b, self.creation, blank, len),
+            self.creation.select(b, blank, self.data.start).untyped(),
+            self.creation.select(b, blank, len).untyped(),
         )
     }
 }
@@ -135,20 +104,20 @@ impl Meta {
 /// Image zero marks a system call. The block runner binds its single
 /// optional calldata word directly to the authenticated header.
 pub(crate) fn system_input(ctx: &mut Context<impl Config>, has_input: bool) {
-    let empty = zero(ctx.b, 32);
-    let len = ctx.b.constant(32, &[if has_input { 32 } else { 0 }]);
+    let empty = ctx.b.literal(0);
+    let len = ctx.b.literal(if has_input { 32 } else { 0 });
     let meta = Meta {
-        input: Buffer {
-            image: empty,
-            len: empty,
+        image: empty,
+        len: empty,
+        data: rlp::Bounds {
+            start: empty,
+            end: len,
         },
-        start: empty,
-        end: len,
         limit: empty,
         floor: empty,
         blobs: empty,
-        kind: zero(ctx.b, 8),
-        creation: zero(ctx.b, 1),
+        kind: ctx.b.literal(0),
+        creation: ctx.b.literal(0),
     };
     let word = meta.encode(ctx.b);
     ctx.publish_meta(word);
@@ -171,25 +140,30 @@ pub fn execute<C: TransactionRunner>(
     let envelope = Envelope::read(&mut ctx, &input, chain);
     let admission = envelope.admit(&mut ctx, chain, available);
     let meta = Meta {
-        input,
-        start: envelope.data.start,
-        end: envelope.data.end,
-        limit: envelope.gas_limit,
-        floor: admission.gas.floor.untyped(),
+        image: input.image,
+        len: input.len,
+        data: envelope.data().bounds(),
+        limit: envelope.fields.gas_limit,
+        floor: admission.gas.floor,
         blobs: admission.blobs,
-        kind: envelope.kind,
-        creation: envelope.creation,
+        kind: envelope.fields.kind,
+        creation: envelope.fields.creation,
     };
     let word = meta.encode(ctx.b);
     ctx.publish_meta(word);
     let info = FrameInfo {
-        account: ctx.b.typed(admission.recipient),
-        caller: ctx.b.typed(envelope.sender),
-        value: ctx.b.typed(envelope.value),
+        account: admission.recipient,
+        caller: envelope.fields.sender,
+        value: envelope.fields.value,
         ..frame
     };
     ctx.begin_execution(info, admission.gas.execution.untyped());
-    let target = select(ctx.b, meta.creation, id!(launch_create), id!(launch_call));
+    let target = select(
+        ctx.b,
+        meta.creation.untyped(),
+        id!(launch_create),
+        id!(launch_call),
+    );
     ctx.dispatch(target);
 }
 
@@ -302,7 +276,7 @@ impl<C: TransactionRunner> OpcodeRunner for C {
                 let meta = Meta::decode(ctx.b, entry);
                 let len = meta.data().len(ctx.b);
                 let blank = zero(ctx.b, 32);
-                return select(ctx.b, meta.creation, blank, len);
+                return select(ctx.b, meta.creation.untyped(), blank, len);
             }
         }
         ctx.frame_size_at_dispatch(kind)
@@ -313,7 +287,7 @@ impl<C: TransactionRunner> OpcodeRunner for C {
             if ctx.b.branch(root) {
                 let meta = Meta::read(ctx);
                 let (base, len) = meta.input_bounds(ctx.b);
-                return C::root_window(ctx, meta.input.image, base, len);
+                return C::root_window(ctx, meta.image.untyped(), base, len);
             }
         }
         DataWindow::frame(ctx, kind)
@@ -357,7 +331,7 @@ where
         let root = is_zero(ctx.b, ctx.hot.depth());
         if ctx.b.branch(root) {
             let meta = Meta::read(ctx);
-            C::root_word(ctx, meta.input.image, index)
+            C::root_word(ctx, meta.image.untyped(), index)
         } else {
             let i = checked_narrow(ctx.b, index, 21);
             ctx.load_parent_word(i)
@@ -412,7 +386,7 @@ pub fn finish_signed<C: TransactionRunner>(
 ) {
     let target = match outcome {
         Outcome::Success => {
-            let create = Meta::read(&mut ctx).creation;
+            let create = Meta::read(&mut ctx).creation.untyped();
             if ctx.b.branch(create) && !ctx.deposit_code(output.as_ref()) {
                 id!(failed)
             } else {
@@ -451,20 +425,32 @@ fn settle<C: TransactionRunner>(b: &mut Builder<C>, outcome: Outcome) {
     let mut ctx = Context::receive(b);
     let word = ctx.close_meta();
     let meta = Meta::decode(ctx.b, word);
-    let remaining = ctx.retire_root(outcome, Some((meta.limit, meta.floor)));
-    let used = checked_sub(ctx.b, meta.limit, remaining);
-    let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-    ctx.call_clocked(id!(payments), &[a, c, d, remaining, used], []);
+    let remaining = ctx.retire_root(outcome, Some((meta.limit.untyped(), meta.floor.untyped())));
+    let remaining = ctx.b.typed(remaining);
+    let used = meta.limit.checked_sub(ctx.b, remaining);
+    let frame = ctx.hot.registers(ctx.b);
+    ctx.call_record::<()>(
+        id!(payments),
+        Payments {
+            frame,
+            remaining,
+            used,
+        },
+    );
+    let input = Buffer {
+        image: meta.image,
+        len: meta.len,
+    };
     let result = Executed {
-        input: meta.input.bytes(ctx.b),
-        kind: meta.kind,
+        input: input.bytes(ctx.b),
+        kind: meta.kind.untyped(),
         success: ctx.b.constant(1, &[(outcome == Outcome::Success) as u64]),
-        gas_used: used,
-        blob_gas: ctx.b.apply(shift_up, (meta.blobs, 17)),
+        gas_used: used.untyped(),
+        blob_gas: meta.blobs.shift_up(ctx.b, 17).untyped(),
     };
     let receipt = C::receipt(&mut ctx, result);
     blobs::close_environment(&mut ctx, meta.blobs);
-    meta.input.close(&mut ctx);
+    input.close(&mut ctx);
     ctx.close_journal();
     ctx.close_local_histories();
     C::advance(b, receipt);
@@ -473,22 +459,29 @@ fn settle<C: TransactionRunner>(b: &mut Builder<C>, outcome: Outcome) {
 
 // Apply the miner payment and the gas reimbursement before releasing
 // SELFDESTRUCT. A recipient can coincide with the sender or be deleted.
-#[component(wtns_inputs=[64,64,59,32,32,64,40])]
+#[derive(Lanes)]
+struct Payments {
+    frame: Registers,
+    remaining: Bits<32>,
+    used: Bits<32>,
+}
+
+#[component(wtns_inputs=clocked::<Payments>())]
 pub fn payments(b: &mut Builder) {
-    let [a, c, d, remaining, used] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    call.with_memory([a, c, d], |ctx| {
+    let (mut call, input) = Clocked::receive_record::<Payments>(b);
+    call.with_memory(input.frame, |ctx| {
         let sender = ctx.tx_field(TxField::Origin);
         let sender = checked_narrow(ctx.b, sender, 160);
         let miner = ctx.block_field(BlockField::Coinbase);
         let miner = checked_narrow(ctx.b, miner, 160);
         let base = ctx.block_field(BlockField::BaseFee);
         let price = ctx.tx_field(TxField::GasPrice);
-        let priority = checked_sub(ctx.b, price, base);
-        let refund = admission::fee(ctx.b, remaining, price);
-        let reward = admission::fee(ctx.b, used, priority);
-        ctx.credit(sender, refund);
-        ctx.credit(miner, reward);
+        let price = ctx.b.typed::<256>(price);
+        let priority = price.checked_sub(ctx.b, ctx.b.typed(base));
+        let refund = admission::fee(ctx.b, input.remaining, price);
+        let reward = admission::fee(ctx.b, input.used, priority);
+        ctx.credit(sender, refund.untyped());
+        ctx.credit(miner, reward.untyped());
     });
     call.reply([]);
 }

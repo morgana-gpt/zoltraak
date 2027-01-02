@@ -56,7 +56,7 @@ pub fn ancestor(b: &mut Builder) {
         raw.finish(call.b);
         // These are already accepted ancestors identified by hash.
         // Only the parent field is needed to authenticate the next link.
-        let parent = fields.fixed(&mut call, 32);
+        let parent = fields.fixed::<256, _>(&mut call).untyped();
         input.close(&mut call);
         BlockEnvironment::ancestor(call.b, i, Some(hash));
         parent
@@ -94,51 +94,57 @@ pub fn withdrawals(
     if ctx.b.branch(empty) {
         items.finish(ctx.b);
     } else {
-        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-        let i = zero(ctx.b, 32);
-        ctx.call_clocked(
-            id!(withdraw),
-            &[a, c, d, image, items.start, items.end, i, count],
-            [],
-        );
+        let request = Withdrawals {
+            frame: ctx.hot.registers(ctx.b),
+            items,
+            index: ctx.b.literal(0),
+            count: ctx.b.typed(count),
+        };
+        ctx.call_record::<()>(id!(withdraw), request);
     }
     input.close(ctx);
     (List::Withdrawals.root(ctx.b), bytes)
 }
 
-const ITEMS: [usize; 10] = [64, 64, 59, 32, 32, 32, 32, 32, 64, 40];
-#[component(wtns_inputs=ITEMS)]
-pub fn withdraw(b: &mut Builder) {
-    let [a, c, d, image, start, end, index, count] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut call = Clocked::receive(b);
-    let mut items = rlp::Range { image, start, end };
-    let mut fields = items.list(&mut call);
-    let _global = fields.uint(&mut call, 64);
-    let _validator = fields.uint(&mut call, 64);
-    let address = fields.fixed(&mut call, 20);
-    let amount = fields.uint(&mut call, 64);
-    fields.finish(call.b);
-    let raw = rlp::Range {
-        image,
-        start,
-        end: items.start,
-    };
-    List::Withdrawals.include(&mut call, index, count, raw);
-    let gwei = call.b.constant(256, &[1_000_000_000, 0, 0, 0]);
-    let amount = call.b.apply(zero_ext_high, (amount, 256));
-    let (value, high) = call.b.mul256(id!(mul256), gwei, amount);
-    let clear = zero(call.b, 256);
-    assert_equal(call.b, high, clear);
-    call.with_memory([a, c, d], |ctx| ctx.credit(address, value));
-    let next = checked_increment(call.b, index);
-    let (_, again) = overflowing_sub(call.b, next, count);
-    let args = [a, c, d, image, items.start, end, next, count];
-    call.finish_loop(again, &args, (id!(withdrawn), &args), []);
+#[derive(Lanes)]
+struct Withdrawals {
+    frame: Registers,
+    items: rlp::Range,
+    index: Bits<32>,
+    count: Bits<32>,
 }
 
-#[component(wtns_inputs=ITEMS)]
+#[component(wtns_inputs=clocked::<Withdrawals>())]
+pub fn withdraw(b: &mut Builder) {
+    let (mut call, mut input) = Clocked::receive_record::<Withdrawals>(b);
+    let start = input.items.start;
+    let mut fields = input.items.list(&mut call);
+    let _global = fields.uint::<64, _>(&mut call);
+    let _validator = fields.uint::<64, _>(&mut call);
+    let address = fields.fixed::<160, _>(&mut call);
+    let amount = fields.uint::<64, _>(&mut call);
+    fields.finish(call.b);
+    let raw = rlp::Range {
+        image: input.items.image,
+        start,
+        end: input.items.start,
+    };
+    List::Withdrawals.include(&mut call, input.index.untyped(), input.count.untyped(), raw);
+    let gwei = call.b.literal::<256>(1_000_000_000);
+    let amount = amount.zero_extend::<256>(call.b);
+    let (value, high) = call.b.mul256(id!(mul256), gwei.untyped(), amount.untyped());
+    let clear = zero(call.b, 256);
+    assert_equal(call.b, high, clear);
+    call.with_memory(input.frame, |ctx| ctx.credit(address.untyped(), value));
+    input.index = input.index.checked_increment(call.b);
+    let (_, again) = input.index.overflowing_sub(call.b, input.count);
+    call.finish_record::<()>(again, input, id!(withdrawn));
+}
+
+#[component(wtns_inputs=clocked::<Withdrawals>())]
 pub fn withdrawn(b: &mut Builder) {
-    assert_equal(b, b.wtns_input(4), b.wtns_input(5));
-    assert_equal(b, b.wtns_input(6), b.wtns_input(7));
-    Clocked::receive(b).reply([]);
+    let (call, input) = Clocked::receive_record::<Withdrawals>(b);
+    input.items.finish(call.b);
+    input.index.assert_equal(call.b, input.count);
+    call.reply([]);
 }

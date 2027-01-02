@@ -11,99 +11,116 @@ use crate::{
 
 component_registry!(pub AUTHORIZATIONS:[step,apply_one,done]);
 
+#[derive(Lanes)]
+struct Authorization {
+    frame: Registers,
+    input: Range,
+    chain: Bits<64>,
+}
+
+#[derive(Lanes)]
+struct Walk {
+    list: Authorization,
+    gas: Bits<32>,
+}
+
 impl Envelope {
-    pub fn authorize(&self, ctx: &mut Context<impl CallConvention>, chain: Wire) -> Wire {
-        let list = self.authorizations;
-        let none = list.empty(ctx.b);
-        let zero = zero(ctx.b, 32);
+    pub fn authorize(&self, ctx: &mut Context<impl CallConvention>, chain: Wire) -> Bits<32> {
+        let input = self.authorizations();
+        let none = input.empty(ctx.b);
+        let gas = ctx.b.literal(0);
         if ctx.b.branch(none) {
-            return zero;
+            return gas;
         }
-        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
-        ctx.call_clocked(
-            id!(step),
-            &[
-                a,
-                c,
-                d,
-                list.image,
-                list.start,
-                list.end,
-                chain.expect_width(64),
-                zero,
-            ],
-            [32],
-        )[0]
+        let list = Authorization {
+            frame: ctx.hot.registers(ctx.b),
+            input,
+            chain: ctx.b.typed(chain),
+        };
+        ctx.call_record(id!(step), Walk { list, gas })
     }
 }
 
-const WALK: [usize; 10] = [64, 64, 59, 32, 32, 32, 64, 32, 64, 40];
-#[component(wtns_inputs=WALK)]
+#[component(wtns_inputs=clocked::<Walk>())]
 pub fn step(b: &mut Builder) {
-    let [a, c, d, image, start, end, chain, gas] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut list = Range { image, start, end };
-    let mut call = Clocked::receive(b);
-    let entry = list.list(&mut call);
-    call.call_clocked(
-        id!(apply_one),
-        &[a, c, d, image, entry.start, entry.end, chain],
-        [],
-    );
-    let item = call.b.constant(32, &[25000]);
-    let gas = checked_add(call.b, gas, item);
-    let last = list.empty(call.b);
-    let again = call.b.apply(not, last);
-    let next = [a, c, d, image, list.start, end, chain, gas];
-    call.finish_loop(again, &next, (id!(done), &next), [32]);
+    let (mut call, mut walk) = Clocked::receive_record::<Walk>(b);
+    let entry = walk.list.input.list(&mut call);
+    let request = Authorization {
+        input: entry,
+        ..walk.list
+    };
+    call.call_record::<()>(id!(apply_one), request);
+    let item = call.b.literal(25000);
+    walk.gas = walk.gas.checked_add(call.b, item);
+    let last = walk.list.input.empty(call.b);
+    let again = call.b.typed::<1>(last).not(call.b);
+    call.finish_record::<Bits<32>>(again, walk, id!(done));
 }
 
-#[component(wtns_inputs=WALK)]
+#[component(wtns_inputs=clocked::<Walk>())]
 pub fn done(b: &mut Builder) {
-    let cost = b.wtns_input(7);
-    Clocked::receive(b).reply([cost]);
+    let (call, walk) = Clocked::receive_record::<Walk>(b);
+    call.reply_record(walk.gas);
 }
 
-#[component(wtns_inputs=[64,64,59,32,32,32,64,64,40])]
+#[component(wtns_inputs=clocked::<Authorization>())]
 pub fn apply_one(b: &mut Builder) {
-    let [a, c, d, image, start, end, chain] = std::array::from_fn(|i| b.wtns_input(i));
-    let mut auth = Range { image, start, end };
-    let mut call = Clocked::receive(b);
-    let claimed = auth.uint(&mut call, 256);
-    let delegate = auth.fixed(&mut call, 20);
-    let nonce = auth.uint(&mut call, 64);
-    let stop = auth.start;
-    let v = auth.uint(&mut call, 8);
-    let r = auth.uint(&mut call, 256);
-    let s = auth.uint(&mut call, 256);
+    let (
+        mut call,
+        Authorization {
+            frame,
+            input,
+            chain,
+        },
+    ) = Clocked::receive_record::<Authorization>(b);
+    let mut auth = input;
+    let claimed = auth.uint::<256, _>(&mut call);
+    let delegate = auth.fixed::<160, _>(&mut call);
+    let nonce = auth.uint::<64, _>(&mut call);
+    let payload = Range {
+        end: auth.start,
+        ..input
+    };
+    let v = auth.uint::<8, _>(&mut call);
+    let r = auth.uint::<256, _>(&mut call);
+    let s = auth.uint::<256, _>(&mut call);
     auth.finish(call.b);
 
     let b = &mut *call.b;
-    let expected = b.apply(zero_ext_high, (chain, 256));
-    let global = is_zero(b, claimed);
-    let chain_id = select(b, global, expected, claimed);
-    let chain_ok = equals(b, expected, chain_id);
-    let limit = b.constant(64, &[u64::MAX]);
-    let nonce_ok = overflowing_sub(b, nonce, limit).1;
-    let (parity, high) = b.apply(split, (v, 1));
-    let canonical = is_zero(b, high);
-    let low = signature::low_s(b, s);
-    let domain = b.and(chain_ok, nonce_ok);
-    let signature = b.and(canonical, low);
-    let candidate = b.and(domain, signature);
-    if !b.branch(candidate) {
+    let expected = chain.zero_extend(b);
+    let global = claimed.is_zero(b);
+    let chain_id = global.select(b, expected, claimed);
+    let chain_ok = expected.equals(b, chain_id);
+    let limit = b.literal(u64::MAX);
+    let nonce_ok = nonce.overflowing_sub(b, limit).1;
+    let (parity, high) = v.split::<1, 7>(b);
+    let canonical = high.is_zero(b);
+    let low = signature::low_s(b, s.untyped());
+    let domain = chain_ok.and(b, nonce_ok);
+    let signature = canonical.and(b, b.typed(low));
+    let candidate = domain.and(b, signature);
+    if !candidate.branch(b) {
         return call.reply([]);
     }
 
-    let magic = b.constant(8, &[5]);
-    let replay = zero(b, 1);
-    let [digest] = call.call_clocked(
-        id!(envelope::signing_hash),
-        &[image, start, stop, magic, replay, chain],
-        [256],
+    let signing = envelope::Signing {
+        payload,
+        tag: b.literal(5),
+        replay: b.literal(0),
+        chain,
+    };
+    let digest: Bits<256> = call.call_record(id!(envelope::signing_hash), signing);
+    let [valid, authority] = signature::signer(
+        &mut call,
+        digest.untyped(),
+        parity.untyped(),
+        r.untyped(),
+        s.untyped(),
     );
-    let [valid, authority] = signature::signer(&mut call, digest, parity, r, s);
     if call.b.branch(valid) {
-        call.with_memory([a, c, d], |ctx| assign(ctx, authority, delegate, nonce));
+        call.with_memory(frame, |ctx| {
+            assign(ctx, authority, delegate.untyped(), nonce.untyped())
+        });
     }
     call.reply([]);
 }
