@@ -8,10 +8,7 @@ const ONE: U256 = U256::ONE;
 const MAX: U256 = U256::MAX;
 
 fn program() -> BuiltProgram {
-    let p = program::Target::build();
-    p.install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
-    p
+    program::Target::build_with_kernels(affine_kernels::extract).unwrap()
 }
 
 fn check<const N: usize>(p: &BuiltProgram, id: usize, args: [U256; 5], want: Option<&[U256]>) {

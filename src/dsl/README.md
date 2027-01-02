@@ -157,7 +157,7 @@ cargo build --release --locked --manifest-path examples/evm_block/Cargo.toml --f
 `Key::new()` selects runtime construction or loading. The EVM benchmarks
 report `key_build_ms` or `key_load_ms` before the proof loop. The timings
 feature reads matrix statistics from the selected key. XMSS uses
-`wg2_verifier()` for the benchmark and retains `verifier(profile)` for
+`wg2_protocol()` for the benchmark and retains `protocol(profile)` for
 comparisons requiring expanded tensor entries.
 
 The generated package embeds `verifier.key` with the layout, root paths,
@@ -1195,8 +1195,7 @@ each field row uses the two limbs of one extension field element.
 use rcs::dsl::build::Program;
 use rcs::protocol::Profile;
 
-let built = program::Target::build();
-built.install_extraction(&affine_kernels::extract().unwrap()).unwrap();
+let built = program::Target::build_with_kernels(affine_kernels::extract).unwrap();
 let sparse = built.lower_sparse(Profile::default()).unwrap();
 ```
 

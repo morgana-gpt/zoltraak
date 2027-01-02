@@ -9,10 +9,7 @@ const _: () = {
 use rcs::{dsl::build::Program, programs::aggregate::AggregateProgram};
 
 pub fn application() -> rcs::Result<AggregateProgram> {
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().expect("affine extraction"))
-        .expect("generated kernels match program");
+    let built = program::Target::build_with_kernels(affine_kernels::extract)?;
     AggregateProgram::new(built)
 }
 

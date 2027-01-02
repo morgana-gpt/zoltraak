@@ -2,10 +2,7 @@ use rcs::dsl::build::{Image, Program};
 
 #[test]
 fn all_shifts_match_native_and_satisfy_the_relation() {
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let built = program::Target::build_with_kernels(affine_kernels::extract).unwrap();
     let component = &built.components[0];
     let mut records = Vec::new();
     let mut expected = Vec::new();
@@ -74,10 +71,7 @@ fn invalid_shift() {
 // Check discovery, constraints, and the generated writer against independent
 // expected values. Re-evaluate the constraints after changing each auxiliary.
 fn verify<const M: usize>(id: usize, cases: impl IntoIterator<Item = (Vec<u64>, [u64; M])>) {
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let built = program::Target::build_with_kernels(affine_kernels::extract).unwrap();
     let c = &built.components[id];
     let mut records = Vec::new();
     let mut expected = Vec::new();

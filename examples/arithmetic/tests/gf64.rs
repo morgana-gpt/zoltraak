@@ -28,9 +28,7 @@ fn powers(dict: &Dictionary, id: MatrixId, out: &mut Vec<u32>) {
 
 #[test]
 fn constants_and_claimed_products() {
-    let p = program::Target::build();
-    p.install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let p = program::Target::build_with_kernels(affine_kernels::extract).unwrap();
     let maps = ::vspark::PROGRAM.load();
     let id = witness::id!(program::check_base_product);
     let c = &p.components[id];

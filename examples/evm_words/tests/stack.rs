@@ -2,9 +2,7 @@ use rcs::dsl::build::Program;
 
 #[test]
 fn all_opcodes_and_stack_boundaries_use_the_actual_byte() {
-    let p = program::Target::build();
-    p.install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let p = program::Target::build_with_kernels(affine_kernels::extract).unwrap();
     for (first, dup) in [
         (witness::id!(program::dup_check), true),
         (witness::id!(program::swap_check), false),

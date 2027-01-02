@@ -17,10 +17,7 @@ const _: () = {
 };
 
 pub fn protocol(profile: Profile) -> rcs::Result<Protocol> {
-    let built = Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().expect("affine extraction"))
-        .expect("generated kernels match program");
+    let built = Target::build_with_kernels(affine_kernels::extract)?;
     Protocol::vspark(&built, profile)
 }
 

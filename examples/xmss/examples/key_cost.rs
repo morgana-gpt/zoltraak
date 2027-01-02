@@ -3,9 +3,7 @@ use rcs::{Protocol, Result, dsl::build::Program};
 use std::time::Instant;
 
 fn build() -> Result<Protocol> {
-    let built = program::Target::build();
-    let terms = affine_kernels::extract().map_err(|e| rcs::Error::Description(e.to_string()))?;
-    built.install_extraction(&terms)?;
+    let built = program::Target::build_with_kernels(affine_kernels::extract)?;
     Protocol::vspark_wg2_only(&built, Default::default())
 }
 

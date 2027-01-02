@@ -1,10 +1,7 @@
 use rcs::dsl::build::{BuiltComponent, BuiltProgram, Program};
 
 fn build() -> BuiltProgram {
-    let p = program::Target::build();
-    p.install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
-    p
+    program::Target::build_with_kernels(affine_kernels::extract).unwrap()
 }
 
 fn run<const M: usize>(id: usize, inputs: &[u64]) -> ([u64; M], Box<[u64]>) {

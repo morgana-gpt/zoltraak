@@ -385,6 +385,21 @@ fn sharing_is_scoped_to_one_program_build() {
 }
 
 #[test]
+fn installing_generated_terms_checks_the_layout_and_allows_a_corrected_input() {
+    let registry = component_registry!(first, second,);
+    let source = registry.target(first::ID).build(&()).unwrap();
+    let kernel = source.binary_definitions()[0];
+    kernel.extract(mix_probe).unwrap();
+    let terms = serde_json::to_vec(&[kernel.outputs()]).unwrap();
+
+    let built = registry.target(first::ID).build(&()).unwrap();
+    assert!(built.install_extraction(b"[]").is_err());
+    assert!(built.install_extraction(b"[[]]").is_err());
+    built.install_extraction(&terms).unwrap();
+    assert!(built.install_extraction(&terms).is_err());
+}
+
+#[test]
 fn registry_order_does_not_rename_or_rewrite_independent_components() {
     let a = component_registry!(first, second,)
         .target(first::ID)

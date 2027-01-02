@@ -29,9 +29,7 @@ fn price(original: [u64; 4], current: [u64; 4], new: [u64; 4], warm: bool) -> (u
 
 #[test]
 fn cold_warm_clean_dirty_clear_restore_and_sentry() {
-    let p = program::Target::build();
-    p.install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let p = program::Target::build_with_kernels(affine_kernels::extract).unwrap();
     let id = witness::id!(program::storage);
     let index = witness::component_index(id);
     let circuit = &p.components[index];

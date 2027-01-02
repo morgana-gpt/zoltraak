@@ -150,9 +150,7 @@ impl Key {
 
     pub fn build() -> Result<Self> {
         use rcs::{dsl::build::Program, protocol::Profile};
-        let built = program::Target::build();
-        let terms = affine_kernels::extract().map_err(|e| Error::Description(e.to_string()))?;
-        built.install_extraction(&terms)?;
+        let built = program::Target::build_with_kernels(affine_kernels::extract)?;
         Ok(Self {
             entry_paths: built.paths(built.root).to_vec(),
             components: built.components.len(),

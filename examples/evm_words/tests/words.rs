@@ -5,10 +5,7 @@ use rcs::dsl::build::{BuiltComponent, BuiltProgram, Program};
 use ruint::aliases::U256;
 
 fn circuit() -> BuiltProgram {
-    let p = program::Target::build();
-    p.install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
-    p
+    program::Target::build_with_kernels(affine_kernels::extract).unwrap()
 }
 
 // Independent native oracle in EVM pop order. BYTE selects from the left,

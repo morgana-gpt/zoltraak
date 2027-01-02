@@ -7,11 +7,7 @@ mod stack;
 pub use stack::generated;
 
 pub fn build() -> BuiltProgram {
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
-    built
+    program::Target::build_with_kernels(affine_kernels::extract).unwrap()
 }
 
 pub fn write(records: &[Instance], threads: usize) -> writer::Witness {

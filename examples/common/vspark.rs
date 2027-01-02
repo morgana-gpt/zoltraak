@@ -59,10 +59,7 @@ fn all_images_match_sparse_and_generated_writers() {
 }
 
 fn check_images() {
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let built = program::Target::build_with_kernels(affine_kernels::extract).unwrap();
     let generated = ::vspark::PROGRAM.load();
     let tensor = built.lower_sparse(Profile::default()).unwrap();
     let flat = built.lower_vspark_flat();

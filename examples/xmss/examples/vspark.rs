@@ -24,10 +24,7 @@ fn median_us(claims: &[Accumulator], check: impl Fn(&Accumulator) -> Result<()>)
 }
 
 fn main() -> Result<()> {
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let built = program::Target::build_with_kernels(affine_kernels::extract)?;
     let profile = Profile::default();
     let start = Instant::now();
     let sparse = Protocol::naive(built.lower_sparse(profile)?)?;

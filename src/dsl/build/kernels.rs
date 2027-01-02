@@ -18,18 +18,33 @@ impl BuiltProgram {
     }
 
     /// WGC returns only the extracted terms, so the DSL runs exactly once.
-    pub fn install_extraction(&self, bytes: &[u8]) -> serde_json::Result<()> {
+    pub fn install_extraction(&self, bytes: &[u8]) -> crate::Result<()> {
+        use crate::Error::Description;
         let outputs: Vec<Vec<affine::Output>> = serde_json::from_slice(bytes)?;
         let defs = self.binary_definitions();
-        assert_eq!(outputs.len(), defs.len());
+        // Check the entire layout before populating any of the once cells.
+        if outputs.len() != defs.len() {
+            return Err(Description(format!(
+                "expected {} affine kernels, got {}",
+                defs.len(),
+                outputs.len()
+            )));
+        }
+        for (i, (d, lanes)) in defs.iter().zip(&outputs).enumerate() {
+            if !lanes
+                .iter()
+                .map(|f| f.bits)
+                .eq(d.output_bits.iter().copied())
+            {
+                return Err(Description(format!(
+                    "affine kernel {i} has unexpected output widths"
+                )));
+            }
+        }
         for (d, lanes) in defs.into_iter().zip(outputs) {
-            assert!(
-                lanes
-                    .iter()
-                    .map(|f| f.bits)
-                    .eq(d.output_bits.iter().copied())
-            );
-            d.extracted.set(lanes).expect("already extracted");
+            d.extracted
+                .set(lanes)
+                .map_err(|_| Description("affine kernel already installed".into()))?;
         }
         Ok(())
     }

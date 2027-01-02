@@ -56,10 +56,7 @@ fn calls_and_memory_balance_in_one_permutation() {
 
 #[test]
 fn timestamp_constraints_reject_corrupt_records() {
-    let built = Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let built = Target::build_with_kernels(affine_kernels::extract).unwrap();
     let id = witness::id!(program::ram);
     let valid = |previous, gap, time| {
         let records = [witness::Instance::new(

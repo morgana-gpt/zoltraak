@@ -138,10 +138,7 @@ fn report(label: &str, samples: [f64; SAMPLES]) {
 // loading stay outside the timer. Each trace evaluates all eight images.
 fn compare_maps(records: &[Instance]) {
     use rcs::dsl::build::vspark::IMAGES;
-    let built = program::Target::build();
-    built
-        .install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
+    let built = program::Target::build_with_kernels(affine_kernels::extract).unwrap();
     let programs = [
         built.lower_vspark_flat(),
         built.lower_vspark_scoped(),

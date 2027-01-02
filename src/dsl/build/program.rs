@@ -205,6 +205,19 @@ pub trait Program {
 
     /// Construct the component relations during code generation.
     fn build() -> BuiltProgram;
+
+    /// Link a program to its generated affine kernels for evaluation or proving.
+    /// Pass the generated `affine_kernels::extract` function. Code generation itself
+    /// uses `build` first, since it needs the layouts to generate the kernels.
+    fn build_with_kernels(
+        extract: fn() -> Result<Vec<u8>, AffineError>,
+    ) -> crate::Result<BuiltProgram> {
+        let built = Self::build();
+        let terms = extract().map_err(|e| crate::Error::Description(e.to_string()))?;
+        built.install_extraction(&terms)?;
+        Ok(built)
+    }
+
     /// Supply the entry inputs for a fresh WG1 execution.
     fn inputs() -> Self::Inputs;
 }

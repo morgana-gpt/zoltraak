@@ -43,10 +43,7 @@ fn both_halves_and_dense_port_ids() {
 }
 
 fn program() -> BuiltProgram {
-    let p = program::Target::build();
-    p.install_extraction(&affine_kernels::extract().unwrap())
-        .unwrap();
-    p
+    program::Target::build_with_kernels(affine_kernels::extract).unwrap()
 }
 
 fn run<const N: usize>(
