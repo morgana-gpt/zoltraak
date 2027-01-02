@@ -1,6 +1,6 @@
 //! Channel 2 replies carry the ticket, final step and payload.
 //! The permutation binds the two endpoints, even across many loop steps.
-use crate::{Bits, Context, Wire, channels::*, hot::Clock as Timestamp};
+use crate::{Bits, Context, Wire, channels::*, hot::Timestamp};
 use rcs::dsl::build::{Builder, CallConvention, Config, Lanes, Val, primitives::split};
 
 /// A borrow of the only live transaction clock. Only the issuer can resume it.
@@ -18,7 +18,7 @@ pub trait Clock<'cfg, C: CallConvention + 'cfg> {
     /// Advance the checked 40-bit counter, retaining the transaction prefix.
     fn fresh_tick(&mut self) -> Wire {
         let ClockRef { b, now } = self.clock();
-        now.step = bump(b, now.step);
+        now.advance(b);
         now.full(b)
     }
 
@@ -33,7 +33,7 @@ pub trait Clock<'cfg, C: CallConvention + 'cfg> {
         let ticket = self.fresh_tick();
         let ClockRef { b, now } = self.clock();
         let values = invoke(b, target, &[args, &[ticket]].concat(), &bits);
-        Channel::Reply.receive(b, &message(ticket, now.step, &values));
+        Channel::Reply.receive(b, &message(ticket, now.step.untyped(), &values));
         values.try_into().unwrap()
     }
 
@@ -58,13 +58,13 @@ pub trait Clock<'cfg, C: CallConvention + 'cfg> {
     fn invoke_clocked(&mut self, target: Wire, args: &[Wire], bits: &[usize]) -> Vec<Wire> {
         let ticket = self.fresh_tick();
         let ClockRef { b, now } = self.clock();
-        let args = [args, &[ticket, now.step]].concat();
+        let args = [args, &[ticket, now.step.untyped()]].concat();
         let mut values = invoke(b, target, &args, &result_bits(bits));
         let end = values.pop().unwrap();
         // The channel binds the step to a matching reply. Monotonicity
         // follows from checked issuance and linear forwarding (CONTROLLER.md).
         Channel::Reply.receive(b, &message(ticket, end, &values));
-        now.step = end;
+        now.step = b.typed(end);
         values
     }
 }
@@ -193,11 +193,8 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
         let ticket = width(b.wtns_input(i), 64);
         let step = width(b.wtns_input(i + 1), 40);
         let (_, tx) = b.apply(split, (ticket, 40));
-        Self {
-            b,
-            ticket,
-            now: Timestamp { tx, step },
-        }
+        let now = Timestamp::new(b, tx, step);
+        Self { b, ticket, now }
     }
 
     /// Read the application arguments and take ownership of their clock.
@@ -214,21 +211,7 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
         registers: impl Into<crate::hot::Registers>,
         access: impl FnOnce(&mut Context<C>) -> R,
     ) -> R {
-        let crate::hot::Registers {
-            location,
-            counters,
-            identity,
-        } = registers.into();
-        let time = self.now.full(self.b);
-        let hot = crate::Hot::unpack(
-            self.b,
-            [
-                time,
-                location.untyped(),
-                counters.untyped(),
-                identity.untyped(),
-            ],
-        );
+        let hot = crate::Hot::from_registers(self.b, self.now, registers.into());
         let mut ctx = Context { b: self.b, hot };
         let result = access(&mut ctx);
         self.now = ctx.hot.clock;
@@ -237,15 +220,20 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
 
     /// Send the final step even when the helper spent no additional ticks.
     pub fn reply(self, payload: impl AsRef<[Wire]>) {
-        reply(self.b, self.ticket, self.now.step, payload.as_ref());
-        self.b.unconstr_return([self.now.step]);
+        reply(
+            self.b,
+            self.ticket,
+            self.now.step.untyped(),
+            payload.as_ref(),
+        );
+        self.b.unconstr_return([self.now.step.untyped()]);
     }
 
     /// Transfer both the original ticket and live step to another clocked helper.
     pub fn forward<const N: usize>(self, target: Wire, args: &[Wire], bits: [usize; N]) {
         self.b.forward_call(
             target,
-            &[args, &[self.ticket, self.now.step]].concat(),
+            &[args, &[self.ticket, self.now.step.untyped()]].concat(),
             &result_bits(&bits),
         );
     }
@@ -269,7 +257,7 @@ impl<'a, 'cfg, C: CallConvention> Clocked<'a, 'cfg, C> {
             again,
             next,
             exit,
-            &[self.ticket, self.now.step],
+            &[self.ticket, self.now.step.untyped()],
             &result_bits(bits.as_ref()),
         );
     }

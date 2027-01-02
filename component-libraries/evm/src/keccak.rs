@@ -235,7 +235,7 @@ pub(crate) fn read_paid<C: CallConvention>(
 pub(crate) fn paid(ctx: &mut Context<impl Config>, range: MemoryRange) -> [Wire; 5] {
     let packed = range.pack(ctx);
     let (start, len) = ctx.b.apply(split, (packed, 26));
-    let [_, location, counters, identity] = ctx.hot.pack(ctx.b);
+    let [location, counters, identity] = ctx.hot.registers(ctx.b).wires();
     [location, counters, identity, start, len]
 }
 

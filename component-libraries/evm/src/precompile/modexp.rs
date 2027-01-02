@@ -28,7 +28,7 @@ where
 }
 
 fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
-    let [_, a, c, d] = ctx.hot.pack(ctx.b);
+    let [a, c, d] = ctx.hot.registers(ctx.b).wires();
     let full = ctx.b.constant(11, &[32]);
     let lengths = [0, 32, 64].map(|i| {
         let start = ctx.b.constant(12, &[i]);
@@ -78,11 +78,11 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>) {
     // The memory view then skips the unused prefix of the first word.
     let length = mod_len.zero_extend::<26>(ctx.b).untyped();
     let _window = ctx.precompile_output(length);
-    let words = ctx.hot.words;
+    let words = ctx.hot.memory_words();
     let end = ctx.b.apply(zero_ext_low, (words, 26));
     let off = checked_sub(ctx.b, end, length);
     let output = ctx.paid_range(off, length);
-    let [_, a, c, d] = ctx.hot.pack(ctx.b);
+    let [a, c, d] = ctx.hot.registers(ctx.b).wires();
     ctx.call_clocked(id!(write), &[a, c, d, words, result], []);
     C::exit(ctx, Outcome::Success, Some(output));
 }

@@ -19,7 +19,7 @@ impl Envelope {
         if ctx.b.branch(none) {
             return zero;
         }
-        let [_, a, c, d] = ctx.hot.pack(ctx.b);
+        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
         ctx.call_clocked(
             id!(step),
             &[

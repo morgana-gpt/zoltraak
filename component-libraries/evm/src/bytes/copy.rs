@@ -67,7 +67,7 @@ impl<C: CallConvention> Context<'_, '_, C> {
         };
         if copy {
             let size = self.code_size_at_dispatch();
-            self.copy_image(range, src, self.hot.code, size);
+            self.copy_image(range, src, self.hot.code_id(), size);
         }
         true
     }
@@ -108,10 +108,17 @@ impl<C: CallConvention> Context<'_, '_, C> {
     fn start_copy(&mut self, worker: Worker, dst: Wire, len: Wire, source: &[Wire]) {
         let (target, prefix) = match worker {
             Worker::Runner(id) => {
-                let [_, a, c, d] = self.hot.pack(self.b);
+                let [a, c, d] = self.hot.registers(self.b).wires();
                 (id, [a, c, d])
             }
-            Worker::Memory(id) => (id, [self.hot.words, self.hot.born, self.hot.depth]),
+            Worker::Memory(id) => (
+                id,
+                [
+                    self.hot.memory_words(),
+                    self.hot.frame_start(),
+                    self.hot.depth(),
+                ],
+            ),
         };
         let dst = low(self.b, dst, 26);
         let len = low(self.b, len, 26);
@@ -138,7 +145,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
             return None;
         }
         let output = size.reserve(view.ctx);
-        let empty = is_zero(view.ctx.b, view.ctx.hot.words);
+        let empty = is_zero(view.ctx.b, view.ctx.hot.memory_words());
         if !view.ctx.b.branch(empty) {
             view.start_data(output.offset(), output.byte_len());
         }

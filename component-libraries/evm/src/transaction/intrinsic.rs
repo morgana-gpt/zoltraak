@@ -40,7 +40,7 @@ impl Envelope {
         let mut list_cost = empty;
         let no_access = self.access.empty(ctx.b);
         if !ctx.b.branch(no_access) {
-            let [_, a, c, d] = ctx.hot.pack(ctx.b);
+            let [a, c, d] = ctx.hot.registers(ctx.b).wires();
             let Range { image, start, end } = self.access;
             let owner = zero(ctx.b, 160);
             [list_cost] = ctx.call_clocked(

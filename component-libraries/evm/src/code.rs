@@ -502,11 +502,11 @@ impl<C: Config> Context<'_, '_, C> {
     pub(crate) fn code_size_at_dispatch(&mut self) -> Wire {
         let header = zero(self.b, 32);
         let time = self.hot.clock.full(self.b);
-        history::get_at(self.b, self.hot.code, header, time).1
+        history::get_at(self.b, self.hot.code_id(), header, time).1
     }
 
     pub fn code_size(&mut self) -> Wire {
-        let size = self.code_len(self.hot.code);
+        let size = self.code_len(self.hot.code_id());
         self.b.apply(zero_ext_high, (size, 256))
     }
 
@@ -514,8 +514,8 @@ impl<C: Config> Context<'_, '_, C> {
     /// The final physical word is canonically padded, missing words are zero.
     pub fn push_immediate(&mut self, n: usize) -> Wire {
         assert!((1..=32).contains(&n));
-        let image = self.hot.code;
-        let pc = bump(self.b, self.hot.pc);
+        let image = self.hot.code_id();
+        let pc = bump(self.b, self.hot.pc());
         let bytes = code_bytes(self, image, pc, n);
         let high = self.b.apply(zero_ext_low, (bytes, 256));
         self.b.apply(bytes::swap_bytes, high)
@@ -525,7 +525,7 @@ impl<C: Config> Context<'_, '_, C> {
     pub fn jump_target(&mut self, dst: Wire) -> (Wire, Wire) {
         let (pc, high) = self.b.apply(split, (width(dst, 256), 32));
         let fits = is_zero(self.b, high);
-        let valid = self.is_jumpdest(self.hot.code, pc);
+        let valid = self.is_jumpdest(self.hot.code_id(), pc);
         (pc, self.b.and(fits, valid))
     }
 

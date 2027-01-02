@@ -94,7 +94,7 @@ pub fn withdrawals(
     if ctx.b.branch(empty) {
         items.finish(ctx.b);
     } else {
-        let [_, a, c, d] = ctx.hot.pack(ctx.b);
+        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
         let i = zero(ctx.b, 32);
         ctx.call_clocked(
             id!(withdraw),

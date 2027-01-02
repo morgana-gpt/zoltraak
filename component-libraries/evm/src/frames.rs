@@ -1,4 +1,4 @@
-use crate::{Context, DataKind, Forwarded, Hot, Wire, channels::*, hints, hot::Clock};
+use crate::{Context, DataKind, Forwarded, Hot, Wire, channels::*, hints, hot::Timestamp};
 use rcs::dsl::build::{
     Builder, Config,
     helpers::{assert_equal, checked_add, checked_sub, overflowing_sub, select, zero},
@@ -94,7 +94,14 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         let depth = zero(b, 10);
         hints::begin::apply(b, [tx]);
         Channel::Journal.send(b, &[tx, step, step]);
-        let hot = Hot::fresh(b, Clock { tx, step }, depth, code, gas, info.read_only);
+        let hot = Hot::fresh(
+            b,
+            Timestamp::new(b, tx, step),
+            depth,
+            code,
+            gas,
+            info.read_only,
+        );
         let no_parent = zero(b, 113);
         let mut ctx = Self { b, hot };
         ctx.open_frame(info, no_parent);
@@ -110,10 +117,10 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
             .into_iter()
             .zip([info.account, info.caller, info.value])
         {
-            channel.send(self.b, &[born, self.hot.born, word]);
+            channel.send(self.b, &[born, self.hot.frame_start(), word]);
         }
-        Channel::InputView.send(self.b, &[born, self.hot.born, parent]);
-        Channel::OutputView.send(self.b, &[born, self.hot.born, empty]);
+        Channel::InputView.send(self.b, &[born, self.hot.frame_start(), parent]);
+        Channel::OutputView.send(self.b, &[born, self.hot.frame_start(), empty]);
     }
 
     /// Admission runs at depth zero and pays intrinsic gas before this
@@ -121,7 +128,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     /// so a root failure rewinds only the execution writes.
     pub(crate) fn begin_execution(&mut self, info: FrameInfo, gas: Wire) {
         let root = zero(self.b, 10);
-        assert_equal(self.b, self.hot.depth, root);
+        assert_equal(self.b, self.hot.depth(), root);
         self.retire(Outcome::Success);
         let clock = self.tick();
         let blank = zero(self.b, 32);
@@ -137,11 +144,11 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         fields: [usize; N],
         access: FrameAccess,
     ) -> [Wire; N] {
-        let current = self.hot.clock;
+        let step = self.hot.step();
         let mask = if access == FrameAccess::Retire {
             assert_eq!(fields.as_slice(), [ACCOUNT, CALLER, VALUE]);
-            self.access_view(DataKind::Calldata, current.step, ViewAccess::Retire);
-            self.access_view(DataKind::Returndata, current.step, ViewAccess::Retire);
+            self.access_view(DataKind::Calldata, step, ViewAccess::Retire);
+            self.access_view(DataKind::Returndata, step, ViewAccess::Retire);
             0
         } else {
             fields.iter().fold(0u64, |mask, i| mask | (1 << i))
@@ -149,14 +156,13 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         let b = &mut *self.b;
         let born = self.hot.frame_id(b);
         let mask = b.constant(3, &[mask]);
-        let [a, c, v, account, caller, value] =
-            hints::frame_info::apply(b, [born, current.step, mask]);
+        let [a, c, v, account, caller, value] = hints::frame_info::apply(b, [born, step, mask]);
         if access == FrameAccess::FirstRead {
-            before(b, self.hot.born, current.step);
+            before(b, self.hot.frame_start(), step);
         }
         fields.map(|i| {
             let previous = if access == FrameAccess::FirstRead {
-                self.hot.born
+                self.hot.frame_start()
             } else {
                 b.to_wtns([a, c, v][i])
             };
@@ -166,10 +172,10 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
             // increases its timestamp strictly. Retirement consumes the
             // final tuple without creating another edge.
             if access == FrameAccess::Read {
-                before(b, previous, current.step);
+                before(b, previous, step);
             }
             if access != FrameAccess::Retire {
-                FIELDS[i].send(b, &[born, current.step, word]);
+                FIELDS[i].send(b, &[born, step, word]);
             }
             word
         })
@@ -201,7 +207,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
             account,
             caller,
             value,
-            read_only: self.hot.read_only,
+            read_only: self.hot.read_only(),
         }
     }
 
@@ -242,13 +248,13 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     }
 
     pub(crate) fn frame_size_at_dispatch(&mut self, kind: DataKind) -> Wire {
-        let view = self.access_view(kind, self.hot.clock.step, ViewAccess::Read);
+        let view = self.access_view(kind, self.hot.step(), ViewAccess::Read);
         let len = self.b.apply(split, (view, 61 + 26)).1;
         self.b.apply(zero_ext_high, (len, 32))
     }
 
     fn view_record(&mut self, kind: DataKind) -> Wire {
-        let step = self.tick().step;
+        let step = self.tick().step.untyped();
         self.access_view(kind, step, ViewAccess::Read)
     }
 
@@ -272,7 +278,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
 
     pub(crate) fn set_return(&mut self, child: Wire, returndata: Wire) {
         let child = self.b.apply(join, (child, returndata));
-        let step = self.tick().step;
+        let step = self.tick().step.untyped();
         self.access_view(DataKind::Returndata, step, ViewAccess::Resume(child));
     }
 
@@ -284,7 +290,7 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         }
         let gas = match outcome {
             Outcome::Fault => zero(self.b, 32),
-            _ => self.hot.gas,
+            _ => self.hot.gas(),
         };
         (gas, account)
     }
@@ -301,14 +307,14 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
         self.charge(debit);
         let birth = self.tick();
         let b = &mut *self.b;
-        b.assert_and(self.hot.read_only, info.read_only, self.hot.read_only);
-        let depth = bump(b, self.hot.depth);
+        b.assert_and(self.hot.read_only(), info.read_only, self.hot.read_only());
+        let depth = bump(b, self.hot.depth());
         // The parent's clock at suspension is exactly the child's frame ID.
         let [id, location, counters, identity] = self.hot.pack(b);
         let saved = [id, location, counters, identity, continuation];
         hints::suspend::apply(b, saved);
         Channel::Parent.send(b, &saved);
-        let parent = b.apply(join, (self.hot.born, self.hot.words));
+        let parent = b.apply(join, (self.hot.frame_start(), self.hot.memory_words()));
         self.hot = Hot::fresh(b, birth, depth, code, grant, info.read_only);
         let view = self.b.apply(join, (parent, calldata));
         self.open_frame(info, view);
@@ -324,14 +330,14 @@ impl<C: Config> Frames for Context<'_, '_, C> {
     fn load_parent_word(&mut self, index: Wire) -> Wire {
         let view = self.view_record(DataKind::Calldata);
         let one = self.b.constant(10, &[1]);
-        let depth = checked_sub(self.b, self.hot.depth, one);
+        let depth = checked_sub(self.b, self.hot.depth(), one);
         let (memory, _) = self.b.apply(split, (view, 61));
         self.read_view(depth, memory, index)
     }
 
     fn load_child_word(&mut self, index: Wire) -> Wire {
         let view = self.view_record(DataKind::Returndata);
-        let depth = bump(self.b, self.hot.depth);
+        let depth = bump(self.b, self.hot.depth());
         let (memory, _) = self.b.apply(split, (view, 61));
         self.read_view(depth, memory, index)
     }
@@ -370,7 +376,7 @@ impl<C: Config> Context<'_, '_, C> {
 
     pub(crate) fn retire_root(&mut self, outcome: Outcome, pricing: Option<(Wire, Wire)>) -> Wire {
         let root = zero(self.b, 10);
-        assert_equal(self.b, root, self.hot.depth);
+        assert_equal(self.b, root, self.hot.depth());
         let (mut gas, _) = self.retire(outcome);
         if let Some((limit, floor)) = pricing {
             // Read after any root rollback and before closing local histories.

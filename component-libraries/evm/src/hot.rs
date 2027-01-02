@@ -1,7 +1,7 @@
-use crate::{Bits, Wire, channels::*, hints};
+use crate::{Bits, Wire, hints};
 use rcs::dsl::build::{
     Builder, CallConvention, ComponentIds, Config, Lanes,
-    helpers::{broadcast, checked_sub, require, select, zero},
+    helpers::{broadcast, require, select, zero},
     primitives::*,
 };
 
@@ -19,7 +19,7 @@ pub(crate) fn accept_opcode(
     let lanes = args
         .try_into()
         .expect("shared EVM handlers require HOT_WIDTHS");
-    let opcode = Hot::unpack(b, lanes).opcode;
+    let opcode = Hot::unpack(b, lanes).opcode();
     let mut allowed = [zero(b, 1); 256];
     let one = b.constant(1, &[1]);
     for id in ids.iter() {
@@ -42,14 +42,30 @@ pub(crate) fn accept_opcode(
 /// The transaction prefix is fixed. Only the low 40 bits advance, with
 /// checked arithmetic even during rollback. Tick zero is the initial state.
 #[derive(Clone, Copy)]
-pub(crate) struct Clock {
-    pub tx: Wire,
-    pub step: Wire,
+pub(crate) struct Timestamp {
+    pub tx: Bits<24>,
+    pub step: Bits<40>,
 }
 
-impl Clock {
+impl Timestamp {
+    pub fn new(b: &Builder<impl Config>, tx: Wire, step: Wire) -> Self {
+        Self {
+            tx: b.typed(tx),
+            step: b.typed(step),
+        }
+    }
+
+    pub fn parts(self) -> (Wire, Wire) {
+        (self.tx.untyped(), self.step.untyped())
+    }
+
+    pub fn advance(&mut self, b: &mut Builder<impl Config>) {
+        let one = b.literal(1);
+        self.step = self.step.checked_add(b, one);
+    }
+
     pub fn full(self, b: &mut Builder<impl Config>) -> Wire {
-        b.apply(join, (self.step, self.tx))
+        self.step.join::<24, 64>(b, self.tx).untyped()
     }
 }
 
@@ -61,6 +77,12 @@ pub(crate) struct Registers {
     pub identity: Bits<59>,
 }
 
+impl Registers {
+    pub fn wires(self) -> [Wire; 3] {
+        self.into_lanes().try_into().expect("three frame lanes")
+    }
+}
+
 impl From<[Wire; 3]> for Registers {
     fn from(lanes: [Wire; 3]) -> Self {
         Self::from_lanes(lanes)
@@ -69,22 +91,22 @@ impl From<[Wire; 3]> for Registers {
 
 /// Decoded handles, kept as affine projections until the next handoff.
 pub struct Hot {
-    pub(crate) clock: Clock,
-    pub(crate) depth: Wire,
-    pub(crate) born: Wire,
-    pub(crate) gas: Wire,
-    pub(crate) height: Wire,
-    pub(crate) words: Wire,
-    pub(crate) code: Wire,
-    pub(crate) pc: Wire,
-    pub(crate) opcode: Wire,
-    pub(crate) read_only: Wire,
+    pub(crate) clock: Timestamp,
+    pub(crate) depth: Bits<10>,
+    pub(crate) born: Bits<40>,
+    pub(crate) gas: Bits<32>,
+    pub(crate) height: Bits<11>,
+    pub(crate) words: Bits<21>,
+    pub(crate) code: Bits<32>,
+    pub(crate) pc: Bits<32>,
+    pub(crate) opcode: Bits<8>,
+    pub(crate) read_only: Bits<1>,
 }
 
 impl Hot {
     pub(crate) fn fresh(
         b: &mut Builder<impl Config>,
-        clock: Clock,
+        clock: Timestamp,
         depth: Wire,
         code: Wire,
         gas: Wire,
@@ -92,39 +114,60 @@ impl Hot {
     ) -> Self {
         Self {
             clock,
-            depth,
-            read_only: width(read_only, 1),
+            depth: b.typed(depth),
+            read_only: b.typed(read_only),
             born: clock.step,
-            gas: width(gas, 32),
-            code: width(code, 32),
-            height: zero(b, 11),
-            words: zero(b, 21),
-            pc: zero(b, 32),
-            opcode: zero(b, 8),
+            gas: b.typed(gas),
+            code: b.typed(code),
+            height: b.literal(0),
+            words: b.literal(0),
+            pc: b.literal(0),
+            opcode: b.literal(0),
         }
     }
+
+    pub(crate) fn registers(&self, b: &mut Builder<impl Config>) -> Registers {
+        let location = self.pc.join(b, self.code);
+        let gas_height: Bits<43> = self.gas.join(b, self.height);
+        let counters = gas_height.join(b, self.words);
+        let frame: Bits<50> = self.born.join(b, self.depth);
+        let instruction: Bits<58> = frame.join(b, self.opcode);
+        let identity = instruction.join(b, self.read_only);
+        Registers {
+            location,
+            counters,
+            identity,
+        }
+    }
+
     pub(crate) fn pack(&self, b: &mut Builder<impl Config>) -> [Wire; 4] {
-        [
-            self.clock.full(b),
-            b.apply(join, (self.pc, self.code)),
-            join_words(b, &[self.gas, self.height, self.words]),
-            join_words(b, &[self.born, self.depth, self.opcode, self.read_only]),
-        ]
+        let time = self.clock.full(b);
+        let [location, counters, identity] = self.registers(b).wires();
+        [time, location, counters, identity]
     }
-    pub(crate) fn unpack(b: &mut Builder<impl Config>, lanes: [Wire; 4]) -> Self {
-        for (v, bits) in lanes.into_iter().zip(HOT_WIDTHS) {
-            width(v, bits);
-        }
-        let [time, location, counters, identity] = lanes;
-        let (step, tx) = b.apply(split, (time, 40));
-        let (pc, code) = b.apply(split, (location, 32));
-        let (gas, rest) = b.apply(split, (counters, 32));
-        let (height, words) = b.apply(split, (rest, 11));
-        let (born, rest) = b.apply(split, (identity, 40));
-        let (depth, flags) = b.apply(split, (rest, 10));
-        let (opcode, read_only) = b.apply(split, (flags, 8));
+
+    pub(crate) fn unpack(
+        b: &mut Builder<impl Config>,
+        [time, location, counters, identity]: [Wire; 4],
+    ) -> Self {
+        let (step, tx) = b.typed::<64>(time).split::<40, 24>(b);
+        let regs = [location, counters, identity].into();
+        Self::from_registers(b, Timestamp { tx, step }, regs)
+    }
+
+    pub(crate) fn from_registers(
+        b: &mut Builder<impl Config>,
+        clock: Timestamp,
+        regs: Registers,
+    ) -> Self {
+        let (pc, code) = regs.location.split::<32, 32>(b);
+        let (gas, rest) = regs.counters.split::<32, 32>(b);
+        let (height, words) = rest.split::<11, 21>(b);
+        let (born, rest) = regs.identity.split::<40, 19>(b);
+        let (depth, flags) = rest.split::<10, 9>(b);
+        let (opcode, read_only) = flags.split::<8, 1>(b);
         Self {
-            clock: Clock { tx, step },
+            clock,
             depth,
             born,
             gas,
@@ -137,45 +180,46 @@ impl Hot {
         }
     }
 
+    // Raw projections for mixed-width channel, advice and opcode interfaces.
     pub fn transaction(&self) -> Wire {
-        self.clock.tx
+        self.clock.tx.untyped()
     }
     pub fn step(&self) -> Wire {
-        self.clock.step
+        self.clock.step.untyped()
     }
     pub fn depth(&self) -> Wire {
-        self.depth
+        self.depth.untyped()
     }
     pub(crate) fn frame_id(&self, b: &mut Builder<impl Config>) -> Wire {
-        Clock {
+        Timestamp {
             tx: self.clock.tx,
             step: self.born,
         }
         .full(b)
     }
     pub fn frame_start(&self) -> Wire {
-        self.born
+        self.born.untyped()
     }
     pub fn gas(&self) -> Wire {
-        self.gas
+        self.gas.untyped()
     }
     pub fn height(&self) -> Wire {
-        self.height
+        self.height.untyped()
     }
     pub fn memory_words(&self) -> Wire {
-        self.words
+        self.words.untyped()
     }
     pub fn code_id(&self) -> Wire {
-        self.code
+        self.code.untyped()
     }
     pub fn pc(&self) -> Wire {
-        self.pc
+        self.pc.untyped()
     }
     pub fn read_only(&self) -> Wire {
-        self.read_only
+        self.read_only.untyped()
     }
     pub fn opcode(&self) -> Wire {
-        self.opcode
+        self.opcode.untyped()
     }
 }
 
@@ -199,16 +243,21 @@ impl<'a, 'cfg, C: Config> Context<'a, 'cfg, C> {
     }
 
     pub fn set_instruction(&mut self, pc: Wire, opcode: Wire) {
-        self.hot.pc = width(pc, 32);
-        self.hot.opcode = width(opcode, 8);
+        self.hot.pc = self.b.typed(pc);
+        self.hot.opcode = self.b.typed(opcode);
+    }
+
+    pub(crate) fn advance_pc(&mut self) {
+        let one = self.b.literal(1);
+        self.hot.pc = self.hot.pc.checked_add(self.b, one);
     }
 
     pub fn charge(&mut self, amount: Wire) {
-        self.hot.gas = checked_sub(self.b, self.hot.gas, width(amount, 32));
+        self.hot.gas = self.hot.gas.checked_sub(self.b, self.b.typed(amount));
     }
 
-    pub(crate) fn tick(&mut self) -> Clock {
-        self.hot.clock.step = bump(self.b, self.hot.clock.step);
+    pub(crate) fn tick(&mut self) -> Timestamp {
+        self.hot.clock.advance(self.b);
         self.hot.clock
     }
 }
@@ -224,7 +273,7 @@ impl<'a, 'cfg, C: CallConvention> Context<'a, 'cfg, C> {
 
     /// Route by the opcode itself, including non-primary IDs of shared handlers.
     pub fn dispatch_opcode(self) {
-        let target = self.b.apply(zero_ext_high, (self.hot.opcode, 64));
+        let target = self.hot.opcode.zero_extend::<64>(self.b).untyped();
         self.dispatch(target);
     }
 

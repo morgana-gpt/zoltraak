@@ -136,7 +136,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
     }
 
     fn input_at<const N: usize>(&mut self, offset: Wire) -> [Wire; N] {
-        let [_, a, c, d] = self.hot.pack(self.b);
+        let [a, c, d] = self.hot.registers(self.b).wires();
         let mut result = [a; N];
         for (i, chunk) in result.chunks_mut(4).enumerate() {
             let start = if i == 0 {

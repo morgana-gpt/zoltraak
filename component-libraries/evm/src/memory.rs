@@ -80,9 +80,9 @@ pub(crate) fn ram_value(b: &mut Builder<impl Config>, prev: Wire, born: Wire, ra
 }
 
 impl<C: Config> Context<'_, '_, C> {
-    fn top_index(&mut self) -> Wire {
-        let one = self.b.constant(11, &[1]);
-        checked_sub(self.b, self.hot.height, one)
+    fn top_index(&mut self) -> Bits<11> {
+        let one = self.b.literal(1);
+        self.hot.height.checked_sub(self.b, one)
     }
 
     // POP needs no value. A later push overwrites the inactive slot and
@@ -96,7 +96,13 @@ impl<C: Config> Context<'_, '_, C> {
         index: Wire,
         update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> Wire {
-        self.access_at_current_step(Bank::Stack, self.hot.depth, self.hot.born, index, update)
+        self.access_at_current_step(
+            Bank::Stack,
+            self.hot.depth(),
+            self.hot.frame_start(),
+            index,
+            update,
+        )
     }
 
     // Only for the first stack accesses after dispatch. Each checked
@@ -104,7 +110,7 @@ impl<C: Config> Context<'_, '_, C> {
     // share the incoming step. Do not touch a popped slot again at this step.
     pub(crate) fn pop_operand_at_dispatch(&mut self) -> Wire {
         self.discard_top();
-        self.stack_at_current_step(self.hot.height, |_, _| None)
+        self.stack_at_current_step(self.hot.height(), |_, _| None)
     }
 
     pub(crate) fn pop_at_dispatch<const N: usize>(&mut self) -> [Wire; N] {
@@ -121,7 +127,7 @@ impl<C: Config> Context<'_, '_, C> {
 
     pub(crate) fn swap_at_dispatch(&mut self, index: Wire) {
         let top = self.top_index();
-        self.stack_at_current_step(top, |ctx, value| {
+        self.stack_at_current_step(top.untyped(), |ctx, value| {
             let other = ctx.write_at_current_step(Bank::Stack, index, value);
             Some(other)
         });
@@ -129,12 +135,12 @@ impl<C: Config> Context<'_, '_, C> {
 
     fn stack_index(&mut self, distance: Wire) -> Wire {
         let top = self.top_index();
-        let offset = self.b.apply(zero_ext_high, (width(distance, 10), 11));
-        checked_sub(self.b, top, offset)
+        let offset = self.b.typed::<10>(distance).zero_extend(self.b);
+        top.checked_sub(self.b, offset).untyped()
     }
 
-    fn check_push(&mut self, index: Wire) {
-        self.b.typed::<11>(index).checked_narrow::<10>(self.b);
+    fn check_push(&mut self, index: Bits<11>) {
+        index.checked_narrow::<10>(self.b);
     }
 
     // The last operand is the result slot. It is distinct from the slots
@@ -148,7 +154,7 @@ impl<C: Config> Context<'_, '_, C> {
         let index = self.top_index();
         self.hot.height = index;
         let mut success = false;
-        self.stack_at_current_step(index, |ctx, old| {
+        self.stack_at_current_step(index.untyped(), |ctx, old| {
             let new = update(ctx, old);
             assert_eq!(ctx.hot.height, index, "operation changed stack height");
             let new = new?;
@@ -171,8 +177,9 @@ impl<C: Config> Context<'_, '_, C> {
     fn grow_stack(&mut self) -> Wire {
         let index = self.hot.height;
         self.check_push(index);
-        self.hot.height = bump(self.b, index);
-        index
+        let one = self.b.literal(1);
+        self.hot.height = index.checked_add(self.b, one);
+        index.untyped()
     }
 
     fn write_cell(&mut self, bank: Bank, index: Wire, value: Wire) {
@@ -183,14 +190,14 @@ impl<C: Config> Context<'_, '_, C> {
     // Return the displaced raw word. Only an active stack slot is
     // guaranteed to contain a live value without a frame birth check.
     fn write_at_current_step(&mut self, bank: Bank, index: Wire, value: Wire) -> Wire {
-        let time = self.hot.clock;
+        let (tx, step) = self.hot.clock.parts();
         let b = &mut *self.b;
-        let addr = bank.address(b, self.hot.depth, index);
-        let [prev, old] = hints::write_scratch::apply(b, [addr, time.step, width(value, 256)])
-            .map(|v| b.to_wtns(v));
-        before(b, prev, time.step);
-        Channel::Scratch.receive(b, &[time.tx, addr, prev, old]);
-        Channel::Scratch.send(b, &[time.tx, addr, time.step, value]);
+        let addr = bank.address(b, self.hot.depth(), index);
+        let [prev, old] =
+            hints::write_scratch::apply(b, [addr, step, width(value, 256)]).map(|v| b.to_wtns(v));
+        before(b, prev, step);
+        Channel::Scratch.receive(b, &[tx, addr, prev, old]);
+        Channel::Scratch.send(b, &[tx, addr, step, value]);
         old
     }
 
@@ -214,7 +221,7 @@ impl<C: Config> Context<'_, '_, C> {
         index: Wire,
         update: impl FnOnce(&mut Self, Wire) -> Option<Wire>,
     ) -> Wire {
-        let time = self.hot.clock;
+        let (tx, step) = self.hot.clock.parts();
         let b = &mut *self.b;
         let addr = bank.address(b, depth, index);
         // Every active stack slot is overwritten on push. RAM instead
@@ -223,21 +230,20 @@ impl<C: Config> Context<'_, '_, C> {
             Bank::Stack => zero(b, 40),
             Bank::Ram => born,
         };
-        let [prev, raw] =
-            hints::read_scratch::apply(b, [addr, time.step, birth]).map(|v| b.to_wtns(v));
-        before(b, prev, time.step);
-        Channel::Scratch.receive(b, &[time.tx, addr, prev, raw]);
+        let [prev, raw] = hints::read_scratch::apply(b, [addr, step, birth]).map(|v| b.to_wtns(v));
+        before(b, prev, step);
+        Channel::Scratch.receive(b, &[tx, addr, prev, raw]);
         let value = match bank {
             Bank::Stack => raw,
             Bank::Ram => ram_value(b, prev, birth, raw),
         };
         let new = if let Some(new) = update(self, value) {
-            hints::patch_scratch::apply(self.b, [addr, time.step, width(new, 256)]);
+            hints::patch_scratch::apply(self.b, [addr, step, width(new, 256)]);
             new
         } else {
             value
         };
-        Channel::Scratch.send(self.b, &[time.tx, addr, time.step, new]);
+        Channel::Scratch.send(self.b, &[tx, addr, step, new]);
         value
     }
 
@@ -248,7 +254,13 @@ impl<C: Config> Context<'_, '_, C> {
     }
 
     fn read_cell(&mut self, bank: Bank, index: Wire) -> Wire {
-        self.access_cell(bank, self.hot.depth, self.hot.born, index, |_, _| None)
+        self.access_cell(
+            bank,
+            self.hot.depth(),
+            self.hot.frame_start(),
+            index,
+            |_, _| None,
+        )
     }
 }
 
@@ -260,7 +272,7 @@ impl<C: Config> Stack for Context<'_, '_, C> {
 
     fn pop(&mut self) -> Wire {
         self.hot.height = self.top_index();
-        self.read_cell(Bank::Stack, self.hot.height)
+        self.read_cell(Bank::Stack, self.hot.height())
     }
 
     fn peek(&mut self, distance: Wire) -> Wire {
@@ -378,25 +390,29 @@ fn word_growth_cost(b: &mut Builder, old: Bits<21>, new: Bits<21>, extra: Bits<2
 impl<C: Config> Ram<C> for Context<'_, '_, C> {
     fn grow_memory(&mut self, words: Wire) {
         let b = &mut *self.b;
-        let old = b.typed(self.hot.words);
+        let old = self.hot.words;
         let new = b.typed(words);
         let fee = cost_difference(b, old, new).checked_narrow::<32>(b);
         self.charge(fee.untyped());
-        self.hot.words = words;
+        self.hot.words = new;
     }
     fn load(&mut self, index: Wire) -> Wire {
-        before(self.b, width(index, 21), self.hot.words);
+        before(self.b, width(index, 21), self.hot.memory_words());
         self.read_cell(Bank::Ram, index)
     }
     fn store(&mut self, index: Wire, value: Wire) {
-        before(self.b, width(index, 21), self.hot.words);
+        before(self.b, width(index, 21), self.hot.memory_words());
         self.write_cell(Bank::Ram, index, value);
     }
     fn update_word(&mut self, index: Wire, f: impl FnOnce(&mut Builder<C>, Wire) -> Wire) -> Wire {
-        before(self.b, width(index, 21), self.hot.words);
-        self.access_cell(Bank::Ram, self.hot.depth, self.hot.born, index, |ctx, w| {
-            Some(f(ctx.b, w))
-        })
+        before(self.b, width(index, 21), self.hot.memory_words());
+        self.access_cell(
+            Bank::Ram,
+            self.hot.depth(),
+            self.hot.frame_start(),
+            index,
+            |ctx, w| Some(f(ctx.b, w)),
+        )
     }
 }
 
@@ -415,6 +431,6 @@ impl<C: Config> Rom for Context<'_, '_, C> {
     }
 
     fn fetch(&mut self, index: Wire) -> Wire {
-        self.lookup(self.hot.code, index)
+        self.lookup(self.hot.code_id(), index)
     }
 }

@@ -156,7 +156,7 @@ fn msm<C: OpcodeRunner>(mut ctx: Context<C>, g2: bool) {
     if !ctx.try_charge(cost) {
         return C::exit(ctx, Outcome::Fault, None);
     }
-    let [_, a, c, d] = ctx.hot.pack(ctx.b);
+    let [a, c, d] = ctx.hot.registers(ctx.b).wires();
     let bits = if g2 { 1024 } else { 512 };
     let point = zero(ctx.b, bits);
     let start = zero(ctx.b, 26);

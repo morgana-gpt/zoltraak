@@ -397,7 +397,7 @@ fn system(b: &mut Builder<Osaka>, id: u64, address: [u64; 3]) {
         .expect("no system call surcharge")
     {
         Execution::Bytecode(code) => {
-            ctx.hot.code = code;
+            ctx.hot.code = ctx.b.typed(code);
             ctx.dispatch(id!(engine::fetch));
         }
         Execution::Empty => Osaka::exit(ctx, Outcome::Success, None),
@@ -451,7 +451,7 @@ impl TransactionRunner for Osaka {
         }
     }
     fn receipt(ctx: &mut Context<Self>, tx: Executed) -> Self::Receipt {
-        let [_, a, c, d] = ctx.hot.pack(ctx.b);
+        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
         let first = zero(ctx.b, 32);
         assert_equal(ctx.b, tx.input.start, first);
         ctx.call_clocked(

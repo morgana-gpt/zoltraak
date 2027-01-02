@@ -216,7 +216,7 @@ where
         Execution::Precompile(handler) => ctx.dispatch(handler),
         Execution::Empty => ctx.dispatch(id!(accepted)),
         Execution::Bytecode(code) => {
-            ctx.hot.code = code;
+            ctx.hot.code = ctx.b.typed(code);
             ctx.dispatch(id!(fetch));
         }
     }
@@ -235,7 +235,8 @@ where
     if ctx.b.branch(available) {
         ctx.initialize_created(to);
         let data = Meta::read(&mut ctx).data();
-        ctx.hot.code = ctx.load_init(data).id;
+        let id = ctx.load_init(data).id;
+        ctx.hot.code = ctx.b.typed(id);
         ctx.dispatch(id!(fetch));
     } else {
         ctx.dispatch(id!(failed));
@@ -263,7 +264,7 @@ impl<C: TransactionRunner> OpcodeRunner for C {
         // Normal fetch already executes PUSH. A direct continuation to a
         // PUSH opcode uses the same authenticated path at its original PC,
         // avoiding a second set of 32 width-specific raw readers.
-        let pc = ctx.hot.pc;
+        let pc = ctx.hot.pc();
         ctx.next_at(pc)
     }
 
@@ -289,13 +290,13 @@ impl<C: TransactionRunner> OpcodeRunner for C {
         if kind == DataKind::Returndata {
             return ctx.frame_bounds(kind);
         }
-        let [_, a, c, d] = ctx.hot.pack(ctx.b);
+        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
         let [base, len] = ctx.call_clocked(id!(input_bounds), &[a, c, d], [32, 32]);
         (base, len)
     }
     fn data_size(ctx: &mut Context<Self>, kind: DataKind) -> Wire {
         if kind == DataKind::Calldata {
-            let root = is_zero(ctx.b, ctx.hot.depth);
+            let root = is_zero(ctx.b, ctx.hot.depth());
             if ctx.b.branch(root) {
                 // Root creation gets empty calldata. Signed transactions and
                 // system calls both authenticate the byte range in metadata.
@@ -310,7 +311,7 @@ impl<C: TransactionRunner> OpcodeRunner for C {
     }
     fn data_window(ctx: &mut Context<Self>, kind: DataKind) -> DataWindow {
         if kind == DataKind::Calldata {
-            let root = is_zero(ctx.b, ctx.hot.depth);
+            let root = is_zero(ctx.b, ctx.hot.depth());
             if ctx.b.branch(root) {
                 let meta = Meta::read(ctx);
                 let (base, len) = meta.input_bounds(ctx.b);
@@ -324,7 +325,7 @@ impl<C: TransactionRunner> OpcodeRunner for C {
             let i = checked_narrow(ctx.b, index, 21);
             return ctx.load_child_word(i);
         }
-        let [_, a, c, d] = ctx.hot.pack(ctx.b);
+        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
         ctx.call_clocked(id!(input_word), &[a, c, d, index], [256])[0]
     }
 }
@@ -334,7 +335,7 @@ pub fn input_bounds(b: &mut Builder) {
     let hot = std::array::from_fn(|i| b.wtns_input(i));
     let mut call = Clocked::receive(b);
     let result = call.with_memory(hot, |ctx| {
-        let root = is_zero(ctx.b, ctx.hot.depth);
+        let root = is_zero(ctx.b, ctx.hot.depth());
         let (base, len) = if ctx.b.branch(root) {
             let meta = Meta::read(ctx);
             meta.input_bounds(ctx.b)
@@ -355,7 +356,7 @@ where
     let index = b.wtns_input(3);
     let mut call = Clocked::receive(b);
     let result = call.with_memory(hot, |ctx| {
-        let root = is_zero(ctx.b, ctx.hot.depth);
+        let root = is_zero(ctx.b, ctx.hot.depth());
         if ctx.b.branch(root) {
             let meta = Meta::read(ctx);
             C::root_word(ctx, meta.input.image, index)
@@ -454,7 +455,7 @@ fn settle<C: TransactionRunner>(b: &mut Builder<C>, outcome: Outcome) {
     let meta = Meta::decode(ctx.b, word);
     let remaining = ctx.retire_root(outcome, Some((meta.limit, meta.floor)));
     let used = checked_sub(ctx.b, meta.limit, remaining);
-    let [_, a, c, d] = ctx.hot.pack(ctx.b);
+    let [a, c, d] = ctx.hot.registers(ctx.b).wires();
     ctx.call_clocked(id!(payments), &[a, c, d, remaining, used], []);
     let result = Executed {
         input: meta.input.bytes(ctx.b),

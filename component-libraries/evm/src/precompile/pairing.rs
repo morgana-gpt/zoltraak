@@ -165,7 +165,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, large: bool) {
     let answer = if !large && ctx.b.branch(empty) {
         ctx.b.constant(1, &[1])
     } else {
-        let [_, a, c, d] = ctx.hot.pack(ctx.b);
+        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
         let start = zero(ctx.b, 26);
         let init = one(ctx.b, if large { 6144 } else { 3072 });
         let [valid, result] =

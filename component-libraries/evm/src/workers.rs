@@ -5,7 +5,7 @@ use crate::{
     bytes::{copy::rotate, write},
     channels::*,
     hints,
-    hot::Clock,
+    hot::Timestamp,
     memory::{Bank, ram_value},
     storage::{CURSOR_BITS, DOMAIN_BITS, KIND_BITS, Local},
 };
@@ -36,9 +36,9 @@ pub fn restore_slot<C: Config>(b: &mut Builder<C>) {
         current,
     ] = std::array::from_fn(|i| b.to_wtns(b.unconstr_input(i)));
     let (step, tx) = b.apply(split, (time, 40));
-    let write = Clock { tx, step: head }.full(b);
+    let write = Timestamp::new(b, tx, head).full(b);
     let after = bump(b, step);
-    let restored_at = Clock { tx, step: after }.full(b);
+    let restored_at = Timestamp::new(b, tx, after).full(b);
     before(b, mark, head);
     before(b, next, head);
     at_most(b, head, step);
@@ -61,7 +61,7 @@ fn release(b: &mut Builder<impl Config>, cleanup: bool) -> [Wire; 5] {
     Channel::Release.receive(b, &[tx, head, step]);
     Channel::Undo.receive(b, &[time, next, domain, account, slot, old]);
     Channel::Release.send(b, &[tx, next, after]);
-    let time = Clock { tx, step: after }.full(b);
+    let time = Timestamp::new(b, tx, after).full(b);
     [tx, domain, account, slot, time]
 }
 
@@ -184,11 +184,11 @@ impl<C: Config> Context<'_, '_, C> {
         let start = self.hot.clock.full(b);
         let [end] = hints::copy_return::apply(b, [id!(copy_chunk), start, source, destination, n]);
         let end = b.to_wtns(end);
-        at_most(b, self.hot.clock.step, end);
-        let depth = self.hot.depth;
-        let parent = self.hot.born;
+        at_most(b, self.hot.step(), end);
+        let depth = self.hot.depth();
+        let parent = self.hot.frame_start();
         Channel::Copy.send(b, &[start, depth, parent, child, source, destination, n]);
-        self.hot.clock.step = end;
+        self.hot.clock.step = b.typed(end);
         let finish = self.hot.clock.full(b);
         let src_end = checked_add(b, source, n);
         let dst_end = checked_add(b, destination, n);
@@ -258,7 +258,7 @@ pub fn copy_chunk<C: Config>(b: &mut Builder<C>) {
     };
     Channel::Scratch.send(b, &[tx, from, read, source]);
     Channel::Scratch.send(b, &[tx, to, write, new]);
-    let next = Clock { tx, step: write }.full(b);
+    let next = Timestamp::new(b, tx, write).full(b);
     let src = checked_add(b, src, n);
     let dst = checked_add(b, dst, n);
     let left = checked_sub(b, left, n);

@@ -298,7 +298,7 @@ pub fn receipt(
 ) -> Wire {
     let n = ctx.log_count();
     let empty = is_zero(ctx.b, n);
-    let [_, a, c, d] = ctx.hot.pack(ctx.b);
+    let [a, c, d] = ctx.hot.registers(ctx.b).wires();
     let first = zero(ctx.b, 32);
     let blank = zero(ctx.b, 2048);
     let [bloom, total] = if ctx.b.branch(empty) {

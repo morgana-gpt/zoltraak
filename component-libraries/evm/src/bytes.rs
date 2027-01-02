@@ -164,12 +164,12 @@ impl OutputSize {
     fn reserve(self, ctx: &mut Context<impl Config>) -> MemoryRange {
         let b = &mut *ctx.b;
         let blank = zero(b, 32);
-        assert_equal(b, ctx.hot.code, blank);
+        assert_equal(b, ctx.hot.code_id(), blank);
         let empty = zero(b, 21);
-        assert_equal(b, ctx.hot.words, empty);
+        assert_equal(b, ctx.hot.memory_words(), empty);
         // ceil(bytes / 32) fitting in 21 bits proves both that the output
         // fits in 26 bits and that its exclusive end is paid.
-        ctx.hot.words = self.words.checked_narrow::<21>(b).untyped();
+        ctx.hot.words = self.words.checked_narrow(b);
         MemoryRange {
             offset: zero(b, 256),
             length: b.apply(zero_ext_high, (self.bytes, 256)),
@@ -194,7 +194,7 @@ impl<C: Config> Context<'_, '_, C> {
         let clear = zero(b, 26);
         let offset = select(b, empty, clear, width(offset, 26));
         let end = checked_add(b, offset, length);
-        let paid = b.apply(zero_ext_low, (self.hot.words, 26));
+        let paid = b.apply(zero_ext_low, (self.hot.memory_words(), 26));
         at_most(b, end, paid);
         MemoryRange {
             offset: b.apply(zero_ext_high, (offset, 256)),
@@ -244,15 +244,15 @@ impl<C: Config> Context<'_, '_, C> {
     // Report whether the successful reservation grew memory. An empty
     // range always needs zero words and cannot take either growth path.
     fn try_expand(&mut self, needed: Bits<21>) -> Option<bool> {
-        let old = self.b.typed(self.hot.words);
+        let old = self.hot.words;
         if let Some(fee) = crate::memory::growth_fee(self.b, old, needed) {
-            let gas = self.b.typed(self.hot.gas);
+            let gas = self.hot.gas;
             let (remaining, short) = gas::expansion_balance(self.b, gas, fee);
             if self.b.branch(short.untyped()) {
                 return None;
             }
-            self.hot.words = needed.untyped();
-            self.hot.gas = remaining.untyped();
+            self.hot.words = needed;
+            self.hot.gas = remaining;
             return Some(true);
         }
         Some(false)
@@ -360,21 +360,21 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         let [words, fee] = b.call_sync(
             id!(gas::call_expansion),
             &[
-                self.hot.words,
+                self.hot.memory_words(),
                 input.needed.untyped(),
                 output.needed.untyped(),
             ],
             [21, 34],
         );
-        let gas = b.typed(self.hot.gas);
+        let gas = self.hot.gas;
         let fee = b.typed(fee);
         let (remaining, short) = gas::expansion_balance(b, gas, fee);
         let paid = short.not(b);
         if !gas::MemoryRequest::accept(b, &[input, output], Some(paid)) {
             return None;
         }
-        self.hot.words = words;
-        self.hot.gas = remaining.untyped();
+        self.hot.words = b.typed(words);
+        self.hot.gas = remaining;
         let frame = self.hot.frame_id(b);
         Some(
             [(input.offset, size), (output.offset, len)].map(|(offset, length)| MemoryRange {

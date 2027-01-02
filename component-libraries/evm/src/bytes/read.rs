@@ -42,9 +42,9 @@ impl FrameWords {
         let depth = match kind {
             DataKind::Calldata => {
                 let one = ctx.b.constant(10, &[1]);
-                checked_sub(ctx.b, ctx.hot.depth, one)
+                checked_sub(ctx.b, ctx.hot.depth(), one)
             }
-            DataKind::Returndata => bump(ctx.b, ctx.hot.depth),
+            DataKind::Returndata => bump(ctx.b, ctx.hot.depth()),
         };
         Self { depth, memory }
     }

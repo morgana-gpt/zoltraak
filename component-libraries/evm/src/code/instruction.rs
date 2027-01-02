@@ -143,8 +143,8 @@ fn predecessor(b: &mut Builder<impl Config>, time: Wire, same: Val, lo: Val, hi:
 }
 
 pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
-    let image = ctx.hot.code;
-    let pc = ctx.hot.pc;
+    let image = ctx.hot.code_id();
+    let pc = ctx.hot.pc();
     // Each incoming dispatch already advanced the clock.
     let time = ctx.hot.clock.full(ctx.b);
     let [wide, end, dest] = kind::apply(ctx.b, [image, pc]);
@@ -197,7 +197,7 @@ pub(crate) fn fetch(mut ctx: Context<impl OpcodeRunner>) {
 }
 
 pub(crate) fn taken_jump(mut ctx: Context<impl OpcodeRunner>, dst: Wire) -> Handoff {
-    let image = ctx.hot.code;
+    let image = ctx.hot.code_id();
     let [valid] = valid_jump::apply(ctx.b, [image, dst]);
     if !ctx.b.decide(valid) {
         let (_, ok) = ctx.jump_target(dst);

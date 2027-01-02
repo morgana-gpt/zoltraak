@@ -6,7 +6,7 @@ use crate::{
 };
 use rcs::dsl::build::{
     Config, Dag,
-    helpers::{assert_equal, checked_add, is_zero, zero},
+    helpers::{assert_equal, is_zero, zero},
     primitives::*,
 };
 
@@ -60,7 +60,7 @@ impl<C: Config> Context<'_, '_, C> {
         let destination = output.pack(self);
         let kind = self.b.constant(2, &[Kind::Call as u64]);
         let continuation = self.b.apply(join, (destination, kind));
-        self.hot.pc = bump(self.b, self.hot.pc);
+        self.advance_pc();
         self.suspend(code, gas, info, calldata, continuation);
     }
 
@@ -68,12 +68,12 @@ impl<C: Config> Context<'_, '_, C> {
     /// info.account is the address returned on success.
     pub fn enter_create(&mut self, code: Wire, gas: Wire, info: FrameInfo) {
         let writable = zero(self.b, 1);
-        assert_equal(self.b, self.hot.read_only, writable);
+        assert_equal(self.b, self.hot.read_only(), writable);
         assert_equal(self.b, info.read_only, writable);
         let empty = zero(self.b, 52);
         let kind = self.b.constant(2, &[Kind::Create as u64]);
         let continuation = self.b.apply(join, (empty, kind));
-        self.hot.pc = bump(self.b, self.hot.pc);
+        self.advance_pc();
         self.suspend(code, gas, info, empty, continuation);
     }
 
@@ -94,8 +94,9 @@ impl<C: Config> Context<'_, '_, C> {
             hints::resume::apply(b, [id]).map(|v| b.to_wtns(v));
         Channel::Parent.receive(b, &[id, location, counters, identity, continuation]);
         let parent = Hot::unpack(b, [id, location, counters, identity]);
-        let depth = bump(b, parent.depth);
-        assert_equal(b, depth, self.hot.depth);
+        let one = b.literal(1);
+        let depth = parent.depth.checked_add(b, one);
+        depth.assert_equal(b, self.hot.depth);
         let (output, kind) = b.apply(split, (continuation, 52));
         Suspended {
             parent,
@@ -132,16 +133,16 @@ impl<C: Config> Context<'_, '_, C> {
         let data = output.unwrap_or_else(|| zero(self.b, 52));
         let (refund, account) = self.retire(outcome);
         let b = &mut *self.b;
-        let child_born = self.hot.born;
+        let child_born = self.hot.frame_start();
         let child =
             if outcome == Outcome::Fault || (kind == Kind::Create && outcome == Outcome::Success) {
                 zero(b, 61)
             } else {
-                b.apply(join, (child_born, self.hot.words))
+                b.apply(join, (child_born, self.hot.memory_words()))
             };
         let mut parent = saved.parent;
         parent.clock = self.hot.clock;
-        parent.gas = checked_add(b, parent.gas, refund);
+        parent.gas = parent.gas.checked_add(b, b.typed(refund));
         self.hot = parent;
         self.set_return(child, data);
         if kind == Kind::Raw {
@@ -170,14 +171,14 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
         output: MemoryRange,
     ) -> Handoff {
         self.enter_call(code, gas, info, input, output);
-        let pc = self.hot.pc;
+        let pc = self.hot.pc();
         self.next_at(pc)
     }
 
     /// Suspend CREATE or CREATE2 and start the supplied init code at PC zero.
     pub fn create(mut self, code: Wire, gas: Wire, info: FrameInfo) -> Handoff {
         self.enter_create(code, gas, info);
-        let pc = self.hot.pc;
+        let pc = self.hot.pc();
         self.next_at(pc)
     }
 
@@ -193,7 +194,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
     ) {
         assert!(outcome != Outcome::Fault || output.is_none());
         let mut data = output.as_ref().map(|bytes| bytes.pack(&mut self));
-        let top = is_zero(self.b, self.hot.depth);
+        let top = is_zero(self.b, self.hot.depth());
         if self.b.branch(top) {
             return root(self, outcome, output);
         }
@@ -211,7 +212,7 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
             Kind::Call
         };
         self.restore(saved, kind, outcome, data);
-        let pc = self.hot.pc;
+        let pc = self.hot.pc();
         C::next_at(self, pc);
     }
 }

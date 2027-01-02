@@ -59,7 +59,7 @@ impl Deposits {
         let n = ctx.log_count();
         let empty = is_zero(ctx.b, n);
         if !ctx.b.branch(empty) {
-            let [_, a, c, d] = ctx.hot.pack(ctx.b);
+            let [a, c, d] = ctx.hot.registers(ctx.b).wires();
             let first = zero(ctx.b, 32);
             [self.state, self.tail, self.count] = ctx.call_clocked(
                 id!(events),

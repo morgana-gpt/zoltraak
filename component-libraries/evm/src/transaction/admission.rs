@@ -63,7 +63,7 @@ impl Envelope {
         let max_blob = fee(ctx.b, blob_gas, self.blob_fee_cap);
         let max_total = checked_add(ctx.b, max_gas, max_blob);
         let required = checked_add(ctx.b, max_total, self.value);
-        let [_, a, c, d] = ctx.hot.pack(ctx.b);
+        let [a, c, d] = ctx.hot.registers(ctx.b).wires();
         ctx.call_clocked(
             id!(debit),
             &[a, c, d, self.sender, self.nonce, required, debit_amount],

@@ -2,11 +2,7 @@
 use crate::{
     Bits, Context, DataKind, Frames, MemoryRange, Outcome, Wire, channels::*, opcodes::gas,
 };
-use rcs::dsl::build::{
-    Builder, CallConvention, Config, Dag,
-    helpers::{assert_equal, overflowing_sub},
-    primitives::zero_ext_high,
-};
+use rcs::dsl::build::{Builder, CallConvention, Config, Dag, helpers::assert_equal};
 
 /// The default fetch reads the sealed image. The program owns frame exits.
 /// Consuming methods must transfer or settle the cursor on every path.
@@ -100,7 +96,7 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
         let ctx = Self::receive(b);
         // Single-ID calls can also come from a named continuation. Bind the
         // actual instruction byte even when accept() returned a constant.
-        let opcode = ctx.b.apply(zero_ext_high, (ctx.hot.opcode, 64));
+        let opcode = ctx.hot.opcode.zero_extend::<64>(ctx.b).untyped();
         let accepted = ctx.b.component_id();
         if opcode != accepted {
             assert_equal(ctx.b, opcode, accepted);
@@ -111,9 +107,9 @@ impl<'a, 'cfg, C: OpcodeRunner> Context<'a, 'cfg, C> {
     /// Constrain both the underflow and the sufficient-stack case.
     pub fn stack_underflow(&mut self, required: u16) -> bool {
         assert!(required <= 1024);
-        let count = self.b.constant(11, &[required.into()]);
-        let (_, short) = overflowing_sub(self.b, self.hot.height, count);
-        self.b.branch(short)
+        let count = self.b.literal(required.into());
+        let (_, short) = self.hot.height.overflowing_sub(self.b, count);
+        self.b.branch(short.untyped())
     }
 }
 
@@ -121,8 +117,9 @@ impl<C: Config> Context<'_, '_, C> {
     /// The false path proves insufficient gas and leaves the cursor unchanged.
     #[must_use]
     pub fn try_charge(&mut self, amount: Wire) -> bool {
-        let (remaining, short) = overflowing_sub(self.b, self.hot.gas, width(amount, 32));
-        if self.b.branch(short) {
+        let amount = self.b.typed(amount);
+        let (remaining, short) = self.hot.gas.overflowing_sub(self.b, amount);
+        if self.b.branch(short.untyped()) {
             return false;
         }
         self.hot.gas = remaining;
@@ -133,7 +130,7 @@ impl<C: Config> Context<'_, '_, C> {
 impl<C: OpcodeRunner> Context<'_, '_, C> {
     /// Fall through by one instruction byte.
     pub fn next(self) -> Handoff {
-        let pc = bump(self.b, self.hot.pc);
+        let pc = bump(self.b, self.hot.pc());
         self.next_at(pc)
     }
 
@@ -189,13 +186,13 @@ impl<C: OpcodeRunner> Context<'_, '_, C> {
         len: Wire,
         rate: u32,
     ) -> Option<Bits<{ gas::PAID_LENGTH_BITS }>> {
-        let gas = self.b.typed(self.hot.gas);
+        let gas = self.hot.gas;
         let len = self.b.typed(len);
         let quote = gas::word_charge(self.b, gas, len, rate);
         if !crate::bytes::branch_zero(self.b, quote.errors.untyped()) {
             return None;
         }
-        self.hot.gas = quote.remaining.untyped();
+        self.hot.gas = quote.remaining;
         Some(quote.bytes)
     }
 }

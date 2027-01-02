@@ -39,7 +39,7 @@ fn run<C: OpcodeRunner>(mut ctx: Context<C>, sha: bool) {
     let Some(len) = ctx.priced_input(base, rate) else {
         return C::exit(ctx, Outcome::Fault, None);
     };
-    let [_, a, c, d] = ctx.hot.pack(ctx.b);
+    let [a, c, d] = ctx.hot.registers(ctx.b).wires();
     let variant = ctx.b.constant(1, &[sha as u64]);
     let first = zero(ctx.b, 21);
     let iv = if sha { sha::IV } else { ripemd::IV };

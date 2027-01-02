@@ -100,12 +100,12 @@ impl<C: Config> Kv for Context<'_, '_, C> {
     }
     fn set(&mut self, key: Slot, value: Wire) -> Wire {
         let writable = zero(self.b, 1);
-        assert_equal(self.b, self.hot.read_only, writable);
+        assert_equal(self.b, self.hot.read_only(), writable);
         let domain = self.slot_domain(key);
         let old = self.write_key(domain, key.account, key.index, value);
         if key.table == Table::Storage {
-            let seen = Local::Written.domain(self.b, self.hot.clock.tx);
-            let cache = Local::Original.domain(self.b, self.hot.clock.tx);
+            let seen = Local::Written.domain(self.b, self.hot.transaction());
+            let cache = Local::Original.domain(self.b, self.hot.transaction());
             let one = self.b.constant(256, &[1, 0, 0, 0]);
             let prior = self.write_key(seen, key.account, key.index, one);
             let seen = self.b.apply(split, (prior, 1)).0;
@@ -128,7 +128,7 @@ impl<C: Config> Context<'_, '_, C> {
             let marker = self.creation_tx(key.account);
             self.storage_namespace(marker)
         } else {
-            key.table.domain(self.b, self.hot.clock.tx)
+            key.table.domain(self.b, self.hot.transaction())
         }
     }
 
@@ -146,7 +146,7 @@ impl<C: Config> Context<'_, '_, C> {
 
     pub fn created_in_transaction(&mut self, owner: Wire) -> Wire {
         let tx = self.creation_tx(owner);
-        equals(self.b, tx, self.hot.clock.tx)
+        equals(self.b, tx, self.hot.transaction())
     }
 
     /// The first live write saves the transaction-start word. A creation
@@ -158,8 +158,8 @@ impl<C: Config> Context<'_, '_, C> {
     /// Return (transaction-start, current) for SSTORE pricing in one pass.
     /// Access charging and slot warmth are separate from reading the values.
     pub fn storage_values(&mut self, owner: Wire, index: Wire) -> (Wire, Wire) {
-        let changed = Local::Written.domain(self.b, self.hot.clock.tx);
-        let cache = Local::Original.domain(self.b, self.hot.clock.tx);
+        let changed = Local::Written.domain(self.b, self.hot.transaction());
+        let cache = Local::Original.domain(self.b, self.hot.transaction());
         let seen = self.read_key(changed, owner, index);
         let seen = self.b.apply(split, (seen, 1)).0;
         let first = self.read_key(cache, owner, index);
@@ -167,13 +167,13 @@ impl<C: Config> Context<'_, '_, C> {
         let domain = self.storage_namespace(marker);
         let now = self.read_key(domain, owner, index);
         let original = select(self.b, seen, first, now);
-        let created = equals(self.b, marker, self.hot.clock.tx);
+        let created = equals(self.b, marker, self.hot.transaction());
         let none = zero(self.b, 256);
         (select(self.b, created, none, original), now)
     }
 
     fn touch(&mut self, kind: Local, account: Wire, index: Wire) -> Wire {
-        let domain = kind.domain(self.b, self.hot.clock.tx);
+        let domain = kind.domain(self.b, self.hot.transaction());
         let one = self.b.constant(256, &[1, 0, 0, 0]);
         let old = self.write_key(domain, account, index, one);
         self.b.apply(split, (old, 1)).0
@@ -193,7 +193,7 @@ impl<C: Config> Context<'_, '_, C> {
     }
 
     fn refund_key(&mut self) -> (Wire, Wire, Wire) {
-        let domain = Local::Refund.domain(self.b, self.hot.clock.tx);
+        let domain = Local::Refund.domain(self.b, self.hot.transaction());
         (domain, zero(self.b, 160), zero(self.b, 256))
     }
 
@@ -250,9 +250,10 @@ impl<C: Config> Context<'_, '_, C> {
 
         // The head is the local timestamp of the last still-live mutation.
         // Its observation time keeps increasing even when a revert moves it back.
-        before(b, frontier, clock.step);
-        Channel::Journal.receive(b, &[clock.tx, frontier, head]);
-        Channel::Journal.send(b, &[clock.tx, clock.step, clock.step]);
+        let (tx, step) = clock.parts();
+        before(b, frontier, step);
+        Channel::Journal.receive(b, &[tx, frontier, head]);
+        Channel::Journal.send(b, &[tx, step, step]);
         Channel::Undo.send(b, &[time, head, domain, account, index, old]);
         old
     }
@@ -262,26 +263,25 @@ impl<C: Config> Context<'_, '_, C> {
     /// The frame birth is also its checkpoint. Each worker consumes one
     /// authenticated undo entry and writes the previous value at a new time.
     pub(crate) fn rewind(&mut self) {
-        let start = self.tick();
+        let (tx, step) = self.tick().parts();
         let b = &mut *self.b;
-        let mark = self.hot.born;
+        let mark = self.hot.frame_start();
         let [frontier, head, end, after] =
-            hints::rewind::apply(b, [id!(workers::restore_slot), start.step, mark])
-                .map(|v| b.to_wtns(v));
-        before(b, frontier, start.step);
-        Channel::Journal.receive(b, &[start.tx, frontier, head]);
-        Channel::Rewind.send(b, &[start.tx, mark, start.step, head]);
-        Channel::Rewind.receive(b, &[start.tx, mark, end, after]);
-        at_most(b, start.step, end);
+            hints::rewind::apply(b, [id!(workers::restore_slot), step, mark]).map(|v| b.to_wtns(v));
+        before(b, frontier, step);
+        Channel::Journal.receive(b, &[tx, frontier, head]);
+        Channel::Rewind.send(b, &[tx, mark, step, head]);
+        Channel::Rewind.receive(b, &[tx, mark, end, after]);
+        at_most(b, step, end);
         at_most(b, after, mark);
-        Channel::Journal.send(b, &[start.tx, end, after]);
-        self.hot.clock.step = end;
+        Channel::Journal.send(b, &[tx, end, after]);
+        self.hot.clock.step = b.typed(end);
     }
 
     /// Only transaction settlement releases live undo records. On child
     /// success, an outer revert must still be able to consume them.
     pub(crate) fn close_journal(&mut self) {
-        let now = self.tick();
+        let (tx, step) = self.tick().parts();
         let b = &mut *self.b;
         let [frontier, head, end] = hints::release::apply(
             b,
@@ -289,16 +289,16 @@ impl<C: Config> Context<'_, '_, C> {
                 id!(workers::release_slot),
                 id!(workers::release_fresh),
                 id!(workers::release_deletion),
-                now.step,
+                step,
             ],
         )
         .map(|v| b.to_wtns(v));
-        before(b, frontier, now.step);
-        Channel::Journal.receive(b, &[now.tx, frontier, head]);
-        Channel::Release.send(b, &[now.tx, head, now.step]);
+        before(b, frontier, step);
+        Channel::Journal.receive(b, &[tx, frontier, head]);
+        Channel::Release.send(b, &[tx, head, step]);
         let empty = zero(b, 40);
-        Channel::Release.receive(b, &[now.tx, empty, end]);
-        at_most(b, now.step, end);
-        self.hot.clock.step = end;
+        Channel::Release.receive(b, &[tx, empty, end]);
+        at_most(b, step, end);
+        self.hot.clock.step = b.typed(end);
     }
 }
