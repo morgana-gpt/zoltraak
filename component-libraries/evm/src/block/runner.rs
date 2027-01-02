@@ -232,23 +232,23 @@ pub fn run(b: &mut Builder<Osaka>) {
     let _ = ctx.settle(Outcome::Success);
     for (id, word) in [(2, child.beacon), (3, parent.hash)] {
         let tx = b.constant(24, &[id]);
-        let raw = b.apply(swap_bytes, word);
+        let raw = b.apply(swap_bytes, word.untyped());
         publish_aux(b, tx, SYSTEM_DATA, raw);
     }
     let tag = b.constant(64, &[TAG]);
-    b.right(&[tag, parent.hash, child.hash]);
+    b.right(&[tag, parent.hash.untyped(), child.hash.untyped()]);
     Channel::Block.send(
         b,
         &[
-            parent.state,
-            child.state,
-            child.transactions,
-            child.receipts,
-            child.bloom,
-            child.used,
-            child.blob_used,
-            child.withdrawals,
-            child.requests,
+            parent.state.untyped(),
+            child.state.untyped(),
+            child.transactions.untyped(),
+            child.receipts.untyped(),
+            child.bloom.untyped(),
+            child.used.untyped(),
+            child.blob_used.untyped(),
+            child.withdrawals.untyped(),
+            child.requests.untyped(),
         ],
     );
     let empty = zero(b, 32);
@@ -261,8 +261,8 @@ pub fn run(b: &mut Builder<Osaka>) {
         blobs: empty,
         size: empty,
         max,
-        limit: child.limit,
-        header: child.bytes,
+        limit: child.limit.untyped(),
+        header: child.bytes.untyped(),
         deposits: Deposits::new(b),
         bloom: zero(b, 2048),
         withdrawals_root: zero(b, 256),

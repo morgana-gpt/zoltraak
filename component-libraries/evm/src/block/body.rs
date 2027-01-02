@@ -14,8 +14,8 @@ pub fn open_history<'cfg, C: CallConvention + 'cfg>(
     parent: &Header,
     extra: Wire,
 ) {
-    env.open(call.clock().b, &[(0, parent.hash)]);
-    history(call, extra, Some(parent.parent))
+    env.open(call.clock().b, &[(0, parent.hash.untyped())]);
+    history(call, extra, Some(parent.parent.untyped()))
 }
 
 pub fn close_history<'cfg, C: CallConvention + 'cfg>(call: &mut impl Clock<'cfg, C>, extra: Wire) {

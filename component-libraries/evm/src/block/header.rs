@@ -8,32 +8,28 @@ use crate::{
 
 component_registry!(pub HEADERS:[decode,...fees::FEES]);
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Lanes)]
 pub struct Header {
-    pub hash: Wire,
-    pub bytes: Wire,
-    pub parent: Wire,
-    pub miner: Wire,
-    pub state: Wire,
-    pub transactions: Wire,
-    pub receipts: Wire,
-    pub bloom: Wire,
-    pub number: Wire,
-    pub limit: Wire,
-    pub used: Wire,
-    pub time: Wire,
-    pub random: Wire,
-    pub base_fee: Wire,
-    pub withdrawals: Wire,
-    pub blob_used: Wire,
-    pub excess: Wire,
-    pub beacon: Wire,
-    pub requests: Wire,
+    pub hash: Bits<256>,
+    pub bytes: Bits<32>,
+    pub parent: Bits<256>,
+    pub miner: Bits<160>,
+    pub state: Bits<256>,
+    pub transactions: Bits<256>,
+    pub receipts: Bits<256>,
+    pub bloom: Bits<2048>,
+    pub number: Bits<64>,
+    pub limit: Bits<64>,
+    pub used: Bits<64>,
+    pub time: Bits<64>,
+    pub random: Bits<256>,
+    pub base_fee: Bits<256>,
+    pub withdrawals: Bits<256>,
+    pub blob_used: Bits<64>,
+    pub excess: Bits<64>,
+    pub beacon: Bits<256>,
+    pub requests: Bits<256>,
 }
-
-const FIELDS: [usize; 19] = [
-    256, 32, 256, 160, 256, 256, 256, 2048, 64, 64, 64, 64, 256, 256, 256, 64, 64, 256, 256,
-];
 
 impl Header {
     /// Supply a full parent or proposed child header RLP in the ROM catalogue.
@@ -41,48 +37,8 @@ impl Header {
         call: &mut impl Clock<'cfg, C>,
         image: Wire,
     ) -> Self {
-        let [
-            hash,
-            bytes,
-            parent,
-            miner,
-            state,
-            transactions,
-            receipts,
-            bloom,
-            number,
-            limit,
-            used,
-            time,
-            random,
-            base_fee,
-            withdrawals,
-            blob_used,
-            excess,
-            beacon,
-            requests,
-        ] = call.call_clocked(id!(decode), &[image.expect_width(32)], FIELDS);
-        Self {
-            hash,
-            bytes,
-            parent,
-            miner,
-            state,
-            transactions,
-            receipts,
-            bloom,
-            number,
-            limit,
-            used,
-            time,
-            random,
-            base_fee,
-            withdrawals,
-            blob_used,
-            excess,
-            beacon,
-            requests,
-        }
+        let image = call.clock().b.typed::<32>(image);
+        call.call_record(id!(decode), image)
     }
 
     /// The caller binds the parent hash and resulting block hash to its
@@ -93,38 +49,42 @@ impl Header {
         parent: &Self,
     ) -> (BlockEnvironment, Wire) {
         let b = call.clock().b;
-        assert_equal(b, self.parent, parent.hash);
-        assert_lt(b, parent.time, self.time);
-        let number = checked_increment(b, parent.number);
-        assert_equal(b, self.number, number);
-        assert_le(b, self.used, self.limit);
-        let [fee] = b.call_sync(
+        self.parent.assert_equal(b, parent.hash);
+        parent.time.assert_lt(b, self.time);
+        let number = parent.number.checked_increment(b);
+        self.number.assert_equal(b, number);
+        self.used.assert_le(b, self.limit);
+        let fee = b.call_sync_record(
             id!(fees::base),
-            &[parent.limit, parent.used, parent.base_fee, self.limit],
-            [256],
+            fees::BaseFee {
+                limit: parent.limit,
+                used: parent.used,
+                price: parent.base_fee,
+                child: self.limit,
+            },
         );
-        assert_equal(b, self.base_fee, fee);
+        self.base_fee.assert_equal(b, fee);
         let schedule = fees::Schedule::mainnet(b, self.time);
-        assert_le(b, self.blob_used, schedule.max_gas);
-        let whole = b.apply(split, (self.blob_used, 17)).0;
-        let blank = zero(b, 17);
-        assert_equal(b, whole, blank);
+        self.blob_used.assert_le(b, schedule.max_gas);
+        let remainder = self.blob_used.low::<17>(b);
+        let blank = b.literal(0);
+        remainder.assert_equal(b, blank);
         let excess = schedule.excess(call, parent);
-        assert_equal(call.clock().b, self.excess, excess);
+        self.excess.assert_equal(call.clock().b, excess);
         let blob_base_fee = schedule.blob_price(call, excess);
         let b = call.clock().b;
-        let max = checked_narrow(b, schedule.max_gas, 32);
+        let max = schedule.max_gas.checked_narrow::<32>(b);
         let env = BlockEnvironment {
-            coinbase: self.miner,
-            timestamp: b.apply(zero_ext_high, (self.time, 256)),
-            number: b.apply(zero_ext_high, (number, 256)),
-            gas_limit: b.apply(zero_ext_high, (self.limit, 256)),
+            coinbase: self.miner.untyped(),
+            timestamp: self.time.zero_extend::<256>(b).untyped(),
+            number: number.zero_extend::<256>(b).untyped(),
+            gas_limit: self.limit.zero_extend::<256>(b).untyped(),
             chain_id: b.constant(256, &[1, 0, 0, 0]),
-            prev_randao: self.random,
-            base_fee: fee,
-            blob_base_fee,
+            prev_randao: self.random.untyped(),
+            base_fee: fee.untyped(),
+            blob_base_fee: blob_base_fee.untyped(),
         };
-        (env, max)
+        (env, max.untyped())
     }
 
     /// Calculate the EIP-7934 size from the canonical block body fields.
@@ -135,7 +95,7 @@ impl Header {
         transactions: Wire,
         withdrawals: Wire,
     ) -> Wire {
-        check_size(b, self.bytes, transactions, withdrawals)
+        check_size(b, self.bytes.untyped(), transactions, withdrawals)
     }
 }
 
@@ -172,60 +132,60 @@ pub fn transaction_size(b: &mut Builder<impl CallConvention>, tx: Executed) -> W
     select(b, legacy, size, wrapped)
 }
 
-#[component(wtns_inputs=[32,64,40])]
+#[component(wtns_inputs=clocked::<Bits<32>>())]
 pub fn decode(b: &mut Builder) {
-    let image = b.wtns_input(0);
-    let mut call = Clocked::receive(b);
-    let buf = Buffer::open(&mut call, image);
+    let (mut call, image) = Clocked::receive_record::<Bits<32>>(b);
+    let buf = Buffer::open(&mut call, image.untyped());
     let mut whole = buf.bytes(call.b);
-    let hash = whole.digest(&mut call);
-    let bytes = whole.len(call.b);
+    let digest = whole.digest(&mut call);
+    let hash = call.b.typed(digest);
+    let bytes = whole.end.checked_sub(call.b, whole.start);
     let mut fields = whole.list(&mut call);
     whole.finish(call.b);
-    let parent = fields.fixed::<256, _>(&mut call).untyped();
-    let ommers = fields.fixed::<256, _>(&mut call).untyped();
+    let parent = fields.fixed(&mut call);
+    let ommers: Bits<256> = fields.fixed(&mut call);
     let mut empty = Keccak256::new(call.b);
     let empty_list = Chunk::literal(call.b, 0xc0, 1);
     empty.update(call.b, empty_list);
     let digest = empty.finish_stack(call.b);
-    assert_equal(call.b, ommers, digest);
-    let miner = fields.fixed::<160, _>(&mut call).untyped();
-    let state = fields.fixed::<256, _>(&mut call).untyped();
-    let transactions = fields.fixed::<256, _>(&mut call).untyped();
-    let receipts = fields.fixed::<256, _>(&mut call).untyped();
+    ommers.assert_equal(call.b, call.b.typed(digest));
+    let miner = fields.fixed(&mut call);
+    let state = fields.fixed(&mut call);
+    let transactions = fields.fixed(&mut call);
+    let receipts = fields.fixed(&mut call);
     let mut raw = fields.bytes(&mut call);
     let n = raw.len(call.b);
     let size = call.b.constant(32, &[256]);
     assert_equal(call.b, n, size);
     let step = call.b.literal(32);
-    let words: [Wire; 8] = std::array::from_fn(|_| {
+    let words: [Bits<256>; 8] = std::array::from_fn(|_| {
         let chunk = raw.window(&mut call);
         raw.start = raw.start.checked_add(call.b, step);
-        chunk.low::<256>(call.b).untyped()
+        chunk.low(call.b)
     });
-    let bloom = join_words(call.b, &words);
-    let difficulty = fields.uint::<64, _>(&mut call).untyped();
-    let blank = zero(call.b, 64);
-    assert_equal(call.b, difficulty, blank);
-    let number = fields.uint::<64, _>(&mut call).untyped();
-    let limit = fields.uint::<64, _>(&mut call).untyped();
-    let used = fields.uint::<64, _>(&mut call).untyped();
-    let time = fields.uint::<64, _>(&mut call).untyped();
+    let bloom = call.b.pack_lanes(words);
+    let difficulty: Bits<64> = fields.uint(&mut call);
+    let blank = call.b.literal(0);
+    difficulty.assert_equal(call.b, blank);
+    let number = fields.uint(&mut call);
+    let limit = fields.uint(&mut call);
+    let used = fields.uint(&mut call);
+    let time = fields.uint(&mut call);
     let extra = fields.bytes(&mut call);
     let len = extra.len(call.b);
     assert_le(call.b, len, step.untyped());
-    let random = fields.fixed::<256, _>(&mut call).untyped();
-    let nonce = fields.fixed::<64, _>(&mut call).untyped();
-    assert_equal(call.b, nonce, blank);
-    let base_fee = fields.uint::<256, _>(&mut call).untyped();
-    let withdrawals = fields.fixed::<256, _>(&mut call).untyped();
-    let blob_used = fields.uint::<64, _>(&mut call).untyped();
-    let excess = fields.uint::<64, _>(&mut call).untyped();
-    let beacon = fields.fixed::<256, _>(&mut call).untyped();
-    let requests = fields.fixed::<256, _>(&mut call).untyped();
+    let random = fields.fixed(&mut call);
+    let nonce: Bits<64> = fields.fixed(&mut call);
+    nonce.assert_equal(call.b, blank);
+    let base_fee = fields.uint(&mut call);
+    let withdrawals = fields.fixed(&mut call);
+    let blob_used = fields.uint(&mut call);
+    let excess = fields.uint(&mut call);
+    let beacon = fields.fixed(&mut call);
+    let requests = fields.fixed(&mut call);
     fields.finish(call.b);
     buf.close(&mut call);
-    call.reply([
+    call.reply_record(Header {
         hash,
         bytes,
         parent,
@@ -245,5 +205,5 @@ pub fn decode(b: &mut Builder) {
         excess,
         beacon,
         requests,
-    ]);
+    });
 }

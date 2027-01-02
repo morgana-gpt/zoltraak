@@ -30,11 +30,23 @@ pub trait Clock<'cfg, C: CallConvention + 'cfg> {
         args: &[Wire],
         bits: [usize; N],
     ) -> [Wire; N] {
+        self.invoke_tail_only(target, args, &bits)
+            .try_into()
+            .unwrap()
+    }
+
+    /// Send a fixed-width record without lending the clock to the callee.
+    fn call_tail_record<R: Lanes>(&mut self, target: Wire, args: impl Lanes) -> R {
+        R::from_lanes(self.invoke_tail_only(target, &args.into_lanes(), &R::widths()))
+    }
+
+    #[doc(hidden)]
+    fn invoke_tail_only(&mut self, target: Wire, args: &[Wire], bits: &[usize]) -> Vec<Wire> {
         let ticket = self.fresh_tick();
         let ClockRef { b, now } = self.clock();
-        let values = invoke(b, target, &[args, &[ticket]].concat(), &bits);
+        let values = invoke(b, target, &[args, &[ticket]].concat(), bits);
         Channel::Reply.receive(b, &message(ticket, now.step.untyped(), &values));
-        values.try_into().unwrap()
+        values
     }
 
     /// Lend the clock to a helper that needs ticks or nested calls.
@@ -69,10 +81,17 @@ pub trait Clock<'cfg, C: CallConvention + 'cfg> {
     }
 }
 
+/// Signature for a component that forwards its reply ticket unchanged.
+pub fn tail_only<T: Lanes>() -> Vec<usize> {
+    let mut widths = T::widths();
+    widths.push(64);
+    widths
+}
+
 /// Signature for a clocked component with a fixed-width argument record.
 pub fn clocked<T: Lanes>() -> Vec<usize> {
-    let mut widths = T::widths();
-    widths.extend([64, 40]);
+    let mut widths = tail_only::<T>();
+    widths.push(40);
     widths
 }
 
@@ -154,15 +173,21 @@ impl<'a, 'cfg, C: CallConvention> TailOnly<'a, 'cfg, C> {
             .forward_call(target, &[args, &[self.ticket]].concat(), &bits);
     }
 
+    /// Both successors receive the same application record and ticket.
+    pub fn finish_record<R: Lanes>(self, again: Bits<1>, args: impl Lanes, exit: Wire) {
+        let fields = args.into_lanes();
+        self.finish_loop(again.untyped(), &fields, (exit, &fields), R::widths());
+    }
+
     /// Forward the ticket to the next iteration or the exit.
-    pub fn finish_loop<const N: usize>(
+    pub fn finish_loop(
         self,
         again: Wire,
         next: &[Wire],
         exit: (Wire, &[Wire]),
-        bits: [usize; N],
+        bits: impl AsRef<[usize]>,
     ) {
-        forward(self.b, again, next, exit, &[self.ticket], &bits);
+        forward(self.b, again, next, exit, &[self.ticket], bits.as_ref());
     }
 }
 

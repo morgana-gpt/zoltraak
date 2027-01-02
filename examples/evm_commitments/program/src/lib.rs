@@ -84,7 +84,6 @@ pub fn done(b: &mut Builder) {
 #[component(unconstr_inputs=[32])]
 pub fn headers(b: &mut Builder<Evm>) {
     use evm::block::{Header, body};
-    use rcs::dsl::build::helpers::checked_sub;
     let count = b.to_wtns(b.unconstr_input(0));
     let tx = b.constant(24, &[1]);
     let blank = b.constant(32, &[0]);
@@ -103,19 +102,29 @@ pub fn headers(b: &mut Builder<Evm>) {
     let price = env.blob_base_fee;
     let extra = ctx.b.constant(8, &[1]);
     body::open_history(&mut ctx, env, &parent, extra);
-    let one = ctx.b.constant(64, &[1]);
-    let previous = checked_sub(ctx.b, parent.number, one);
-    let previous = ctx.b.apply(zero_ext_high, (previous, 256));
-    let ancestor = ctx.block_hash(previous);
+    let one = ctx.b.literal(1);
+    let previous = parent
+        .number
+        .checked_sub(ctx.b, one)
+        .zero_extend::<256>(ctx.b);
+    let ancestor = ctx.block_hash(previous.untyped());
     let (root, len) = body::withdrawals(&mut ctx, withdrawals, count);
-    ctx.b.assert_and(root, root, child.withdrawals);
+    ctx.b.assert_and(root, root, child.withdrawals.untyped());
     let size = child.check_size(ctx.b, blank, len);
     body::close_history(&mut ctx, extra);
     let _ = ctx.settle(Outcome::Success);
-    trie::authenticate(b, parent.state, child.state);
+    trie::authenticate(b, parent.state.untyped(), child.state.untyped());
     let tag = b.constant(64, &[0x1401]);
     let [size, maximum] = [size, maximum].map(|v| b.apply(zero_ext_high, (v, 64)));
-    b.right(&[tag, parent.hash, child.hash, ancestor, size, maximum, price]);
+    b.right(&[
+        tag,
+        parent.hash.untyped(),
+        child.hash.untyped(),
+        ancestor,
+        size,
+        maximum,
+        price,
+    ]);
 }
 
 pub fn event_data() -> [[u64; 4]; 18] {
